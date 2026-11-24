@@ -1,3 +1,4 @@
+import {openScreenHelp} from './src/ai-screen-launch.mjs?v=20261122-screen1';
 import {mountWorkspace} from './src/ai-chat-account.mjs?v=20261111-tokens25k';
 import {boundedAIHistory} from './src/ai-context.mjs?v=20261029-ai387';
 import {answerMode} from './src/ai-answer-modes.mjs';
@@ -38,7 +39,7 @@ function setBusy(){document.body.classList.toggle('thinking',busy);$('prompt').d
 let screenMessages=[],screenBusy=false;
 async function sendScreen(text){if(screenBusy)throw Error('Wait for the screen answer.');screenBusy=true;screen.update();try{const screenImage=await screen.capture();const data=await workspace.request({model:['fast','reasoning','deepseek'].includes($('ai-model').value)?'auto':$('ai-model').value,answerMode:$('answer-mode').value,messages:[{role:'user',text,screenImage}]});screenMessages.push({role:'user',text},{role:'assistant',text:data.text});screenMessages=screenMessages.slice(-12)}finally{screenBusy=false;screen.update()}}
 const screen=screenAssistant({send:sendScreen,getMessages:()=>screenMessages,getBusy:()=>screenBusy,getAutoScroll:()=>$('auto-scroll').checked,setAutoScroll:value=>{$('auto-scroll').checked=value;$('auto-scroll').onchange()},onTimer:text=>{$('ai-countdown').hidden=!text;$('ai-countdown').textContent=text},onChange:active=>{if(active)screenMessages=[];$('screen-badge').hidden=!active;$('share-screen').classList.toggle('sharing',active);$('share-screen').setAttribute('aria-pressed',String(active));$('share-screen').querySelector('span').textContent=active?'Screen on':'Share screen'}});
-async function share(){try{await screen.start();$('status').textContent=''}catch(e){$('status').textContent=e.message}}
+function share(){try{openScreenHelp(window,document.body.dataset.aiUi);$('status').textContent='Screen Help opened in a new tab. Choose Start sharing there to open the browser screen picker.'}catch(e){$('status').textContent=e.message}}
 $('share-screen').onclick=share;$('screen-suggestion').onclick=share;$('image-suggestion').onclick=()=>$('image').click();document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('prompt').value=b.dataset.prompt;syncComposer();$('prompt').focus()});
 $('composer').onsubmit=async e=>{e.preventDefault();if(busy)return;try{await send($('prompt').value,{useAttachment:true})}catch(e){$('status').textContent=e.message}};
 $('prompt').addEventListener('input',syncComposer);$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}};

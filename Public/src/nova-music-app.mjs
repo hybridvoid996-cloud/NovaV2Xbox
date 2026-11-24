@@ -10,7 +10,7 @@ import {enableSongReorder} from './nova-music-reorder.mjs?v=20261017-drag125';
 import {matchPlaylist,fallbackRecording} from './nova-music-import.mjs?v=20261022-music253';
 import {createMusicSearch} from './nova-music-search.mjs?v=20261018-search156';
 import {renderPlaylist} from './nova-music-playlist.mjs?v=20261017-drag125';
-import {createLyricsView} from './nova-music-lyrics.mjs?v=20261112-skins2';
+import {createLyricsView} from './nova-music-lyrics.mjs?v=20261121-lyrics2';
 import {key as songKey} from './music-core.mjs';
 import {NovaMusicEngine,isMusicTrack} from './nova-music-engine.mjs?v=20261113-heal1';
 

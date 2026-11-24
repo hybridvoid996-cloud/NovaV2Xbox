@@ -1,0 +1,103 @@
+/* Edge-attached desktop navigation with wallpaper-visible glass surfaces. */
+@media(min-width:701px){
+html body.nova-main:not(.main-library-page)>header:not(.main-popup header){position:fixed!important;inset:auto 0 0!important;transform:none!important;margin:0!important;width:100%!important;max-width:none!important;height:74px!important;min-height:74px!important;box-sizing:border-box;padding:9px max(24px,calc((100vw - 1040px)/2))!important;gap:15px!important;border:0!important;border-top:1px solid #ffffff24!important;border-radius:0!important;background:linear-gradient(180deg,#ffffff09,#ffffff14)!important;box-shadow:0 -8px 40px #0000000d,inset 0 1px #ffffff0b!important;backdrop-filter:blur(22px) saturate(1.15)!important;z-index:100!important}
+html body.nova-main:not(.main-library-page)>header nav{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;min-height:48px;gap:7px;padding:3px;justify-content:center}
+html body.nova-main:not(.main-library-page)>header nav button{width:44px!important;min-width:44px!important;height:44px!important;border-radius:13px!important;transition:background .2s,color .2s,transform .25s cubic-bezier(.2,.8,.2,1)!important}
+html body.nova-main:not(.main-library-page)>header nav button:hover{transform:translateY(-3px)!important;background:#ffffff1c!important;box-shadow:none!important}
+html body.nova-main:not(.main-library-page)>header nav button:active{transform:scale(.94)!important}
+html body.nova-main:not(.main-library-page)>header .main-profile{height:42px;max-width:175px;border-left:1px solid #ffffff22;padding-left:16px;color:white}
+html body.nova-main .home-more-controls{flex:none;display:grid;place-items:center;width:40px;height:42px;padding:9px;border:0;border-radius:12px;background:transparent;color:#eee;cursor:pointer;transition:background .2s}
+.home-more-controls svg{width:22px;height:22px;fill:currentColor}
+html body.nova-main .home-more-controls:hover,html body.nova-main .home-more-controls[aria-expanded=true]{background:#ffffff20}
+html body.nova-main:not(.main-library-page) nav.main-dock{position:fixed;top:auto!important;right:24px!important;left:auto!important;bottom:88px!important;transform:none!important;padding:10px!important;border-radius:18px!important;background:#ffffff16!important;border:1px solid #ffffff28!important;backdrop-filter:blur(26px)!important;box-shadow:0 12px 32px #0002!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s,translate .22s,visibility .18s;translate:0 8px;z-index:101}
+html body.nova-main:not(.main-library-page) nav.main-dock.home-tools-open{opacity:1;visibility:visible;pointer-events:auto;translate:0 0}
+html body.nova-main:not(.main-library-page) .main-dock>button{width:36px!important;min-width:36px!important;height:36px!important;border-radius:10px!important}
+html body.nova-main .main-home-status{position:fixed!important;top:auto!important;left:auto!important;right:18px!important;bottom:88px!important;opacity:.65;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;z-index:5}
+html body.nova-main #home-continue{position:fixed!important;left:50%!important;right:auto!important;top:28px!important;bottom:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 64px)!important;max-height:none!important;overflow:visible!important;padding:16px 22px 18px!important;border-radius:24px!important;border:1px solid #ffffff24!important;background:linear-gradient(135deg,#ffffff0f,#ffffff05)!important;box-shadow:inset 0 1px #ffffff12,0 8px 30px #00000012!important;backdrop-filter:blur(12px)!important;animation:none!important}
+html body.nova-main .continue-heading{display:block;height:auto;overflow:visible;font-size:9px;font-weight:500;letter-spacing:.19em;color:#ffffffe0;text-align:left;margin:0 0 13px}
+html body.nova-main .continue-cards{display:flex;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:18px;overflow-x:auto;max-width:calc(100vw - 110px);padding:3px 3px 8px;scrollbar-width:none}
+html body.nova-main .continue-card,html body.nova-main .continue-card.continue-primary{width:64px!important;height:64px!important;padding:3px!important;margin:0!important;border:1px solid #ffffff38!important;border-radius:17px!important;background:#ffffff10!important;box-shadow:inset 0 1px #ffffff16!important;animation:none!important;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s!important}
+html body.nova-main .continue-card img{border-radius:12px!important}
+html body.nova-main .continue-card:hover{transform:translateY(-3px) scale(1.04)!important;background:#ffffff28!important;border-color:#ffffff90!important}
+html body.nova-main .continue-play{height:18px;font-size:8px;bottom:-7px;background:#ffffffdd;color:#17171b;border-color:#ffffff70}
+html body.nova-main .continue-close{width:18px;height:18px;font-size:13px;background:#ffffff30;backdrop-filter:blur(12px)}
+html body.nova-main main.new-home{min-height:100dvh;padding:150px 24px 100px}
+html body.nova-main .main-mond-clock{top:49%;filter:drop-shadow(0 3px 16px #0004)}
+}
+@media(min-width:701px) and (max-width:1100px){html body.nova-main:not(.main-library-page)>header:not(.main-popup header){padding:8px 15px!important;gap:8px!important}html body.nova-main:not(.main-library-page)>header nav{gap:3px}html body.nova-main:not(.main-library-page)>header nav button{width:37px!important;min-width:37px!important;height:40px!important}html body.nova-main:not(.main-library-page)>header .main-profile{max-width:140px;padding-left:10px}.main-profile b{max-width:90px}}
+@media(max-width:700px){.home-more-controls{display:none!important}}
+body.nova-main :is(header,.main-dock) button:focus-visible{outline:2px solid #ffffffb3!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){html body.nova-main:not(.main-library-page)>header nav button,html body.nova-main .continue-card,html body.nova-main:not(.main-library-page) nav.main-dock{transition:none!important;translate:none!important}}
+/* Compact launcher attached to the bottom edge. */
+@media(min-width:701px){
+html body.nova-main:not(.main-library-page)>header:not(.main-popup header){inset:auto auto 0 50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 40px)!important;height:64px!important;min-height:64px!important;padding:7px 13px!important;gap:10px!important;border:1px solid #ffffff28!important;border-bottom:0!important;border-radius:21px 21px 0 0!important;background:linear-gradient(180deg,#ffffff10,#ffffff19)!important;box-shadow:0 -5px 28px #00000012,inset 0 1px #ffffff15!important}
+html body.nova-main:not(.main-library-page)>header nav{flex:0 1 auto;justify-content:flex-start;gap:4px;min-height:44px}
+html body.nova-main:not(.main-library-page)>header nav button{width:39px!important;min-width:39px!important;height:41px!important}
+html body.nova-main:not(.main-library-page)>header .main-profile{max-width:155px;padding-left:12px}
+html body.nova-main .home-more-controls{width:33px;height:38px;padding:7px}
+html body.nova-main:not(.main-library-page) nav.main-dock{bottom:78px!important;right:max(20px,calc((100vw - 890px)/2))!important}
+html body.nova-main .main-home-status{top:18px!important;left:18px!important;bottom:auto!important;right:auto!important;opacity:.88;padding:6px 9px!important;border:1px solid #ffffff18!important;border-radius:13px!important;background:#ffffff09!important;backdrop-filter:blur(14px)!important;box-shadow:inset 0 1px #ffffff0a!important}
+html body.nova-main #home-continue{top:24px!important;padding:12px 16px 11px!important;border-radius:20px!important;max-width:calc(100vw - 64px)!important}
+html body.nova-main .continue-heading{font-size:8px;letter-spacing:.16em;margin-bottom:8px}
+html body.nova-main .continue-cards{gap:13px;padding:2px 2px 7px}
+html body.nova-main .continue-card,html body.nova-main .continue-card.continue-primary{width:49px!important;height:49px!important;padding:2px!important;border-radius:13px!important}
+html body.nova-main .continue-card img{border-radius:10px!important}
+html body.nova-main .continue-play{font-size:7px;height:16px;bottom:-6px}
+}
+@media(min-width:701px) and (max-width:1100px){html body.nova-main:not(.main-library-page)>header:not(.main-popup header){padding:6px 9px!important;gap:6px!important}html body.nova-main:not(.main-library-page)>header nav button{width:34px!important;min-width:34px!important;height:38px!important}html body.nova-main:not(.main-library-page)>header .main-profile{max-width:135px}html body.nova-main #home-continue{top:74px!important}}
+/* A centered utility drawer physically meets the launcher, with one pull tab. */
+@media(min-width:701px){
+html body.nova-main:not(.main-library-page)>header:not(.main-popup header){height:64px!important;min-height:64px!important;padding:8px 15px!important;gap:13px!important;border-radius:18px 18px 0 0!important;background:linear-gradient(180deg,#ffffff12,#ffffff0c)!important;box-shadow:0 -4px 24px #00000012,inset 0 1px #ffffff12!important;overflow:visible!important}
+html body.nova-main:not(.main-library-page)>header nav{gap:4px;padding:2px 0;background:transparent!important;border-radius:0!important;box-shadow:none!important}
+html body.nova-main:not(.main-library-page)>header nav button{width:40px!important;min-width:40px!important;height:40px!important;border-radius:11px!important}
+html body.nova-main:not(.main-library-page)>header .main-profile{min-width:150px;max-width:190px;width:auto;flex:none;gap:10px;padding:0 0 0 14px!important;overflow:visible}
+html body.nova-main:not(.main-library-page)>header .main-profile>span:last-child{min-width:0;flex:1}
+html body.nova-main:not(.main-library-page)>header .main-profile b{max-width:130px;font-size:12px}
+html body.nova-main:not(.main-library-page)>header .home-more-controls{position:absolute!important;left:50%!important;top:-23px!important;transform:translateX(-50%)!important;width:54px!important;height:23px!important;padding:2px 14px!important;border:1px solid #ffffff28!important;border-bottom:0!important;border-radius:12px 12px 0 0!important;background:#ffffff17!important;backdrop-filter:blur(22px)!important;color:#fff;z-index:103;transition:top .22s ease,background .18s}
+html body.nova-main:not(.main-library-page)>header .home-more-controls svg{width:20px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s}
+html body.nova-main:not(.main-library-page)>header .home-more-controls[aria-expanded=true]{top:-83px!important}
+html body.nova-main:not(.main-library-page)>header .home-more-controls[aria-expanded=true] svg{transform:rotate(180deg)}
+html body.nova-main:not(.main-library-page) nav.main-dock{left:50%!important;right:auto!important;bottom:64px!important;transform:translateX(-50%)!important;box-sizing:border-box;height:60px!important;min-height:60px!important;padding:9px 17px!important;gap:7px!important;border:1px solid #ffffff28!important;border-bottom:0!important;border-radius:18px 18px 0 0!important;background:#ffffff15!important;box-shadow:0 -6px 22px #0000000b!important;backdrop-filter:blur(24px)!important;translate:0 0!important;z-index:99}
+html body.nova-main:not(.main-library-page) .main-dock>button{width:36px!important;min-width:36px!important;height:36px!important;padding:8px!important;border-radius:10px!important}
+}
+@media(min-width:701px) and (max-width:1100px){html body.nova-main:not(.main-library-page)>header nav button{width:34px!important;min-width:34px!important;height:38px!important}html body.nova-main:not(.main-library-page)>header .main-profile{min-width:125px;max-width:155px}html body.nova-main:not(.main-library-page)>header:not(.main-popup header){gap:10px!important;padding:8px 11px!important}}
+@media(prefers-reduced-motion:reduce){html body.nova-main:not(.main-library-page)>header .home-more-controls,html body.nova-main:not(.main-library-page)>header .home-more-controls svg{transition:none}}
+/* Consistent icon geometry, quiet active states, and a dedicated staff shortcut. */
+@media(min-width:701px){
+html body.nova-main:not(.main-library-page)>header nav .nav-pill{display:none!important}
+html body.nova-main:not(.main-library-page)>header nav button:not(.owner-launcher){display:flex!important;align-items:center!important;justify-content:center!important;padding:9px!important;box-shadow:none!important;border:0!important;background:transparent!important;outline-offset:2px!important;color:#f1f1f4!important}
+html body.nova-main:not(.main-library-page)>header nav button:not(.owner-launcher)>:is(svg,img){width:22px!important;height:22px!important;max-width:22px!important;max-height:22px!important;object-fit:contain;flex:none}
+html body.nova-main:not(.main-library-page)>header nav button svg{stroke-width:1.65!important;stroke-linecap:round;stroke-linejoin:round}
+html body.nova-main:not(.main-library-page)>header nav button.active{background:#ffffff18!important;border-radius:11px!important}
+html body.nova-main:not(.main-library-page)>header nav button:hover{background:#ffffff13!important;transform:translateY(-2px)!important}
+html body.nova-main:not(.main-library-page)>header nav .nav-sep{height:20px!important;margin:0 5px!important;opacity:.4}
+html body.nova-main:not(.main-library-page)>header:not(.main-popup header){border-color:#ffffff20!important;background:linear-gradient(180deg,#ffffff0e,#ffffff13)!important;box-shadow:inset 0 1px #ffffff12!important}
+html body.nova-main .continue-card,html body.nova-main .continue-card.continue-primary{width:59px!important;height:59px!important;border-radius:15px!important;padding:2px!important}
+html body.nova-main .continue-card img{border-radius:12px!important}
+html body.nova-main .continue-cards{gap:15px}
+html body.nova-main:not(.main-library-page)>header .home-more-controls:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
+}
+body.nova-main>.owner-launcher{position:fixed!important;top:18px!important;right:18px!important;bottom:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:110!important;box-sizing:border-box;background:#ffffff0c!important;border:1px solid #ffffff25!important;backdrop-filter:blur(18px);border-radius:14px!important;padding:10px!important;box-shadow:inset 0 1px #ffffff10;}
+body.nova-main>.owner-launcher:hover{background:#ffffff20!important}
+body.nova-main>.owner-launcher svg{width:23px;height:23px}
+
+body.nova-main.main-library-page .home-more-controls{display:none!important}
+body.nova-main.main-library-page nav.main-dock{visibility:hidden!important;pointer-events:none!important}
+body.nova-main.main-library-page>header{transform:none!important;bottom:auto!important;right:auto!important}
+body.nova-main.main-library-page>header{top:18px!important;bottom:18px!important;height:calc(100dvh - 36px)!important;min-height:0!important;translate:none!important}
+body.nova-main.main-library-page .main-home-status{display:none!important}
+/* Keep one glass surface, rather than a second rectangular plate behind icons. */
+@media(min-width:701px){
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow-y:hidden;padding:3px 2px!important;gap:7px!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>button[data-page]{width:40px!important;min-width:40px!important;height:40px!important;display:grid!important;place-items:center!important;flex:none;padding:9px!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;transform:none!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>button[data-page].active{background:#ffffff12!important;box-shadow:inset 0 0 0 1px #ffffff14!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>button[data-page]:hover{background:#ffffff15!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>button[data-page]>:is(svg,img){width:22px!important;height:22px!important;transform:none!important;opacity:.95!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>button.active:after{display:none!important}
+html.nav-polished body.nova-main:not(.main-library-page)>header>nav>.nav-sep{margin:0 3px!important;height:17px!important;opacity:.3}
+}
+/* Staff entry stays on Home; its role checks and panel permissions are unchanged. */
+body.nova-main.main-library-page>.owner-launcher,
+body.nova-main:has(#panel:not([hidden]))>.owner-launcher,
+body.nova-main:has(.main-popup[open])>.owner-launcher,
+body.nova-main:has(.os-window:not([hidden]))>.owner-launcher{display:none!important}

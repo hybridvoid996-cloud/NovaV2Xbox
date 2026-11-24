@@ -1,11 +1,13 @@
 // Nova City: procedurally built low-poly neighbourhood.
 // Roads run along x/z = -60, 0, 60. Sidewalk centre lines are 6.5m either side of a road.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {rng} from './people.mjs?v=15';
-import {buildIsland,makeSkyDome,patterned,islandK,heightAt} from './env.mjs?v=15';
+import {surface,prop,carFromModel,vehicleModel,buildingModel} from './models.mjs?v=13';
+import {rng} from './people.mjs?v=39';
+import {buildIsland,makeSkyDome,patterned,islandK,heightAt,ISLAND_R} from './env.mjs?v=39';
 
-export const ROADS=[-60,0,60];
-export const WALK=[-66.5,-53.5,-6.5,6.5,53.5,66.5];
+export const ROADS=[-120,-60,0,60,120];
+export const EXT=180;   // half-length of every road; the island is sized around it
+export const WALK=ROADS.flatMap(r=>[r-6.5,r+6.5]);
 export const BOUND=114;
 
 // Key places (shared with game logic)
@@ -23,7 +25,7 @@ function canvasTex(w,h,draw,{repeat=[1,1]}={}){const c=document.createElement('c
 function noise(x,w,h,base,spread,count){x.fillStyle=base;x.fillRect(0,0,w,h);const r=rng(w*h+count);for(let i=0;i<count;i++){const v=Math.floor((r()-.5)*spread);x.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/255})`;x.fillRect(r()*w,r()*h,1+r()*2,1+r()*2)}}
 
 export function buildWorld(scene,{quality='high'}={}){
- const colliders=[],lamps=[],windowMats=[],cars=[],trees=[];
+ const colliders=[],lamps=[],windowMats=[],cars=[],trees=[],parkedCars=[],cullables=[];
  const addCollider=(minX,maxX,minZ,maxZ,h=10)=>colliders.push({minX,maxX,minZ,maxZ,h});
  const std=(o)=>new THREE.MeshStandardMaterial({roughness:.9,...o});
  const mesh=(geo,m,{x=0,y=0,z=0,cast=true,receive=true}={})=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=receive;scene.add(o);return o};
@@ -32,14 +34,29 @@ export function buildWorld(scene,{quality='high'}={}){
  // ---------- ground ----------
  const grassTex=canvasTex(256,256,(x,w,h)=>noise(x,w,h,'#3f7a3a',90,5000),{repeat:[60,60]});
  const island=buildIsland(scene,addCollider);
+ const curbM=std({color:'#b8b5ae',roughness:.85});
+ const asphaltM=surface('asphalt',2,48,{color:'#9a9ca3'}),paversM=surface('sidewalk',1,60);
+ const lineTex=asphaltM&&canvasTex(128,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#e8d36a';for(let y=0;y<h;y+=64)x.fillRect(w/2-3,y,6,34);x.fillStyle='#e4e4ea';x.fillRect(4,0,4,h);x.fillRect(w-8,0,4,h)});
  const roadTex=canvasTex(128,512,(x,w,h)=>{noise(x,w,h,'#4a4d54',46,5000);x.fillStyle='#e8d36a';for(let y=0;y<h;y+=64)x.fillRect(w/2-3,y,6,34);x.fillStyle='#d9d9df';x.fillRect(4,0,4,h);x.fillRect(w-8,0,4,h)});
  const walkTex=canvasTex(128,128,(x,w,h)=>{noise(x,w,h,'#9a9aa3',50,2500);x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=2;for(let i=0;i<=w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}});
  for(const r of ROADS){
   for(const axis of ['x','z']){
-   const tex=roadTex.clone();tex.needsUpdate=true;tex.repeat.set(1,22);
-   const geo=new THREE.PlaneGeometry(10,240).rotateX(-Math.PI/2);if(axis==='x')geo.rotateY(Math.PI/2);
-   mesh(geo,std({map:tex,roughness:.95}),{x:axis==='z'?r:0,z:axis==='x'?r:0,y:.02,cast:false});
-   for(const side of [-1,1]){const wt=walkTex.clone();wt.needsUpdate=true;wt.repeat.set(axis==='z'?1:60,axis==='z'?60:1);const sg=new THREE.BoxGeometry(axis==='z'?4:240,.18,axis==='z'?240:4);mesh(sg,std({map:wt}),{x:axis==='z'?r+side*7:0,z:axis==='x'?r+side*7:0,y:.09,cast:false})}
+   const tex=roadTex.clone();tex.needsUpdate=true;tex.repeat.set(1,Math.round(EXT/5.45));
+   const geo=new THREE.PlaneGeometry(10,EXT*2).rotateX(-Math.PI/2);if(axis==='x')geo.rotateY(Math.PI/2);
+   if(asphaltM){const am=asphaltM.clone();for(const k of ['map','normalMap','roughnessMap']){am[k]=asphaltM[k].clone();am[k].needsUpdate=true;am[k].repeat.set(axis==='z'?2:EXT*.4,axis==='z'?EXT*.4:2)}
+    mesh(geo,am,{x:axis==='z'?r:0,z:axis==='x'?r:0,y:.02,cast:false});
+    const lt=lineTex.clone();lt.needsUpdate=true;lt.repeat.set(1,Math.round(EXT/5.45));mesh(geo.clone(),new THREE.MeshStandardMaterial({map:lt,transparent:true,roughness:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),{x:axis==='z'?r:0,z:axis==='x'?r:0,y:.03,cast:false});}
+   else mesh(geo,std({map:tex,roughness:.95}),{x:axis==='z'?r:0,z:axis==='x'?r:0,y:.02,cast:false});
+   // sidewalks stop at every crossing street (no more paving across the road), with a curb along the road edge
+   const cuts=[-EXT,...ROADS.flatMap(q=>[q-5,q+5]),EXT];
+   for(let i=0;i<cuts.length;i+=2){const a=cuts[i],b=cuts[i+1],L=b-a,mid=(a+b)/2;if(L<1)continue;
+    for(const side of [-1,1]){
+     const rx=axis==='z'?L/1.6:4/1.6,rz=axis==='z'?4/1.6:L/1.6;
+     let sm;if(paversM){sm=paversM.clone();for(const k of ['map','normalMap','roughnessMap']){sm[k]=paversM[k].clone();sm[k].needsUpdate=true;sm[k].repeat.set(axis==='z'?2.5:L/1.6,axis==='z'?L/1.6:2.5)}sm.color=new THREE.Color('#d9d6cf')}else{const wt=walkTex.clone();wt.needsUpdate=true;wt.repeat.set(axis==='z'?1:L/4,axis==='z'?L/4:1);sm=std({map:wt})}
+     const sg=new THREE.BoxGeometry(axis==='z'?3.7:L,.16,axis==='z'?L:3.7);
+     const off=r+side*7.15;mesh(sg,sm,{x:axis==='z'?off:mid,z:axis==='x'?off:mid,y:.08,cast:false});
+     const cg=new THREE.BoxGeometry(axis==='z'?.3:L,.2,axis==='z'?L:.3),coff=r+side*5.15;mesh(cg,curbM,{x:axis==='z'?coff:mid,z:axis==='x'?coff:mid,y:.1,cast:false});
+    }}
   }
  }
  // crosswalk stripes at intersections
@@ -92,6 +109,8 @@ export function buildWorld(scene,{quality='high'}={}){
  // House: 1 or 2 floors, pitched roof, porch, picket fence along the street side.
  const chimneys=[],houses=[];let motelAt=null,gasAt=null;
  function house(cx,cz,face,{floors=1,lot=18}={}){
+  const hm=buildingModel(r()<.5?'house1':'house2',{w:10,d:9,maxScale:2.6});
+  if(hm)return modelHouse(hm,cx,cz,face,lot);
   const b=builder(),W=9.5+r()*2.5,D=7.5+r()*1.5,H=3.1*floors,wall=kitMat('w'+pickR(PASTEL),{color:pickR(PASTEL)}),roof=kitMat('r'+pickR(ROOFS),{color:pickR(ROOFS)});
   const wallM=kitMat('wall'+wall.color.getHexString(),{color:wall.color}),roofM=kitMat('roof'+roof.color.getHexString(),{color:roof.color,roughness:.8});
   b.box(stoneM,W+.3,.4,D+.3,{y:.2});b.box(wallM,W,H,D,{y:.4+H/2});
@@ -111,6 +130,18 @@ export function buildWorld(scene,{quality='high'}={}){
   const root=b.place(cx,cz,face>0?Math.PI:0);{const k=face>0?-1:1;if(chim)chimneys.push({x:cx+k*chim.x,y:chim.y,z:cz+k*chim.z});houses.push({x:cx,z:cz+k*(-D/2-2.4),cx,cz,k:-k,D,W})}
   const hx=face>0?-1:1;addCollider(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+3);
   return root;
+ }
+ // Model house on a lot: the house faces the street, with the picket fence, path and mailbox from the kit.
+ function modelHouse(hm,cx,cz,face,lot){
+  const {w:W,h:H,d:D}=hm.userData.size,b=builder();
+  const fzLot=-lot/2+.6;for(let x=-lot/2+.5;x<=lot/2-.5;x+=.42){if(Math.abs(x)<1.2)continue;b.box(trimM,.1,.9,.06,{x,y:.45,z:fzLot})}
+  for(const sx of [-1,1])b.box(trimM,lot/2-1.4,.08,.05,{x:sx*(lot/4+.35),y:.65,z:fzLot});
+  b.box(kitMat('path',{color:'#b9b2a6'}),1.4,.04,lot/2-D/2-2.4,{y:.02,z:-(lot/2+D/2+2.2)/2+.5});
+  b.box(darkM,.18,1.1,.18,{x:1.8,y:.55,z:fzLot-.2});b.box(kitMat('mail',{color:'#3d6bc0'}),.4,.35,.6,{x:1.8,y:1.2,z:fzLot-.2});
+  const ry=face>0?Math.PI:0;b.place(cx,cz,ry);
+  hm.rotation.y=ry+Math.PI;hm.position.set(cx,0,cz);scene.add(hm);cullables.push(hm);   // model fronts +z; the lot's street side is local -z
+  const k=face>0?-1:1;houses.push({x:cx,z:cz+k*(-D/2-2.4),cx,cz,k:-k,D,W});addCollider(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H);
+  return hm;
  }
  // Garage / workshop: corrugated walls and a roll-up door.
  const corrTex=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#a9b0b8';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(i,0,3,h);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(i+4,0,2,h)}},{repeat:[3,1]});
@@ -147,7 +178,7 @@ export function buildWorld(scene,{quality='high'}={}){
  // Empty lot: grass, a couple of trees (trees are added later), a bench.
  function yard(cx,cz){const b=builder();b.box(kitMat('bench',{color:'#8a5a36'}),2.4,.12,.6,{y:.55});for(const x of [-1,1])b.box(darkM,.1,.55,.5,{x,y:.27});b.place(cx,cz)}
 
- const blocks=[-90,-30,30,90];
+ const blocks=[-150,-90,-30,30,90,150];
  const reserved=new Set(['-30,-30','30,-30','30,30','-30,30','90,-30','-30,90']);
  for(const bx of blocks)for(const bz of blocks){
   if(reserved.has(bx+','+bz))continue;
@@ -158,15 +189,67 @@ export function buildWorld(scene,{quality='high'}={}){
    const x0=minX+ax*22+1,z0=minZ+az*22+1,cx=x0+9,cz=z0+9,face=az===0?-1:1;
    if(bx===-90&&bz===-30&&ax===1&&az===0){motel(cx,cz,face);motelAt={x:cx,z:cz};continue}
    if(bx===30&&bz===-90&&ax===0&&az===1){gasStation(cx,cz,face);const k=face>0?-1:1;gasAt={x:cx,z:cz,door:{x:cx+k*2.4,z:cz+k*1.3}};continue}
+   if((Math.abs(bx)===150||Math.abs(bz)===150)&&r()<.3&&townRow(x0,x0+20,z0,z0+20,face<0?'-z':'+z',bx*7+bz*13+ax+az*2))continue;
    const k=r();if(k<.5)house(cx,cz,face);else if(k<.72)house(cx,cz,face,{floors:2});else if(k<.88)garage(cx,cz,face);else yard(cx,cz);
   }
  }
  flushTown();
  // shops
+ // The front 12 m of a shop is a real room you walk into; the rest of the building stays solid.
+ const STORE_KEY={'GREEN THUMB':'garden','QUICK STOP':'quick','THREAD CO.':'thread'};
+ const STORE_COLS={garden:['#3f8f45','#5dbb63','#8a5a35','#c07a45','#2f6d36','#d9c27a','#6b4a2e'],quick:['#e8443a','#3d7be0','#ffd23f','#2fbf71','#ff7ad9','#e8912e','#8d5bd6','#f2f2f2'],thread:['#1b1b20','#f2f0ea','#5b3a8c','#ff6ad5','#3d7be0','#c0392b','#e0b33d','#2f7d45']};
+ const lit=(c,k=.16,o={})=>std({color:c,emissive:c,emissiveIntensity:k,...o});   // interiors read as lit without extra real lights
+ const tileTex=canvasTex(128,128,(x,w,h)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#e9e4da':'#d8d1c4';x.fillRect(i*32,j*32,32,32)}x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=2;for(let i=0;i<=128;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,128);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(128,i);x.stroke()}});
+ function storeRoom(cx,face,front,minZ,maxZ,name,wall){
+  const key=STORE_KEY[name]||'quick',inn=face<0?-1:1,D=12.3,zB=front+inn*D,zlo=Math.min(front,zB),zhi=Math.max(front,zB),zm=(zlo+zhi)/2,at=d=>front+inn*d;
+  building(cx-14,cx+14,face<0?minZ:zhi,face<0?zlo:maxZ,10,cx*7+face,wall);                 // solid back of the building
+  mesh(new THREE.BoxGeometry(28,4.8,D),std({color:wall}),{x:cx,y:6.6,z:zm});                    // upper floor over the shop
+  mesh(new THREE.BoxGeometry(28.6,.6,D+.3),std({color:'#f3efe6'}),{x:cx,y:9.3,z:zm});
+  const wallIn=lit('#f2ede3',.14),trim=lit('#3a3d44',.05);
+  for(const sx of [-1,1])boxAt(cx+sx*13.7-.15,cx+sx*13.7+.15,0,4.2,zlo,zhi,wallIn);               // side walls
+  const fz0=Math.min(front,front+inn*.3),fz1=Math.max(front,front+inn*.3);
+  boxAt(cx-14,cx-10.15,0,4.2,fz0,fz1,wallIn,false);boxAt(cx+3.85,cx+5,0,4.2,fz0,fz1,wallIn,false);boxAt(cx+7.4,cx+14,0,4.2,fz0,fz1,wallIn,false);
+  boxAt(cx-10.15,cx+3.85,3.5,4.2,fz0,fz1,wallIn,false);boxAt(cx+5,cx+7.4,2.95,4.2,fz0,fz1,wallIn,false);boxAt(cx-10.15,cx+3.85,0,.7,fz0,fz1,wallIn,false);
+  addCollider(cx-14,cx+5,fz0,fz1,4.2);addCollider(cx+7.4,cx+14,fz0,fz1,4.2);                      // the doorway is the gap
+  const ft=tileTex.clone();ft.needsUpdate=true;ft.repeat.set(7,3);mesh(new THREE.PlaneGeometry(27.4,D).rotateX(-Math.PI/2),lit('#ffffff',.12,{map:ft,roughness:.35}),{x:cx,y:.03,z:zm,cast:false});
+  mesh(new THREE.BoxGeometry(27.4,.1,D),lit('#f7f4ee',.25),{x:cx,y:4.15,z:zm,cast:false});
+  for(const dx of [-8,0,8])for(const d of [3.5,8.5])mesh(new THREE.BoxGeometry(3.2,.05,.6),std({color:'#fffdf4',emissive:'#fff6dc',emissiveIntensity:1.6}),{x:cx+dx,y:4.09,z:at(d),cast:false});
+  // counter + register; the clerk stands behind it facing the door
+  boxAt(cx-2.6,cx+2.6,0,1.02,Math.min(at(3.8),at(4.6)),Math.max(at(3.8),at(4.6)),lit('#6b4a33',.1));
+  mesh(new THREE.BoxGeometry(5.4,.06,1),lit('#1d1f24',.05,{roughness:.25,metalness:.3}),{x:cx,y:1.05,z:at(4.2)});
+  mesh(new THREE.BoxGeometry(.5,.32,.4),lit('#2a2c31',.08),{x:cx+1.6,y:1.24,z:at(4.25)});mesh(new THREE.BoxGeometry(.42,.24,.04),std({color:'#0e1a14',emissive:'#3dff8a',emissiveIntensity:.6}),{x:cx+1.6,y:1.5,z:at(4.05)});
+  PLACES[key].clerk={x:cx,z:at(5.2)};
+  // stock: one instanced mesh of products per store
+  const cols=STORE_COLS[key],items=[],m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),rr=rng(cx*3+face);
+  const put=(x,y,z,w,hh,d,ry=0)=>{q.setFromEuler(e.set(0,ry,0));items.push({m:new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(w,hh,d)),c:cols[Math.floor(rr()*cols.length)]})};
+  const fillShelf=(x0,x1,z,y,depth)=>{for(let x=x0+.15;x<x1-.15;){const w=.16+rr()*.22,hh=.18+rr()*.24;put(x+w/2,y+hh/2,z,w,hh,depth*(.6+rr()*.3));x+=w+.03}};
+  if(key==='thread'){
+   // clothing racks: chrome bars with shirts hanging on them
+   const chrome=std({color:'#d6dbe2',metalness:.85,roughness:.25});
+   for(const d of [7.4,10.2])for(const [x0,x1] of [[-11,-2.4],[2.4,11]]){const z=at(d);
+    mesh(new THREE.BoxGeometry(x1-x0,.05,.05),chrome,{x:cx+(x0+x1)/2,y:1.55,z});for(const xe of [x0,x1])mesh(new THREE.CylinderGeometry(.03,.03,1.55,8),chrome,{x:cx+xe,y:.78,z});
+    addCollider(cx+x0,cx+x1,z-.4,z+.4,1.6);for(let x=x0+.3;x<x1-.2;x+=.32)put(cx+x,1.12,z,.05,.78,.55,Math.PI/2)}
+  }else{
+   // gondola shelving in two rows with a centre aisle
+   for(const d of [7.6,10.3])for(const [x0,x1] of [[-11,-2.3],[2.3,11]]){const z=at(d);
+    boxAt(cx+x0,cx+x1,0,.22,z-.5,z+.5,lit('#2c2f35',.05));mesh(new THREE.BoxGeometry(x1-x0,1.75,.06),lit('#e7e2d8',.12),{x:cx+(x0+x1)/2,y:1.1,z});
+    for(const y of [.22,.72,1.22]){for(const sz of [-1,1]){mesh(new THREE.BoxGeometry(x1-x0,.04,.42),lit('#cfc8bb',.1),{x:cx+(x0+x1)/2,y:y+.02,z:z+sz*.24,cast:false});fillShelf(cx+x0,cx+x1,z+sz*.26,y+.04,.34)}}
+    addCollider(cx+x0,cx+x1,z-.5,z+.5,1.9)}
+  }
+  // wall shelving along the back wall
+  {const z=at(D-.35);for(const y of [.3,.85,1.4,1.95]){mesh(new THREE.BoxGeometry(26,.04,.5),lit('#cfc8bb',.1),{x:cx,y:y+.02,z,cast:false});fillShelf(cx-13,cx+13,z,y+.04,.38)}addCollider(cx-13.5,cx+13.5,Math.min(at(D-.7),at(D)),Math.max(at(D-.7),at(D)),2.2)}
+  // Quick Stop: glowing drink fridges along one side wall
+  if(key==='quick')for(let i=0;i<4;i++){const z=at(4.2+i*1.9);mesh(new THREE.BoxGeometry(.8,2.2,1.8),lit('#cfd6dd',.1),{x:cx-13.1,y:1.1,z});mesh(new THREE.BoxGeometry(.04,1.9,1.6),std({color:'#cfefff',emissive:'#bfe8ff',emissiveIntensity:.5,transparent:true,opacity:.6}),{x:cx-12.68,y:1.15,z,cast:false});for(const y of [.55,1.05,1.55])for(let k=0;k<6;k++)put(cx-12.9,y+.12,z-.65+k*.26,.12,.24,.12)}
+  if(key==='quick')addCollider(cx-13.6,cx-12.6,Math.min(at(3.2),at(11)),Math.max(at(3.2),at(11)),2.2);
+  // Green Thumb: potted plants by the window
+  if(key==='garden')for(let i=0;i<6;i++){const x=cx-9.5+i*2.2,z=at(1.3);mesh(new THREE.CylinderGeometry(.28,.22,.42,12),lit('#b56a3b',.08),{x,y:.21,z});mesh(new THREE.IcosahedronGeometry(.42,1),lit(['#3f8f45','#5dbb63','#2f6d36'][i%3],.1,{flatShading:true}),{x,y:.75,z})}
+  const geo=new THREE.BoxGeometry(1,1,1),im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.55,emissive:'#ffffff',emissiveIntensity:.08}),items.length);
+  const col=new THREE.Color();items.forEach((it,i)=>{im.setMatrixAt(i,it.m);im.setColorAt(i,col.set(it.c))});im.castShadow=false;im.receiveShadow=true;scene.add(im);im.userData.cullAt=new THREE.Vector3(cx,0,zm);cullables.push(im);
+ }
  const shop=(cx,face,name,color,accent,wall)=>{
   const front=face<0?-14:14;const minZ=face<0?-42:14,maxZ=face<0?-14:42;
-  building(cx-14,cx+14,minZ,maxZ,10,cx*7+face,wall);
   const out=face<0?1:-1,fz=front+out*.06;   // just in front of the facade
+  storeRoom(cx,face,front,minZ,maxZ,name,wall);
   // a lit shop interior painted on the glass: shelves of products, ceiling lights, a back wall
   const inside=canvasTex(512,192,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#fff8e8');g.addColorStop(1,'#e8dcc4');x.fillStyle=g;x.fillRect(0,0,w,h);
    x.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<5;i++)x.fillRect(30+i*100,8,60,6);
@@ -176,14 +259,14 @@ export function buildWorld(scene,{quality='high'}={}){
    x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.moveTo(0,0);x.lineTo(140,0);x.lineTo(40,h);x.lineTo(0,h);x.fill();});
   const glassM=std({map:inside,emissive:'#ffffff',emissiveMap:inside,emissiveIntensity:.55,roughness:.08,metalness:.1});
   const frameM=std({color:'#2a2d33',metalness:.4,roughness:.4}),accentM=std({color:accent}),kickM=std({color:'#3a3d44'});
-  mesh(new THREE.BoxGeometry(21,.7,.25),kickM,{x:cx,y:.35,z:fz});                                  // kick plate
-  mesh(new THREE.BoxGeometry(14,2.7,.08),glassM,{x:cx-3,y:2.05,z:fz+out*.02});                       // display window
+  mesh(new THREE.BoxGeometry(14,.7,.25),kickM,{x:cx-3,y:.35,z:fz});                                  // kick plate
+  mesh(new THREE.BoxGeometry(14,2.7,.06),new THREE.MeshStandardMaterial({color:'#bcd9e6',transparent:true,opacity:.18,roughness:.04,metalness:.4,depthWrite:false}),{x:cx-3,y:2.05,z:fz+out*.02,cast:false});                       // display window
   for(let i=0;i<=4;i++)mesh(new THREE.BoxGeometry(.14,2.9,.2),frameM,{x:cx-10+i*3.5,y:2.05,z:fz+out*.05});
-  mesh(new THREE.BoxGeometry(21,.18,.22),frameM,{x:cx,y:.72,z:fz+out*.05});mesh(new THREE.BoxGeometry(21,.18,.22),frameM,{x:cx,y:3.42,z:fz+out*.05});
+  mesh(new THREE.BoxGeometry(14,.18,.22),frameM,{x:cx-3,y:.72,z:fz+out*.05});mesh(new THREE.BoxGeometry(21,.18,.22),frameM,{x:cx,y:3.42,z:fz+out*.05});
   // glass door with a handle
-  mesh(new THREE.BoxGeometry(2.4,2.75,.08),std({color:'#9fc6d8',roughness:.05,metalness:.3,transparent:true,opacity:.55}),{x:cx+6.2,y:1.4,z:fz+out*.02});
+  {const dr=mesh(new THREE.BoxGeometry(2.3,2.75,.06),std({color:'#9fc6d8',roughness:.05,metalness:.3,transparent:true,opacity:.4}),{x:cx+5.1,y:1.4,z:front-out*1.2,cast:false});dr.rotation.y=Math.PI/2}
   mesh(new THREE.BoxGeometry(2.7,.16,.24),frameM,{x:cx+6.2,y:2.86,z:fz+out*.05});for(const dx of [-1.3,1.3])mesh(new THREE.BoxGeometry(.14,2.9,.24),frameM,{x:cx+6.2+dx,y:1.45,z:fz+out*.05});
-  mesh(new THREE.BoxGeometry(.06,.9,.08),std({color:'#d9dde3',metalness:.9,roughness:.2}),{x:cx+5.4,y:1.4,z:fz+out*.12});
+  mesh(new THREE.BoxGeometry(.08,.9,.06),std({color:'#d9dde3',metalness:.9,roughness:.2}),{x:cx+5.18,y:1.4,z:front-out*2.1});
   mesh(new THREE.BoxGeometry(2.6,.3,.03),std({color:accent,emissive:accent,emissiveIntensity:.3}),{x:cx+6.2,y:3.15,z:fz+out*.18});
   // sign band + neon letters
   mesh(new THREE.BoxGeometry(22,1.6,.35),accentM,{x:cx,y:4.4,z:fz+out*.1});
@@ -207,8 +290,30 @@ export function buildWorld(scene,{quality='high'}={}){
  // police station
  building(76,104,-42,-16,12,555,'#b9c8dc');
  const pSign=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#0b1a33';x.fillRect(0,0,w,h);x.font='bold 70px Segoe UI, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#9cc8ff';x.fillText('POLICE',w/2,h/2+4)});
+ for(const [px,n] of [[83,'cop'],[90,'cop_suv'],[97,'cop']]){const pc=vehicleModel(n,{length:n==='cop_suv'?4.7:4.5});if(!pc)break;pc.g.position.set(px,0,-12.4);pc.g.rotation.y=Math.PI/2;scene.add(pc.g);addCollider(px-2.3,px+2.3,-13.4,-11.4,1.6)}
  mesh(new THREE.BoxGeometry(12,2.4,.3),std({map:pSign,emissive:'#ffffff',emissiveMap:pSign,emissiveIntensity:.8}),{x:90,y:7,z:-15.8});
 
+ // A block filled with townhouse models standing shoulder to shoulder along its street side.
+ function townRow(minX,maxX,minZ,maxZ,front,seed){
+  const along=front==='-x'||front==='+x'?'z':'x',len=along==='z'?maxZ-minZ:maxX-minX,depth=along==='z'?maxX-minX:maxZ-minZ;
+  const NAMES=['building1_large','building2_large','building3_big','building4','building1_small','building2_small','building3_small'];const rr=rng(seed);
+  const ry={'-z':Math.PI,'+z':0,'-x':-Math.PI/2,'+x':Math.PI/2}[front];
+  let pos=0,placed=0;const parts=[];
+  while(pos<len-2){const name=NAMES[Math.floor(rr()*NAMES.length)],m=buildingModel(name,{w:len,d:Math.min(depth,10),maxScale:2.2});if(!m)return false;
+   const {w}=m.userData.size;if(pos+w>len+.3){if(placed){const lastGap=len-pos;if(lastGap>4){const f=buildingModel('building3_small',{w:lastGap,d:Math.min(depth,10),maxScale:2.2});if(f){parts.push({m:f,w:f.userData.size.w,at:pos});pos+=f.userData.size.w}}break}}
+   parts.push({m,w,at:pos});pos+=w;placed++;if(placed>8)break}
+  const extra=(len-pos)/2;   // centre the row on the block
+  for(const p of parts){const c=-len/2+extra+p.at+p.w/2;const {d}=p.m.userData.size;
+   const off=-depth/2+d/2;   // flush with the street face
+   if(along==='z'){const fx=front==='-x'?minX:maxX,sx=front==='-x'?1:-1;p.m.position.set(fx+sx*d/2,0,(minZ+maxZ)/2+c)}
+   else{const fz=front==='-z'?minZ:maxZ,sz=front==='-z'?1:-1;p.m.position.set((minX+maxX)/2+c,0,fz+sz*d/2)}
+   p.m.rotation.y=ry;scene.add(p.m);cullables.push(p.m)}
+  // a plain back block fills the rest of the lot so nothing looks hollow from behind
+  const maxD=Math.max(...parts.map(p=>p.m.userData.size.d)),maxH=Math.max(...parts.map(p=>p.m.userData.size.h));
+  if(depth-maxD>1){const bh=maxH*.8;if(along==='z'){const fx=front==='-x'?minX+maxD:minX,tx=front==='-x'?maxX:maxX-maxD;mesh(new THREE.BoxGeometry(tx-fx,bh,len),std({color:'#8a7f72'}),{x:(fx+tx)/2,y:bh/2,z:(minZ+maxZ)/2})}
+   else{const fz=front==='-z'?minZ+maxD:minZ,tz=front==='-z'?maxZ:maxZ-maxD;mesh(new THREE.BoxGeometry(len,bh,tz-fz),std({color:'#8a7f72'}),{x:(minX+maxX)/2,y:bh/2,z:(fz+tz)/2})}}
+  addCollider(minX,maxX,minZ,maxZ,maxH);return true;
+ }
  // ---------- apartment with walk-in grow room ----------
  const wallM=std({color:'#d8cfc0'}),floorM=std({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#7a5536';x.fillRect(0,0,w,h);for(let i=0;i<h;i+=16){x.fillStyle=i/16%2?'#6e4b2f':'#82593a';x.fillRect(0,i,w,15)}},{repeat:[4,3]})});
  const A={minX:-32,maxX:-12,minZ:-26,maxZ:-11};
@@ -232,7 +337,9 @@ export function buildWorld(scene,{quality='high'}={}){
   mesh(new THREE.BoxGeometry(4,.18,1.6),kitMat('canopy',{color:'#2f3a4a'}),{x:-21.5,y:3.2,z:A.maxZ+1.1});for(const dx of [-1.8,1.8])mesh(new THREE.CylinderGeometry(.06,.06,3.1,8),kitMat('pole',{color:'#2b2d33',metalness:.5}),{x:-21.5+dx,y:1.55,z:A.maxZ+1.8});
   mesh(new THREE.BoxGeometry(3.4,.14,1.2),kitMat('stone',{color:'#9a958c'}),{x:-21.5,y:.07,z:A.maxZ+.95})}
  // neighbours in the block
- building(-50,-36,-50,-30,16,222,'#a3786a');building(-34,-12,-50,-30,12,223,'#c9c0b0');building(-50,-36,-28,-10,10,224,'#6d7682');
+ if(!townRow(-50,-36,-50,-30,'-x',222))building(-50,-36,-50,-30,16,222,'#a3786a');
+ if(!townRow(-34,-12,-50,-30,'-z',223))building(-34,-12,-50,-30,12,223,'#c9c0b0');
+ if(!townRow(-50,-36,-28,-10,'-x',224))building(-50,-36,-28,-10,10,224,'#6d7682');
  const roomLight=new THREE.PointLight('#c79bff',14,18,1.6);roomLight.position.set(-22,3.5,-19);scene.add(roomLight);
  const lampPanel=mesh(new THREE.BoxGeometry(8,.08,1.2),std({color:'#222',emissive:'#e4c8ff',emissiveIntensity:1.6}),{x:-25,y:3.9,z:-23.5,cast:false});
  // door sign
@@ -283,22 +390,24 @@ export function buildWorld(scene,{quality='high'}={}){
   addCollider(x-.3,x+.3,z-.3,z+.3,3)};
  const pine=(x,z,s=1)=>{const hy=heightAt(x,z);mesh(new THREE.CylinderGeometry(.12*s,.2*s,1.6*s,7),trunkM,{x,y:hy+.8*s,z});const m=pineMs[Math.floor(r()*3)];for(let i=0;i<4;i++){const c=mesh(new THREE.ConeGeometry((1.7-i*.35)*s,(1.9-i*.2)*s,9),m,{x,y:hy+(1.7+i*1.05)*s,z});c.rotation.y=r()*3}};
  for(let i=0;i<26;i++){const x=park.minX+3+r()*(park.maxX-park.minX-6),z=park.minZ+3+r()*(park.maxZ-park.minZ-6);if(Math.abs(x+30)<5||Math.abs(z-90)<5)continue;if(z<90&&x>-29)continue;if(z<85&&x<-34&&x>-46)continue;tree(x,z,.9+r()*.6)}
- for(const s of WALK)for(let p=-100;p<=100;p+=24){if(r()<.5)continue;const along=p+12;const off=s>0?2.2:-2.2;if(Math.abs(along%60)<12)continue;if(r()<.5)tree(s+off,along,.8);}
+ for(const s of WALK)for(let p=-(EXT-20);p<=EXT-20;p+=24){if(r()<.5)continue;const along=p+12;const off=s>0?2.2:-2.2;if(Math.abs(along%60)<12)continue;if(r()<.5)tree(s+off,along,.8);}
 
  // ---------- street lamps ----------
  const poleM=std({color:'#2b2d33',metalness:.6,roughness:.4}),bulbM=std({color:'#fff6d8',emissive:'#ffd98a',emissiveIntensity:0});
- for(const rr of ROADS)for(let p=-105;p<=105;p+=21){for(const side of [-1,1]){if(r()<.3)continue;const x=rr+side*8.6,z=p;if(ROADS.some(q=>Math.abs(q-z)<8))continue;mesh(new THREE.CylinderGeometry(.08,.1,5,8),poleM,{x,y:2.5,z});const arm=mesh(new THREE.BoxGeometry(1.2,.08,.08),poleM,{x:x-side*.6,y:5,z});const b=mesh(new THREE.BoxGeometry(.5,.12,.3),bulbM,{x:x-side*1.1,y:4.92,z,cast:false});lamps.push(new THREE.Vector3(x-side*1.1,4.8,z));addCollider(x-.15,x+.15,z-.15,z+.15,5)}}
+ for(const rr of ROADS)for(let p=-(EXT-15);p<=EXT-15;p+=21){for(const side of [-1,1]){if(r()<.3)continue;const x=rr+side*8.6,z=p;if(ROADS.some(q=>Math.abs(q-z)<8))continue;mesh(new THREE.CylinderGeometry(.08,.1,5,8),poleM,{x,y:2.5,z});const arm=mesh(new THREE.BoxGeometry(1.2,.08,.08),poleM,{x:x-side*.6,y:5,z});const b=mesh(new THREE.BoxGeometry(.5,.12,.3),bulbM,{x:x-side*1.1,y:4.92,z,cast:false});lamps.push(new THREE.Vector3(x-side*1.1,4.8,z));addCollider(x-.15,x+.15,z-.15,z+.15,5)}}
  // ---------- parked + moving cars ----------
  const CARC=['#c0392b','#2c3e50','#f1c40f','#ecf0f1','#16a085','#8e44ad','#d35400','#1b1b1f'];
- const car=(color)=>{const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,4.2),std({color,metalness:.4,roughness:.4}));body.position.y=.65;const top=new THREE.Mesh(new THREE.BoxGeometry(1.7,.6,2.2),std({color:'#1a2433',metalness:.6,roughness:.15}));top.position.set(0,1.25,-.2);g.add(body,top);for(const [wx,wz]of [[-.9,1.3],[.9,1.3],[-.9,-1.3],[.9,-1.3]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.25,12).rotateZ(Math.PI/2),std({color:'#111'}));w.position.set(wx,.36,wz);g.add(w)}const hl=new THREE.Mesh(new THREE.BoxGeometry(1.5,.15,.05),std({color:'#fff',emissive:'#fff2c0',emissiveIntensity:.3}));hl.position.set(0,.7,2.11);g.add(hl);g.traverse(o=>{if(o.isMesh){o.castShadow=true}});scene.add(g);return g};
- for(let i=0;i<14;i++){const rr=ROADS[Math.floor(r()*3)],axis=r()<.5?'x':'z',p=-100+r()*200;if(ROADS.some(q=>Math.abs(q-p)<10))continue;const c=car(CARC[Math.floor(r()*CARC.length)]);const side=r()<.5?-1:1;if(axis==='z'){c.position.set(rr+side*3.6,0,p);c.rotation.y=side>0?0:Math.PI;addCollider(rr+side*3.6-1,rr+side*3.6+1,p-2.1,p+2.1,1.6)}else{c.position.set(p,0,rr+side*3.6);c.rotation.y=Math.PI/2;addCollider(p-2.1,p+2.1,rr+side*3.6-1,rr+side*3.6+1,1.6)}}
- for(let i=0;i<6;i++){const c=car(CARC[i]);const lane=i%2?1.8:-1.8;const loopAxis=i<3?'z':'x';const road=ROADS[i%3];cars.push({g:c,axis:loopAxis,road,lane,pos:-110+i*40,speed:(i%2?1:-1)*(9+i)})}
+ const CARM=['car_sedan','car_hatchback','car_stationwagon','car_taxi','car_sedan','car_hatchback','car_stationwagon','car_sedan'];
+ const QCARS=['normalcar1','normalcar2','suv','sportscar','sportscar2','taxi','normalcar1','suv'];
+ const car=(color,big)=>{const qn=big?(['bus','schoolbus','ambulance'][Math.floor(r()*3)]):QCARS[Math.max(0,CARC.indexOf(color))%QCARS.length];const qv=vehicleModel(qn,{length:qn==='ambulance'?6:big?10.5:4.4});if(qv){qv.g.userData={wheels:qv.wheels,steer:qv.steer,wr:qv.wr,radius:qv.len/2*.55,len:qv.len,exhaust:new THREE.Vector3(.5,.32,-qv.len/2-.1),model:qn};scene.add(qv.g);return qv.g}const mc=carFromModel(CARM[Math.max(0,CARC.indexOf(color))%CARM.length],{length:4.2});if(mc){mc.g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(mc.g);return mc.g}const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,4.2),std({color,metalness:.4,roughness:.4}));body.position.y=.65;const top=new THREE.Mesh(new THREE.BoxGeometry(1.7,.6,2.2),std({color:'#1a2433',metalness:.6,roughness:.15}));top.position.set(0,1.25,-.2);g.add(body,top);for(const [wx,wz]of [[-.9,1.3],[.9,1.3],[-.9,-1.3],[.9,-1.3]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.25,12).rotateZ(Math.PI/2),std({color:'#111'}));w.position.set(wx,.36,wz);g.add(w)}const hl=new THREE.Mesh(new THREE.BoxGeometry(1.5,.15,.05),std({color:'#fff',emissive:'#fff2c0',emissiveIntensity:.3}));hl.position.set(0,.7,2.11);g.add(hl);g.traverse(o=>{if(o.isMesh){o.castShadow=true}});scene.add(g);return g};
+ for(let i=0;i<26;i++){const rr=ROADS[Math.floor(r()*ROADS.length)],axis=r()<.5?'x':'z',p=-(EXT-20)+r()*(EXT-20)*2;if(ROADS.some(q=>Math.abs(q-p)<10))continue;const c=car(CARC[Math.floor(r()*CARC.length)]);const side=r()<.5?-1:1;if(axis==='z'){c.position.set(rr+side*3.6,0,p);c.rotation.y=side>0?0:Math.PI;addCollider(rr+side*3.6-1,rr+side*3.6+1,p-2.1,p+2.1,1.6)}else{c.position.set(p,0,rr+side*3.6);c.rotation.y=Math.PI/2;addCollider(p-2.1,p+2.1,rr+side*3.6-1,rr+side*3.6+1,1.6)}if(c.userData.wheels){c.userData.collider=colliders[colliders.length-1];parkedCars.push(c)}}
+ for(let i=0;i<6;i++){const c=car(CARC[i],i===2||i===5);const lane=i%2?1.8:-1.8;const loopAxis=i<3?'z':'x';const road=ROADS[i%3];cars.push({g:c,axis:loopAxis,road,lane,pos:-(EXT-10)+i*40,speed:(i%2?1:-1)*(9+i)})}
 
  // ---------- edge of map ----------
  const fenceM=std({color:'#3a3d44'});
  // (the sea is the edge of the map now)
  // pines along the coast (the distant hills are islands out at sea now)
- for(let i=0;i<300;i++){const ang=r()*Math.PI*2,k=.86+r()*.12;const R=140*(1+.035*Math.sin(ang*5)+.02*Math.sin(ang*11+1.3))*k;const ca=Math.cos(ang),sa=Math.sin(ang),q=Math.pow(Math.pow(Math.abs(ca),4)+Math.pow(Math.abs(sa),4),.25);const x=ca/q*R,z=sa/q*R;if(Math.abs(x)<125&&Math.abs(z)<125&&Math.max(Math.abs(x),Math.abs(z))<114)continue;if(ROADS.some(q=>Math.abs(q-x)<8||Math.abs(q-z)<8))continue;if(Math.abs(x)<20&&z>112)continue;pine(x,z,.9+r()*.9)}
+ for(let i=0;i<300;i++){const ang=r()*Math.PI*2,k=.86+r()*.12;const R=ISLAND_R*(1+.035*Math.sin(ang*5)+.02*Math.sin(ang*11+1.3))*k;const ca=Math.cos(ang),sa=Math.sin(ang),q=Math.pow(Math.pow(Math.abs(ca),4)+Math.pow(Math.abs(sa),4),.25);const x=ca/q*R,z=sa/q*R;if(Math.abs(x)<125&&Math.abs(z)<125&&Math.max(Math.abs(x),Math.abs(z))<114)continue;if(ROADS.some(q=>Math.abs(q-x)<8||Math.abs(q-z)<8))continue;if(Math.abs(x)<64&&z>112)continue;if(z<-ISLAND_R*.79&&Math.abs(x)<125)continue;pine(x,z,.9+r()*.9)}
 
  // ---------- bus stop ----------
  {const steel=std({color:'#c9ced6',metalness:.7,roughness:.3}),glassB=new THREE.MeshStandardMaterial({color:'#bfe3f2',transparent:true,opacity:.28,roughness:.05,metalness:.2,depthWrite:false});
@@ -311,7 +420,7 @@ export function buildWorld(scene,{quality='high'}={}){
   mesh(new THREE.CylinderGeometry(.05,.05,2.8,8),steel,{x:6.0,y:1.4,z:-8.6});const bs=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1e5aa8';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle='#fff';x.font='900 40px Segoe UI, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('BUS',64,66)});
   mesh(new THREE.CylinderGeometry(.42,.42,.04,24).rotateX(Math.PI/2),std({map:bs}),{x:6.0,y:2.85,z:-8.6});addCollider(.9,5.1,-10.1,-9.95,2.6)}
 
- return {colliders,lamps,windowMats,bulbM,cars,trees,potSlots,roomLight,lampPanel,apartment:A,chimneys,houses,motel:motelAt,gas:gasAt,island};
+ return {colliders,parkedCars,cullables,lamps,windowMats,bulbM,cars,trees,potSlots,roomLight,lampPanel,apartment:A,chimneys,houses,motel:motelAt,gas:gasAt,island};
 }
 
 // Sidewalk graph for NPCs: every intersection of sidewalk lines, edges along the lines.
@@ -340,7 +449,7 @@ export function makeSky(scene,renderer){
   top.copy(tmp).multiplyScalar(.78);horizon.copy(tmp).lerp(new THREE.Color('#ffffff'),.28*dayAmt+.05);if(duskAmt>.2)horizon.lerp(new THREE.Color('#ffb07a'),duskAmt*.45);
   scene.background=horizon.clone();scene.fog.color.copy(horizon);
   sunDir.set(Math.cos(ang)*80,Math.max(2,Math.sin(ang)*90),30).normalize();
-  const u=dome.material.uniforms;u.uTop.value.copy(top);u.uHorizon.value.copy(horizon);u.uSunDir.value.copy(sunDir);u.uNight.value=1-dayAmt;u.uSun.value.set(duskAmt>.3?'#ffb27a':'#fff2d6').multiplyScalar(dayAmt*.9+.05);dome.position.set(player.x,0,player.z);
+  const u=dome.material.uniforms;u.uTop.value.copy(top);u.uHorizon.value.copy(horizon);u.uSunDir.value.copy(sunDir);u.uNight.value=1-dayAmt;u.uTime.value=performance.now()/1000;u.uSun.value.set(duskAmt>.3?'#ffb27a':'#fff2d6').multiplyScalar(dayAmt*.9+.05);dome.position.set(player.x,0,player.z);
   world.island?.update(performance.now()/1000,sunDir,horizon);if(world.island)world.island.lighthouseLamp.emissiveIntensity=.4+(1-dayAmt)*3;
   sun.intensity=.15+dayAmt*2.1;sun.color.set(duskAmt>.3?'#ffb27a':dayAmt>.1?'#fff1d6':'#8fa8ff');
   const sx=Math.cos(ang)*80,sy=Math.max(15,Math.abs(height)*90);
@@ -353,4 +462,25 @@ export function makeSky(scene,renderer){
   const want=Math.round((.18+dayAmt*.5)*20)/20;if(want!==envLevel){envLevel=want;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if('envMapIntensity' in m)m.envMapIntensity=want})}
   return {dayAmt,nightAmt};
  }};
+}
+
+// Bake static meshes that share a material into one mesh each (trees, sidewalks, fences, trim...).
+// Only plain opaque meshes sitting directly in the scene are touched; anything animated lives in groups.
+import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
+export function batchStatic(scene){
+ scene.updateMatrixWorld(true);const groups=new Map();
+ for(const o of scene.children){
+  if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.userData.keep||!o.visible)continue;
+  const m=o.material;if(!m||Array.isArray(m)||m.transparent||!m.isMeshStandardMaterial)continue;
+  const g=o.geometry,key=m.uuid+'|'+Object.keys(g.attributes).sort().join(',')+'|'+(g.index?'i':'n')+'|'+g.groups.length;
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);
+ }
+ let removed=0;
+ for(const list of groups.values()){
+  if(list.length<3)continue;
+  const merged=mergeGeometries(list.map(o=>o.geometry.clone().applyMatrix4(o.matrixWorld)),false);if(!merged)continue;
+  const mesh=new THREE.Mesh(merged,list[0].material);mesh.castShadow=list.some(o=>o.castShadow);mesh.receiveShadow=list.some(o=>o.receiveShadow);
+  for(const o of list)scene.remove(o);scene.add(mesh);removed+=list.length-1;
+ }
+ return removed;
 }

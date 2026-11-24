@@ -48,7 +48,11 @@ export const VAPES={
 // Guns only hurt NPCs, rival crews and police. Players can't be shot.
 export const GUNS={
  gun_pistol:{name:'Nova 9 Pistol',short:'Pistol',price:320,rank:1,dmg:34,rate:.3,mag:12,reload:1.2,spread:.012,auto:false,range:70,kick:1},
- gun_smg:{name:'Viper SMG',short:'SMG',price:950,rank:2,dmg:17,rate:.09,mag:30,reload:1.7,spread:.035,auto:true,range:50,kick:.55}
+ gun_revolver:{name:'Bulldog Revolver',short:'Revolver',price:650,rank:1,dmg:60,rate:.55,mag:6,reload:2,spread:.008,auto:false,range:80,kick:2.2},
+ gun_smg:{name:'Viper SMG',short:'SMG',price:950,rank:2,dmg:17,rate:.09,mag:30,reload:1.7,spread:.035,auto:true,range:50,kick:.55},
+ gun_shotgun:{name:'Breaker Shotgun',short:'Shotgun',price:1600,rank:2,dmg:15,pellets:8,rate:.85,mag:6,reload:2.4,spread:.11,auto:false,range:28,kick:3},
+ gun_rifle:{name:'Raptor Rifle',short:'Rifle',price:3200,rank:3,dmg:29,rate:.11,mag:30,reload:2,spread:.016,auto:true,range:110,kick:.9},
+ gun_sniper:{name:'Longshot Sniper',short:'Sniper',price:5200,rank:4,dmg:125,rate:1.3,mag:5,reload:2.8,spread:.002,auto:false,range:230,kick:4}
 };
 
 export const ITEMS={
@@ -70,6 +74,8 @@ export const ITEMS={
  snack_bar:{name:'Protein Bar',price:4,shop:'gas',icon:'🍫',heal:20},
  ...Object.fromEntries(Object.entries(GUNS).map(([id,g])=>[id,{name:g.name,price:g.price,shop:'arms',rank:g.rank,icon:'🔫',gun:true}])),
  ammo:{name:'Ammo Box (×24)',price:24,shop:'arms',icon:'🧰',gives:{ammo:24}},
+ fishing_rod:{name:'Fishing Rod',price:120,shop:'tackle',icon:'🎣',once:true},
+ bait:{name:'Bait (×10)',price:8,shop:'tackle',icon:'🪱',gives:{bait:10}},
  med_kit:{name:'Med Kit',price:30,shop:'arms',icon:'🩹'},
  ...Object.fromEntries(Object.entries(VAPES).map(([id,v])=>[id,{name:v.name,price:v.price,shop:v.shop,shops:v.shop==='quick'?['gas']:undefined,rank:v.rank,icon:'💨',vape:true,gives:{[id]:v.hits}}])),
  ...Object.fromEntries(Object.entries(MIXERS).map(([id,m])=>[id,{name:m.name,price:m.price,shop:'quick',icon:'🧂',mixer:true}]))

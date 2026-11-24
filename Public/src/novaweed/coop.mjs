@@ -10,8 +10,8 @@
 //   gifts/{toUid}/{push}: {from,name,money?,key?,bags?,quality?}   any member
 // novaWeed/invites/{uid}/{fromUid}: {code,name,at}                 friends only
 import * as THREE from '/vendor/three/three.module.min.js';
-import {makePerson,animatePerson,setHighEyes} from './people.mjs?v=15';
-import {gunModel} from './player.mjs?v=15';
+import {makePerson,animatePerson,setHighEyes,punchPose} from './people.mjs?v=39';
+import {gunModel} from './player.mjs?v=39';
 
 const ROOT='novaWeed';
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -68,26 +68,17 @@ export class Coop{
  }
 
  listen(){
-  const {onValue,onChildAdded}=this.net.fb;
+  const {onValue,onChildAdded,onChildChanged,onChildRemoved}=this.net.fb;
   this.stops.push(onValue(this.r('status'),s=>{if(this.closed)return;if(s.val()==='closed'&&!this.isHost){this.emit('closed');this.leave()}}));
-  this.stops.push(onValue(this.r('players'),s=>{
-   const data=s.val()||{};
-   if(!this.isHost&&this.joinedOnce&&!data[this.me]){this.emit('kicked');this.leave();return}
-   if(data[this.me])this.joinedOnce=true;
-   for(const [uid,p]of Object.entries(data)){if(uid===this.me)continue;let rp=this.players.get(uid);
-    if(!rp){rp={uid,name:p.name||'Player',look:p.look||{},target:new THREE.Vector3(),yaw:0,mv:0,model:null,samples:[],lastP:'',evSeen:null,vs:0};this.players.set(uid,rp);this.emit('join',rp)}
-    if(JSON.stringify(p.look||{})!==JSON.stringify(rp.look)){rp.look=p.look||{};this.emit('look',rp)}
-    if(p.p){const key=JSON.stringify(p.p);if(key!==rp.lastP){rp.lastP=key;const now=performance.now(),last=rp.samples.at(-1);
-      // after a pause, restart interpolation from where they stood instead of sliding slowly
-      if(last&&now-last.t>250)rp.samples.push({...last,t:now-90});
-      rp.samples.push({t:now,x:p.p.x,y:p.p.y||0,z:p.p.z,yaw:p.p.yaw||0});if(rp.samples.length>30)rp.samples.splice(0,rp.samples.length-30)}
-     rp.target.set(p.p.x,0,p.p.z);rp.yaw=p.p.yaw;rp.mv=p.p.mv;rp.held=p.p.held;rp.w=p.p.w||0;rp.high=!!p.p.h}
-    const ev=Array.isArray(p.e)?p.e:Object.values(p.e||{});
-    if(rp.evSeen==null)rp.evSeen=ev.reduce((m,e)=>Math.max(m,e?.id||0),0);
-    else for(const e of ev.filter(e=>e&&e.id>rp.evSeen).sort((a,b)=>a.id-b.id)){rp.evSeen=e.id;this.emit('event',rp,e)}}
-   for(const [uid,rp]of this.players)if(!data[uid]){this.players.delete(uid);this.emit('leave',rp)}
-   this.count=Object.keys(data).length;
-  }));
+  // One callback per player that changed. (Listening to the whole player list re-processed
+  // everyone, outfits included, about 12 times a second per player: that was the co-op lag.)
+  const playersRef=this.r('players'),present=new Set();
+  const upsert=s=>{const uid=s.key,p=s.val();if(!p)return;present.add(uid);this.count=present.size;
+   if(uid===this.me){this.joinedOnce=true;return}
+   this.readPlayer(uid,p)};
+  this.stops.push(onChildAdded(playersRef,upsert),onChildChanged(playersRef,upsert),onChildRemoved(playersRef,s=>{const uid=s.key;present.delete(uid);this.count=present.size;
+   if(uid===this.me){if(!this.isHost&&this.joinedOnce){this.emit('kicked');this.leave()}return}
+   const rp=this.players.get(uid);if(rp){this.players.delete(uid);this.emit('leave',rp)}}));
   this.stops.push(onValue(this.r('pots'),s=>{const v=s.val();if(!v)return;this.pots=Object.values(v).map(unpackPot);this.emit('pots',this.pots)}));
   if(!this.isHost){
    this.stops.push(onValue(this.r('clock'),s=>{if(s.val())this.clock=s.val()}));
@@ -98,6 +89,20 @@ export class Coop{
   this.stops.push(onChildAdded(this.r('gifts/'+this.me),s=>{const g=s.val();this.net.fb.remove(s.ref).catch(()=>{});if(g)this.emit('gift',g)}));
  }
 
+ // One player's data arrived (join, move, outfit change or events).
+ readPlayer(uid,p){
+  let rp=this.players.get(uid);
+  if(!rp){rp={uid,name:p.name||'Player',look:p.look||{},lookKey:JSON.stringify(p.look||{}),target:new THREE.Vector3(),yaw:0,mv:0,model:null,samples:[],lastP:'',evSeen:null,vs:0};this.players.set(uid,rp);this.emit('join',rp)}
+  else{const lookKey=JSON.stringify(p.look||{});if(lookKey!==rp.lookKey){rp.lookKey=lookKey;rp.look=p.look||{};this.emit('look',rp)}}
+  if(p.p){const q=p.p,key=q.x+','+q.z+','+q.y+','+q.yaw;if(key!==rp.lastP){rp.lastP=key;const now=performance.now(),last=rp.samples.at(-1);
+    // after a pause, restart interpolation from where they stood instead of sliding slowly
+    if(last&&now-last.t>250)rp.samples.push({...last,t:now-90});
+    rp.samples.push({t:now,x:q.x,y:q.y||0,z:q.z,yaw:q.yaw||0});if(rp.samples.length>30)rp.samples.splice(0,rp.samples.length-30)}
+   rp.target.set(q.x,0,q.z);rp.yaw=q.yaw;rp.mv=q.mv;rp.held=q.held;rp.w=q.w||0;rp.high=!!q.h}
+  const ev=Array.isArray(p.e)?p.e:Object.values(p.e||{});
+  if(rp.evSeen==null)rp.evSeen=ev.reduce((m,e)=>Math.max(m,e?.id||0),0);
+  else for(const e of ev.filter(e=>e&&e.id>rp.evSeen).sort((a,b)=>a.id-b.id)){rp.evSeen=e.id;this.emit('event',rp,e)}
+ }
  // Called every frame by the game.
  // Queue an event (shot, hit, damage). It goes out with the next position update.
  emitEvent(ev){this.evOut.push(clean({...ev,id:++this.evSeq}));if(this.evOut.length>12)this.evOut.shift();this.evDirty=true}
@@ -189,20 +194,29 @@ export function updateAvatars(players,dt,t){
   const tag=typeof rp.held==='string'&&!rp.held.startsWith('v:')?rp.held:'';
   if(tag!==rp.heldTag){rp.heldTag=tag;g.userData.hand.clear();const p=tag&&prop(tag);if(p)g.userData.hand.add(p);rp.muzzle=p?.userData?.muzzle||null}
   pose(g,tag,t);
+  // A punch they threw (shown on the same delay as their movement).
+  const pu=rp.punch;if(pu){const p=(performance.now()-pu.at)/(pu.hook?430:340);if(p>=1)rp.punch=null;else if(p>0)punchPose(g,p,pu.side,pu.hook)}
  }
 }
 // Clients draw host-simulated NPCs, smoothing between 4Hz updates, and copy knockdowns from the host.
 export function applyTargets(list,targets,dt,t){
  if(!targets)return;
+ const now=performance.now(),view=now-320;   // the host sends every 250 ms
  list.forEach((n,i)=>{const tg=targets[i];if(!tg)return;const g=n.g;
   const dead=!!tg[5];
   if(dead&&!n.dead){n.dead=true;n.deadT=0;n.order=null}
-  if(!dead&&n.dead){n.dead=false;n.hp=undefined;g.rotation.x=0;g.position.y=0;g.position.set(tg[0],0,tg[1])}
+  if(!dead&&n.dead){n.dead=false;n.hp=undefined;g.rotation.x=0;g.position.y=0;g.position.set(tg[0],0,tg[1]);n._s=null;n._tg=null}
   if(n.dead)return;
-  const tx=tg[0],tz=tg[1];
-  const dx=tx-g.position.x,dz=tz-g.position.z,dist=Math.hypot(dx,dz);
-  if(dist>10)g.position.set(tx,0,tz);else{g.position.x+=dx*Math.min(1,dt*6);g.position.z+=dz*Math.min(1,dt*6)}
-  let diff=tg[2]-g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));g.rotation.y+=diff*Math.min(1,dt*8);
+  // Keep the last few host updates and draw a little in the past, blending between two of them,
+  // so people walk smoothly instead of being tugged toward each new 4-per-second position.
+  if(n._tg!==tg){n._tg=tg;const s=(n._s||=[]),last=s.at(-1);
+   if(last&&now-last.t>700)s.push({...last,t:now-260});
+   s.push({t:now,x:tg[0],z:tg[1],r:tg[2]});if(s.length>8)s.splice(0,s.length-8)}
+  const s=n._s;while(s.length>2&&s[1].t<=view)s.shift();
+  const a=s[0],b=s[1];let tx=a.x,tz=a.z,tr=a.r;
+  if(b&&view>a.t){const k=Math.min(1,(view-a.t)/Math.max(1,b.t-a.t));tx=a.x+(b.x-a.x)*k;tz=a.z+(b.z-a.z)*k;let d=b.r-a.r;d=Math.atan2(Math.sin(d),Math.cos(d));tr=a.r+d*k}
+  g.position.x=tx;g.position.z=tz;
+  let diff=tr-g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));g.rotation.y+=diff*Math.min(1,dt*14);
   if(tg.length>4)g.visible=!!tg[4];
   n.w.v=tg[3]?1.3:0;animatePerson(g,t,tg[3]?1:0);
  });

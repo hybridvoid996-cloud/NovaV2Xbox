@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {avatarSelection} from '../Public/src/roblox-avatar-selection.mjs';
+const equipped=[{id:1,assetType:{id:11}},{id:2,assetType:{id:12}},{id:3,assetType:{id:41}},{id:4,assetType:{id:17}}];
+test('selecting a shirt replaces the previous shirt while preserving the rest of the avatar',()=>{assert.deepEqual(avatarSelection(equipped,8,11),[2,3,4,8]);assert.deepEqual(avatarSelection(equipped,8,'11'),[2,3,4,8]);});
+test('selecting an equipped item removes it and accessories can be combined',()=>{assert.deepEqual(avatarSelection(equipped,1,11),[2,3,4]);assert.deepEqual(avatarSelection(equipped,8,41),[1,2,3,4,8]);assert.deepEqual(avatarSelection(equipped,3,41,{remove:true}),[1,2,4]);});
+test('invalid IDs cannot change equipped items',()=>{for(const id of ['invalid',-1,0,Infinity])assert.throws(()=>avatarSelection(equipped,id,11));assert.deepEqual(avatarSelection(equipped,1,undefined,{toggle:false}),[1,2,3,4]);assert.equal(equipped.length,4)});

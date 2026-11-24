@@ -16,6 +16,7 @@ remote-agent/dist/
 docs/game-audit/
 
 # Local deployment staging; never commit generated bundles
+.codex-research/
 .aws-stage/
 .amplify-public/
 .amplify-hosting/

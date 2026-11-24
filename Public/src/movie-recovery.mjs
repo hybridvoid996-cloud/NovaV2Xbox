@@ -1,5 +1,5 @@
 // Bound startup waits; only confirmed media loss can interrupt ready playback.
-export function createMovieRecovery({launch,onState,timeout=25000,maxStartup=60000,maxAttempts=3,schedule=setTimeout,cancel=clearTimeout}){
+export function createMovieRecovery({launch,onState,timeout=25000,maxStartup=60000,maxAttempts=3,retryDelay=attempt=>Math.min(2000,1000*attempt),schedule=setTimeout,cancel=clearTimeout}){
  let generation=0,attempt=0,timer,limit,cleanup;
  function clear(){cancel(timer);cancel(limit);timer=limit=undefined;cleanup?.();cleanup=undefined}
  function stop(){generation++;clear()}
@@ -8,7 +8,7 @@ export function createMovieRecovery({launch,onState,timeout=25000,maxStartup=600
   const current=()=>token===generation&&phase!=='failed';
   function fail(allowReady=false){if(!current()||phase!=='loading'&&!(allowReady&&phase==='ready'))return;phase='failed';cancel(timer);cancel(limit);cleanup?.();cleanup=undefined;
    if(attempt>=(typeof maxAttempts==='function'?maxAttempts():maxAttempts)){onState('error',attempt);return}
-   onState('reconnecting',attempt+1);timer=schedule(()=>{if(token===generation)run()},Math.min(2000,1000*attempt));
+   onState('reconnecting',attempt+1);timer=schedule(()=>{if(token===generation)run()},retryDelay(attempt));
   }
   const ready=()=>{if(!current()||phase!=='loading')return;phase='ready';cancel(timer);cancel(limit);onState('ready',attempt)};
   const hold=({awaitingUser=false}={})=>{if(!current()||phase!=='loading')return;interactive=true;cancel(timer);if(awaitingUser)cancel(limit);onState('interactive',attempt)};

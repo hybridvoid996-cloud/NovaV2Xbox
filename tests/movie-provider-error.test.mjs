@@ -20,3 +20,7 @@ test('visible stream fetch failures request recovery without treating unrelated 
  assert(isMovieProviderError('Failed to fetch. Try again or switch server.'));
  assert(!isMovieProviderError('Failed to fetch comments'));
 });
+
+test('an explicit unable-to-play media failure advances to another provider',()=>{assert.equal(isMovieProviderError('INITIALIZING Andromeda / Source 01 Unable to play media.'),true)});
+
+test('Cinezo no-source failures trigger recovery instead of an endless loader',()=>{assert.equal(isMovieProviderError('No working sources found Please try again in a moment'),true);});

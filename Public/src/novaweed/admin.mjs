@@ -1,7 +1,7 @@
 // Nova Weed owner panel. Only shown when Nova's server says the signed-in account is an owner.
-import {ITEMS,GUNS,VAPES,STRAINS,EFFECTS,RANKS,BOARDS,productKey,productName} from './economy.mjs?v=15';
-import {RIDES} from './vehicles.mjs?v=15';
-import {BUSINESSES,CAREERS} from './life.mjs?v=15';
+import {ITEMS,GUNS,VAPES,STRAINS,EFFECTS,RANKS,BOARDS,productKey,productName} from './economy.mjs?v=39';
+import {RIDES} from './vehicles.mjs?v=39';
+import {BUSINESSES,CAREERS} from './life.mjs?v=39';
 
 // Ask Nova who this is. Never throws; owner stays false when signed out or offline.
 export async function checkOwner(G){
@@ -29,7 +29,7 @@ export function openAdmin(G,{h,money,openModal,closeModal,sfx}){
     btn('Clear wanted',()=>{G.wanted=0;G.curfewChase=false;for(const o of G.police)if(!o.dead)o.w.release();done('Wanted cleared')}),
     btn('Clear effects',()=>{G.effects={};done('Effects cleared')}),
     btn('Get lifted',()=>{G.effects.high=performance.now()/1000+60;done('Lifted for 60s')})),
-   sec('Teleport',...[['Home',P.home.door.x,P.home.door.z+2],['Bus stop',P.spawn.x,P.spawn.z],['Green Thumb',P.garden.clerk.x,P.garden.clerk.z+2.4],['Quick Stop',P.quick.clerk.x,P.quick.clerk.z-2.4],['Thread Co.',P.thread.clerk.x,P.thread.clerk.z-2.4],['Police',P.police.x,P.police.z+4],['Park',P.park.x,P.park.z-10],['Island Motors',0,121],['Vic (motel)',(G.world.motel?.x||-79)+8.5,(G.world.motel?.z||-41)-3.6],['Fuel & Go',G.world.gas?.door.x||16,(G.world.gas?.door.z||-80)-2],['Beach pier',20,150]].map(([n,x,z])=>btn(n,()=>{closeModal(G);if(G.driving)G.rides.exit();G.player.teleport(x,z,G.player.yaw);G.toast('Teleported to '+n)})),
+   sec('Teleport',...[['Home',P.home.door.x,P.home.door.z+2],['Bus stop',P.spawn.x,P.spawn.z],['Green Thumb',P.garden.clerk.x,P.garden.clerk.z+2.4],['Quick Stop',P.quick.clerk.x,P.quick.clerk.z-2.4],['Thread Co.',P.thread.clerk.x,P.thread.clerk.z-2.4],['Police',P.police.x,P.police.z+4],['Park',P.park.x,P.park.z-10],['Island Motors',0,190],['Vic (motel)',(G.world.motel?.x||-79)+8.5,(G.world.motel?.z||-41)-3.6],['Fuel & Go',G.world.gas?.door.x||16,(G.world.gas?.door.z||-80)-2],['Beach pier',20,150]].map(([n,x,z])=>btn(n,()=>{closeModal(G);if(G.driving)G.rides.exit();G.player.teleport(x,z,G.player.yaw);G.toast('Teleported to '+n)})),
     ...(G.coop?[...G.coop.players.values()].filter(rp=>rp.model).map(rp=>btn('→ '+rp.name,()=>{closeModal(G);const p=rp.model.position;G.player.teleport(p.x+1.5,p.z,G.player.yaw)})):[]))
   ],
   Items:()=>{

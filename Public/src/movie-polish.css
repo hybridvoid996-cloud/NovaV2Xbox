@@ -1,0 +1,78 @@
+/* Nova Movies: restrained, flat finishing styles. No glows, no glass, one radius, one accent. Loaded last. */
+:root{--nm-bg:#141414;--nm-surface:#181818;--nm-text:#e5e5e5;--nm-muted:#a3a3a3;--nm-r:4px}
+
+/* Top bar: a plain scrim over the banner, solid once you scroll. */
+.cinema-nav{background:linear-gradient(180deg,rgba(0,0,0,.7) 10%,transparent)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;box-shadow:none!important;transition:background-color .4s ease!important}
+.cinema-nav.is-scrolled{background:var(--nm-bg)!important}
+.cinema-nav nav a,.cinema-nav nav button{color:var(--nm-text);transition:color .2s}
+.cinema-nav nav a:hover,.cinema-nav nav button:hover{color:var(--nm-muted)}
+.cinema-nav [aria-current=page],.cinema-nav nav .active,.cinema-nav nav .is-active{color:#fff!important;font-weight:700}
+.cinema-nav-avatar{border-radius:var(--nm-r)!important}
+
+/* Banner: one scrim for legibility, flat buttons. */
+.cinema-hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:linear-gradient(90deg,rgba(0,0,0,.6) 0%,transparent 55%),linear-gradient(0deg,var(--nm-bg) 0%,transparent 28%)}
+.cinema-hero-copy,.cinema-hero-dots{position:relative;z-index:2}
+.cinema-hero-actions{gap:10px!important}
+.cinema-play,.cinema-info{border-radius:var(--nm-r)!important;font-weight:700!important;box-shadow:none!important;backdrop-filter:none!important;transition:background-color .15s!important}
+.cinema-play{background:#fff!important;color:#000!important}
+.cinema-play:hover{background:rgba(255,255,255,.75)!important}
+.cinema-info{background:rgba(109,109,110,.7)!important;color:#fff!important}
+.cinema-info:hover{background:rgba(109,109,110,.4)!important}
+
+/* Rows and cards: same radius everywhere, no shadows, no zoom (the hover pop-up does that job). */
+.cinema-row-head h2,.cinema-row h2{font-size:clamp(16px,1.4vw,20px)!important;font-weight:700!important;letter-spacing:0!important;color:var(--nm-text)!important}
+.cinema-track{gap:6px!important}
+.cinema-card,.cinema-genre-card,.cinema-destination,.cinema-editorial-card,.cinema-service{border-radius:var(--nm-r)!important;box-shadow:none!important}
+.cinema-card{overflow:hidden}
+.cinema-anime-audio-badge{border-radius:2px!important}
+
+/* Hover pop-up: flat card, plain shadow, outlined circle buttons. */
+.movie-hover-preview{border-radius:6px!important;background:var(--nm-surface)!important;border:0!important;box-shadow:0 8px 24px rgba(0,0,0,.6)!important}
+.movie-hover-actions{gap:8px!important}
+.movie-hover-actions button{border-radius:50%!important;border:2px solid rgba(255,255,255,.5)!important;background:rgba(42,42,42,.6)!important;color:#fff;box-shadow:none!important;transition:border-color .15s!important}
+.movie-hover-actions button:hover{border-color:#fff!important}
+.movie-hover-actions button:first-child{background:#fff!important;border-color:#fff!important;color:#000!important}
+.movie-hover-copy > small{color:var(--nm-muted)}
+
+/* Title page: same buttons as the banner. */
+.nova-title-actions button{border-radius:var(--nm-r)!important;font-weight:700!important;box-shadow:none!important;backdrop-filter:none!important}
+.nova-title-actions button:first-child{background:#fff!important;color:#000!important}
+.nova-title-actions button:first-child:hover{background:rgba(255,255,255,.75)!important}
+.nova-title-actions button:not(:first-child){background:rgba(109,109,110,.7)!important;color:#fff!important;border:0!important}
+.nova-title-actions button:not(:first-child):hover{background:rgba(109,109,110,.4)!important}
+.nova-title-hero{border-radius:6px!important}
+
+/* Title page: no black frame. The page takes the artwork's colour and drifts slowly. */
+.cinema-main:has(> .nova-title-page),.cinema-main:has(> * > .nova-title-page){background:rgb(var(--movie-art-base,18,18,20))!important;isolation:isolate}
+.nova-title-page{background:transparent!important}
+.cinema-main:has(.nova-title-page)::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+ background:radial-gradient(40% 45% at 20% 25%,rgba(var(--movie-art-accent,76,86,104),.42),transparent 70%),
+  radial-gradient(45% 50% at 80% 70%,rgba(var(--movie-art-soft,40,44,52),.9),transparent 70%),
+  radial-gradient(35% 40% at 70% 15%,rgba(var(--movie-art-accent,76,86,104),.22),transparent 70%);
+ animation:nm-drift 26s ease-in-out infinite alternate}
+.cinema-main:has(.nova-title-page)::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.35))}
+@keyframes nm-drift{0%{transform:translate3d(-4%,-3%,0) rotate(0deg)}50%{transform:translate3d(3%,2%,0) rotate(8deg)}100%{transform:translate3d(-2%,4%,0) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){.cinema-main::before{animation:none!important}}
+html.reduce-motion .cinema-main::before{animation:none!important}
+
+/* Episode controls: one shared style for search, Ratings, Oldest, Mark watched and the season picker. */
+.nova-title-page .nova-episode-toolbar .cinema-info,
+.nova-title-page .nova-episode-toolbar .movie-icon-button,
+.nova-title-page .nova-season-trigger,
+.nova-title-page .nova-season-selector,
+.nova-title-page .nova-episode-search{
+ height:40px!important;min-height:40px!important;padding:0 16px!important;border-radius:var(--nm-r)!important;
+ background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14)!important;color:var(--nm-text)!important;
+ font:600 14px/1 "Segoe UI",system-ui,sans-serif!important;box-shadow:none!important;backdrop-filter:none!important;
+ transition:background-color .15s,border-color .15s!important}
+.nova-title-page .nova-episode-toolbar .cinema-info:hover,
+.nova-title-page .nova-episode-toolbar .movie-icon-button:hover,
+.nova-title-page .nova-season-trigger:hover{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.24)!important}
+.nova-title-page .nova-episode-search{font-weight:400!important;padding:0 14px!important}
+.nova-title-page .nova-episode-search::placeholder{color:var(--nm-muted)}
+.nova-title-page .nova-episode-search:focus{outline:none;border-color:rgba(255,255,255,.5)!important;background:rgba(255,255,255,.1)!important}
+.nova-title-page .nova-episode-toolbar svg{width:16px;height:16px}
+.nova-title-page .nova-season-menu{border-radius:6px!important;background:rgb(var(--movie-art-base,24,24,26))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 28px rgba(0,0,0,.5)!important;backdrop-filter:none!important}
+.nova-title-page .nova-season-option{border-radius:var(--nm-r)!important;background:transparent!important}
+.nova-title-page .nova-season-option:hover,.nova-title-page .nova-season-option[aria-selected=true]{background:rgba(255,255,255,.1)!important}

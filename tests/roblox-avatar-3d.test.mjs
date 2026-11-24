@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseAvatarOBJ} from '../Public/src/roblox-avatar-3d.mjs';
+test('avatar models triangulate polygons and preserve material groups and UVs',()=>{const model=parseAvatarOBJ('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nusemtl shirt\nf 1/1 2/2 3/3 4/4\nusemtl face\nf -4/1 -3/2 -2/3');assert.equal(model.get('shirt').positions.length,18);assert.equal(model.get('shirt').uvs.length,12);assert.deepEqual(model.get('face').positions,[0,0,0,1,0,0,1,1,0]);});

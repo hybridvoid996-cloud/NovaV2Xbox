@@ -1,6 +1,6 @@
-import {isMovieProviderError} from './movie-provider-error.mjs?v=20261117-movies2';
+import {isMovieProviderError} from './movie-provider-error.mjs?v=20261121-urflix2';
 // Provider players can live several frames below the watch page.
-export function readMoviePlayback(frame,session=''){
+export function readMoviePlayback(frame,session='',includeVideo=false){
  const visited=new Set();let best=null,providerError=false,interactive=false,awaitingUser=false,userPlay=false;
  function scan(doc,depth){
   if(!doc||visited.has(doc)||depth>6)return;visited.add(doc);
@@ -18,7 +18,7 @@ export function readMoviePlayback(frame,session=''){
     const rect=video.getBoundingClientRect(),style=doc.defaultView.getComputedStyle(video);
     if(rect.width<160||rect.height<90||style.display==='none'||style.visibility==='hidden')continue;
     const area=rect.width*rect.height,rank=!video.error&&video.readyState>=2?2:0;
-    if(!best||rank>best.rank||rank===best.rank&&area>best.area)best={rank,area,ready:video.readyState>=2,currentTime:video.currentTime,duration:video.duration,ended:video.ended,error:!!video.error};
+    if(!best||rank>best.rank||rank===best.rank&&area>best.area)best={rank,area,...(includeVideo?{video}:{}),ready:video.readyState>=2,currentTime:video.currentTime,duration:video.duration,ended:video.ended,error:!!video.error};
    }
    for(const child of doc.querySelectorAll('iframe')){
     const rect=child.getBoundingClientRect(),style=doc.defaultView.getComputedStyle(child);

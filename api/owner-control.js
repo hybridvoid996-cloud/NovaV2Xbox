@@ -1,3 +1,4 @@
+import {moviePartyAction} from '../server/movie-party.mjs';
 import {aiWorkspace} from '../server/ai-workspace.mjs';
 import {accountSupport} from '../server/account-support.mjs';
 import {gameSync} from '../server/game-sync.mjs';
@@ -10,6 +11,7 @@ import {upgradeNitro} from '../server/nitro-upgrade.mjs';
 import {chatDirectoryAction} from '../server/chat-directory.mjs';
 import {challengeCatalog,challengeActivity,advanceChallenges} from '../server/challenge-progress.mjs';
 import {dailyRewards} from '../server/daily-rewards.mjs';
+import {queueAction} from '../server/nova-queue.mjs';
 import {rankAction,ownerGrantRank} from '../server/nova-ranks.mjs';
 import {livePollVoters} from '../server/live-poll-voters.mjs';
 import {issueAccountRecovery,revokeAccountRecovery} from '../server/account-recovery.mjs';
@@ -49,6 +51,7 @@ if(action==='gameStatuses')return reply(200,{statuses:publicStatuses((await db.r
 if(action==='status')return reply(200,{owner,buildNowTools:!ban.exists()&&(owner||baseRole.val()==='Buildgghacks'),ban:protectedOwner?null:ban.val(),progress:(await db.ref('novaControl/progress/'+who.uid).get()).val()});
 if(action==='appeal'){const reason=text(b.reason,2000);if(reason.length<10)throw Error('Explain your appeal in at least 10 characters.');await db.ref('novaControl/appeals/'+who.uid).set({uid:who.uid,name:account.name,reason,scope:b.scope==='chat'?'chat':'nova',at:now,status:'pending'});return reply(200,{ok:true})}
 if(ban.exists()&&!protectedOwner)return reply(403,{error:'Your Nova access is suspended.'});
+if(typeof action==='string'&&action.startsWith('movieParty'))return reply(200,await moviePartyAction({db,uid:who.uid,account,b,now}));
 if(['searchProxyStatus','searchProxySave','searchProxyDelete','searchProxyEnable','searchProxyTest','searchProxySession'].includes(action))return reply(200,await searchProxyAction({db,uid:who.uid,action,b,now}));
 if(['streakClaim','streakRestore','dailyRewardsStatus','streakProfile','friendInviteCreate','friendInviteClaim'].includes(action))return reply(200,await dailyRewards({db,auth,uid:who.uid,account,action,b,now}));
 if(action==='robloxAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Roblox Launcher is available to owners and admins only.'});return reply(200,{allowed:true})}
@@ -57,6 +60,7 @@ if(['rankPulse','rankProfile','rankMusic','rankMovie','rankBoard'].includes(acti
 if(['buyHack','hackAccess','hackAvailability'].includes(action))return reply(200,await hackShopAction({db,uid:who.uid,action,b,now,initial}));
 if(action.startsWith('buildNowInvite')){const result=await buildNowInviteAction({action,b,db,uid:who.uid,account,owner,now});return reply(result.status,result.body);}
 if(['chatMutualFriends','chatFriendRequest','chatDirectory','chatRequests','chatRequestSend','chatRequestAccept','chatRequestIgnore'].includes(action))return reply(200,await chatDirectoryAction(db,who.uid,action,b,now));
+if(['queueJoin','queueBeat','queueLeave','queueAdmin'].includes(action))return reply(200,await queueAction({db,uid:who.uid,account,role:role.val(),action,b,now}));
 if(action==='ackNitroUpdate'){await db.ref('novaControl/nitroReprice/'+who.uid+'/seen').set(true);return reply(200,{ok:true})}
 if(action==='aiWorkspace'){if(ban.exists())return reply(403,{error:'Your account access is suspended.'});return reply(200,await aiWorkspace({db,uid:who.uid,account,b,now}))}
 if(action==='chatAIMessage')return reply(200,await chatAIMessage({db,uid:who.uid,b,now}));

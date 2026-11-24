@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {animeArtwork,providerAnimeItem,normalizeAnimeFeed,hianimeIdentity,createAnimeProviders} from '../server/movie-anime-providers.mjs';
+import {animeArtwork,providerAnimeItem,normalizeAnimeFeed,hianimeIdentity,createAnimeProviders,hianimeEpisodeInfo} from '../server/movie-anime-providers.mjs';
 import {animeProviderRoutes} from '../Public/src/movie-playback-routes.mjs';
 import {animePlayerHTML} from '../Public/src/movie-anime-player-compat.mjs';
 import {runInNewContext} from 'node:vm';
@@ -37,9 +37,9 @@ test('provider details retain episode identity and cache verified playback links
   return new Response('<a href="https://anilist.co/anime/21">AniList</a><a href="/watch-one-piece-episode-1-1a877">Watch</a>');
  });
  const detail=await adapter.details('21');assert.equal(detail.id,'21');assert.equal(detail.animePlayers.length,2);assert.equal(detail.episodeItems[0].number,1);
- assert.equal(await adapter.details('21'),detail);assert.equal(calls,3);
+ assert.equal(await adapter.details('21'),detail);assert.equal(calls,4);
  const routes=animeProviderRoutes({...detail,episode:4,audio:'sub'});
- assert(routes.some(url=>url.includes('ani.pm/ani/one-piece-21-knnjzt?ep=4')));
+ assert(routes.some(url=>url.includes('ani.pm/ani/one-piece-21-knnjzt/episode-4?ep=4')));
  assert(routes.some(url=>new URL(url).pathname==='/watch-one-piece-episode-4-1a877'));
  assert.deepEqual(animeProviderRoutes({...detail,id:'22'}),[]);
  assert.deepEqual(animeProviderRoutes({...detail,episode:1.5}),[]);
@@ -56,9 +56,19 @@ test('anime players receive the selected language before their scripts run',()=>
   const data=new Map([['anipm:app:v1',JSON.stringify({volume:.5})]]);
   runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
   if(key==='hk-audio'){assert.equal(data.get(key),'dub');assert(!html.includes('window.top.location.href'))}
-  else assert.deepEqual(JSON.parse(data.get(key)),{volume:.5,defaultLang:'sub'});
+  else assert.deepEqual(JSON.parse(data.get(key)),{volume:.5,autoplayNext:false,defaultLang:'sub'});
  }
  const html='<head>unchanged</head>';assert.equal(animePlayerHTML(html,'https://evil.example/?lang=dub'),html);
+});
+
+test('episode routes apply Nova audio preferences and HiAnime starts with the requested language',()=>{
+ const ani=animePlayerHTML('<head></head>','https://ani.pm/ani/one-piece-21-gjovxa/episode-4?lang=sub');
+ assert(ani.includes('defaultLang:"sub"'));
+ const redirected=animePlayerHTML('<head></head>','https://ani.pm/anime/one-piece-1642-frlqjl/episode-4?lang=sub');
+ assert(redirected.includes('defaultLang:"sub"'),'the canonical redirect must keep the audio choice');
+ const hi=animePlayerHTML('<head></head><main data-hk-watch="{&quot;lang&quot;:&quot;dub&quot;,&quot;ep&quot;:4}"><div id="hk-player"></div><button class="hk-srv" data-version="sub" aria-pressed="false"></button><button class="hk-srv lit" data-version="dub" aria-pressed="true"></button></main>','https://hianime.ms/watch-one-piece-episode-4-1a877?lang=sub');
+ assert(hi.includes('&quot;lang&quot;:&quot;sub&quot;'));assert.match(hi,/<button class="hk-srv lit" data-version="sub" aria-pressed="true"/);assert.match(hi,/<button class="hk-srv" data-version="dub" aria-pressed="false"/);
+ assert(hi.includes('#hk-player{position:fixed'));assert(hi.includes('body:has(#hk-player){visibility:hidden'));
 });
 
 test('Anime tab returns its bundled catalog promptly even when every service hangs',async()=>{
@@ -101,3 +111,6 @@ test('anime feed retains movie and new-library categories',()=>{
  const d=normalizeAnimeFeed({feed:{'/anime/top-watched?range=week&format=MOVIE&view=rail':{items:[row]},'/anime/catalog?sort=newest&year=2026&avail=sourced':{items:[row]}}});
  assert.equal(d.rails.anime_movies.results[0].id,'21');assert.equal(d.rails.new_anime.results[0].id,'21');
 });
+
+test('full anime metadata retains real still images and per-episode audio flags',async()=>{const adapter=createAnimeProviders(async url=>{if(String(url).includes('/api/anime/ani/')){assert.ok(!String(url).includes('phase=core'));return Response.json({...row,routeId:'one-piece-21-test',subCount:2,dubCount:1,episodes:[{number:1,title:'First',thumbnail:'/api/anime/art/still/21/1',sub:true,dub:true},{number:2,title:'Second',thumbnail:'/api/anime/art/still/21/2',sub:true,dub:false}]})}return new Response('')});const d=await adapter.details('21');assert.equal(d.episodeItems[0].still,'https://ani.pm/api/anime/art/still/21/1');assert.equal(d.episodeItems[1].dub,false);assert.equal(d.audioAvailabilityKnown,true);});
+test('HiAnime audio flags are accepted only for the verified title and episode link',()=>{const identity={path:'/watch-title-episode-{episode}-abc'};const html='<a href="/watch-title-episode-1-abc" data-episode="1" data-sub="1" data-dub="0" data-name="First"></a><a href="/watch-other-episode-2-xyz" data-episode="2" data-sub="1" data-dub="1"></a>';assert.deepEqual(hianimeEpisodeInfo(html,identity),[{number:1,name:'First',sub:true,dub:false}]);});

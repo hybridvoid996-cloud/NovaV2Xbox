@@ -1,33 +1,41 @@
 // Nova Weed: an original first-person grow-and-sell game made for Nova.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {GUNS,VAPES,STRAINS,EFFECTS,ITEMS,SHIRTS,HATS,RANKS,rankOf,productName,productValue,parseKey,baseProduct,tickPot,potStage,harvestYield,newSave,clockText,isNight} from './economy.mjs?v=15';
-import {makePerson,randomLook,makeCustomers,Walker,animatePerson} from './people.mjs?v=15';
-import {buildWorld,walkGraph,makeSky,PLACES,WALK} from './world.mjs?v=15';
-import {Player} from './player.mjs?v=15';
-import {createAction,spawnDealer} from './action.mjs?v=15';
-import {createRides} from './vehicles.mjs?v=15';
-import {createLife} from './life.mjs?v=15';
-import {buildShops} from './shops.mjs?v=15';
-import {createGPS} from './phone.mjs?v=15';
-import {checkOwner,openAdmin} from './admin.mjs?v=15';
-import {createPost} from './post.mjs?v=15';
-import {buildProps} from './props.mjs?v=15';
-import {createHomes,createBuyerFx} from './homes.mjs?v=15';
-import {iconEl} from './icons.mjs?v=15';
-import {setProductNames} from './economy.mjs?v=15';
-import {buildMenuSet} from './menu.mjs?v=15';
-import {makePlantModel,makePotModel,makeSoil} from './plants.mjs?v=15';
-import {createFx,exhale,wisp,puff,chimney,exhaust,haze} from './fx.mjs?v=15';
-import {sfx,engine,startAmbience,setVolume,resume as resumeAudio} from './audio.mjs?v=15';
-import {openTalk,openFriends,h,money,openModal,closeModal,modalOpen,openShop,openPacking,openMixing,openOffer,openPhone,openSettings,openCredits,openPause,potLabel,effectTags,openCoopMenu,openGift,openChat} from './ui.mjs?v=15';
-import {Coop,spawnAvatar,updateAvatars,applyTargets} from './coop.mjs?v=15';
+import {modelsReady,qReady,setLodCamera} from './models.mjs?v=13';
+import {GUNS,VAPES,STRAINS,EFFECTS,ITEMS,SHIRTS,HATS,RANKS,rankOf,productName,productValue,parseKey,baseProduct,tickPot,potStage,harvestYield,newSave,clockText,isNight} from './economy.mjs?v=39';
+import {makePerson,randomLook,makeCustomers,Walker,animatePerson} from './people.mjs?v=39';
+import {buildWorld,walkGraph,makeSky,PLACES,WALK,EXT,batchStatic} from './world.mjs?v=39';
+import {Player} from './player.mjs?v=39';
+import {createAction,spawnDealer} from './action.mjs?v=39';
+import {createFishing} from './fishing.mjs?v=5';
+import {createTraffic} from './traffic.mjs?v=4';
+import {createAircraft} from './aircraft.mjs?v=2';
+import {createBoom} from './boom.mjs?v=1';
+import {createPursuit} from './pursuit.mjs?v=1';
+import {createGarage} from './garage.mjs?v=1';
+import {createBoats} from './boat.mjs?v=1';
+import {createRides} from './vehicles.mjs?v=39';
+import {createLife} from './life.mjs?v=39';
+import {buildShops} from './shops.mjs?v=39';
+import {createGPS} from './phone.mjs?v=39';
+import {checkOwner,openAdmin} from './admin.mjs?v=39';
+import {createPost} from './post.mjs?v=39';
+import {buildProps} from './props.mjs?v=39';
+import {createHomes,createBuyerFx} from './homes.mjs?v=39';
+import {iconEl} from './icons.mjs?v=39';
+import {setProductNames} from './economy.mjs?v=39';
+import {buildMenuSet} from './menu.mjs?v=39';
+import {makePlantModel,makePotModel,makeSoil} from './plants.mjs?v=39';
+import {createFx,exhale,wisp,puff,chimney,exhaust,haze} from './fx.mjs?v=39';
+import {sfx,engine,startAmbience,setVolume,resume as resumeAudio} from './audio.mjs?v=39';
+import {openTalk,openFriends,h,money,openModal,closeModal,modalOpen,openShop,openPacking,openMixing,openOffer,openPhone,openSettings,openCredits,openPause,potLabel,effectTags,openCoopMenu,openGift,openChat} from './ui.mjs?v=39';
+import {Coop,spawnAvatar,updateAvatars,applyTargets} from './coop.mjs?v=39';
 
 const LEAF='<svg class="leaf" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nwLeafGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9ffe4"/><stop offset=".5" stop-color="#5dff8a"/><stop offset="1" stop-color="#0f8f42"/></linearGradient></defs><path d="M50 6c6 16 7 30 3 44 9-13 21-21 37-24-7 14-19 24-33 29 12-1 24 3 33 11-13 3-25 1-35-5 3 8 4 16 3 24l-3 9h-4l-1-9c-1-8 0-16 3-24-10 6-22 8-35 5 9-8 21-12 33-11C40 50 28 40 21 26c16 3 28 11 37 24-4-14-3-28 3-44Z"/></svg>';
 const logo=()=>h('div',{class:'nw-logo',html:LEAF+'<small>NOVA</small><b>WEED</b>'});
 
 // ---------- settings + save ----------
 const SET_KEY='novaweed-settings',SAVE_KEY='novaweed-save';
-const settings={sensitivity:1,fov:75,volume:.7,renderScale:1,shadows:true,invertY:false,viewBob:true,showFps:false,effects:true};
+const settings={sensitivity:1,fov:75,volume:.7,renderScale:1,autoQuality:true,shadows:true,invertY:false,viewBob:true,showFps:false,effects:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SET_KEY)||'{}'))}catch{}
 const SLOT_KEY=i=>'novaweed-slot-'+i;
 try{if(!localStorage.getItem(SLOT_KEY(1))&&localStorage.getItem(SAVE_KEY)){const old=JSON.parse(localStorage.getItem(SAVE_KEY));if(old?.version===1){old.slot=1;old.name=old.name||'Island 1';old.created=old.created||Date.now();localStorage.setItem(SLOT_KEY(1),JSON.stringify(old))}}}catch{}
@@ -41,7 +49,9 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(settings.fov,innerWidth/innerHeight,.05,1000);scene.add(camera);
 const post=createPost(renderer);
-function resize(){renderer.setPixelRatio(Math.min(1.5,devicePixelRatio)*settings.renderScale);renderer.setSize(innerWidth,innerHeight,false);const v=renderer.getDrawingBufferSize(new THREE.Vector2());post.setSize(v.x,v.y);post.enabled=settings.post!==false;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+// perf.level is set by the adaptive quality governor in the game loop (0 = full quality).
+const perf={avg:60,low:0,high:0,level:0,frame:0};
+function resize(){renderer.setPixelRatio(Math.min(1.5,devicePixelRatio)*settings.renderScale*[1,1,.8,.65][perf.level]);renderer.setSize(innerWidth,innerHeight,false);const v=renderer.getDrawingBufferSize(new THREE.Vector2());post.setSize(v.x,v.y);post.enabled=settings.post!==false&&perf.level<3;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 
 // ---------- game context shared with the UI ----------
@@ -76,6 +86,9 @@ const vignette=h('div',{class:'nw-vignette'});
 const clickToPlay=h('div',{class:'nw-click',hidden:true,onclick:()=>{resumeAudio();try{const p=canvas.requestPointerLock?.();p?.catch?.(()=>G.toast('Click again to capture the mouse.'))}catch{}}},h('div',{},'Click to play',h('small',{},'WASD move · Shift sprint · Space jump · E interact · Tab phone · 1-9 items · Click use · R reload · B board · Esc pause')));
 const veil=h('div',{class:'nw-veil'});const eyelids=h('div',{class:'nw-eyelids'},h('i',{class:'top'}),h('i',{class:'bot'}));
 document.body.append(vignette,veil,eyelids,hud,clickToPlay);
+// No 'Click to play' banner: the browser still needs one click to capture the mouse, so any click on the game does it.
+clickToPlay.style.display='none';
+addEventListener('mousedown',e=>{if(G.mode!=='play'||document.pointerLockElement===canvas||modalOpen()||G.paused||e.target.closest?.('button,input,select,textarea,a,.nw-modal,.nw-pause'))return;e.preventDefault();e.stopImmediatePropagation();resumeAudio();try{const p=canvas.requestPointerLock?.();p?.catch?.(()=>{})}catch{}},true);
 const banners=h('div',{class:'nw-banners'});document.body.append(banners);
 const TICON={good:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',bad:'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3l10 18H2z"/><rect x="11" y="9" width="2" height="6" fill="#111"/><rect x="11" y="16.5" width="2" height="2" fill="#111"/></svg>','':'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10" width="2" height="7" fill="#111"/><rect x="11" y="6.5" width="2" height="2" fill="#111"/></svg>'};
 G.toast=(text,kind='')=>{const clean=String(text).replace(/^[\u2700-\u27BF\u{1F300}-\u{1FAFF}\u2600-\u26FF\u2B06\u2714\u2716\uFE0F\s]+/u,'');const t=h('div',{class:'nw-toast '+kind},h('span',{class:'ti',html:TICON[kind]||TICON['']}),h('span',{class:'tx'},clean),h('i',{class:'bar'}));toasts.append(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300)},4200);while(toasts.children.length>4)toasts.firstChild.remove()};
@@ -88,9 +101,9 @@ G.message=(from,text)=>{G.S.messages.push({from,text,day:G.S.day,read:false});if
 let world,sky,player,graph,fx,action,rides,menuSet,life,shops,gps,homes,buyerFx,pots=[];
 async function build(){
  await step('Starting engine…',8);resize();
- await step('Building Nova City…',25);world=buildWorld(scene);G.world=world;graph=walkGraph();
+ await step('Loading 3D models…',18);await modelsReady;await qReady;await step('Building Nova City…',25);world=buildWorld(scene);G.world=world;graph=walkGraph();Walker.walls=world.colliders.filter(c=>c.h>1.2);Walker.noGo=[{minX:-32.4,maxX:-11.6,minZ:-26.4,maxZ:-10.6}];
  await step('Lighting the streets…',45);sky=makeSky(scene,renderer);fx=createFx(scene);G.fx=fx;menuSet=buildMenuSet(scene);
- await step('Waking up the locals…',62);
+ await step('Waking up the locals…',62);setLodCamera(camera);
  const customers=makeCustomers(16);
  customers.forEach((c,i)=>{const g=makePerson(randomLook(c.seed));scene.add(g);const w=new Walker(g,graph,{seed:c.seed,start:(i*7)%graph.nodes.length,speed:1.1+((c.seed%7)/10)});G.npcs.push({c,g,w,cooldown:0,order:null,smoker:c.seed%3===0,smokeT:2+i%5})});
  // shop clerks
@@ -108,9 +121,9 @@ async function build(){
  life=createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,closeModal,colliders:world.colliders});G.life=life;
  shops=buildShops(G,{scene,world,sfx,h,money,openModal,closeModal});G.shops=shops;
  gps=createGPS(G,{scene,player,graph,camera,hud,h});
- homes=createHomes(G,{scene,world,sfx,h,money,addPotSlots:(slots)=>{for(const s of slots){world.potSlots.push(s);pots.push(makePot(s))}G.refreshPots()}});buyerFx=createBuyerFx(G,{fx,player});buildProps(scene,world);G.sleep=()=>sleep();G.openPhoneApp=a=>openPhone(G,a);
+ homes=createHomes(G,{scene,world,sfx,h,money,addPotSlots:(slots)=>{for(const s of slots){world.potSlots.push(s);pots.push(makePot(s))}G.refreshPots()}});buyerFx=createBuyerFx(G,{fx,player});createFishing(G,{scene,camera,player,fx,sfx,h,money});createTraffic(G,{scene,world,player,fx,sfx});createAircraft(G,{scene,camera,player,world,sfx,engine,h,hud});createBoom(G,{scene,fx,sfx,camera,player});createPursuit(G,{scene,world,player,sfx});createGarage(G,{scene,world,h,money,openModal,closeModal,sfx,makePerson,randomLook});createBoats(G,{scene,camera,player,fx,sfx,engine,h,hud});buildProps(scene,world);G.sleep=()=>sleep();G.openPhoneApp=a=>openPhone(G,a);
  await step('Rolling up…',92);
- sky.update(19*60,{x:0,z:0},world);renderer.compile(scene,camera);
+ batchStatic(scene);sky.update(19*60,{x:0,z:0},world);renderer.compile(scene,camera);
  await step('Ready',100);
 }
 
@@ -149,6 +162,7 @@ G.onInventory=()=>{const S=G.S;hotItems=[];
  for(const id of ['drink_energy','drink_cola','drink_water','snack_chips'])if(S.inv[id]>0)hotItems.push({type:'drink',id,name:ITEMS[id].name,qty:S.inv[id]});
  if(S.inv.snack_bar>0)hotItems.push({type:'med',id:'snack_bar',name:'Protein Bar',qty:S.inv.snack_bar});
  for(const id of Object.keys(GUNS))if(S.inv[id]>0)hotItems.push({type:'gun',id,icon:'🔫',name:GUNS[id].name,qty:S.inv.ammo||0});
+ if(S.inv.fishing_rod>0)hotItems.push({type:'rod',id:'fishing_rod',icon:'🎣',name:'Fishing Rod',qty:S.inv.bait||0});
  if(S.inv.med_kit>0)hotItems.push({type:'med',id:'med_kit',icon:'🩹',name:'Med Kit',qty:S.inv.med_kit});
  for(const [id,v]of Object.entries(VAPES))if(S.inv[id]>0)hotItems.push({type:'vape',id,icon:'💨',name:v.short+' vape',qty:S.inv[id],color:v.body});
  for(const id of Object.values(STRAINS).map(s=>s.seed))if(S.inv[id]>0)hotItems.push({type:'seed',id,icon:'🌱',name:ITEMS[id].name,qty:S.inv[id]});
@@ -157,7 +171,7 @@ function paintHotbar(){
  hotbar.replaceChildren(...hotItems.map((it,i)=>h('div',{class:'nw-slot'+(i===hotIndex?' sel':'')},h('span',{class:'n'},i+1),iconEl(it.type==='bag'?'bag':it.id,it.type==='bag'?it.color:null,'hi'),h('span',{class:'q'},it.qty),it.color?h('span',{class:'dot',style:{background:it.color}}):null)));
  const cur=hotItems[hotIndex];heldName.textContent=!cur&&hotIndex===-1&&hotItems.length?'Hands · click or Q to punch':cur?cur.name+(cur.type==='bag'?' · click to smoke':cur.type==='vape'?' · click to hit · '+cur.qty+' left':cur.type==='gun'?' · click to shoot · R reload':cur.type==='med'?' · click to heal':cur.type==='drink'?' · click to drink':''):'';
  if(G.smokeUntil>performance.now()/1000&&cur?.type!=='vape')return;
- G.heldGun=cur?.type==='gun'?cur.id:null;
+ G.heldGun=cur?.type==='gun'?cur.id:null;G.holdingRod=cur?.type==='rod';if(cur?.type==='rod'){player?.setHeld('rod');return}
  if(cur?.type==='gun'){player?.setHeld('gun',cur.id);return}
  player?.setHeld(cur?.type==='med'?null:cur?.type==='vape'?'vape':cur?.type==='bag'?'bag':cur?.type==='drink'?'can':cur?.type==='seed'?'seed':null,cur?.color);
 }
@@ -166,6 +180,7 @@ function useItem(){
  const it=hotItems[hotIndex];if(G.paused||player.hitting||G.driving)return;if(!it){G.punch?.();return}const S=G.S;
  const now=performance.now()/1000;
  if(it.type==='gun'){action.fire(it.id);return}
+ if(it.type==='rod'){G.fishing?.click();return}
  if(it.type==='med'){if((S.hp??100)>=100)return G.toast('You’re already at full health.');const heal=it.id==='snack_bar'?20:60;S.inv[it.id]--;S.hp=Math.min(100,(S.hp??100)+heal);sfx.drink();G.toast((it.id==='snack_bar'?'Snack break.':'Patched up.')+' +'+heal+' health','good');G.onInventory();G.save();return}
  if(it.type!=='bag'&&it.type!=='vape')player.swing();
  if(it.type==='bag'){const p=S.products[it.key];if(!p?.bags)return;p.bags--;sfx.inhale();player.setHeld('joint');player.hit(1500);G.smokeUntil=now+8;G.smokeKind='smoking';
@@ -218,16 +233,21 @@ function interactables(){
  P(-30,-13,2,isNight(clockNow().minute)?'Sleep until morning':'Bed (sleep after 8 PM)',sleep);
  P(-21.5,-12.4,1.6,'Rent: '+money(S.rent)+(S.day>S.rentDue?' (LATE)':' · due day '+S.rentDue),()=>openPhone(G,'rent'));
  for(const k of ['garden','quick','thread']){const c=PLACES[k].clerk;P(c.x,c.z+(c.z<0?2.4:-2.4),3,'Shop at '+PLACES[k].label,()=>openShop(G,k))}
- G.actionInteract?.(P);rides?.interact(P);G.lifeInteract?.(P);G.shopsInteract?.(P);G.homesInteract?.(P);
+ G.actionInteract?.(P);G.fishingInteract?.(P);G.air?.interact(P);G.garage?.interact(P);G.boat?.interact(P);rides?.interact(P);G.lifeInteract?.(P);G.shopsInteract?.(P);G.homesInteract?.(P);
  for(const n of G.npcs){if(n.w.mode==='flee'||n.dead)continue;const p=n.g.position;P(p.x,p.z,2.4,n.order?'Deliver order to '+n.c.name:(S.customers[n.c.id]?.met?'Sell to '+n.c.name:'Talk to '+n.c.name),()=>talkTo(n))}
  return list;
 }
 let focused=null;
-function updatePrompt(){
- if(G.driving){focused=null;prompt.hidden=false;prompt.replaceChildren(h('kbd',{},'E'),'Get out · W/S gas & brake · A/D steer · Space handbrake');return}
+// The prompt only changes the page when its text changes (rebuilding it every frame forced a layout each frame).
+let promptText=null,promptT=0;
+function showPrompt(text){if(text===promptText)return;promptText=text;prompt.hidden=!text;if(text)prompt.replaceChildren(h('kbd',{},'E'),text)}
+function updatePrompt(dt=0){
+ if(G.driving){focused=null;showPrompt(G.flying?G.air.hint():G.boating?G.boat.hint():'Get out · W/S gas & brake · A/D steer · Space handbrake');return}
+ // Scanning every interactable is costly: 10 times a second is plenty for a prompt.
+ promptT-=dt;if(promptT>0)return;promptT=.1;
  const p=player.pos,f=player.forward();let best=null,bd=1e9;
  for(const it of interactables()){const dx=it.x-p.x,dz=it.z-p.z,d=Math.hypot(dx,dz);if(d>it.r)continue;const dot=(dx*f.x+dz*f.z)/Math.max(.001,d*Math.hypot(f.x,f.z));if(d>1.1&&dot<.35)continue;if(d<bd){bd=d;best=it}}
- focused=best;prompt.hidden=!best;if(best)prompt.replaceChildren(h('kbd',{},'E'),best.label);
+ focused=best;showPrompt(best?best.label:'');
 }
 async function potAction(i){
  const S=G.S,list=potList();
@@ -266,7 +286,7 @@ G.trySale=(n,key,qty,price,chance)=>{
  if(n.wants)chance=Math.min(.95,chance+.2);
  const S=G.S,memo=S.customers[n.c.id]||(S.customers[n.c.id]={met:false,loyalty:0});n.w.release();
  const cop=policeNearby();if(cop&&Math.random()<.75){busted(cop,key);n.w.goTo(new THREE.Vector3(n.g.position.x*1.4,0,n.g.position.z*1.4),'flee');setTimeout(()=>n.w.release(),5000);return}
- if(Math.random()<chance){const p=S.products[key];p.bags-=qty;const total=price*qty;S.money+=total;S.stats.sold+=qty;S.stats.earned+=total;n.wants=false;G.npcHit?.(n,key);memo.met=true;memo.loyalty=Math.min(5,memo.loyalty+1);G.addXP(12*qty+Math.round(total/10));sfx.cash();G.toast('💵 '+n.c.name+' bought '+qty+' for '+money(total),'good');n.cooldown=40;
+ if(Math.random()<chance){const p=S.products[key];p.bags-=qty;const total=price*qty;S.money+=total;S.stats.sold+=qty;G.onSale?.();S.stats.earned+=total;n.wants=false;G.npcHit?.(n,key);memo.met=true;memo.loyalty=Math.min(5,memo.loyalty+1);G.addXP(12*qty+Math.round(total/10));sfx.cash();G.toast('💵 '+n.c.name+' bought '+qty+' for '+money(total),'good');n.cooldown=40;
   if(memo.loyalty===1)G.message(n.c.name,'That was good. Save my number. I’ll text you when I need more.')}
  else{memo.met=true;memo.loyalty=Math.max(0,memo.loyalty-(price>productValue(key)*1.3?1:0));sfx.deny();G.toast(n.c.name.split(' ')[0]+': "Nah, not at that price."','bad');n.cooldown=25}
  G.onInventory();G.save();
@@ -275,7 +295,7 @@ function deliverOrder(n){
  const S=G.S,o=n.order;const key=Object.keys(S.products).find(k=>S.products[k].bags>=o.qty&&parseKey(k).effects.includes(o.effect));
  if(!key){n.w.release();n.w.goTo(n.g.position,'hold');G.toast(n.c.name.split(' ')[0]+': "I need '+o.qty+' bags with '+EFFECTS[o.effect].name+'."','bad');return}
  const cop=policeNearby();if(cop&&Math.random()<.6){busted(cop,key);n.order=null;n.w.release();return}
- S.products[key].bags-=o.qty;G.npcHit?.(n,key);S.money+=o.pay;S.stats.sold+=o.qty;S.stats.earned+=o.pay;const memo=S.customers[n.c.id];memo.loyalty=Math.min(5,memo.loyalty+1);G.addXP(20*o.qty+30);sfx.cash();G.toast('📦 Order delivered to '+n.c.name+': +'+money(o.pay),'good');n.order=null;n.w.release();n.cooldown=30;G.onInventory();G.save();
+ S.products[key].bags-=o.qty;G.npcHit?.(n,key);S.money+=o.pay;S.stats.sold+=o.qty;G.onSale?.();S.stats.earned+=o.pay;const memo=S.customers[n.c.id];memo.loyalty=Math.min(5,memo.loyalty+1);G.addXP(20*o.qty+30);sfx.cash();G.toast('📦 Order delivered to '+n.c.name+': +'+money(o.pay),'good');n.order=null;n.w.release();n.cooldown=30;G.onInventory();G.save();
 }
 function sleep(){
  const S=G.S;if(G.coop&&!G.coop.isHost){G.toast('Only the host can skip the night.');return}if(!isNight(S.minute)){G.toast('You’re not tired yet. Sleep after 8 PM.');return}
@@ -331,7 +351,7 @@ function loop(now){
   menuOrbit+=dt*.04;
   if(G.mode==='menu')menuSet.update(dt,t,camera,fx);else menuSet.hide();
   sky.update(G.mode==='intro'?23*60+40:22*60+40,{x:camera.position.x,z:camera.position.z},world);
-  for(const n of G.npcs)if(!n.dead)n.w.update(dt,t);for(const o of G.police)if(!o.dead)o.w.update(dt,t);moveCars(dt);
+  for(const n of G.npcs)if(!n.dead)n.w.update(dt,t);for(const o of G.police)if(!o.dead)o.w.update(dt,t);(G.traffic?G.traffic.update(dt,performance.now()/1000):moveCars(dt));
   smokeFx(dt,t,G.mode==='intro'?23*60+40:22*60+40);
   post.render(scene,camera);return;
  }
@@ -340,24 +360,50 @@ function loop(now){
  if(!G.paused){
   acc+=dt;while(acc>=1){acc-=1;advance(1)}
   G.night=isNight(clockNow().minute);
-  const mv=G.driving?rides.update(dt):player.update(dt);rides.updateBoard(dt,t);
+  const mv=G.driving?(G.flying?G.air.update(dt):G.boating?G.boat.update(dt):rides.update(dt)):player.update(dt);rides.updateBoard(dt,t);
   if(mv.speed>.5&&player.onGround&&!G.driving&&!G.boarding){stepT-=dt*mv.speed;if(stepT<=0){sfx.step();stepT=1.9}}
   const night=isNight(clockNow().minute);
   if(G.coop&&!G.coop.isHost){applyTargets(G.npcs,G.coop.npcTargets,dt,t);applyTargets(G.police,G.coop.policeTargets,dt,t)}
   else{for(const n of G.npcs)if(!n.dead)n.w.update(dt,t);for(const o of G.police){o.g.visible=!o.night||night||G.wanted>0;if(!o.dead)o.w.update(dt,t)}}
-  if(G.coop){const cur=hotItems[hotIndex];G.coop.update(dt,{pos:player.pos,yaw:G.driving?rides.drive.heading+Math.PI:player.yaw,moving:mv.speed>.5,held:rides.heldTag()||(G.smokeUntil>performance.now()/1000&&G.smokeKind)||(cur?.type==='gun'?'gun:'+cur.id:cur?.type)||'',speed:mv.speed,wanted:G.wanted||0,high:G.effects?.high?1:0,npcs:G.npcs,police:G.police,clock:S});updateAvatars(G.coop.players,dt,t);rides.syncRemote(G.coop.players)}
-  moveCars(dt);updateOrders(dt);action?.update(dt,t);life?.update(dt,t);shops?.update(dt,t,camera);gps?.update(dt,t);buyerFx?.update(dt,t);updatePrompt();effectState(t);
+  if(G.coop){const cur=hotItems[hotIndex];G.coop.update(dt,{pos:player.pos,yaw:G.driving?(G.flying?G.air.yaw:G.boating?G.boat.yaw:rides.drive.heading)+Math.PI:player.yaw,moving:mv.speed>.5,held:rides.heldTag()||(G.smokeUntil>performance.now()/1000&&G.smokeKind)||(cur?.type==='gun'?'gun:'+cur.id:cur?.type)||'',speed:mv.speed,wanted:G.wanted||0,high:G.effects?.high?1:0,npcs:G.npcs,police:G.police,clock:S});updateAvatars(G.coop.players,dt,t);rides.syncRemote(G.coop.players)}
+  (G.traffic?G.traffic.update(dt,performance.now()/1000):moveCars(dt));updateOrders(dt);action?.update(dt,t);G.fishing?.update(dt);G.air?.tick(dt);G.pursuit?.update(dt,performance.now()/1000);G.boom?.update(dt);cullFar(dt);G.boat?.tick(dt);life?.update(dt,t);shops?.update(dt,t,camera);gps?.update(dt,t);buyerFx?.update(dt,t);updatePrompt(dt);effectState(t);
   if(Math.floor(t)%2===0&&Math.floor(t)!==G._q){G._q=Math.floor(t);updateQuest()}
  }
  if(G.paused)engine.set(null);
  sky.update(clockNow().minute,player.pos,world);
  if(!G.paused)smokeFx(dt,t,clockNow().minute);
- // HUD
- moneyChip.textContent='💵 '+money(S.money)+'   💳 '+money(S.bank||0);const r=rankOf(S.xp);rankChip.replaceChildren(h('span',{class:'rank'},RANKS[r].name.toUpperCase()),h('span',{class:'nw-xp'},h('i',{style:{width:Math.min(100,RANKS[r+1]?(S.xp-RANKS[r].xp)/(RANKS[r+1].xp-RANKS[r].xp)*100:100)+'%'}})));
- const ck=clockNow();clock.replaceChildren(h('b',{},clockText(ck.minute)),h('small',{},'Day '+ck.day+(G.coop?' · '+(G.coop.isHost?'Hosting ':'Session ')+G.coop.code+' · '+(G.coop.players.size+1)+'/4':(S.day>=S.rentDue?' · rent due!':''))));
- stam.firstChild.style.width=player.stamina*100+'%';stam.style.opacity=player.stamina<.98?1:0;
- frames++;fpsT+=dt;if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' FPS';frames=0;fpsT=0}
+ // HUD: only touch the page when something on it actually changed. Rebuilding these every
+ // frame made the browser redo style and layout 60 times a second, which caused stutter.
+ const moneyText='💵 '+money(S.money)+'   💳 '+money(S.bank||0);if(moneyText!==hudCache.money){hudCache.money=moneyText;moneyChip.textContent=moneyText}
+ const r=rankOf(S.xp),xpPct=Math.round(Math.min(100,RANKS[r+1]?(S.xp-RANKS[r].xp)/(RANKS[r+1].xp-RANKS[r].xp)*100:100)),rankKey=r+':'+xpPct;
+ if(rankKey!==hudCache.rank){hudCache.rank=rankKey;rankChip.replaceChildren(h('span',{class:'rank'},RANKS[r].name.toUpperCase()),h('span',{class:'nw-xp'},h('i',{style:{width:xpPct+'%'}})))}
+ const ck=clockNow(),clockTop=clockText(ck.minute),clockSub='Day '+ck.day+(G.coop?' · '+(G.coop.isHost?'Hosting ':'Session ')+G.coop.code+' · '+(G.coop.players.size+1)+'/4':(S.day>=S.rentDue?' · rent due!':''));
+ if(clockTop+clockSub!==hudCache.clock){hudCache.clock=clockTop+clockSub;clock.replaceChildren(h('b',{},clockTop),h('small',{},clockSub))}
+ const stamPct=Math.round(player.stamina*100);if(stamPct!==hudCache.stam){hudCache.stam=stamPct;stam.firstChild.style.width=stamPct+'%';stam.style.opacity=player.stamina<.98?1:0}
+ frames++;fpsT+=dt;if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' FPS'+(perf.level?' · auto '+['','high','medium','low'][perf.level]:'');frames=0;fpsT=0}
+ if(!G.paused)governQuality(dt);
+ shadowFrame();
  post.render(scene,camera);
+}
+const hudCache={};
+// ---------- adaptive quality ----------
+// When the frame rate stays low, step detail down (shadows refresh less often, then a lower render
+// resolution, then no glow pass). When it is smooth again for a while, step back up. Never goes
+// above what the player picked in Settings.
+G.perf=perf;
+function governQuality(dt){
+ if(settings.autoQuality===false){if(perf.level){perf.level=0;applyPerf()}return}
+ const fps=1/Math.max(dt,1/240);perf.avg+=(fps-perf.avg)*.05;
+ if(perf.avg<45){perf.low+=dt;perf.high=0}else if(perf.avg>57){perf.high+=dt;perf.low=0}else{perf.low=0;perf.high=0}
+ if(perf.low>2.5&&perf.level<3){perf.level++;perf.low=0;perf.avg=50;applyPerf()}
+ else if(perf.high>8&&perf.level>0){perf.level--;perf.high=0;applyPerf()}
+}
+function applyPerf(){resize();post.enabled=settings.post!==false&&perf.level<3}
+// The sun's shadow map is redrawn every frame by default; at reduced quality it refreshes every 2nd or 3rd frame.
+function shadowFrame(){
+ const every=perf.level>=2?3:perf.level>=1?2:1;
+ if(every===1){renderer.shadowMap.autoUpdate=true;return}
+ renderer.shadowMap.autoUpdate=false;if(++perf.frame%every===0)renderer.shadowMap.needsUpdate=true;
 }
 // ---------- smoke ----------
 const _v=new THREE.Vector3(),_d=new THREE.Vector3(),_night=new THREE.Color('#4d5670'),_day=new THREE.Color('#ffffff'),_light=new THREE.Color();
@@ -383,7 +429,15 @@ function smokeFx(dt,t,minute){
  // a hazy veil over the screen while lifted
  veil.style.opacity=settings.effects&&G.effects?.high?'1':'0';
 }
-function moveCars(dt){for(const c of world.cars){c.pos+=c.speed*dt;if(c.pos>115)c.pos=-115;if(c.pos<-115)c.pos=115;const lane=c.lane*Math.sign(c.speed);if(c.axis==='z'){c.g.position.set(c.road+lane,0,c.pos);c.g.rotation.y=c.speed>0?0:Math.PI}else{c.g.position.set(c.pos,0,c.road+lane);c.g.rotation.y=c.speed>0?Math.PI/2:-Math.PI/2}}}
+// Hide buildings, cars, people and store stock far from the camera (fog hides them anyway).
+let cullT=0;const CULL2=185*185,PEOPLE2=150*150,_cp=new THREE.Vector3();
+function cullFar(dt){cullT-=dt;if(cullT>0||!world)return;cullT=.3;const c=camera.position;
+ for(const o of world.cullables){const p=o.userData.cullAt||o.position;o.visible=(p.x-c.x)**2+(p.z-c.z)**2<CULL2}
+ for(const o of world.parkedCars){o.visible=(o.position.x-c.x)**2+(o.position.z-c.z)**2<CULL2}
+ for(const t of world.cars){t.g.visible=(t.g.position.x-c.x)**2+(t.g.position.z-c.z)**2<CULL2}
+ for(const n of [...G.npcs,...G.police]){const m=n.g.children[0];if(m)m.visible=(n.g.position.x-c.x)**2+(n.g.position.z-c.z)**2<PEOPLE2}
+}
+function moveCars(dt){for(const c of world.cars){c.pos+=c.speed*dt;if(c.pos>EXT-5)c.pos=-(EXT-5);if(c.pos<-(EXT-5))c.pos=EXT-5;const lane=c.lane*Math.sign(c.speed);if(c.axis==='z'){c.g.position.set(c.road+lane,0,c.pos);c.g.rotation.y=c.speed>0?0:Math.PI}else{c.g.position.set(c.pos,0,c.road+lane);c.g.rotation.y=c.speed>0?Math.PI/2:-Math.PI/2}}}
 
 // ---------- input ----------
 document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;if(player)player.enabled=locked&&G.mode==='play';clickToPlay.hidden=locked||G.mode!=='play'||modalOpen();if(!locked&&G.mode==='play'&&!modalOpen()&&!G.paused)openPause(G)});
@@ -391,7 +445,7 @@ addEventListener('keydown',e=>{
  if(G.mode!=='play')return;
  if(e.code==='Tab'){e.preventDefault();if(modalOpen())closeModal(G);else openPhone(G);return}
  if(modalOpen()||G.paused)return;
- if(G.driving){if(e.code==='KeyE')rides.exit();return}
+ if(G.driving){if(e.code==='KeyE'){if(G.flying)G.air.exit();else if(G.boating)G.boat.exit();else rides.exit()}return}
  if(e.code==='KeyB'){rides.toggleBoard();return}
  if(e.code==='KeyE'&&focused){sfx.click();focused.act();return}
  if(/^Digit[1-9]$/.test(e.code)){const want=Math.min(Number(e.code.slice(5))-1,Math.max(0,hotItems.length-1));hotIndex=want===hotIndex?-1:want;paintHotbar()}
@@ -467,7 +521,7 @@ async function playIntro(){
 
 // ---------- start ----------
 async function startGame(save,coop=null){
- G.S=save;G.effects={};menuSet.hide();homes?.setup();save.names=save.names||{};setProductNames(save.names);if(coop)beginCoop(coop);if(G.driving)rides.exit();if(G.boarding)rides.toggleBoard(false);rides.load();
+ G.S=save;G.effects={};menuSet.hide();homes?.setup();save.names=save.names||{};setProductNames(save.names);if(coop)beginCoop(coop);if(G.driving){if(G.flying)G.air.exit(true);else if(G.boating)G.boat.exit(true);else rides.exit()}if(G.boarding)rides.toggleBoard(false);rides.load();
  if(!save.introSeen&&!coop){await playIntro();save.introSeen=true;G.message('Dex','Seeds and soil are on the table. Pots are by the window. Water them or they’ll die on you.')}
  menuEl?.remove();
  G.mode='play';hud.hidden=false;G.paused=false;

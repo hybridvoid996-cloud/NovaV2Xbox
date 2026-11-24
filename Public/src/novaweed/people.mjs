@@ -1,5 +1,6 @@
 // Cartoon people for Nova City: one rig for customers, clerks, police and the player preview.
 import * as THREE from '/vendor/three/three.module.min.js';
+import {makeModelPerson,animateModelPerson,punchModel} from './models.mjs?v=13';
 
 const SKINS=['#f1c9a5','#d9a47c','#b07a52','#8a5a3b','#5e3b26','#f5d6c0'];
 const HAIRS=['#1b1310','#3b2416','#7a4a22','#c79a4e','#d8d2c8','#2b2b33','#7b2d26'];
@@ -32,6 +33,7 @@ function mergeDirect(group){
 }
 // look = {skin,hair,shirt,pants,hat,hatColor,hood,stripe,police}
 export function makePerson(look={}){
+ const modelled=look.boxy?null:makeModelPerson(look);if(modelled)return modelled;
  const skin=look.skin||'#e8b58e',shirtC=look.shirt||'#3d7be0',pantsC=look.pants||'#26324a';
  const g=new THREE.Group();g.userData.look=look;
  const legs=new THREE.Group(),body=new THREE.Group();g.add(legs,body);
@@ -115,8 +117,20 @@ export function makePerson(look={}){
  g.userData.rig={lLeg,rLeg,lArm,rArm,head,body,eyes,blinkAt:Math.random()*4,white};
  return g;
 }
+// Third-person punch on top of the walk cycle. p goes 0 → 1 over the punch; side 1 = right hand.
+// Wind up (fist pulled back, shoulders turn), snap the arm straight out, then recover; the other
+// hand stays up as a guard. Used for NPC brawlers and for other players in co-op.
+export function punchPose(g,p,side=1,hook=false){
+ const r=g.userData.rig;if(r?.model){punchModel(g,p);return}if(!r||p<=0||p>=1)return;
+ const ease=k=>1-Math.pow(1-k,3);
+ let wind=0,hit=0;if(p<.25)wind=Math.sin(p/.25*Math.PI/2);else if(p<.5){wind=1-ease((p-.25)/.25);hit=ease((p-.25)/.25)}else hit=Math.max(0,1-ease((p-.5)/.5));
+ const arm=side>0?r.rArm:r.lArm,guard=side>0?r.lArm:r.rArm,s=side>0?1:-1;
+ arm.rotation.x=-.5-1.05*hit+.35*wind;arm.rotation.z=(hook?-.55:-.12)*s*hit;arm.userData.fore.rotation.x=-1.9*(1-hit)-.2;
+ guard.rotation.x=-.85;guard.rotation.z=.2*s;guard.userData.fore.rotation.x=-2.1;
+ if(r.body){r.body.rotation.y=(-.35*wind+(hook?.55:.3)*hit)*s}
+}
 export function animatePerson(g,t,speed){
- const r=g.userData.rig;if(!r)return;
+ const r=g.userData.rig;if(!r)return;if(r.model){animateModelPerson(g,t,speed);return}
  const s=Math.min(1,speed),run=Math.max(0,Math.min(1,speed-1));
  const f=t*(5.6+Math.min(2,speed)*2.4)+(g.id%7);
  const amp=(.48+run*.22)*s,ph=Math.sin(f);
@@ -125,7 +139,7 @@ export function animatePerson(g,t,speed){
  r.lLeg.rotation.x=ph*amp;r.rLeg.rotation.x=-ph*amp;
  if(r.lLeg.userData.shin){r.lLeg.userData.shin.rotation.x=kneeL;r.rLeg.userData.shin.rotation.x=kneeR}
  // arms swing opposite the legs, elbows bend more on the forward swing
- const arm=amp*.85;r.lArm.rotation.x=-ph*arm;r.rArm.rotation.x=ph*arm;
+ const arm=amp*.85;r.lArm.rotation.x=-ph*arm;r.rArm.rotation.x=ph*arm;r.lArm.rotation.z=0;r.rArm.rotation.z=0;
  r.lArm.userData.fore.rotation.x=-.18-Math.max(0,ph)*.55*s-run*.6;r.rArm.userData.fore.rotation.x=-.18-Math.max(0,-ph)*.55*s-run*.6;
  // body: bob twice per stride, small twist, lean into a run; head stays steady
  r.body.position.y=Math.abs(Math.cos(f))*.035*s;r.body.rotation.y=ph*.07*s;r.body.rotation.x=run*.14;
@@ -141,7 +155,7 @@ export function randomLook(seed,extra={}){const r=rng(seed);return {skin:pick(SK
  hairStyle:pick(['short','short','buzz','curly','long','bun','afro'],r),beard:r()<.18?'beard':r()<.12?'stache':null,glasses:r()<.1,pocket:r()<.4,eye:pick(['#5b3a24','#3a2416','#3d6b8f','#4c7a3c','#6b5a3a'],r),...extra}}
 // Red, droopy eyes while someone is high.
 const RED=new THREE.MeshStandardMaterial({color:'#f2b4ae',roughness:.35});
-export function setHighEyes(g,on){const r=g?.userData?.rig;if(!r||r.high===on)return;r.high=on;
+export function setHighEyes(g,on){const r=g?.userData?.rig;if(!r||r.model||r.high===on)return;r.high=on;
  for(const e of r.eyes){for(const c of e.eye.children)if(c.isMesh&&(c.material===r.white||c.material===RED))c.material=on?RED:r.white;e.lid.rotation.x=on?.18:-.15}}
 
 // ---------- customers ----------
@@ -160,6 +174,8 @@ export function makeCustomers(count=16){
 // ---------- NPC brain ----------
 // Walks between sidewalk nodes, idles, can be told to come to a point (orders) and can flee.
 export class Walker{
+ static walls=[];static noGo=[];
+ static blocked(x,z){const m=.3;for(const c of Walker.noGo)if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ)return true;for(const c of Walker.walls)if(x>c.minX-m&&x<c.maxX+m&&z>c.minZ-m&&z<c.maxZ+m)return true;return false}
  // graph = {nodes:[[x,z]],edges:[[i]]}; walkers step to neighbouring sidewalk nodes only.
  constructor(person,graph,{speed=1.3,seed=1,start=0,route=null}={}){this.g=person;this.graph=graph;this.speed=speed;this.r=rng(seed);this.at=start;this.route=route;this.ri=0;this.target=null;this.wait=this.r()*3;this.mode='wander';this.v=0;this.forced=null;const n=graph.nodes[start];person.position.set(n[0],0,n[1])}
  pickTarget(){let next;if(this.route){this.ri=(this.ri+1)%this.route.length;next=this.route[this.ri]}else{const nb=this.graph.edges[this.at];next=nb[Math.floor(this.r()*nb.length)]}this.at=next;const n=this.graph.nodes[next];this.target=new THREE.Vector3(n[0]+(this.r()-.5)*1.2,0,n[1]+(this.r()-.5)*1.2)}
@@ -171,7 +187,12 @@ export class Walker{
   if(!target||this.wait>0){this.wait-=dt;this.v=0;if(!target&&this.wait<=0)this.pickTarget();animatePerson(this.g,t,0);return}
   const d=new THREE.Vector3(target.x-pos.x,0,target.z-pos.z),dist=d.length();
   if(dist<.6){if(this.forced){this.mode=this.mode==='go'?'arrived':this.mode;this.v=0;animatePerson(this.g,t,0);return}this.target=null;this.wait=this.route?0:this.r()<.35?2+this.r()*5:0;return}
-  const sp=this.speed*(this.mode==='flee'?2.4:this.mode==='chase'?2.3:1);d.normalize();pos.addScaledVector(d,Math.min(dist,sp*dt));
+  const sp=this.speed*(this.mode==='flee'?2.4:this.mode==='chase'?2.3:1);d.normalize();
+  // Walls and no-go zones (your home): slide along walls, never step inside a no-go zone.
+  const step=Math.min(dist,sp*dt),nx=pos.x+d.x*step,nz=pos.z+d.z*step;
+  if(!Walker.blocked(nx,nz))pos.set(nx,0,nz);else if(!Walker.blocked(nx,pos.z))pos.x=nx;else if(!Walker.blocked(pos.x,nz))pos.z=nz;
+  else{this.stuck=(this.stuck||0)+dt;if(this.stuck>2&&!this.forced){this.stuck=0;this.target=null}animatePerson(this.g,t,0);return}
+  this.stuck=0;
   const yaw=Math.atan2(d.x,d.z);let diff=yaw-this.g.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));this.g.rotation.y+=diff*Math.min(1,dt*8);
   this.v=sp;animatePerson(this.g,t,sp/1.3);
  }

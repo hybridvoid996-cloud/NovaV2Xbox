@@ -80,7 +80,7 @@ test('spamming the last-card call counts once and never floods the game',async()
  assert.equal(s.log.length,logs+1);
 });
 test('a human spamming the call cannot stop the bot from taking its turn',async()=>{
- const {HostedGame}=await import('../Public/src/novaflip/session.mjs?v=9');
+ const {HostedGame}=await import('../Public/src/novaflip/session.mjs?v=10');
  const state=createGame([{id:'me',name:'Me'},{id:'bot',name:'Bot',bot:true}],{turnTimer:0});
  const g=new HostedGame(state,{meId:'me'});const botSeat=g.seatOf('bot');
  state.turn=botSeat;state.players[g.mySeat].hand=state.players[g.mySeat].hand.slice(0,1);g.changed({type:'sync'});

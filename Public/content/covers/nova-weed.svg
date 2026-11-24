@@ -19,7 +19,12 @@
   </g>
   <!-- street -->
   <path d="M0 520 L600 520 L600 600 L0 600Z" fill="#141816"/>
-  <path d="M270 600 L290 520 M330 600 L310 520" stroke="#e8d36a" stroke-width="5" stroke-dasharray="18 14" opacity=".7"/>
+  <path d="M270 600 L290 520 M330 600 L310 520" stroke="#e8d36a" stroke-width="5" stroke-dasharray="18 14" opacity=".35"/>
+  <!-- two friends on the street (multiplayer update) -->
+  <g fill="#020604" stroke="#5dff8a" stroke-opacity=".55" stroke-width="2">
+    <g transform="translate(92 432)"><circle cx="0" cy="0" r="15"/><path d="M-24 88c0-36 6-62 24-62s24 26 24 62Z"/></g>
+    <g transform="translate(508 428)"><circle cx="0" cy="0" r="16"/><path d="M-26 92c0-38 7-65 26-65s26 27 26 65Z"/></g>
+  </g>
   <!-- leaf mark -->
   <g transform="translate(300 215) scale(2.1)">
     <path d="M0-44c6 16 7 30 3 44 9-13 21-21 37-24-7 14-19 24-33 29 12-1 24 3 33 11-13 3-25 1-35-5 3 8 4 16 3 24l-3 9h-4l-1-9c-1-8 0-16 3-24-10 6-22 8-35 5 9-8 21-12 33-11C-10 0-22-10-29-24c16 3 28 11 37 24-4-14-3-28 3-44Z" fill="#5dff8a" opacity=".55" filter="url(#blur)"/>
@@ -35,5 +40,14 @@
     <rect width="214" height="40" rx="20" fill="#000" fill-opacity=".55" stroke="#fff" stroke-opacity=".25"/>
     <path d="M26 8 29.5 17 38.5 20.5 29.5 24 26 33 22.5 24 13.5 20.5 22.5 17Z" fill="#fff"/>
     <text x="48" y="27" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#fff">NOVA ORIGINAL</text>
+  </g>
+  <!-- update banner -->
+  <g transform="translate(300 556)">
+    <rect x="-262" y="-24" width="524" height="48" rx="24" fill="#5dff8a"/>
+    <text x="0" y="7" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="20" letter-spacing="2" fill="#04140a">UPDATE · MULTIPLAYER WITH FRIENDS</text>
+  </g>
+  <g transform="translate(460 26)">
+    <rect width="114" height="40" rx="20" fill="#5dff8a"/>
+    <text x="57" y="27" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="16" letter-spacing="2.4" fill="#04140a">UPDATED</text>
   </g>
 </svg>
