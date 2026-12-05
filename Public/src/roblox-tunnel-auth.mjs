@@ -9,6 +9,9 @@ export function prepareGameProxy(){
   const line=document.createElement('small');line.id='nova-game-tunnel-status';line.textContent='Checking Nova game authorization…';line.style.cssText='display:block;margin-top:12px;max-width:32em;color:#bbb;font:12px system-ui';
   document.querySelector('.loading-card')?.append(line);
   diagnostics.onmessage=({data})=>{if(typeof data==='string')line.textContent=data.slice(0,160)};
+  line.textContent='Updating game connection…';
+  await (await import('./roblox-worker-ready.mjs')).refreshRobloxWorker();
+  line.textContent='Checking Nova game authorization…';
   let authTimer;
   const {auth}=await Promise.race([import('./account-firebase.js'),new Promise((_,reject)=>{authTimer=setTimeout(()=>reject(Error('Nova sign-in did not finish loading. Reopen Nova and sign in again.')),20000)})]).finally(()=>clearTimeout(authTimer));
   await auth.authStateReady();

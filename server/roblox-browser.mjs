@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {serveLocalStatic} from './local-static.mjs';
 import {prepareRobloxHost,prepareRobloxPlayer} from './roblox-host-shell.mjs';
 import {proxyPlayerSource,gameTunnelPrelude} from './roblox-proxy-player.mjs';
+import {prepareRobloxServiceWorker} from './roblox-service-worker.mjs';
 
 const checkout=fileURLToPath(new URL('../.codex-research/webblox-built/',import.meta.url));
 const isolated={
@@ -58,6 +59,10 @@ export function createRobloxBrowserHandler({base=checkout}={}){
    const status=await browserEngineStatus(engine);res.end(req.method==='HEAD'?undefined:JSON.stringify(status));return;
   }
   const root={host,engine,epoxy}[route.kind];
+  if(route.kind==='host'&&route.file==='sw.js'){
+   try{const source=prepareRobloxServiceWorker(await readFile(path.join(host,'sw.js'),'utf8'));res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(req.method==='HEAD'?undefined:source)}catch{res.writeHead(503);res.end('Roblox service worker is unavailable.')}
+   return;
+  }
   if(route.kind==='engine'&&route.file==='WasmPlayer.js'){
    try{const source=proxyPlayerSource(prepareRobloxPlayer(await readFile(path.join(engine,'WasmPlayer.js'),'utf8')));res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(req.method==='HEAD'?undefined:source)}catch{res.writeHead(503);res.end('Roblox player is unavailable.')}
    return;
