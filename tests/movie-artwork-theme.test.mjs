@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {movieArtworkPalette} from '../Public/src/movie-artwork-theme.mjs';
+test('art palette ignores black borders and white highlights and keeps the artwork hue',()=>{const pixels=new Uint8ClampedArray([...Array(80).fill([0,0,0,255]).flat(),...Array(60).fill([255,255,255,255]).flat(),...Array(20).fill([30,100,175,255]).flat()]);const p=movieArtworkPalette(pixels);assert.deepEqual(p.accent,[30,100,175]);assert.ok(p.base[2]>p.base[0]);assert.ok(Math.max(...p.base)<50)});
+test('empty or entirely transparent artwork produces a readable neutral theme',()=>{assert.deepEqual(movieArtworkPalette(new Uint8ClampedArray([255,0,0,0])).accent,[76,86,104])});

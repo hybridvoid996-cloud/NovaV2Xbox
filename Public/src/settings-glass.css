@@ -1,0 +1,20 @@
+/* Settings inside the Nova overlay (settings.html?embed=1): see-through so the blurred wallpaper behind shows,
+   glass panels, light borders. The full-page version is untouched. */
+html.nso-embed,html.nso-embed body{background:transparent!important}
+html.nso-embed #bg{display:none!important}
+html.nso-embed .settings-shell{background:transparent!important}
+html.nso-embed .settings-side{background:rgba(10,12,18,.42)!important;border-right:1px solid rgba(255,255,255,.1)!important;backdrop-filter:none!important}
+html.nso-embed main{background:transparent!important}
+html.nso-embed main>header{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:16px!important;box-shadow:none!important}
+html.nso-embed #settings-content :is(section,article,.card,.panel,.profile-banner,.stat,.settings-card,.tile,[class*="-card"]){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.11)!important;box-shadow:none!important}
+html.nso-embed #settings-content :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){background:rgba(0,0,0,.28)!important;border-color:rgba(255,255,255,.14)!important;color:#f2f3f6!important}
+html.nso-embed #settings-content :is(input,textarea,select):focus{border-color:rgba(255,255,255,.45)!important;outline:none}
+html.nso-embed .settings-side nav :is(a,button){border-radius:10px!important;transition:background .15s}
+html.nso-embed .settings-side nav :is(a,button):hover{background:rgba(255,255,255,.07)!important}
+html.nso-embed .settings-side nav :is(.active,[aria-current="page"],[aria-selected="true"]){background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.18)!important}
+html.nso-embed :is(.settings-back,#close-settings){background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;backdrop-filter:none!important}
+html.nso-embed :is(.settings-back,#close-settings):hover{background:rgba(255,255,255,.16)!important}
+/* content eases in after the panel lands */
+html.nso-embed #settings-content{animation:nso-content-in .45s cubic-bezier(.2,.8,.2,1) .35s both}
+@keyframes nso-content-in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){html.nso-embed #settings-content{animation:none}}

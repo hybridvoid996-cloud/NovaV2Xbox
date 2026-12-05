@@ -1,0 +1,4 @@
+import {movieWallpaper} from './movie-wallpaper.mjs';
+// Keep the loading backdrop independent of account/API startup.
+const loader=document.getElementById('shop-loading'),wall=loader?.querySelector('.slx-wallpaper');
+if(wall){try{const state=movieWallpaper();if(state.gradient)wall.style.background=state.gradient;else{const media=document.createElement(state.video?'video':'img');if(state.video){media.muted=true;media.playsInline=true;media.preload='auto';media.addEventListener('loadeddata',()=>media.pause(),{once:true})}else{media.alt='';media.decoding='async'}media.src=state.source;wall.append(media);new MutationObserver((_,observer)=>{if(loader.classList.contains('done')){media.pause?.();observer.disconnect()}}).observe(loader,{attributes:true,attributeFilter:['class']})}}catch{/* The neutral backdrop stays usable if wallpaper storage is unavailable. */}}

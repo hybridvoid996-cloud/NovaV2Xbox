@@ -1,0 +1,15 @@
+#shop-locker-wallpaper{display:none;pointer-events:none}
+html body.sa[data-tab=locker]{background:#070707!important;--sa-card:#0b0b0b85;--sa-line:#ffffff20}
+html body.sa[data-tab=locker]::before{background:linear-gradient(#0007,#0009)!important;backdrop-filter:none!important}
+html body.sa[data-tab=locker] :is(#shop-wallpaper,#shop-locker-wallpaper){display:block!important;position:fixed!important;inset:-35px!important;z-index:-1!important;pointer-events:none;overflow:hidden;filter:blur(24px) brightness(.4) grayscale(1)!important;transform:scale(1.04)!important}
+html body.sa[data-tab=locker] :is(#shop-wallpaper,#shop-locker-wallpaper) :is(img,video){width:100%;height:100%;object-fit:cover;filter:none!important}
+html body.sa[data-tab=locker] :is(.sa-side,.shop-top){background:#08080870!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border-color:#ffffff1c!important;box-shadow:inset 0 1px #ffffff08!important}
+html body.sa[data-tab=locker] #collection-panel .lk-stage{background:radial-gradient(ellipse at 50% 35%,#ffffff09,transparent 65%),#08080865!important;border-color:#ffffff25!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px #ffffff0b,0 18px 50px #0002!important}
+html body.sa[data-tab=locker] #collection-panel .lk-side{background:#08080865!important;border-color:#ffffff25!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff0b!important}
+html body.sa[data-tab=locker] #collection-panel :is(.lk-loadout,.lk-category,.lk-toolbar,.lk-empty,.lk-slot){background:#ffffff05!important;background-image:none!important;border-color:#ffffff1f!important;box-shadow:inset 0 1px #ffffff09!important}
+html body.sa[data-tab=locker] #collection-panel .lk-slot.active{background:#ffffff0d!important;border-color:#ffffff60!important}
+html body.sa[data-tab=locker] #collection-panel :is(input,button.lk-prev,button.lk-next){background:#0003!important;border-color:#ffffff25!important;color:#eee!important}
+html body.sa[data-tab=locker] #collection-panel input:focus-visible{outline:2px solid #ffffff45!important;outline-offset:2px}
+html body.sa[data-tab=locker] #collection-panel .lk-spot{background:radial-gradient(ellipse,#ffffff12,transparent 65%)!important;filter:blur(25px)!important}
+html body.sa[data-tab=locker] #collection-panel .lk-hint{color:#bbb!important}
+html body.sa[data-tab=locker] .sa-wallet{background:#ffffff05!important;border-color:#ffffff20!important}

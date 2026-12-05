@@ -1,0 +1,22 @@
+/* The sound channels share the dock's glass rather than adding another dark plate. */
+:root:not(#nova-audio-clear) body.nova-main nav.main-dock .main-audio-extension,
+:root:not(#nova-audio-clear) body.nova-main nav.main-dock .main-audio-extension>.main-popup-body{
+ background:transparent!important;background-image:none!important;box-shadow:none!important;
+ border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body.nova-main nav.main-dock.main-audio-open .main-audio-extension{margin-left:8px!important;padding-left:10px!important;border-left:1px solid #ffffff24!important}
+html body.nova-main nav.main-dock .main-audio-extension>.main-popup-body{gap:5px!important;align-items:center!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row{width:34px;min-width:34px;height:34px;padding:8px!important;border-radius:10px!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;transition:background .2s,border-color .2s,transform .2s}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row>span svg{width:18px!important;height:18px!important;stroke:#f0f0f0!important;stroke-width:1.7;filter:drop-shadow(0 1px 2px #0006)}
+html body.nova-main nav.main-dock .main-audio-extension .channel-muted>span svg{stroke:#969696!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row:hover,
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row:focus-within{background:#ffffff12!important;border-color:#ffffff20!important;box-shadow:inset 0 1px #ffffff12!important}
+html body.nova-main nav.main-dock>button[aria-label="Sound settings"]{border-radius:11px!important;background:transparent!important;box-shadow:none!important;border:1px solid transparent!important}
+html body.nova-main nav.main-dock>button[aria-label="Sound settings"][aria-expanded=true]{background:#ffffff13!important;border-color:#ffffff35!important;box-shadow:inset 0 1px #ffffff18!important}
+html body.nova-main nav.main-dock>button[aria-label="Sound settings"]:focus-visible{outline:2px solid #ffffff88!important;outline-offset:3px!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row:is(:hover,:focus-within):before{background:#20202050!important;border:1px solid #ffffff30!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px #ffffff18,0 10px 25px #0002!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row>button{background:#ffffff0f!important;border-color:#ffffff25!important;color:white!important;box-shadow:none!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row>input{background:#ffffff20!important;accent-color:#fff!important}
+html body.nova-main nav.main-dock .main-audio-extension .main-audio-row>output{color:white!important;text-shadow:0 1px 4px #0009}
+@media(max-width:650px){html body.nova-main nav.main-dock .main-audio-extension .main-audio-row{width:28px;min-width:28px;height:32px;padding:5px!important}html body.nova-main nav.main-dock .main-audio-extension>.main-popup-body{gap:2px!important}}
+@media(prefers-reduced-motion:reduce){html body.nova-main nav.main-dock .main-audio-extension .main-audio-row{transition:none!important}}

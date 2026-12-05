@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {movieRatings} from '../Public/src/movie-ratings.mjs';
+const storage=()=>{const values=new Map();return {getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}};
+test('likes persist per Nova user and can be removed without changing another account',()=>{const s=storage(),a=movieRatings(s,'a'),b=movieRatings(s,'b'),item={type:'movie',id:'278',title:'Example'};assert.equal(a.toggle(item),true);assert.equal(movieRatings(s,'a').has(item),true);assert.equal(b.has(item),false);assert.deepEqual(a.items(),[item]);assert.equal(a.toggle(item),false);assert.deepEqual(a.items(),[])});
+test('unavailable or malformed saved ratings do not prevent browsing',()=>{const r=movieRatings({getItem:()=>'{broken',setItem:()=>{throw Error('unavailable')}});assert.deepEqual(r.items(),[]);assert.equal(r.has({type:'tv',id:'1'}),false)});

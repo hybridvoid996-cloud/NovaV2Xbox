@@ -1,8 +1,8 @@
 // Nova Weed homes: buy a better house, move in (you wake up there) and grow in its backyard greenhouse.
 // Also: buyers take a hit after a sale and you can see the effect on them.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {EFFECTS,parseKey} from './economy.mjs?v=15';
-import {puff} from './fx.mjs?v=15';
+import {EFFECTS,parseKey} from './economy.mjs?v=39';
+import {puff} from './fx.mjs?v=39';
 
 export const HOMES={
  cottage:{name:'Maple Cottage',price:6000,slots:4,pick:0.15,desc:'Small house with a 4-pot greenhouse out back.'},

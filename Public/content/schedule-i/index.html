@@ -3,18 +3,19 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity WebGL Player | Schedule I Free Sample</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <title>Schedule I · Nova</title>
+    <link rel="icon" type="image/png" href="TemplateData/nova-schedule-logo.png">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <link rel="stylesheet" href="nova-loader.css?v=expanded-owner-4">
   <style>html,body{margin:0;padding:0;overflow:hidden;background:#000}#unity-container.unity-desktop{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important}#unity-canvas{width:100%!important;height:100%!important}#unity-footer{display:none!important}</style></head>
   <body>
     <div id="unity-container" class="unity-desktop">
       <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
       <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
-        <div id="unity-progress-bar-empty">
+        <div class="nova-loading-shell"><div class="nova-loading-art"><div id="unity-logo" aria-hidden="true"></div></div><div class="nova-loading-copy"><span class="nova-port-eyebrow">NOVA / BROWSER EDITION</span><h1 class="nova-port-title">Schedule I<span>Free Sample</span></h1><p class="nova-port-credit">Ported by Nova</p><div class="nova-progress-heading"><p class="nova-port-status" role="status">Preparing the game…</p><span class="nova-port-percent">0%</span></div>
+        <div id="unity-progress-bar-empty" role="progressbar" aria-label="Loading game files" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="unity-progress-bar-full"></div>
-        </div>
+        </div><p class="nova-loading-footnote">First launch may take a moment.</p></div></div>
       </div>
       <div id="unity-warning"> </div>
       <div id="unity-footer">
@@ -23,7 +24,14 @@
         <div id="unity-build-title">Schedule I Free Sample</div>
       </div>
     </div>
-    <script>
+    <script type="module">
+import {chooseRenderProfile,applyRenderSize} from "./nova-profile.mjs?v=20261127-1";
+import {installPerformanceHelp} from "./nova-performance.mjs?v=20261128-2";
+import {installOwnerTools} from "./nova-owner.mjs?v=expanded-owner-4";
+const ownerToolsSupported = true;
+      const ownerBridgeQueued = true;
+let renderMode="auto";try{renderMode=localStorage.getItem("nova.schedule.render")||"auto"}catch{}
+let profile=chooseRenderProfile({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,width:innerWidth,height:innerHeight,mode:renderMode});
 
       var container = document.querySelector("#unity-container");
       var canvas = document.querySelector("#unity-canvas");
@@ -57,13 +65,15 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/20261117031448.loader.js?v=20261117031448";
+      var loaderUrl = buildUrl + "/20261129211220.loader.js?v=20261129211220";
       var config = {
- devicePixelRatio: 1,
- matchWebGLToCanvasSize: true,
-        dataUrl: buildUrl + "/20261117031448.data?v=20261117031448",
-        frameworkUrl: buildUrl + "/20261117031448.framework.js?v=20261117031448",
-        codeUrl: buildUrl + "/20261117031448.wasm?v=20261117031448",
+ devicePixelRatio: profile.pixelRatio,
+ // Prefer the dedicated GPU without forcing unsupported rendering features.
+ webglContextAttributes: { powerPreference: 2, preserveDrawingBuffer: false },
+ matchWebGLToCanvasSize: false,
+        dataUrl: buildUrl + "/20261129211220.data?v=20261129211220",
+        frameworkUrl: buildUrl + "/20261129211220.framework.js?v=20261129211220",
+        codeUrl: buildUrl + "/20261129211220.wasm?v=20261129211220",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "TVGS",
         productName: "Schedule I Free Sample",
@@ -101,19 +111,46 @@
       }
 
       loadingBar.style.display = "block";
+      const loadStatus=document.querySelector('.nova-port-status');
+      const resize=()=>applyRenderSize(canvas,profile,innerWidth,innerHeight);resize();let resizeFrame;addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(resize)});
+      const controls=document.createElement('label');controls.className='nova-render-choice';controls.append(document.createTextNode('Resolution '));const select=document.createElement('select');select.setAttribute('aria-label','Render resolution');for(const [value,name]of [['auto','Auto'],['performance','Performance'],['balanced','Balanced'],['quality','Quality']]){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option)}select.value=profile.mode;select.onchange=()=>{try{localStorage.setItem('nova.schedule.render',select.value);if(select.value!=='performance')localStorage.removeItem('nova.schedule.lighter')}catch{}profile=chooseRenderProfile({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,width:innerWidth,height:innerHeight,mode:select.value});resize()};const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='×';dismiss.setAttribute('aria-label','Hide resolution controls');dismiss.onclick=()=>controls.remove();controls.append(select,dismiss);document.body.append(controls);
+      // Nova queued owner connector; the default game is not replaced during staging.
+      let gameInstance,gameSessionReady=false;
+      const {createOwnerGameBridge}=await import('./nova-owner-game.mjs?v=expanded-owner-4');
+      const ownerBridge=createOwnerGameBridge({queueMenu:ownerBridgeQueued,send(...args){gameInstance?.SendMessage(...args)},isReady:()=>gameSessionReady});
+      const previousDump=globalThis.dump;
+      globalThis.dump=message=>{if(typeof previousDump==='function')previousDump(message);if(String(message).startsWith('Game loaded'))setTimeout(()=>{gameSessionReady=true;window.dispatchEvent(new Event('nova-owner-ready'))},1500)};
+      const showOwnerMenu=new URLSearchParams(location.search).get('ownerMenu')==='1';
+      installOwnerTools({available:ownerToolsSupported,localSession:true,isReady:()=>gameSessionReady,preview:showOwnerMenu,initiallyOpen:showOwnerMenu,async checkOwner(){const {scheduleOwnerAccess}=await import('/src/schedule-owner-access.mjs');return scheduleOwnerAccess()},send(method,value){return ownerBridge.send(method,value)}}).catch(()=>{});
+      let lastMemoryInfo;
+      const reportMemory=()=>{try{if(gameInstance?.GetMemoryInfo){lastMemoryInfo=gameInstance.GetMemoryInfo();console.info('NOVA_MEMORY: '+JSON.stringify(lastMemoryInfo))}}catch{}};
+      const performanceHelp=installPerformanceHelp({applyResolution(){select.value='performance';select.onchange()},sendProfile(value){gameInstance?.SendMessage('NovaBrowserPerformance','ApplyProfile',value)}});
+      const showFailure=()=>{loadingBar.style.display='none';performanceHelp.offer(true)};
+      config.errorHandler=message=>{console.error(message);if(lastMemoryInfo)console.error('NOVA_MEMORY_BEFORE_FAILURE: '+JSON.stringify(lastMemoryInfo));showFailure();return true};
+      config.printErr=message=>{console.error(message);if(/out of memory|memory access out of bounds|IndexOutOfRangeException/i.test(String(message)))performanceHelp.offer(false)};
+      canvas.addEventListener('webglcontextlost',()=>showFailure());
+
+
 
       var script = document.createElement("script");
       script.src = loaderUrl;
+      script.onerror=showFailure;
       script.onload = () => {
         createUnityInstance(canvas, config, (progress) => {
           progressBarFull.style.width = 100 * progress + "%";
+          loadStatus.textContent=progress<.9?"Loading game files…":"Starting the game…";
+          document.querySelector('.nova-port-percent').textContent=Math.round(progress*100)+'%';
+          document.querySelector('#unity-progress-bar-empty').setAttribute('aria-valuenow',Math.round(progress*100));
               }).then((unityInstance) => {
+                gameInstance=unityInstance;performanceHelp.ready();
+                if(new URLSearchParams(location.search).has('diagnostics')){reportMemory();setInterval(()=>{if(!document.hidden)reportMemory()},5000)}
+                
                 loadingBar.style.display = "none";
                 fullscreenButton.onclick = () => {
-                  unityInstance.SetFullscreen(1);
+                  if(document.fullscreenElement)document.exitFullscreen();else container.requestFullscreen().catch(()=>{});
                 };
               }).catch((message) => {
-                alert(message);
+                console.error(message);showFailure();
               });
             };
 

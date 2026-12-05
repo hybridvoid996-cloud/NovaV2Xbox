@@ -1,0 +1,16 @@
+import {auth} from './account-firebase.js';
+// One authenticated connection per outer Nova page, shared by live notices and polls.
+let started=false,controller,timer,failures=0;
+export function startLiveUpdates(){
+ if(started)return;started=true;
+ const notify=()=>dispatchEvent(new Event('nova-live-update'));
+ async function connect(){clearTimeout(timer);controller?.abort();if(document.hidden||!auth.currentUser||auth.currentUser.isAnonymous)return;
+  const request=new AbortController();controller=request;
+  try{const response=await fetch('/api/live-events',{headers:{Authorization:'Bearer '+await auth.currentUser.getIdToken()},signal:request.signal,cache:'no-store'});if(!response.ok||!response.body)throw Error();failures=0;const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+   while(!request.signal.aborted){const {done,value}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let end;while((end=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,end);buffer=buffer.slice(end+2);if(frame.includes('data: changed'))notify()}if(buffer.length>8192)buffer=''}
+  }catch(error){if(error.name!=='AbortError')failures++}
+  finally{if(controller===request&&!document.hidden)timer=setTimeout(connect,failures?Math.min(60000,3000*2**Math.min(failures,4)):1000)}
+ }
+ const wake=()=>{failures=0;notify();connect()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){controller?.abort();clearTimeout(timer)}else wake()});addEventListener('online',wake);addEventListener('pagehide',()=>{controller?.abort();clearTimeout(timer)});addEventListener('pageshow',event=>{if(event.persisted)wake()});auth.onAuthStateChanged(()=>wake());
+}

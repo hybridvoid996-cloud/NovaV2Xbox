@@ -1,0 +1,191 @@
+/* Friends, Messages and Nova Personal: clean see-through glass, light to render, with a custom loader each.
+   Only one blur (the window itself); nothing inside blurs again, and long lists skip off-screen rows. */
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x){
+ background:linear-gradient(180deg,rgba(26,27,33,.36),rgba(12,13,17,.46))!important;background-color:transparent!important;
+ border:1px solid rgba(255,255,255,.13)!important;border-radius:20px!important;
+ box-shadow:0 30px 80px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.09)!important;
+ backdrop-filter:blur(24px) saturate(1.35)!important;-webkit-backdrop-filter:blur(24px) saturate(1.35)!important;
+ color:#eceef3;contain:layout paint;overflow:hidden}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x)>header{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x)>header h2{font-weight:600!important;color:#fff}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x)>header button{background:transparent!important;color:rgba(255,255,255,.6)!important;transition:background .15s,color .15s}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x)>header button:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-popup-body{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+
+/* people rows: glass cards, cheap hover, off-screen rows are skipped by the browser */
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-person-row{
+ border-radius:12px!important;border:1px solid rgba(255,255,255,.06)!important;background:rgba(255,255,255,.035)!important;
+ transition:background-color .15s ease,border-color .15s ease!important;content-visibility:auto;contain-intrinsic-size:auto 60px}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-person-row:hover{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.12)!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-person-row.selected{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.2)!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-person-row strong{color:#f1f2f5!important}
+html body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x) .main-person-row small{color:rgba(255,255,255,.55)!important}
+html body.nova-main .main-friends-window:not(#sg-x) .main-friend-columns h3,html body.nova-main .main-messages-window:not(#sg-x) .main-dm-friends h3{color:rgba(255,255,255,.55);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+html body.nova-main .main-friends-window:not(#sg-x) .main-friend-count{background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;font-size:10.5px}
+
+/* messages */
+html body.nova-main .main-messages-window:not(#sg-x) .main-dm-friends{background:rgba(255,255,255,.025)!important;border-left:1px solid rgba(255,255,255,.07)!important}
+html body.nova-main .main-messages-window:not(#sg-x) .main-conversation{background:transparent!important}
+html body.nova-main .main-messages-window:not(#sg-x) .main-dm-log{overscroll-behavior:contain}
+html body.nova-main .main-messages-window:not(#sg-x) .main-dm-message{content-visibility:auto;contain-intrinsic-size:auto 64px}
+html body.nova-main .main-messages-window:not(#sg-x) .main-dm-form :is(textarea,input){background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;color:#fff!important}
+html body.nova-main .main-messages-window:not(#sg-x) .main-dm-form :is(textarea,input):focus{border-color:rgba(255,255,255,.3)!important;outline:none}
+
+/* nova personal */
+html body.nova-main .main-personal-window:not(#sg-x) :is(.popular-section,.nova-personal-home){background:rgba(255,255,255,.03)!important;border:1px solid rgba(255,255,255,.08)!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile{content-visibility:auto;contain-intrinsic-size:auto 160px}
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs button[aria-pressed=true]{background:rgba(255,255,255,.14)!important;color:#fff!important;border-color:rgba(255,255,255,.2)!important}
+
+/* content fades in after the loader */
+html body.nova-main .main-friends-window .main-friend-columns,html body.nova-main .main-messages-window .main-dm-log>*:not(.nsl){animation:nsl-content .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nsl-content{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- loaders ---------- */
+.nsl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;min-height:240px;padding:26px 18px;box-sizing:border-box;color:rgba(255,255,255,.6);animation:nsl-in .25s ease both}
+.nsl>p{margin:0;font:500 12.5px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.02em}
+.nsl>p::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:nsl-ellipsis 1.2s steps(4) infinite}
+@keyframes nsl-in{from{opacity:0}to{opacity:1}}
+@keyframes nsl-ellipsis{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
+/* friends: three people bob in turn, then skeleton rows with a light passing over them */
+.nsl-people{display:flex;gap:6px}
+.nsl-people i{width:14px;height:14px;border-radius:50%;background:#fff;opacity:.35;animation:nsl-bob 1.1s ease-in-out infinite}
+.nsl-people i:nth-child(2){width:18px;height:18px;animation-delay:.15s}.nsl-people i:nth-child(3){animation-delay:.3s}
+@keyframes nsl-bob{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-6px);opacity:.95}}
+.nsl-rows{display:grid;gap:8px;width:min(420px,100%)}
+.nsl-row{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);opacity:calc(1 - var(--i) * .16)}
+.nsl-row b{width:34px;height:34px;flex:none;border-radius:50%;background:rgba(255,255,255,.1)}
+.nsl-row span{display:grid;gap:7px;flex:1}
+.nsl-row span i{display:block;height:8px;border-radius:5px;background:rgba(255,255,255,.1);width:55%}
+.nsl-row span i+i{width:32%;opacity:.7}
+.nsl-row::after,.nsl-bubble::after,.nsl-tiles i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.09) 50%,transparent 70%);transform:translateX(-100%);animation:nsl-shine 1.4s cubic-bezier(.4,0,.2,1) infinite;animation-delay:calc(var(--i,0) * .08s)}
+@keyframes nsl-shine{to{transform:translateX(100%)}}
+/* messages: chat bubbles appear left and right, then someone is typing */
+.nsl-bubbles{display:flex;flex-direction:column;gap:10px;width:min(460px,100%)}
+.nsl-bubble{position:relative;overflow:hidden;display:block;height:30px;border-radius:16px;background:rgba(255,255,255,.07);opacity:0;animation:nsl-pop .4s cubic-bezier(.2,.8,.2,1) forwards}
+.nsl-bubble.l{align-self:flex-start;border-bottom-left-radius:5px}
+.nsl-bubble.r{align-self:flex-end;border-bottom-right-radius:5px;background:rgba(255,255,255,.13)}
+.nsl-bubble:nth-child(2){animation-delay:.12s}.nsl-bubble:nth-child(3){animation-delay:.24s}.nsl-bubble:nth-child(4){animation-delay:.36s}
+@keyframes nsl-pop{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.nsl-typing{align-self:flex-start;display:flex;gap:4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
+.nsl-typing i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.4;animation:nsl-bob 1s ease-in-out infinite}
+.nsl-typing i:nth-child(2){animation-delay:.15s}.nsl-typing i:nth-child(3){animation-delay:.3s}
+/* nova personal: the Nova mark with a spinning arc, and tiles filling in */
+.nsl-orbit{position:relative;width:64px;height:64px;display:grid;place-items:center}
+.nsl-orbit img{width:34px;height:34px;object-fit:contain;animation:nsl-breathe 1.8s ease-in-out infinite}
+.nsl-orbit i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.1);border-top-color:#fff;animation:nsl-spin .9s linear infinite}
+@keyframes nsl-spin{to{transform:rotate(360deg)}}
+@keyframes nsl-breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.92);opacity:.6}}
+.nsl-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(520px,100%)}
+.nsl-tiles i{position:relative;overflow:hidden;aspect-ratio:4/3;border-radius:12px;background:rgba(255,255,255,.06);opacity:0;animation:nsl-pop .4s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * .08s)}
+.nsl-tiles i::after{animation-delay:calc(.4s + var(--i) * .08s)}
+.main-personal-window>.nsl-overlay{position:absolute;inset:54px 0 0;z-index:5;display:none;background:rgba(12,13,17,.35)}
+.main-personal-window.nsl-loading>.nsl-overlay{display:flex}
+.main-personal-window.nsl-loading>.main-popup-body{visibility:hidden}
+@media (max-width:560px){.nsl-tiles{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){.nsl *,.nsl,.nsl *::after{animation:none!important;opacity:1}}
+html.reduce-motion .nsl *,html.reduce-motion .nsl,html.reduce-motion .nsl *::after{animation:none!important}
+
+/* Running tasks: the button now sits at the top-left, so its panel drops down and opens to the right */
+html body.nova-main .main-home-status .nova-task-popup:not(#sg-x){top:calc(100% + 12px)!important;bottom:auto!important;left:0!important;right:auto!important;transform-origin:top left!important;z-index:2147482000}
+
+/* Low Power mode: still see-through, but no blur (blur is the expensive part), so the tint is a bit stronger */
+:root.nova-low-power:not(#nova-lp) body.nova-main :is(.main-friends-window,.main-messages-window,.main-personal-window):not(#sg-x){
+ background:linear-gradient(180deg,rgba(22,23,29,.7),rgba(12,13,17,.78))!important;background-color:transparent!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* ---------- Nova Personal: one glass surface, soft cards, no solid black slabs ---------- */
+html body.nova-main .main-personal-window:not(#sg-x){outline:none!important}
+html body.nova-main .main-personal-window[open]:not(#sg-x){display:flex;flex-direction:column}
+html body.nova-main .main-personal-window:not(#sg-x):focus,html body.nova-main .main-personal-window:not(#sg-x):focus-visible{outline:none!important}
+html body.nova-main .main-personal-window:not(#sg-x)>.main-popup-body{flex:1;min-height:0;background:transparent!important;padding:22px 24px 26px!important;display:flex;flex-direction:column;gap:18px}
+html body.nova-main .main-personal-window:not(#sg-x) .main-popup-body>*{margin:0!important}
+/* hero: title on the left, two stat chips on the right */
+html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home{display:flex;align-items:center;gap:14px;padding:22px 24px!important;border-radius:18px!important;
+ background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,.03))!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home>div:first-child{flex:1;min-width:0}
+html body.nova-main .main-personal-window:not(#sg-x) .personal-kicker{font-size:10.5px;font-weight:700;letter-spacing:.16em;color:rgba(255,255,255,.55)}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home h2{margin:6px 0 4px!important;font-size:24px!important;font-weight:700;letter-spacing:-.02em;color:#fff}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home p{margin:0;font-size:13px;color:rgba(255,255,255,.6)}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-stat{min-width:150px;padding:14px 18px!important;border-radius:14px!important;background:rgba(0,0,0,.22)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-stat strong{display:block;font-size:22px!important;font-weight:700;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-stat strong[title^="Reconnecting"]{font-size:15px!important;font-weight:600;color:rgba(255,255,255,.7)}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-stat span{font-size:11px;color:rgba(255,255,255,.55)}
+/* tabs: a slim segmented control */
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs{align-self:flex-start;display:inline-flex;gap:3px;padding:4px!important;border-radius:12px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important}
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs button{padding:8px 16px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:rgba(255,255,255,.62)!important;font-size:12.5px!important;font-weight:600;transition:background-color .15s,color .15s}
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs button:hover{color:#fff!important;background:rgba(255,255,255,.06)!important}
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs button[aria-pressed=true]{background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:0 1px 6px rgba(0,0,0,.25)!important}
+/* the games/apps rail: no box around it, tiles are the glass cards */
+html body.nova-main .main-personal-window:not(#sg-x) .popular-section{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-heading{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 12px!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-heading h2{font-size:16px!important;font-weight:700;color:#fff}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-heading>:last-child:not(h2){font-size:11px;color:rgba(255,255,255,.45)}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile{padding:10px 10px 12px!important;border-radius:16px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .2s,border-color .2s!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile:hover{transform:translateY(-3px);background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.16)!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-art{border-radius:12px;overflow:hidden}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-art img{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile:hover .popular-art img{transform:scale(1.05)}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-rank{background:rgba(0,0,0,.55)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff;font-weight:700;backdrop-filter:none!important}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile strong{color:#fff;font-weight:600}
+html body.nova-main .main-personal-window:not(#sg-x) .popular-tile small{color:rgba(255,255,255,.5)}
+html body.nova-main .main-personal-window:not(#sg-x) .main-top-player{border-top:1px solid rgba(255,255,255,.08)!important;color:rgba(255,255,255,.55)!important}
+@media (max-width:760px){html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home{flex-wrap:wrap}html body.nova-main .main-personal-window:not(#sg-x) .nova-stat{flex:1;min-width:0}}
+
+/* ---------- Notifications / Update Log: same glass, a dated index, formatted posts ---------- */
+html body.nova-main .main-notifications-window:not(#sg-x){
+ background:linear-gradient(180deg,rgba(26,27,33,.4),rgba(12,13,17,.5))!important;background-color:transparent!important;
+ border:1px solid rgba(255,255,255,.13)!important;border-radius:20px!important;box-shadow:0 30px 80px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.09)!important;
+ backdrop-filter:blur(24px) saturate(1.35)!important;-webkit-backdrop-filter:blur(24px) saturate(1.35)!important;color:#eceef3;outline:none!important}
+:root.nova-low-power:not(#nova-lp) body.nova-main .main-notifications-window:not(#sg-x){background:linear-gradient(180deg,rgba(22,23,29,.72),rgba(12,13,17,.8))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.nova-main .main-notifications-window:not(#sg-x) *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.nova-main .main-notifications-window:not(#sg-x)>header{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+html body.nova-main .main-notifications-window:not(#sg-x)>header h2{font-weight:600!important;color:#fff}
+html body.nova-main .main-notifications-window:not(#sg-x)>header button{background:transparent!important;color:rgba(255,255,255,.6)!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:9px!important}
+html body.nova-main .main-notifications-window:not(#sg-x)>header button:hover,html body.nova-main .main-notifications-window:not(#sg-x)>header button:focus-visible{background:rgba(255,255,255,.1)!important;color:#fff!important}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-popup-body{background:transparent!important}
+/* tabs: segmented control like Nova Personal */
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-tabs{display:inline-flex;width:max-content;gap:3px;padding:4px!important;margin-bottom:18px;border:1px solid rgba(255,255,255,.09)!important;border-radius:12px;background:rgba(255,255,255,.06)!important}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-tabs button{padding:8px 16px!important;border-radius:9px!important;background:transparent!important;color:rgba(255,255,255,.62)!important;font-size:12.5px!important;font-weight:600}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-tabs button:hover{color:#fff!important;background:rgba(255,255,255,.06)!important}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-tabs button[aria-pressed=true]{background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+/* the index: each update shows its real heading and its date */
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-index{border-right:1px solid rgba(255,255,255,.08)!important;scrollbar-color:rgba(255,255,255,.18) transparent}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-index button{display:flex!important;flex-direction:column;gap:3px;padding:10px 12px!important;margin-bottom:3px;border-radius:10px!important;background:transparent!important;color:rgba(255,255,255,.78)!important;
+ font-size:12px!important;font-weight:600;line-height:1.35;transition:background-color .15s,color .15s;position:relative}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-index button small{font-size:10.5px;font-weight:500;color:rgba(255,255,255,.42)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-index button:hover{background:rgba(255,255,255,.06)!important;color:#fff!important}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-index button.selected{background:rgba(255,255,255,.11)!important;color:#fff!important;box-shadow:inset 2px 0 0 rgba(255,255,255,.7)}
+/* the posts: glass cards; the author's banner fades behind a scrim so the name stays readable */
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-feed{scrollbar-color:rgba(255,255,255,.18) transparent}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-card{padding:22px 24px!important;border-radius:16px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-card>.nova-home-banner{opacity:.16!important;-webkit-mask:linear-gradient(180deg,#000 0,rgba(0,0,0,.5) 140px,transparent 320px);mask:linear-gradient(180deg,#000 0,rgba(0,0,0,.5) 140px,transparent 320px)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-identity strong{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-identity small{color:rgba(255,255,255,.55)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-card h3{margin:14px 0 6px!important;font-size:18px!important;font-weight:700!important;letter-spacing:-.01em;color:#fff}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text{font-size:13px;line-height:1.7;color:rgba(255,255,255,.74)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text p{margin:0 0 12px;white-space:normal;font-size:13px;line-height:1.7;color:inherit}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text h4{margin:22px 0 8px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);font-size:15px;font-weight:700;color:#fff}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text h4:first-child{margin-top:4px;padding-top:0;border-top:0}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text h5{margin:16px 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text ul{margin:0 0 12px;padding-left:18px}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text li{margin:3px 0}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-text strong{color:#fff}
+html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-open{border-radius:10px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.12)!important;color:#fff!important;margin-top:8px}
+/* like / dislike on update posts */
+.main-notice-react{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.main-notice-react button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.06)!important;
+ color:rgba(255,255,255,.75)!important;font:600 12.5px "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+.main-notice-react button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.main-notice-react button:hover{background:rgba(255,255,255,.11)!important;color:#fff!important}
+.main-notice-react button:active{transform:scale(.95)}
+.main-notice-react button[data-react="1"][aria-pressed=true]{background:rgba(90,200,140,.18)!important;border-color:rgba(90,200,140,.5)!important;color:#bff3d6!important}
+.main-notice-react button[data-react="1"][aria-pressed=true] svg{fill:rgba(90,200,140,.35)}
+.main-notice-react button[data-react="-1"][aria-pressed=true]{background:rgba(240,90,90,.16)!important;border-color:rgba(240,90,90,.45)!important;color:#ffcdcd!important}
+.main-notice-react button[data-react="-1"][aria-pressed=true] svg{fill:rgba(240,90,90,.3)}
+.main-notice-react button.pop svg{animation:nmr-pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes nmr-pop{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
+.main-notice-react-note{flex-basis:100%;font-size:11px;color:#ffb4b4}
+.main-notice-react-note:empty{display:none}
+@media (prefers-reduced-motion:reduce){.main-notice-react button.pop svg{animation:none}}

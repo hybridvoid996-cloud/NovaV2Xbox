@@ -1,0 +1,69 @@
+/* Keep the wallpaper visible behind a restrained, dark glass interface. */
+:root{--rb-ease:cubic-bezier(.22,1,.36,1);--rb-glass:rgba(18,18,20,.52);--rb-edge:rgba(255,255,255,.1);background:#101013}
+body{isolation:isolate}
+#bg{filter:blur(30px) saturate(.55) brightness(.7)}
+body:before{background:linear-gradient(120deg,rgba(8,8,11,.68),rgba(9,9,12,.48) 55%,rgba(8,8,11,.64))}
+.rb-ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
+.rb-ambient i{position:absolute;display:block;width:min(52vw,620px);height:min(52vw,620px);min-width:260px;min-height:260px;border-radius:50%;filter:blur(75px);opacity:.32;will-change:transform;animation:rb-ambient-drift 30s ease-in-out infinite alternate}
+.rb-ambient i:nth-child(1){left:16%;top:-26%;background:radial-gradient(circle,#847191 0,rgba(132,113,145,.45) 38%,transparent 70%)}
+.rb-ambient i:nth-child(2){right:-16%;top:26%;background:radial-gradient(circle,#9b8172 0,rgba(155,129,114,.35) 40%,transparent 70%);animation-duration:36s;animation-delay:-14s}
+.rb-ambient i:nth-child(3){left:14%;bottom:-42%;background:radial-gradient(circle,#817b8d 0,rgba(129,123,141,.4) 38%,transparent 70%);animation-duration:40s;animation-delay:-23s}
+@keyframes rb-ambient-drift{0%{transform:translate3d(-5%,-3%,0) scale(.9)}50%{transform:translate3d(12%,10%,0) scale(1.08)}100%{transform:translate3d(-8%,20%,0) scale(.96)}}
+.rb-top{background:rgba(13,13,16,.48);border-bottom-color:var(--rb-edge);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 30px #00000012}
+.rb-side{background:rgba(13,13,16,.32);border-right-color:#ffffff0d;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.rb-brand{transition:opacity .2s,transform .35s var(--rb-ease)}
+.rb-brand:hover{opacity:.85;transform:translateY(-1px)}
+.rb-brand>svg{transition:transform .45s var(--rb-ease)}
+.rb-brand:hover>svg{transform:rotate(-8deg)}
+.rb-top>button[data-page]{padding:10px 9px;border-radius:9px;transition:color .2s,background .2s}
+.rb-top>button[data-page]:hover{background:#ffffff09;color:#fff}
+#rb-search{background:#ffffff04;border-color:#ffffff1a;border-radius:12px;transition:border-color .25s,background .25s,box-shadow .3s}
+#rb-search:hover{background:#ffffff07;border-color:#ffffff30}
+#rb-search:focus-within{background:#ffffff09;border-color:#ffffff50;box-shadow:0 0 0 4px #ffffff04}
+#rb-search input:focus-visible{outline:none}
+#rb-search>span{transition:color .2s,transform .3s var(--rb-ease)}
+#rb-search:focus-within>span{color:#eee;transform:scale(1.08)}
+#rb-search>button{transition:transform .25s var(--rb-ease),color .2s}
+#rb-search>button:hover{transform:translateX(2px);color:#fff}
+#rb-account{background:#ffffff05;border-color:#ffffff12;transition:background .25s,border-color .25s,box-shadow .25s}
+#rb-account:hover,#rb-account[aria-expanded=true]{background:#ffffff0d;border-color:#ffffff35;box-shadow:0 4px 20px #0002}
+.rb-side nav button{position:relative;border:1px solid transparent;border-radius:11px;transition:background .25s,border-color .25s,color .2s,transform .3s var(--rb-ease)}
+.rb-side nav button:hover{transform:translateX(3px);background:#ffffff08;border-color:#ffffff0a}
+.rb-side nav button[aria-current=page]{background:linear-gradient(110deg,#ffffff12,#ffffff06);border-color:#ffffff13;box-shadow:inset 0 1px #ffffff08}
+.rb-side nav button>span:first-child{transition:transform .3s var(--rb-ease)}
+.rb-side nav button:hover>span:first-child{transform:translateY(-1px)}
+#rb-play-id{border-color:#ffffff16;background:#ffffff03;transition:background .25s,border-color .25s}
+#rb-play-id:hover{background:#ffffff0a;border-color:#ffffff30}
+.rb-friend:not(.rb-add-friend){border-radius:15px;transition:background .25s,transform .35s var(--rb-ease)}
+.rb-friend:hover,.rb-friend:focus-visible{background:#ffffff04;transform:translateY(-3px)}
+.rb-friend .rb-face{border:1px solid #ffffff0a;transition:box-shadow .3s,border-color .3s,transform .35s var(--rb-ease)}
+.rb-friend:hover .rb-face{border-color:#ffffff30;box-shadow:0 8px 22px #0003;transform:scale(1.035)}
+.rb-add-circle{transition:background .25s,transform .4s var(--rb-ease)}
+.rb-add-friend:hover .rb-add-circle{background:#ffffff0d;transform:rotate(90deg)}
+.rb-game{background:transparent;transition:background .25s,box-shadow .3s}
+.rb-game:hover,.rb-game:focus-within{background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff0c,0 10px 24px #00000018}
+.rb-game-picture{border-color:#ffffff13;transition:border-color .3s,box-shadow .3s}
+.rb-game .rb-game-picture img{transition:transform .55s var(--rb-ease)}
+.rb-game:hover .rb-game-picture img{transform:scale(1.045)}
+.rb-game:hover .rb-game-picture{border-color:#ffffff32;box-shadow:0 6px 20px #0002}
+.rb-card-play{background:#f4f3f5;transition:opacity .22s,transform .35s var(--rb-ease),background .2s}
+.rb-card-play:hover{background:#fff}
+.rb-pills button,.rb-settings-nav button,.rb-tabs button,.rb-outline,.rb-primary,.rb-friend-action,.rb-friend-row-actions button{transition:background .22s,border-color .22s,color .2s,box-shadow .25s,transform .25s var(--rb-ease)}
+.rb-pills button:hover,.rb-outline:hover{background:#ffffff0e;border-color:#ffffff38}
+button:active:not(:disabled){translate:0 1px}
+.rb-pills button[aria-pressed=true]:hover{background:#fff}
+.rb-tabs button:hover{color:white;background:#ffffff03}
+.rb-account-menu,section.rb-friend-menu,.rb-search-suggestions{background:rgba(24,24,28,.76);border-color:#ffffff1f;backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);box-shadow:inset 0 1px #ffffff08,0 18px 55px #0005}
+.rb-account-menu:not([hidden]),section.rb-friend-menu[open]{animation:rb-glass-reveal .24s var(--rb-ease) both}
+@keyframes rb-glass-reveal{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+.rb-wardrobe .rb-avatar-preview,.rb-settings-content,.rb-chat{background:rgba(20,20,24,.36);border-color:#ffffff16;box-shadow:inset 0 1px #ffffff06}
+.rb-settings-content,.rb-chat{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.rb-game-facts,.rb-detail-stats>div,.rb-server-row,.rb-rich-card{background:#ffffff06;border:1px solid #ffffff08}
+html{scroll-behavior:smooth;scroll-padding-top:94px}
+.rb-motion-paused .rb-ambient i{animation-play-state:paused}
+.rb-reduce-motion .rb-ambient i,.rb-low-effects .rb-ambient i{animation:none;will-change:auto}
+.rb-low-effects .rb-ambient i{filter:blur(55px);opacity:.2}
+@media(hover:none){.rb-side nav button:hover,.rb-friend:hover{transform:none}.rb-game:hover .rb-game-picture img{transform:none}.rb-ambient i{opacity:.22}}
+@media(max-width:700px){.rb-ambient i{filter:blur(55px)}.rb-top{backdrop-filter:blur(16px)}.rb-side{backdrop-filter:blur(16px)}.rb-side nav button:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rb-ambient i{animation:none;will-change:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.rb-reduce-motion{scroll-behavior:auto}

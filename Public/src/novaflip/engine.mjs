@@ -5,7 +5,8 @@ export const COLOR_NAMES={r:'Red',y:'Yellow',g:'Green',b:'Blue',w:'Wild'};
 // +10 is the biggest draw card (the old +16 was removed).
 export const DRAW_VALUE={d2:2,w4:4,w6:6,w10:10};
 export const LABELS={skip:'Skip',rev:'Reverse',d2:'+2',skipall:'Skip All',discard:'Color Dump',wild:'Wild',w4:'+4',swap:'Swap',w6:'+6',w10:'+10'};
-export const DEFAULT_SETTINGS={handSize:7,stacking:true,chaos:true,sevenZero:false,drawRule:'one',turnTimer:30,botLevel:'normal',wagers:false};
+export const DEFAULT_SETTINGS={handSize:7,stacking:true,chaos:true,sevenZero:false,drawRule:'one',turnTimer:30,botLevel:'normal',wagers:false,maxPlayers:4};
+export const MAX_SEATS=6;
 
 export function cleanSettings(s={}){
  const n=(v,min,max,d)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):d;
@@ -17,7 +18,8 @@ export function cleanSettings(s={}){
   drawRule:s.drawRule==='until'?'until':'one',
   turnTimer:[0,15,30,60].includes(Number(s.turnTimer))?Number(s.turnTimer):30,
   botLevel:['easy','normal','hard'].includes(s.botLevel)?s.botLevel:'normal',
-  wagers:s.wagers===true   // online rooms only: players stake coins, the winner takes the pot
+  wagers:s.wagers===true,  // online rooms only: players stake coins, the winner takes the pot
+  maxPlayers:n(s.maxPlayers,2,6,4)   // online rooms: seats the host opened (2 to 6)
  };
 }
 
@@ -45,7 +47,7 @@ export const isDraw=card=>card.v in DRAW_VALUE;
 
 export function createGame(players,settings={},rand=Math.random){
  settings=cleanSettings(settings);
- if(players.length<2||players.length>4)throw Error('Nova Flip needs 2 to 4 players.');
+ if(players.length<2||players.length>6)throw Error('Nova Flip needs 2 to 6 players.');
  const deck=shuffle(buildDeck(settings),rand);
  const state={players:players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,hand:[]})),deck,discard:[],color:'r',dir:1,turn:0,pending:null,drawn:null,oneCard:null,settings,phase:'play',winner:null,log:[],seq:0,startedAt:Date.now()};
  for(let r=0;r<settings.handSize;r++)for(const p of state.players)p.hand.push(state.deck.pop());

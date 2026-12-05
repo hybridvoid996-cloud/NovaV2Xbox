@@ -6,6 +6,11 @@ const kindName={decoration:'Avatar decoration',effect:'Profile effect',banner:'C
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
 const reduced=()=>{try{return !!(globalThis.NovaMotion?.reduced??localStorage.getItem('nova_reduce_motion')==='true')}catch{return false}};
 const rank=item=>RARITIES.indexOf(item?.rarity);
+// Confetti burst from a point inside `host` (CSS animates each piece; removed afterwards).
+export function confetti(host,{count=70,colors=['#ffffff','#ff4d6d','#7c8cff','#38e08c','#c084fc','#7dd3fc'],x=50,y=45,spread=1}={}){if(reduced()||!host)return;const box=el('div','fx-confetti');box.style.setProperty('--ox',x+'%');box.style.setProperty('--oy',y+'%');
+ for(let i=0;i<count;i++){const p=el('i');const a=Math.random()*Math.PI*2,v=(140+Math.random()*260)*spread;p.style.setProperty('--dx',Math.cos(a)*v+'px');p.style.setProperty('--dy',(Math.sin(a)*v-120)+'px');p.style.setProperty('--rot',(Math.random()*900-450)+'deg');p.style.setProperty('--t',(1.1+Math.random()*.9)+'s');p.style.setProperty('--c',colors[i%colors.length]);if(i%3===0)p.classList.add('dot');box.append(p)}
+ host.append(box);setTimeout(()=>box.remove(),2300)}
+const rays=()=>{const r=el('div','fx-rays');r.setAttribute('aria-hidden','true');return r};
 const art=item=>{const img=el('img');img.src=item.thumbnail||item.src;img.alt='';img.decoding='async';img.draggable=false;return img};
 
 function overlay(title){
@@ -67,7 +72,7 @@ export function unboxReveal(items,{pool=[],title='Your rewards',subtitle='',onEq
    const results=el('div','unbox-results'),summary=el('p','unbox-summary',items.length===1?'You got 1 item':'You got '+items.length+' items');
    const counts=RARITIES.slice().reverse().map(r=>[r,items.filter(i=>i.rarity===r).length]).filter(([,n])=>n);
    const chips=el('div','unbox-chips');for(const [r,n]of counts)chips.append(el('span','rarity-'+r,n+' '+label(r)));
-   results.append(summary,chips,resultCard(best,{onEquip,onPreview,featured:true}));
+   {const feat=resultCard(best,{onEquip,onPreview,featured:true});const wrap=el('div','unbox-feature');wrap.append(rays(),feat);results.append(summary,chips,wrap)}if(rank(best)>=2)setTimeout(()=>confetti(d,{count:rank(best)>=4?140:rank(best)>=3?100:60,x:50,y:30,spread:rank(best)>=3?1.4:1}),120);
    if(sorted.length>1){const grid=el('div','unbox-grid');sorted.slice(1).forEach((item,i)=>{const c=resultCard(item,{onEquip,onPreview});c.style.setProperty('--i',Math.min(i,20));grid.append(c)});results.append(grid)}
    const done=el('button','unbox-done','Done');done.type='button';done.onclick=()=>d.close();results.append(done);
    stage.after(results);
@@ -102,9 +107,9 @@ export function giftIntro(gift,{open,onEquip,onPreview,pool=[]}){
   const later=el('button','gift-later','Later');later.type='button';later.onclick=()=>d.close();
   const row=el('div','gift-actions');row.append(button,later);
   const copy=el('div','gift-copy');copy.append(title,from,what);if(note)copy.append(note);copy.append(error,row);
-  d.append(box,copy);
+  const stagebox=el('div','gift-stage');stagebox.append(rays(),box);for(let k=0;k<10;k++){const sp=el('i','gift-spark');sp.style.setProperty('--i',k);stagebox.append(sp)}d.append(stagebox,copy);
   button.onclick=async()=>{opening=true;button.disabled=true;later.disabled=true;error.textContent='';button.textContent='Opening…';box.classList.add('is-shaking');
-   try{const opened=await open(gift);box.classList.remove('is-shaking');box.classList.add('is-open');
+   try{const opened=await open(gift);box.classList.remove('is-shaking');box.classList.add('is-open');d.classList.add('is-unwrapping');confetti(d,{count:90,x:25,y:40,spread:1.2});
     await new Promise(r=>setTimeout(r,reduced()?0:750));d.close();
     await unboxReveal(opened.items||[],{pool,title:gift.type==='crate'?'Gift from '+(gift.fromName||'a friend'):'A gift from '+(gift.fromName||'a friend'),subtitle:gift.label?.toUpperCase(),onEquip,onPreview});resolve();
    }catch(e){opening=false;box.classList.remove('is-shaking');error.textContent=e.message;button.disabled=false;later.disabled=false;button.textContent='Try again'}};

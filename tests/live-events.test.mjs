@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {attachLiveSignals} from '../server/live-events.mjs';
+test('announcements, live votes and community polls wake every connected client',()=>{const listeners=new Map();const db={ref:path=>({on:(event,fn)=>{const list=listeners.get(path)||[];list.push(fn);listeners.set(path,list)},off:(event,fn)=>listeners.set(path,listeners.get(path).filter(f=>f!==fn))})};let a=0,b=0;const stopA=attachLiveSignals(db,()=>a++),stopB=attachLiveSignals(db,()=>b++);for(const path of ['novaControl/live','novaControl/liveVotes','novaControl/polls','novaChatV2/channels/announcements/messages'])listeners.get(path).forEach(fn=>fn({val:()=>({private:'never sent'})}));assert.equal(a,4);assert.equal(b,4);stopA();listeners.get('novaControl/live').forEach(fn=>fn());assert.equal(a,4);assert.equal(b,5);stopB();assert.ok([...listeners.values()].every(list=>list.length===0))});

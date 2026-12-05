@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0820"/>
+      <stop offset=".5" stop-color="#1b0f3d"/>
+      <stop offset=".78" stop-color="#3a1652"/>
+      <stop offset="1" stop-color="#120a22"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd9b8" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9b8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowP" cx="22%" cy="30%" r="55%"><stop offset="0" stop-color="#6d4cff" stop-opacity=".55"/><stop offset="1" stop-color="#6d4cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowO" cx="85%" cy="70%" r="55%"><stop offset="0" stop-color="#ff7a2f" stop-opacity=".45"/><stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="court" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b2fd6"/><stop offset="1" stop-color="#241070"/></linearGradient>
+    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#c94a10"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc" stop-opacity=".55"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".45"/><stop offset=".5" stop-color="#9fc4ff" stop-opacity=".18"/><stop offset="1" stop-color="#cfe6ff" stop-opacity=".35"/></linearGradient>
+    <radialGradient id="ball" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ffb172"/><stop offset=".55" stop-color="#f06a1d"/><stop offset="1" stop-color="#8a2c05"/></radialGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a2f" stop-opacity="0"/><stop offset="1" stop-color="#ffb070" stop-opacity=".85"/></linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#e6ddff"/><stop offset="1" stop-color="#b9a6ff"/></linearGradient>
+    <linearGradient id="hoopsT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".5" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e2540f"/></linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f3d27"/><stop offset="1" stop-color="#0a2a1b"/></linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="bigGlow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".6"/></filter>
+    <pattern id="fence" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H14M0 0V14" stroke="#a9b3d6" stroke-opacity=".22" stroke-width="1.2"/></pattern>
+    <clipPath id="frame"><rect width="600" height="600" rx="0"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <!-- night sky with purple and orange glows -->
+    <rect width="600" height="600" fill="url(#sky)"/>
+    <rect width="600" height="600" fill="url(#glowP)"/>
+    <rect width="600" height="600" fill="url(#glowO)"/>
+    <!-- stars -->
+    <g fill="#fff">
+      <circle cx="60" cy="48" r="1.6" opacity=".9"/><circle cx="118" cy="92" r="1.1" opacity=".6"/><circle cx="196" cy="40" r="1.4" opacity=".8"/>
+      <circle cx="262" cy="78" r="1" opacity=".5"/><circle cx="340" cy="34" r="1.5" opacity=".85"/><circle cx="402" cy="96" r="1.1" opacity=".6"/>
+      <circle cx="470" cy="52" r="1.3" opacity=".7"/><circle cx="548" cy="30" r="1.7" opacity=".9"/><circle cx="572" cy="118" r="1" opacity=".5"/>
+      <circle cx="30" cy="140" r="1" opacity=".5"/><circle cx="150" cy="150" r="1.2" opacity=".55"/><circle cx="300" cy="128" r="1" opacity=".45"/>
+    </g>
+    <!-- moon -->
+    <circle cx="470" cy="118" r="90" fill="url(#moonGlow)"/>
+    <circle cx="470" cy="118" r="34" fill="#ffe3c7"/>
+    <circle cx="458" cy="108" r="7" fill="#f2cba5" opacity=".7"/><circle cx="482" cy="128" r="5" fill="#f2cba5" opacity=".6"/>
+
+    <!-- city skyline with lit windows -->
+    <g fill="#120c26">
+      <rect x="0" y="232" width="48" height="140"/><rect x="44" y="200" width="40" height="172"/><rect x="82" y="248" width="56" height="124"/>
+      <rect x="134" y="214" width="34" height="158"/><rect x="166" y="260" width="50" height="112"/><rect x="380" y="236" width="44" height="136"/>
+      <rect x="420" y="196" width="38" height="176"/><rect x="456" y="250" width="58" height="122"/><rect x="510" y="218" width="40" height="154"/><rect x="548" y="244" width="52" height="128"/>
+    </g>
+    <g fill="#ffcf8a" opacity=".7">
+      <rect x="52" y="212" width="5" height="6"/><rect x="66" y="230" width="5" height="6"/><rect x="52" y="250" width="5" height="6"/><rect x="72" y="270" width="5" height="6"/>
+      <rect x="142" y="226" width="5" height="6"/><rect x="154" y="246" width="5" height="6"/><rect x="142" y="282" width="5" height="6"/>
+      <rect x="430" y="208" width="5" height="6"/><rect x="444" y="228" width="5" height="6"/><rect x="430" y="262" width="5" height="6"/>
+      <rect x="518" y="232" width="5" height="6"/><rect x="532" y="252" width="5" height="6"/><rect x="520" y="290" width="5" height="6"/>
+      <rect x="92" y="262" width="5" height="6"/><rect x="390" y="250" width="5" height="6"/><rect x="566" y="258" width="5" height="6"/>
+    </g>
+
+    <!-- floodlights with beams -->
+    <polygon points="70,150 20,420 190,420" fill="url(#beam)" opacity=".55"/>
+    <polygon points="530,150 410,420 580,420" fill="url(#beam)" opacity=".55"/>
+    <rect x="66" y="150" width="8" height="250" fill="#2a2d3d"/><rect x="526" y="150" width="8" height="250" fill="#2a2d3d"/>
+    <rect x="50" y="140" width="40" height="16" rx="3" fill="#fff6e0" filter="url(#glow)"/><rect x="510" y="140" width="40" height="16" rx="3" fill="#fff6e0" filter="url(#glow)"/>
+
+    <!-- chain-link fence -->
+    <rect x="0" y="300" width="600" height="96" fill="url(#fence)"/>
+    <rect x="0" y="298" width="600" height="3" fill="#5a6280" opacity=".6"/>
+
+    <!-- court in perspective -->
+    <polygon points="-40,600 640,600 520,392 80,392" fill="url(#court)"/>
+    <polygon points="200,600 400,600 360,392 240,392" fill="url(#key)" opacity=".92"/>
+    <g fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="3">
+      <polygon points="-40,600 640,600 520,392 80,392"/>
+      <polyline points="200,600 240,392 360,392 400,600"/>
+      <path d="M232 470 Q300 448 368 470"/>
+      <path d="M40 600 Q300 340 560 600"/>
+    </g>
+    <!-- light pools on the court -->
+    <ellipse cx="300" cy="470" rx="230" ry="40" fill="#fff4dc" opacity=".08" filter="url(#soft)"/>
+
+    <!-- the hoop: pole, glass board with frame and square, rim, net -->
+    <rect x="292" y="300" width="16" height="100" fill="#20222e"/>
+    <rect x="286" y="372" width="28" height="30" rx="4" fill="#1d2a5c"/>
+    <path d="M300 300 Q300 262 330 256" fill="none" stroke="#20222e" stroke-width="12" stroke-linecap="round"/>
+    <g filter="url(#shadow)">
+      <rect x="214" y="168" width="172" height="104" rx="4" fill="url(#glass)" stroke="#d9e2f2" stroke-width="5"/>
+      <rect x="268" y="214" width="64" height="44" fill="none" stroke="#ffffff" stroke-width="4"/>
+      <rect x="218" y="262" width="164" height="9" rx="3" fill="#1d2a5c"/>
+    </g>
+    <path d="M222 176 L262 176 L232 262 L214 262 Z" fill="#ffffff" opacity=".12"/>
+    <!-- net -->
+    <g stroke="#f4f4f8" stroke-width="2" fill="none" opacity=".92">
+      <path d="M262 276 L274 326 L326 326 L338 276"/>
+      <path d="M272 276 L282 326 M286 276 L292 326 M300 276 L300 326 M314 276 L308 326 M328 276 L318 326"/>
+      <path d="M264 288 L336 288 M267 300 L333 300 M270 313 L330 313"/>
+    </g>
+    <ellipse cx="300" cy="276" rx="40" ry="9" fill="none" stroke="#ff5a1f" stroke-width="6" filter="url(#glow)"/>
+
+    <!-- the ball dropping through, with a glowing trail -->
+    <path d="M118 122 Q210 120 286 236" fill="none" stroke="url(#trail)" stroke-width="16" stroke-linecap="round" opacity=".7" filter="url(#glow)"/>
+    <g transform="translate(296 246)" filter="url(#shadow)">
+      <circle r="26" fill="url(#ball)"/>
+      <path d="M-26 0 H26 M0 -26 V26" stroke="#3a1505" stroke-width="2.4" fill="none"/>
+      <path d="M-18 -18 Q-6 0 -18 18 M18 -18 Q6 0 18 18" stroke="#3a1505" stroke-width="2.4" fill="none"/>
+      <circle cx="-8" cy="-10" r="7" fill="#fff" opacity=".18"/>
+    </g>
+    <!-- sparkles -->
+    <g fill="#ffffff" filter="url(#glow)">
+      <path d="M232 214 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" opacity=".9"/>
+      <path d="M372 196 l2.2 6.6 6.6 2.2 -6.6 2.2 -2.2 6.6 -2.2 -6.6 -6.6 -2.2 6.6 -2.2z" opacity=".8"/>
+      <path d="M344 300 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#ffb070"/>
+    </g>
+
+    <!-- bottom shade for the title -->
+    <rect x="0" y="380" width="600" height="220" fill="#06040f" opacity=".0"/>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030c" stop-opacity="0"/><stop offset="1" stop-color="#05030c" stop-opacity=".88"/></linearGradient>
+    <rect x="0" y="400" width="600" height="200" fill="url(#fade)"/>
+
+    <!-- title -->
+    <g transform="translate(300 492) skewX(-10)" font-family="'Arial Black','Segoe UI Black',Impact,Arial,sans-serif" font-weight="900" text-anchor="middle">
+      <text y="-36" font-size="44" letter-spacing="10" fill="url(#title)" filter="url(#glow)">NOVA</text>
+      <text y="40" font-size="92" letter-spacing="2" fill="#3a1505" opacity=".55" transform="translate(4 6)">HOOPS</text>
+      <text y="40" font-size="92" letter-spacing="2" fill="url(#hoopsT)" stroke="#fff3e6" stroke-width="1.5" filter="url(#bigGlow)">HOOPS</text>
+    </g>
+
+    <!-- ONLINE badge with a live dot -->
+    <g transform="translate(300 562)">
+      <rect x="-96" y="-19" width="192" height="38" rx="19" fill="url(#pill)" stroke="#2bff88" stroke-width="2.5" filter="url(#glow)"/>
+      <circle cx="-72" cy="0" r="10" fill="#2bff88" opacity=".35"/>
+      <circle cx="-72" cy="0" r="6" fill="#2bff88"/>
+      <text x="14" y="8" font-family="'Arial Black','Segoe UI Black',Impact,Arial,sans-serif" font-weight="900" font-size="22" letter-spacing="5" text-anchor="middle" fill="#eafff3">ONLINE</text>
+    </g>
+
+  </g>
+</svg>

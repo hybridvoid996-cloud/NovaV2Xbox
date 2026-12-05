@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova Park</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/src/hoops/hoops.css?v=29">
+<link rel="stylesheet" href="/src/hoops/ui.css?v=8">
+<link rel="stylesheet" href="/src/hoops/menu3.css?v=1">
+</head>
+<body>
+<canvas id="hoops-canvas" aria-label="Nova Park"></canvas>
+<div class="hp-vignette" aria-hidden="true"></div>
+<div id="hoops-loading" class="hp-loading" role="status"><b>NOVA <span>PARK</span></b><i class="hp-bar"><i></i></i></div>
+
+<section id="hp-lobby" class="hm" data-tab="play" aria-label="Main menu">
+ <div class="hm-side">
+  <div class="hm-brand"><span>Nova Hoops</span><h1>NOVA<em>PARK</em></h1><p>Streetball for everyone on Nova.</p></div>
+  <nav class="hm-nav" aria-label="Menu">
+   <button type="button" data-tab="play" class="on"><i>01</i>Play</button>
+   <button type="button" data-tab="character"><i>02</i>Character</button>
+   <button type="button" data-tab="shop"><i>03</i>Shop</button>
+   <button type="button" data-tab="settings"><i>04</i>Settings</button>
+   <button type="button" data-tab="credits"><i>05</i>Credits</button>
+  </nav>
+  <small class="hm-foot">Click the game to lock the mouse · Esc to pause</small>
+  <div class="hm-loc" id="hm-loc" aria-hidden="true"><i></i><b>Nova Square</b><span>The middle of the park</span></div>
+ </div>
+ <div class="hm-top" aria-label="Your account"><span class="hm-coins" id="hm-coins"><i></i><b>–</b><small>Nova Coins</small></span></div>
+ <div class="hm-panel" data-panel="play">
+  <h2>Play</h2>
+  <label class="hm-row"><span class="hm-label">Player name</span><input id="hp-name" class="hm-input" maxlength="16" placeholder="Your name" autocomplete="off"></label>
+  <div class="hm-row"><span class="hm-label">Bots</span><div class="hp-diff hm-chips" role="radiogroup" aria-label="Bot difficulty"><button type="button" data-lv="easy" class="hm-chip">Easy</button><button type="button" data-lv="normal" class="hm-chip">Normal</button><button type="button" data-lv="hard" class="hm-chip">Hard</button></div></div>
+  <button type="button" id="hp-enter" class="hm-cta">Enter the park<b aria-hidden="true">→</b></button>
+  <ul class="hm-modes hm-areas"><li data-area="center"><small>North</small><b>Center Court</b>4v4 and 5v5 full courts</li><li data-area="street"><small>East</small><b>Street Row</b>1v1, 2v2 and 3v3 courts</li><li data-area="strip"><small>West</small><b>Nova Strip</b>Shootaround, Nova Shop, Locker, Game Modes and the casino</li><li data-area="online"><small>Online</small><b>One park</b>Everyone on Nova plays in the same park</li></ul>
+ </div>
+ <div class="hm-panel" data-panel="character" hidden>
+  <h2>Character</h2>
+  <div id="hm-char" class="hm-scroll"></div>
+  <button type="button" id="hm-random" class="hm-ghost">Randomize</button>
+ </div>
+ <div class="hm-panel" data-panel="shop" hidden>
+  <h2>Shop</h2>
+  <p class="hm-bal" id="hm-shop-bal">Loading…</p>
+  <div id="hm-shop" class="hm-shop hm-scroll"></div>
+  <small class="hm-note">Bought with your Nova Coins on Nova. Win games in the park to earn more.</small>
+ </div>
+ <div class="hm-panel" data-panel="settings" hidden>
+  <h2>Settings</h2>
+  <div id="hm-settings-home"><div id="hm-settings"></div></div>
+ </div>
+ <div class="hm-panel" data-panel="credits" hidden>
+  <h2>Credits</h2>
+  <dl class="hm-credits">
+   <dt>Game</dt><dd>Nova Hoops · Nova Park, made for Nova</dd>
+   <dt>3D engine</dt><dd>three.js (MIT license)</dd>
+   <dt>Online play</dt><dd>PeerJS (MIT license) · player-to-player connections</dd>
+   <dt>Sound</dt><dd>Generated live in the browser with the Web Audio API</dd>
+   <dt>Players, park, animation</dt><dd>Built in code for Nova Hoops</dd>
+   <dt>Fonts</dt><dd>Barlow and Barlow Condensed (SIL Open Font License)</dd>
+  </dl>
+ </div>
+</section>
+
+<section id="hp-pause" class="hp-pause" hidden aria-label="Paused">
+ <div class="hp-pause-card">
+  <h2>Paused</h2>
+  <button type="button" id="hp-resume" class="hm-cta">Resume<b aria-hidden="true">→</b></button>
+  <button type="button" id="hp-pause-leave" class="hm-ghost">Leave the court</button>
+  <button type="button" id="hp-invite" class="hm-ghost">Invite friends</button>
+  <button type="button" id="hp-owner" class="hm-ghost hp-owner-btn" hidden>Owner menu · F8</button>
+  <button type="button" id="hp-pause-settings" class="hm-ghost">Settings</button>
+  <button type="button" id="hp-pause-menu" class="hm-ghost">Main menu</button>
+  <div id="hp-pause-settings-host" class="hp-pause-settings" hidden></div>
+ </div>
+</section>
+
+<div class="hp-park" id="hp-park"><b>NOVA PARK</b><span id="hp-online">1 online</span><small id="hp-park-status"></small><em id="hp-coins" class="hp-coins"></em></div>
+<div class="hp-prompt" id="hp-prompt" hidden></div>
+<canvas id="hp-minimap" class="hp-minimap" width="190" height="190" aria-label="Park map"></canvas>
+<div class="hp-lockhint" id="hp-lockhint">Click to play</div>
+
+<header class="hp-hud">
+ <div class="hp-score">
+  <span class="hp-team you"><small id="hp-you-label">YOU</small><b id="hp-you">0</b></span>
+  <span class="hp-clock"><b id="hp-clock">FIRST TO 15</b><small id="hp-streak"></small></span>
+  <span class="hp-team opp" id="hp-opp-box"><small id="hp-opp-label">CPU</small><b id="hp-opp">0</b></span>
+ </div>
+ <div class="hp-poss" id="hp-poss" hidden></div>
+</header>
+<button type="button" id="hp-mute" class="hp-mute" aria-label="Mute sound">🔊</button>
+<div class="hp-meter" id="hp-meter" hidden><i class="hp-green"></i><i class="hp-fill"></i></div>
+<div class="hp-callout" id="hp-callout"></div>
+<section class="hp-over" id="hp-over" hidden><small>Final</small><b id="hp-over-title">You win</b><span id="hp-over-score">15 – 9</span><div class="hp-over-actions"><button type="button" id="hp-rematch" class="hm-cta">Run it back<b aria-hidden="true">→</b></button><button type="button" id="hp-leave" class="hm-ghost">Back to the park</button></div><small id="hp-over-note"></small></section>
+<aside class="hp-help" id="hp-help">
+ <span><kbd>WASD</kbd> move <kbd>Shift</kbd> sprint <kbd>Mouse</kbd> look</span>
+ <span><kbd>E</kbd> play bots <kbd>Q</kbd> wait for players</span>
+ <span><kbd>Space</kbd> hold &amp; release on green · drive = layup · sprint = dunk</span>
+ <span><kbd>Q</kbd> crossover <kbd>E</kbd> spin / pass <kbd>F</kbd> step-back</span>
+ <span><kbd>Space</kbd> contest <kbd>E</kbd> steal <kbd>R</kbd> ball (shootaround) <kbd>C</kbd> celebrate <kbd>I</kbd> invite <kbd>H</kbd> hide <kbd>M</kbd> mute</span>
+</aside>
+<script type="module" src="/src/hoops/main.mjs?v=186"></script>
+<script type="module" src="/src/hoops/ui-fx.mjs?v=87"></script>
+</body>
+</html>

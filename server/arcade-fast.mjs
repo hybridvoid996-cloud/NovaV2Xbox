@@ -5,7 +5,7 @@
 import {randomInt} from 'node:crypto';
 import {wheelColor} from './shop-games.mjs';
 
-export const FAST_GAMES=['flip','dice','roulette','limbo','plinko','wheel','slots'];
+export const FAST_GAMES=['flip','dice','roulette','limbo','plinko','wheel','slots','rr'];
 export const DAILY_FAST_LIMIT=Infinity;    // no daily cap; the per-game rate limit below still applies
 export const MIN_STAKE=100,MAX_STAKE=5000000,BALANCE_CAP=1000000000;
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -66,6 +66,11 @@ export function playFast(game,p,random=randomInt){
   const table=WHEEL[p.risk];if(!table)throw Error('Choose low, medium or high risk.');
   const segment=rnd(table.length,random);return {multiplier:table[segment],outcome:{segment,risk:p.risk}};
  }
+ // Russian roulette vs 3 bots: everyone antes the same stake, the pot (4x, minus a 3% rake) goes to the last seat standing.
+ // A toy revolver with 1 round in 6 chambers is spun each round and passed around until it pops. Your seat is random, so you win 1 in 4.
+ if(game==='rr'){const seat=rnd(4,random),alive=[0,1,2,3],turns=[];let at=rnd(4,random);
+  while(alive.length>1){const bullet=rnd(6,random);for(let ch=0;;ch++){const i=at%alive.length,pl=alive[i],bang=ch===bullet;turns.push([pl,bang?1:0]);if(bang){alive.splice(i,1);at=i;break}at=i+1}}
+  return {multiplier:alive[0]===seat?3.88:0,outcome:{seat,turns,winner:alive[0]}}}
  if(game==='slots'){const reels=[slotReel(random),slotReel(random),slotReel(random)];return {multiplier:slotMultiplier(reels),outcome:{reels}}}
  throw Error('Choose a Nova Arcade game.');
 }

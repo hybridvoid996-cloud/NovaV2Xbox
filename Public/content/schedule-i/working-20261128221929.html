@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Schedule I · Nova</title>
+    <link rel="icon" type="image/png" href="TemplateData/nova-schedule-logo.png">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <link rel="stylesheet" href="nova-loader.css?v=20261128-2">
+  <style>html,body{margin:0;padding:0;overflow:hidden;background:#000}#unity-container.unity-desktop{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important}#unity-canvas{width:100%!important;height:100%!important}#unity-footer{display:none!important}</style></head>
+  <body>
+    <div id="unity-container" class="unity-desktop">
+      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div class="nova-loading-shell"><div class="nova-loading-art"><div id="unity-logo" aria-hidden="true"></div></div><div class="nova-loading-copy"><span class="nova-port-eyebrow">NOVA / BROWSER EDITION</span><h1 class="nova-port-title">Schedule I<span>Free Sample</span></h1><p class="nova-port-credit">Ported by Nova</p><div class="nova-progress-heading"><p class="nova-port-status" role="status">Preparing the game…</p><span class="nova-port-percent">0%</span></div>
+        <div id="unity-progress-bar-empty" role="progressbar" aria-label="Loading game files" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="unity-progress-bar-full"></div>
+        </div><p class="nova-loading-footnote">First launch may take a moment.</p></div></div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-webgl-logo"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">Schedule I Free Sample</div>
+      </div>
+    </div>
+    <script type="module">
+import {chooseRenderProfile,applyRenderSize} from "./nova-profile.mjs?v=20261127-1";
+import {installPerformanceHelp} from "./nova-performance.mjs?v=20261128-2";
+import {installOwnerTools} from "./nova-owner.mjs?v=20261128-1";
+const ownerToolsSupported = false;
+let renderMode="auto";try{renderMode=localStorage.getItem("nova.schedule.render")||"auto"}catch{}
+let profile=chooseRenderProfile({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,width:innerWidth,height:innerHeight,mode:renderMode});
+
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#unity-loading-bar");
+      var progressBarFull = document.querySelector("#unity-progress-bar-full");
+      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
+      var warningBanner = document.querySelector("#unity-warning");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/20261128221929.loader.js?v=20261128221929";
+      var config = {
+ devicePixelRatio: profile.pixelRatio,
+ // Prefer the dedicated GPU without forcing unsupported rendering features.
+ webglContextAttributes: { powerPreference: 2, preserveDrawingBuffer: false },
+ matchWebGLToCanvasSize: false,
+        dataUrl: buildUrl + "/20261128221929-sign-text.data?v=sign-text-1",
+        frameworkUrl: buildUrl + "/20261128221929.framework.js?v=20261128221929",
+        codeUrl: buildUrl + "/20261128221929.wasm?v=20261128221929",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "TVGS",
+        productName: "Schedule I Free Sample",
+        productVersion: "0.2.9f8",
+        showBanner: unityShowBanner,
+      };
+
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        container.className = "unity-mobile";
+        canvas.className = "unity-mobile";
+
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
+
+
+      } else {
+        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
+
+        canvas.style.width = "960px";
+        canvas.style.height = "600px";
+      }
+
+      loadingBar.style.display = "block";
+      const loadStatus=document.querySelector('.nova-port-status');
+      const resize=()=>applyRenderSize(canvas,profile,innerWidth,innerHeight);resize();let resizeFrame;addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(resize)});
+      const controls=document.createElement('label');controls.className='nova-render-choice';controls.append(document.createTextNode('Resolution '));const select=document.createElement('select');select.setAttribute('aria-label','Render resolution');for(const [value,name]of [['auto','Auto'],['performance','Performance'],['balanced','Balanced'],['quality','Quality']]){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option)}select.value=profile.mode;select.onchange=()=>{try{localStorage.setItem('nova.schedule.render',select.value);if(select.value!=='performance')localStorage.removeItem('nova.schedule.lighter')}catch{}profile=chooseRenderProfile({cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,width:innerWidth,height:innerHeight,mode:select.value});resize()};const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='×';dismiss.setAttribute('aria-label','Hide resolution controls');dismiss.onclick=()=>controls.remove();controls.append(select,dismiss);document.body.append(controls);
+      let gameInstance;
+      const showOwnerMenu=new URLSearchParams(location.search).get('ownerMenu')==='1';
+      installOwnerTools({available:ownerToolsSupported,preview:showOwnerMenu,initiallyOpen:showOwnerMenu,async checkOwner(){const {scheduleOwnerAccess}=await import('/src/schedule-owner-access.mjs');return scheduleOwnerAccess()},send(method,value){gameInstance?.SendMessage('NovaBrowserOwner',method,value)}}).catch(()=>{});
+      let lastMemoryInfo;
+      const reportMemory=()=>{try{if(gameInstance?.GetMemoryInfo){lastMemoryInfo=gameInstance.GetMemoryInfo();console.info('NOVA_MEMORY: '+JSON.stringify(lastMemoryInfo))}}catch{}};
+      const performanceHelp=installPerformanceHelp({applyResolution(){select.value='performance';select.onchange()},sendProfile(value){gameInstance?.SendMessage('NovaBrowserPerformance','ApplyProfile',value)}});
+      const showFailure=()=>{loadingBar.style.display='none';performanceHelp.offer(true)};
+      config.errorHandler=message=>{console.error(message);if(lastMemoryInfo)console.error('NOVA_MEMORY_BEFORE_FAILURE: '+JSON.stringify(lastMemoryInfo));showFailure();return true};
+      config.printErr=message=>{console.error(message);if(/out of memory|memory access out of bounds|IndexOutOfRangeException/i.test(String(message)))performanceHelp.offer(false)};
+      canvas.addEventListener('webglcontextlost',()=>showFailure());
+
+
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onerror=showFailure;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          progressBarFull.style.width = 100 * progress + "%";
+          loadStatus.textContent=progress<.9?"Loading game files…":"Starting the game…";
+          document.querySelector('.nova-port-percent').textContent=Math.round(progress*100)+'%';
+          document.querySelector('#unity-progress-bar-empty').setAttribute('aria-valuenow',Math.round(progress*100));
+              }).then((unityInstance) => {
+                gameInstance=unityInstance;performanceHelp.ready();
+                if(new URLSearchParams(location.search).has('diagnostics')){reportMemory();setInterval(()=>{if(!document.hidden)reportMemory()},5000)}
+                
+                loadingBar.style.display = "none";
+                fullscreenButton.onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
+              }).catch((message) => {
+                console.error(message);showFailure();
+              });
+            };
+
+      document.body.appendChild(script);
+
+    </script>
+  </body>
+</html>

@@ -1,17 +1,20 @@
 // Nova Weed shops: a cart-style store screen for every counter, Island Motors (car dealer),
 // The Board Room (skate shop), Fuel & Go at the gas station, and a basketball court with a real ball.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {makePerson,randomLook,animatePerson} from './people.mjs?v=15';
-import {ITEMS,GUNS,VAPES,MIXERS,RANKS,rankOf,BOARDS} from './economy.mjs?v=15';
-import {RIDES,carModel,mopedModel} from './vehicles.mjs?v=15';
-import {iconEl} from './icons.mjs?v=15';
+import {makePerson,randomLook,animatePerson} from './people.mjs?v=39';
+import {ITEMS,GUNS,VAPES,MIXERS,RANKS,rankOf,BOARDS} from './economy.mjs?v=39';
+import {RIDES,carModel,mopedModel} from './vehicles.mjs?v=39';
+import {iconEl} from './icons.mjs?v=39';
+import {surface,gunFromModel,gunsReady,fishModel,fishReady} from './models.mjs?v=13';
+import {coastR,heightAt} from './env.mjs?v=39';
 
 const CAT=id=>id.startsWith('seed_')?'Seeds':/^(soil|fertilizer|pot|baggies)$/.test(id)?'Grow':id.startsWith('drink_')||id.startsWith('snack_')?'Food & drink':id.startsWith('mix_')?'Mixers':id.startsWith('vape_')?'Vapes':id.startsWith('gun_')?'Guns':'Gear';
 export const STORES={
  garden:{title:'Green Thumb',sub:'Grow supplies · Mira',color:'#2f8f4e'},
  quick:{title:'Quick Stop',sub:'Corner store · open 24/7',color:'#c0392b'},
  gas:{title:'Fuel & Go',sub:'Gas station mart',color:'#d83a32'},
- arms:{title:'Vic’s Trunk',sub:'Works on NPCs and cops, never on players',color:'#5a616c'}
+ arms:{title:'Vic’s Trunk',sub:'Works on NPCs and cops, never on players',color:'#5a616c'},
+ tackle:{title:'Bait & Tackle',sub:'Rods, bait and fishing tips · Salty Sal',color:'#2a7fa8'}
 };
 const inShop=(item,kind)=>item.shop===kind||item.shops?.includes(kind);
 
@@ -22,7 +25,7 @@ export function openStore(G,kind,{h,money,openModal,closeModal,sfx}){
  const cats=['All',...new Set(items.map(([id])=>CAT(id)))];let cat='All';const cart=new Map();
  const grid=h('div',{class:'nw-sgrid'}),cartBox=h('div',{class:'nw-cart'}),tabs=h('div',{class:'nw-stabs'});
  const owned=id=>id==='pot'?G.potCount():(S.inv[id]||0);
- const maxQ=(id,it)=>it.gun?(S.inv[id]?0:1):id==='pot'?Math.max(0,(G.maxPots?.()||8)-G.potCount()):99;
+ const maxQ=(id,it)=>it.gun||it.once?(S.inv[id]?0:1):id==='pot'?Math.max(0,(G.maxPots?.()||8)-G.potCount()):99;
  const total=()=>[...cart].reduce((a,[id,q])=>a+ITEMS[id].price*q,0);
  const add=(id,n=1)=>{const it=ITEMS[id];const q=Math.min(maxQ(id,it),(cart.get(id)||0)+n);if(q<=0){cart.delete(id)}else cart.set(id,q);sfx.click();paint()};
  const paint=()=>{
@@ -58,7 +61,7 @@ export function buildShops(G,{scene,world,sfx,h,money,openModal,closeModal}){
  const clerk=(seed,look,x,z,ry)=>{const p=makePerson(randomLook(seed,look));p.position.set(x,0,z);p.rotation.y=ry;scene.add(p);people.push(p);return p};
 
  // Island Motors: paved lot at the south end of Main St with a showroom canopy and display cars
- const LOT={x:0,z:129};
+ const LOT={x:0,z:198};   // past the south end of Main St, before the beach
  add(new THREE.Mesh(new THREE.BoxGeometry(30,.06,15),std({color:'#5b5e66'})),LOT.x,.03,LOT.z);
  for(let i=-3;i<=3;i++)add(new THREE.Mesh(new THREE.BoxGeometry(.12,.07,5),std({color:'#e8e8ea'})),LOT.x+i*4,.04,LOT.z+2);
  const canopy=add(new THREE.Mesh(new THREE.BoxGeometry(12,.4,6),std({color:'#f2f0ea'})),LOT.x+8,4,LOT.z+3.5);
@@ -149,5 +152,37 @@ export function buildShops(G,{scene,world,sfx,h,money,openModal,closeModal}){
   if(gas)P(gas.door.x,gas.door.z,2.2,'Shop at Fuel & Go',()=>openStore(G,'gas',{h,money,openModal,closeModal,sfx}));
   if(!B.held&&ball.position.distanceTo(G.player.pos)<1.8)P(ball.position.x,ball.position.z,1.8,'Pick up the ball',()=>{B.held=true;B.vel.set(0,0,0);G.toast('Click to shoot. Aim a bit above the rim.')});
  };
+ // Nova Arms: walk-up gun store facing the east road. Brick box, glass display, counter and a clerk.
+ {const GS={x0:37,x1:48.8,z0:43,z1:53},cz=(GS.z0+GS.z1)/2,H=4.4;
+  const brick=surface('brick',3,1.4)||std({color:'#7d3b2c'});
+  add(new THREE.Mesh(new THREE.BoxGeometry(GS.x1-GS.x0,H,GS.z1-GS.z0),brick),(GS.x0+GS.x1)/2,H/2,cz);col(GS.x0,GS.x1,GS.z0,GS.z1,H);
+  add(new THREE.Mesh(new THREE.BoxGeometry(GS.x1-GS.x0+.4,.35,GS.z1-GS.z0+.4),std({color:'#2a2c31'})),(GS.x0+GS.x1)/2,H+.17,cz);
+  add(new THREE.Mesh(new THREE.BoxGeometry(5.5,.06,12),surface('concrete',3,6)||std({color:'#8f9096'})),GS.x1+2.6,.035,cz);
+  // display window with guns hung behind the glass
+  const back=add(new THREE.Mesh(new THREE.BoxGeometry(.06,2.2,6.4),std({color:'#1b1d22',roughness:.9})),GS.x1+.02,2.05,cz);back.castShadow=false;
+  const glass=new THREE.Mesh(new THREE.BoxGeometry(.04,2.3,6.6),new THREE.MeshStandardMaterial({color:'#9cc6dc',transparent:true,opacity:.22,roughness:.05,metalness:.3,depthWrite:false}));add(glass,GS.x1+.18,2.05,cz);glass.castShadow=false;
+  for(const [dx,dz]of [[0,-3.35],[0,3.35]])add(new THREE.Mesh(new THREE.BoxGeometry(.2,2.5,.14),std({color:'#2a2c31',metalness:.5,roughness:.4})),GS.x1+.12,2.05,cz+dz);
+  const shopLight=new THREE.PointLight('#ffe2b0',4,7,1.6);shopLight.position.set(GS.x1+.9,3.2,cz);scene.add(shopLight);
+  gunsReady?.then(()=>{['gun_rifle','gun_shotgun','gun_sniper','gun_smg','gun_pistol','gun_revolver'].forEach((id,i)=>{const m=gunFromModel(id);if(!m)return;
+   m.scale.setScalar(3.6);m.position.set(GS.x1+.09,i<3?2.75-i*.55:1.2,i<3?cz-1.2:cz+(i-4)*1.5);m.traverse(o=>{if(o.isMesh)o.renderOrder=0});scene.add(m)})});
+  // counter and sign
+  add(new THREE.Mesh(new THREE.BoxGeometry(.7,1.05,4.2),std({color:'#3a2a20',roughness:.6})),GS.x1+1.25,.53,cz);col(GS.x1+.9,GS.x1+1.6,cz-2.1,cz+2.1,1.1);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.9,.08,4.4),std({color:'#16171a',roughness:.3,metalness:.4})),GS.x1+1.25,1.08,cz);
+  const sg=signTex('NOVA ARMS','#121316','#ff4b3e');const sign=add(new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.1),std({map:sg,emissive:'#ffffff',emissiveMap:sg,emissiveIntensity:.6})),GS.x1+.22,3.75,cz);sign.rotation.y=Math.PI/2;sign.castShadow=false;
+  const aw=add(new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,7.2),std({color:'#7a1f1f',roughness:.8})),GS.x1+1.1,3.15,cz);aw.rotation.z=-.18;
+  G.gunClerk=clerk(6611,{shirt:'#2b2b33',pants:'#3a3a40',hat:'cap',hatColor:'#7a1f1f',beard:'beard',glasses:false},GS.x1+.55,cz,Math.PI/2);
+ }
+ // Bait & Tackle: a weathered wooden shack at the head of the pier, with rods, a cooler and a fish on the sign.
+ {const pz=coastR(Math.PI/2),SX=28.5,SZ=pz-9,gy=Math.max(0,heightAt(SX,SZ)),wood=std({color:'#8a6a48',roughness:.9}),dark=std({color:'#4a3a2c',roughness:.9});
+  add(new THREE.Mesh(new THREE.BoxGeometry(3,2.8,4.4),wood),SX+.5,gy+1.4,SZ);col(SX-1,SX+2,SZ-2.2,SZ+2.2,2.8);
+  const roof=add(new THREE.Mesh(new THREE.BoxGeometry(4.2,.14,5.2),std({color:'#2a7fa8',roughness:.7})),SX+.2,gy+3.05,SZ);roof.rotation.z=.16;
+  add(new THREE.Mesh(new THREE.BoxGeometry(.7,1.05,4),dark),SX-1.35,gy+.53,SZ);col(SX-1.7,SX-1,SZ-2,SZ+2,1.1);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.9,.07,4.2),std({color:'#d9c9a8',roughness:.7})),SX-1.35,gy+1.08,SZ);
+  const sg=signTex('BAIT & TACKLE','#1d4f6b','#f4f2ec');const sign=add(new THREE.Mesh(new THREE.PlaneGeometry(4,.8),std({map:sg,emissive:'#ffffff',emissiveMap:sg,emissiveIntensity:.35})),SX-1.02,gy+2.45,SZ);sign.rotation.y=-Math.PI/2;sign.castShadow=false;
+  for(let i=0;i<5;i++){const rod=add(new THREE.Mesh(new THREE.CylinderGeometry(.01,.02,2.2,6),std({color:i%2?'#1d1f24':'#7a1f1f',roughness:.4})),SX-1.05,gy+1.3,SZ+1.2+i*.18);rod.rotation.x=.12;rod.rotation.z=-.15}
+  add(new THREE.Mesh(new THREE.BoxGeometry(.8,.5,.55),std({color:'#e8443a',roughness:.5})),SX-2.1,gy+.25,SZ-1.5);add(new THREE.Mesh(new THREE.BoxGeometry(.84,.08,.6),std({color:'#f4f2ec'})),SX-2.1,gy+.53,SZ-1.5);
+  fishReady?.then(()=>{const f=fishModel('fish3',1.1);if(f){f.g.position.set(SX-1.06,gy+3.05,SZ);f.g.rotation.y=Math.PI/2;scene.add(f.g)}});
+  G.tackleClerk=clerk(7311,{shirt:'#2a7fa8',pants:'#4a4036',hat:'bucket',hatColor:'#d9c27a',beard:'beard'},SX-.75,SZ,-Math.PI/2);G.tackleFront={x:-1,z:0};
+ }
  return {update(dt,t,camera){updateBall(dt,camera);for(const p of people)animatePerson(p,t,0);flags.forEach((f,i)=>{f.rotation.x=Math.sin(t*2.2+i*.7)*.25})},openDealer,openBoards};
 }

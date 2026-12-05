@@ -1,9 +1,8 @@
 import { RpcHelper } from "@mercuryworkshop/rpc";
 import { type ProxyTransport } from "@mercuryworkshop/proxy-transports";
-import { ScramjetFetchHandler, type CookieSyncOptions, type FetchHooks, type ScramjetConfig, type ScramjetContext, Plugin } from "@mercuryworkshop/scramjet";
+import { CookieJar, ScramjetFetchHandler, type CookieSyncOptions, type FetchHooks, type ScramjetConfig, type ScramjetContext, Plugin } from "@mercuryworkshop/scramjet";
 import type { FrameInitHooks, SerializedCookieSyncEntry, Controllerbound, SWbound, FrameErrorHooks } from "./types";
-export { VERSION } from "./version";
-export { assertRuntimeScramjetVersion } from "./version";
+export { versionInfo } from "./version";
 export type Config = {
     prefix: string;
     scramjetPath: string;
@@ -26,7 +25,7 @@ type ControllerInit = {
     scramjetConfig?: Partial<ScramjetConfig>;
 };
 type FrameOptions = {
-    plugins: ManagedPlugin[];
+    plugins?: ManagedPlugin[];
 };
 export declare class Controller {
     init: ControllerInit;
@@ -34,7 +33,7 @@ export declare class Controller {
     config: Config;
     scramjetConfig: ScramjetConfig;
     prefix: string;
-    cookieJar: any;
+    cookieJar: CookieJar;
     frames: Frame[];
     serviceWorkerController: ServiceWorker;
     guardServiceWorkerRevive: boolean;

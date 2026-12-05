@@ -1,0 +1,219 @@
+/* Nova Shop app shell: black sidebar, one section per tab, casino lobby, live bets, stocks board,
+   and refreshed crates / locker / item shop cards. Loaded last so it wins over older shop styles. */
+body.sa{--sa-w:250px;--sa-bg:#050507;--sa-card:rgba(14,15,20,.82);--sa-line:rgba(255,255,255,.07);--sa-mute:rgba(255,255,255,.55);
+ --r-common:#9aa3b2;--r-uncommon:#38d17a;--r-rare:#3c9dff;--r-epic:#a35cff;--r-legendary:#ff8a4c;--r-mythic:#ff4f8b}
+/* old navigation is replaced by the sidebar */
+body.sa .shop-sidebar,body.sa .shop-top nav,body.sa #gambling-panel .gl-lobby,body.sa #gambling-panel .gl-bar,body.sa #gambling-panel .shop-live-results{display:none!important}
+/* one section at a time */
+body.sa[data-tab] [data-shop-tab]{display:none!important}
+body.sa[data-tab=store] [data-shop-tab=store],body.sa[data-tab=crates] [data-shop-tab=crates],body.sa[data-tab=casino] [data-shop-tab=casino],body.sa[data-tab=stocks] [data-shop-tab=stocks],
+body.sa[data-tab=locker] [data-shop-tab=locker],body.sa[data-tab=trading] [data-shop-tab=trading],body.sa[data-tab=hacks] [data-shop-tab=hacks]{display:block!important}
+body.sa[data-tab=store] .shop-glass-hero[data-shop-tab=store]{display:grid!important}
+
+/* ---------- sidebar ---------- */
+.sa-side{position:fixed;left:0;top:0;bottom:0;width:var(--sa-w);z-index:60;display:flex;flex-direction:column;gap:14px;padding:18px 14px;background:#000;border-right:1px solid var(--sa-line);overflow-y:auto;scrollbar-width:none}
+.sa-logo{display:flex;align-items:center;gap:10px;padding:4px 8px 10px;color:#fff;text-decoration:none;font-weight:900;letter-spacing:.06em;font-size:15px}
+.sa-logo img{width:30px;height:30px;border-radius:9px}.sa-logo b{color:rgba(255,255,255,.5);font-weight:800}
+.sa-nav{display:grid;gap:3px}
+.sa-group{display:block;padding:12px 10px 6px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.35)}
+.sa-link{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:10px 10px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.72);text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.sa-link svg{width:20px;height:20px;flex:none}
+.sa-link-text{display:grid;min-width:0}.sa-link-text b{font-size:14px;font-weight:700}.sa-link-text small{font-size:11px;color:rgba(255,255,255,.4)}
+.sa-link:hover{background:rgba(255,255,255,.05);color:#fff}
+.sa-link.on{background:rgba(255,255,255,.09);color:#fff}
+.sa-link.on::before{content:"";position:absolute;left:-14px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:#fff}
+.sa-live{margin-left:auto;padding:2px 6px;border-radius:6px;background:rgba(255,72,96,.16);color:#ff6b80;font-style:normal;font-size:9px;font-weight:900;letter-spacing:.08em}
+.sa-wallet{display:grid;gap:2px;margin-top:auto;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--sa-line)}
+.sa-wallet small{font-size:11px;color:var(--sa-mute)}.sa-wallet b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}.sa-wallet span{font-size:11px;color:rgba(255,255,255,.4)}
+.sa-ticker{display:grid;gap:4px}.sa-ticker .sa-group{padding-top:0}
+.sa-tick{display:grid;padding:8px 10px;border-radius:10px;background:rgba(38,194,129,.07);border:1px solid rgba(38,194,129,.12)}
+.sa-tick b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sa-tick span{font-size:11px;color:#4fd8a0}
+.sa-empty{margin:0;padding:12px;font-size:12px;color:rgba(255,255,255,.4)}
+
+/* ---------- page frame ---------- */
+body.sa .shop-top{left:var(--sa-w)!important;width:auto!important;right:0}
+body.sa #shop{margin-left:var(--sa-w)!important;padding-left:clamp(18px,3vw,40px)!important;padding-right:clamp(18px,3vw,40px)!important;max-width:none!important}
+.sa-title{display:grid;margin-right:auto;margin-left:18px}.sa-title b{font-size:16px}.sa-title small{font-size:11px;color:var(--sa-mute)}
+body.sa .shop-top .shop-wordmark{display:none}
+
+/* ---------- shared hero ---------- */
+.sa-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);min-height:230px;margin:8px 0 22px;border-radius:24px;overflow:hidden;background:#0a0b10;border:1px solid var(--sa-line)}
+.sa-hero-copy{position:relative;z-index:1;display:grid;align-content:center;gap:10px;padding:32px 36px}
+.sa-hero-copy small{font-size:11px;font-weight:900;letter-spacing:.2em;color:rgba(255,255,255,.5)}
+.sa-hero-copy h2{margin:0;font-size:clamp(26px,3vw,40px);line-height:1.05;letter-spacing:-.02em}
+.sa-hero-copy p{margin:0;max-width:520px;color:rgba(255,255,255,.62);font-size:14px;line-height:1.5}
+.sa-hero-art{position:relative}
+.sa-hero.casino{background:radial-gradient(60% 120% at 85% 30%,rgba(124,92,255,.45),transparent 70%),radial-gradient(50% 90% at 70% 100%,rgba(255,79,139,.3),transparent 70%),#0a0b10}
+.sa-hero.casino .sa-hero-art::before{content:"";position:absolute;inset:30px 40px;border-radius:50%;background:repeating-conic-gradient(#e23f54 0 14.4deg,#22242c 14.4deg 28.8deg);mask:radial-gradient(circle,transparent 38%,#000 39%,#000 60%,transparent 61%);-webkit-mask:radial-gradient(circle,transparent 38%,#000 39%,#000 60%,transparent 61%);opacity:.55;animation:sa-spin 40s linear infinite;aspect-ratio:1;margin:auto;max-height:220px}
+.sa-hero.stocks{background:radial-gradient(60% 120% at 85% 20%,rgba(38,194,129,.35),transparent 70%),radial-gradient(50% 80% at 60% 100%,rgba(60,157,255,.25),transparent 70%),#0a0b10}
+.sa-hero.stocks .sa-hero-art::before{content:"";position:absolute;inset:40px 30px;background:linear-gradient(90deg,transparent 0 6%,#26c281 6% 8%,transparent 8% 14%,#ff5b6e 14% 16%,transparent 16% 22%,#26c281 22% 24%,transparent 24% 30%,#26c281 30% 32%,transparent 32% 38%,#ff5b6e 38% 40%,transparent 40% 46%,#26c281 46% 48%,transparent 48% 54%,#26c281 54% 56%,transparent 56%);mask:linear-gradient(170deg,transparent 30%,#000 31% 60%,transparent 61%);-webkit-mask:linear-gradient(170deg,transparent 30%,#000 31% 60%,transparent 61%);opacity:.7}
+@keyframes sa-spin{to{transform:rotate(1turn)}}
+.sa-hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sa-hero-stats span{display:flex;align-items:baseline;gap:6px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--sa-line);font-size:12px;color:var(--sa-mute)}
+.sa-hero-stats b{font-size:16px;color:#fff}
+.sa-cta{justify-self:start;margin-top:6px;padding:12px 18px;border:0;border-radius:12px;background:#fff;color:#000;font-weight:800;cursor:pointer}
+.sa-cta:hover{filter:brightness(.92)}
+
+/* ---------- casino lobby ---------- */
+body.sa #gambling-panel .shop-games{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.sa-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.sa-cats button,.sa-feed-tabs button{padding:9px 14px;border-radius:999px;border:1px solid var(--sa-line);background:rgba(255,255,255,.04);color:rgba(255,255,255,.75);font-weight:700;font-size:13px;cursor:pointer}
+.sa-cats button:hover,.sa-feed-tabs button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.sa-cats button[aria-pressed=true],.sa-feed-tabs button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.sa-row{margin-bottom:26px}
+.sa-row-title{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font-size:18px}.sa-row-title span{font-size:12px;font-weight:600;color:rgba(255,255,255,.4)}
+.sa-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.sa-tiles.big{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.sa-tile{position:relative;display:grid;grid-template-rows:1fr auto;aspect-ratio:4/5;padding:0;border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;cursor:pointer;color:#fff;text-align:left;
+ background:radial-gradient(90% 70% at 50% 30%,color-mix(in srgb,var(--c1) 70%,transparent),transparent 70%),linear-gradient(180deg,var(--c2),#07080b);transition:transform .18s,box-shadow .18s,border-color .18s}
+.sa-tiles.big .sa-tile{aspect-ratio:16/11}
+.sa-tile:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c1) 70%,#fff 10%);box-shadow:0 16px 40px -12px color-mix(in srgb,var(--c1) 60%,transparent)}
+.sa-tile-art{display:grid;place-items:center;color:#fff}
+.sa-tile-art svg{width:46%;max-width:96px;height:auto;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+.sa-tile-meta{display:grid;gap:2px;padding:12px 14px 14px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65))}
+.sa-tile-meta b{font-size:15px}.sa-tile-meta small{font-size:11px;color:rgba(255,255,255,.65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-badge{position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:7px;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.08em;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+.sa-badge.live{color:#ff6b80}.sa-badge.live::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#ff4860;vertical-align:1px;animation:sa-pulse 1.4s infinite}
+@keyframes sa-pulse{50%{opacity:.3}}
+/* lobby vs. game view */
+#gambling-panel .sa-gameview{display:none}
+#gambling-panel.sa-playing .sa-lobby{display:none}
+#gambling-panel.sa-playing .sa-gameview{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
+#gambling-panel.sa-playing .arc-tabs,#gambling-panel.sa-playing .gl-title{display:none!important}
+.sa-back{padding:9px 14px;border-radius:12px;border:1px solid var(--sa-line);background:rgba(255,255,255,.05);color:#fff;font-weight:700;cursor:pointer}
+.sa-back:hover{background:rgba(255,255,255,.1)}
+.sa-gameview-title{display:grid;grid-template-columns:44px auto;grid-template-rows:auto auto;column-gap:12px;align-items:center}
+.sa-gameview-title .sa-tile-art{grid-row:span 2;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.sa-gameview-title .sa-tile-art svg{width:70%}
+.sa-gameview-title b{font-size:20px}.sa-gameview-title small{font-size:12px;color:var(--sa-mute)}
+/* game frames: one consistent dark stage for every game */
+body.sa #gambling-panel .arc,body.sa #gambling-panel .cz{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.sa #gambling-panel .arc-board{border-radius:22px!important;background:#0a0b10!important;border:1px solid var(--sa-line)!important;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)!important;overflow:hidden}
+body.sa #gambling-panel .arc-controls{background:rgba(255,255,255,.025)!important;border-right:1px solid var(--sa-line)!important}
+body.sa #gambling-panel .arc-stage{background:radial-gradient(80% 60% at 50% 0%,rgba(255,255,255,.05),transparent 70%)!important}
+body.sa #gambling-panel .arc-play{border-radius:12px!important;background:#fff!important;color:#000!important;font-weight:800!important;box-shadow:none!important}
+body.sa #gambling-panel .arc-play:disabled{opacity:.45}
+body.sa #gambling-panel .arc-bet{background:#000!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important}
+body.sa #gambling-panel .arc-chips button{border-radius:8px!important;background:rgba(255,255,255,.06)!important;border:1px solid var(--sa-line)!important}
+
+/* ---------- live bets ---------- */
+.sa-feed{margin-top:30px;padding:18px;border-radius:22px;background:var(--sa-card);border:1px solid var(--sa-line)}
+.sa-feed-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.sa-feed-head h3{margin:0;font-size:18px}
+.sa-dot{width:8px;height:8px;border-radius:50%;background:#ff4860;box-shadow:0 0 10px #ff4860;animation:sa-pulse 1.4s infinite}
+.sa-feed-tabs{display:flex;gap:6px;margin-left:auto}.sa-feed-tabs button{padding:7px 12px;font-size:12px}
+.sa-fr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,.8fr);align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.sa-fr:nth-child(even){background:rgba(255,255,255,.025)}
+.sa-fh{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.4);background:none!important}
+.sa-fr>:last-child{text-align:right}
+.sa-fgame,.sa-fwho{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sa-fgame i{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:7px;background:rgba(255,255,255,.07)}.sa-fgame i svg{width:16px;height:16px}
+.sa-fwho i{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:#2a2c35;font-style:normal;font-size:11px;font-weight:800;overflow:hidden}.sa-fwho img{width:100%;height:100%;object-fit:cover}
+.sa-mult{color:var(--sa-mute)}
+.sa-fr b.up{color:#26c281}.sa-fr b.down{color:rgba(255,255,255,.45)}
+.sa-fr.win{background:linear-gradient(90deg,rgba(38,194,129,.08),transparent 60%)!important}
+
+/* ---------- stocks board ---------- */
+.sa-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.sa-stock{display:grid;gap:4px;padding:16px;border-radius:18px;background:var(--sa-card);border:1px solid var(--sa-line);color:#fff;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s}
+.sa-stock:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.2)}
+.sa-stock-top{display:flex;justify-content:space-between;align-items:center}.sa-stock-top b{font-size:16px;letter-spacing:.04em}
+.sa-stock small.up{color:#26c281;font-weight:700}.sa-stock small.down{color:#ff5b6e;font-weight:700}
+.sa-stock-name{font-size:12px;color:var(--sa-mute)}.sa-stock strong{font-size:24px;font-variant-numeric:tabular-nums}
+.sa-stock canvas{width:100%;height:48px}
+
+/* ---------- crates: storefront cards with a coloured pedestal ---------- */
+html body.sa #legacy-shop #crates.shop-crate-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important;gap:16px!important}
+html body.sa #legacy-shop #crates .nova-case{--cg:#8b5cf6;position:relative;display:flex!important;flex-direction:column;gap:8px;min-height:0!important;height:auto!important;padding:0 16px 16px!important;border-radius:22px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--cg) 16%,#0b0c11) 0,#0b0c11 46%)!important;border:1px solid color-mix(in srgb,var(--cg) 30%,transparent)!important;box-shadow:none!important;overflow:hidden;transition:transform .2s,box-shadow .2s}
+html body.sa #legacy-shop #crates .nova-case:hover{transform:translateY(-4px);box-shadow:0 24px 50px -24px var(--cg)!important}
+html body.sa #legacy-shop #crates .case-effect{--cg:#2ec4b6}html body.sa #legacy-shop #crates .case-banner{--cg:#ff5c8a}html body.sa #legacy-shop #crates .case-decoration2{--cg:#3c9dff}html body.sa #legacy-shop #crates .case-effect2{--cg:#38d17a}html body.sa #legacy-shop #crates .case-banner2{--cg:#ff8a4c}
+html body.sa #legacy-shop #crates .case-box{margin:0 -16px!important;height:190px!important;background:radial-gradient(60% 70% at 50% 75%,color-mix(in srgb,var(--cg) 55%,transparent),transparent 70%)!important;border:0!important;border-radius:0!important}
+html body.sa #legacy-shop #crates .case-box::after{content:"";position:absolute;left:22%;right:22%;bottom:18px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+html body.sa #legacy-shop #crates .shop-model-stage{height:180px!important}
+html body.sa #legacy-shop #crates .shop-crate-tag{color:var(--cg)!important;font-weight:900;letter-spacing:.16em}
+html body.sa #legacy-shop #crates .nova-case h2{margin:0!important;font-size:20px!important}
+html body.sa #legacy-shop #crates .nova-case p.muted{margin:0!important;min-height:0!important;font-size:13px}
+html body.sa #legacy-shop #crates .case-preview-button{align-self:flex-start;padding:0!important;border:0!important;background:none!important;color:rgba(255,255,255,.6)!important;text-decoration:underline;text-underline-offset:3px;font-size:12px!important;height:auto!important}
+html body.sa #legacy-shop #crates .case-offers{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:auto}
+html body.sa #legacy-shop #crates .case-offers>button{display:grid!important;justify-items:center;gap:1px;padding:8px 4px!important;border-radius:12px!important;background:rgba(255,255,255,.05)!important;border:1px solid var(--sa-line)!important;color:#fff!important;height:auto!important;min-height:0!important}
+html body.sa #legacy-shop #crates .case-offers>button:first-child{background:var(--cg)!important;border-color:transparent!important}
+html body.sa #legacy-shop #crates .case-offers>button:hover{filter:brightness(1.15)}
+html body.sa #legacy-shop #crates .case-offers b{font-size:14px}html body.sa #legacy-shop #crates .case-offers small{font-size:10px;opacity:.8}
+html body.sa #legacy-shop #crates .case-gift-button{height:36px!important;border-radius:10px!important;background:transparent!important;border:1px dashed rgba(255,255,255,.18)!important;color:rgba(255,255,255,.75)!important}
+html body.sa #legacy-shop #crates .shop-credit-offers{padding:8px!important;border-radius:12px!important;background:rgba(255,255,255,.03)!important;border:1px solid var(--sa-line)!important}
+
+/* ---------- item shop cards ---------- */
+body.sa .daily-item{border-radius:20px!important;background:#0b0c11!important;border:1px solid var(--sa-line)!important;box-shadow:none!important;overflow:hidden;transition:transform .18s,border-color .18s}
+body.sa .daily-item:hover{transform:translateY(-4px)}
+body.sa .daily-item .daily-art{background:radial-gradient(70% 70% at 50% 60%,color-mix(in srgb,var(--rc,#9aa3b2) 35%,transparent),transparent 72%)!important}
+body.sa .daily-item.rarity-common{--rc:var(--r-common)}body.sa .daily-item.rarity-uncommon{--rc:var(--r-uncommon)}body.sa .daily-item.rarity-rare{--rc:var(--r-rare)}body.sa .daily-item.rarity-epic{--rc:var(--r-epic)}body.sa .daily-item.rarity-legendary{--rc:var(--r-legendary)}body.sa .daily-item.rarity-mythic{--rc:var(--r-mythic)}
+body.sa .daily-item{box-shadow:inset 0 3px 0 var(--rc,#9aa3b2)!important}
+body.sa .daily-item:hover{border-color:color-mix(in srgb,var(--rc,#9aa3b2) 60%,transparent)!important}
+body.sa .daily-item .daily-tag{background:color-mix(in srgb,var(--rc,#9aa3b2) 22%,#000)!important;color:var(--rc,#fff)!important;border:0!important}
+body.sa .daily-item .daily-price{background:#fff!important;color:#000!important;border:0!important}
+
+/* ---------- locker: big preview on the left, inventory on the right ---------- */
+body.sa #collection-panel .lk{display:grid!important;grid-template-columns:minmax(300px,420px) minmax(0,1fr)!important;gap:20px!important;align-items:start}
+body.sa #collection-panel .lk-stage{position:sticky;top:92px;border-radius:24px;background:radial-gradient(80% 60% at 50% 40%,rgba(124,92,255,.22),transparent 70%),#0a0b10!important;border:1px solid var(--sa-line)}
+body.sa #collection-panel .lk-side{width:auto!important;display:grid!important;gap:14px;padding:18px;border-radius:24px;background:var(--sa-card);border:1px solid var(--sa-line)}
+body.sa #collection-panel .lk-loadout{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+body.sa #collection-panel .lk-loadout .lk-label{grid-column:1/-1}
+body.sa #collection-panel .lk-slot{width:auto!important;border-radius:14px!important;background:rgba(255,255,255,.04)!important;border:1px solid var(--sa-line)!important}
+body.sa #collection-panel .lk-slot.active{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.35)!important}
+body.sa #collection-panel .lk-slot-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sa #collection-panel .lk-search{border-radius:12px!important;background:#000!important;border:1px solid rgba(255,255,255,.12)!important}
+body.sa #collection-panel .lk-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important;gap:10px!important;max-height:none!important}
+body.sa #collection-panel .lk-tile{--rc:var(--r-common);display:grid!important;grid-template-rows:110px auto;width:auto!important;height:auto!important;padding:0!important;border-radius:16px!important;background:#0b0c11!important;border:1px solid var(--sa-line)!important;overflow:hidden;box-shadow:inset 0 -3px 0 var(--rc)!important;transition:transform .15s,border-color .15s}
+body.sa #collection-panel .lk-tile.r-uncommon{--rc:var(--r-uncommon)}body.sa #collection-panel .lk-tile.r-rare{--rc:var(--r-rare)}body.sa #collection-panel .lk-tile.r-epic{--rc:var(--r-epic)}body.sa #collection-panel .lk-tile.r-legendary{--rc:var(--r-legendary)}body.sa #collection-panel .lk-tile.r-mythic{--rc:var(--r-mythic)}
+body.sa #collection-panel .lk-tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--rc) 60%,transparent)!important}
+body.sa #collection-panel .lk-art{height:110px!important;width:auto!important;margin:0!important;background:radial-gradient(70% 70% at 50% 60%,color-mix(in srgb,var(--rc) 30%,transparent),transparent 75%)!important;display:grid;place-items:center;overflow:hidden}
+body.sa #collection-panel .lk-art img{max-width:86%;max-height:96px;object-fit:contain}
+body.sa #collection-panel .lk-meta{display:grid!important;gap:2px;padding:8px 10px 10px!important;text-align:left}
+body.sa #collection-panel .lk-meta b{display:block!important;height:auto!important;font-size:13px!important;line-height:1.25!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sa #collection-panel .lk-meta small{color:var(--rc)!important;font-size:11px;font-weight:700;text-transform:capitalize}
+
+/* ---------- trading + hacks panels ---------- */
+body.sa #trading .live-trade-hub,body.sa #trading .trade-community,body.sa #hacks{border-radius:24px!important;background:var(--sa-card)!important;border:1px solid var(--sa-line)!important}
+body.sa .nova-hack-tile{border-radius:18px!important;background:#0b0c11!important;border:1px solid var(--sa-line)!important}
+
+/* ---------- small screens: sidebar becomes a bottom bar ---------- */
+@media (max-width:900px){
+ body.sa{--sa-w:0px}
+ .sa-side{top:auto;right:0;width:auto;height:64px;flex-direction:row;padding:6px;gap:0;border-right:0;border-top:1px solid var(--sa-line);overflow-x:auto}
+ .sa-logo,.sa-group,.sa-wallet,.sa-ticker,.sa-link-text small,.sa-live{display:none}
+ .sa-nav{display:flex;gap:2px;width:100%}
+ .sa-link{flex:1;flex-direction:column;gap:3px;padding:6px 4px;font-size:11px;justify-content:center}.sa-link-text b{font-size:11px}.sa-link.on::before{display:none}
+ body.sa #shop{padding-bottom:90px!important}
+ .sa-hero{grid-template-columns:1fr}.sa-hero-art{display:none}
+ body.sa #collection-panel .lk{grid-template-columns:1fr!important}body.sa #collection-panel .lk-stage{position:relative;top:0}
+ body.sa #collection-panel .lk-loadout{grid-template-columns:1fr 1fr!important}
+ .sa-fr{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.9fr)}.sa-fr>:nth-child(4){display:none}
+}
+@media (prefers-reduced-motion:reduce){.sa-hero.casino .sa-hero-art::before,.sa-dot,.sa-badge.live::before{animation:none}}
+/* fixes: old rail padding, tile backgrounds beaten by older button rules, darker backdrop */
+body.sa{padding-left:0!important;background:#000!important}
+body.sa #shop-wallpaper{filter:brightness(.3) saturate(.8)}
+html body.sa #gambling-panel button.sa-tile{background:radial-gradient(90% 70% at 50% 30%,color-mix(in srgb,var(--c1) 70%,transparent),transparent 70%),linear-gradient(180deg,var(--c2),#07080b)!important;border:1px solid rgba(255,255,255,.08)!important}
+html body.sa #gambling-panel button.sa-tile:hover{border-color:color-mix(in srgb,var(--c1) 70%,#fff 10%)!important}
+html body.sa .sa-side button.sa-link{background:transparent!important;border:0!important}
+html body.sa .sa-side button.sa-link:hover{background:rgba(255,255,255,.05)!important}
+html body.sa .sa-side button.sa-link.on{background:rgba(255,255,255,.09)!important}
+body.sa #shop-wallpaper video,body.sa #shop-wallpaper img{filter:brightness(.28) saturate(.7)!important}
+html body.sa #legacy-shop #crates .nova-case>*{align-self:stretch;box-sizing:border-box}
+html body.sa #legacy-shop #crates .case-offers,html body.sa #legacy-shop #crates .shop-credit-offers,html body.sa #legacy-shop #crates .case-gift-button{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+html body.sa #legacy-shop #crates .case-preview-button{align-self:center}
+html body.sa #collection-panel .lk .lk-tile .lk-art{height:110px!important;min-height:0!important;max-height:110px!important;aspect-ratio:auto!important;position:relative!important;inset:auto!important}
+html body.sa #collection-panel .lk .lk-tile{grid-template-rows:110px auto!important;aspect-ratio:auto!important}
+html body.sa #collection-panel .lk .lk-tile .lk-meta{position:relative!important;inset:auto!important;background:#0b0c11!important}
+html body.sa #collection-panel .lk .lk-tile .lk-art{overflow:hidden!important}
+html body.sa #collection-panel .lk .lk-tile .lk-art img{position:static!important;max-width:86%!important;max-height:96px!important;width:auto!important;height:auto!important;object-fit:contain!important}
+html body.sa #collection-panel .lk .lk-tile .lk-meta{z-index:1}
+html body.sa button.sa-cta{background:#fff!important;color:#000!important;border:0!important;border-radius:12px!important;padding:12px 18px!important;font-weight:800!important}
+/* trading tab + stocks cards: solid, not see-through */
+html body.sa #trading .live-trade-hub,html body.sa #trading .trade-community,html body.sa #trading details.trade-legacy,html body.sa .sa-stock,html body.sa .sa-hero.stocks{background-color:#0b0c11!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.sa .sa-stock{background:#0b0c11!important}
+/* Trading + Stocks tabs: pure black page, no wallpaper behind */
+body.sa[data-tab=trading] #shop-wallpaper,body.sa[data-tab=stocks] #shop-wallpaper,html.nm-open #shop-wallpaper{display:none!important}
+body.sa[data-tab=trading],body.sa[data-tab=stocks]{background:#000!important}
+body.sa[data-tab=trading] .shop-top,body.sa[data-tab=stocks] .shop-top{background:#000!important;backdrop-filter:none!important}
+html body.sa #trading *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.sa #trading .live-hero,html body.sa #trading .live-side,html body.sa #trading .trade-community-grid>*,html body.sa #trading .trade-layout>*{background-color:#0b0c11!important}

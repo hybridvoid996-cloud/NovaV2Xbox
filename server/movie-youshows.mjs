@@ -1,0 +1,26 @@
+import {createHash} from 'node:crypto';
+import {liveProxyURL} from './movie-live-proxy.mjs';
+const origin='https://youshows.org';
+const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!/^(localhost|127\.)/.test(u.hostname)?u.href:''}catch{return ''}};
+export function youshowsMovies(raw){return (raw?.results||[]).filter(v=>v.adult!==true&&v.softcore!==true&&/^\d+$/.test(String(v.id))).map(v=>({...v,type:'movie',playbackSource:'youshows'}))}
+export function youshowsChannels(text){const channels=[],seen=new Set();let info;for(const line of text.split(/\r?\n/)){if(line.startsWith('#EXTINF:')){const name=line.slice(line.lastIndexOf(',')+1).trim();info={name,logo:https(line.match(/tvg-logo="([^"]*)"/)?.[1]),group:line.match(/group-title="([^"]*)"/)?.[1]||'General'};}else if(info&&!line.startsWith('#')&&line.trim()){const url=https(line.trim());if(url&&/\.m3u8(?:[?#]|$)/i.test(url)&&!seen.has(url)&&!/(adult|xxx|porn|playboy|hustler|sex|erotic)/i.test(info.name+' '+info.group)){seen.add(url);channels.push({...info,id:'ys-'+createHash('sha256').update(url).digest('hex').slice(0,20),url,source:'YouShows'})}info=null;}}return channels.slice(0,1500)}
+export function youshowsMatches(raw){return (Array.isArray(raw)?raw:[]).filter(v=>v.id&&v.title).slice(0,160).map(v=>({id:String(v.id),title:String(v.title).slice(0,180),category:String(v.category||'Sports').slice(0,70),date:Number(v.date)||0,poster:https(v.poster),liveNow:v.liveNow===true,alwaysLive:v.alwaysLive===true,sources:(v.sources||[]).filter(s=>/^[a-z0-9_-]{1,30}$/i.test(s.source)&&/^[a-z0-9_-]{1,120}$/i.test(String(s.id))).slice(0,6).map(s=>({source:s.source,id:String(s.id)}))}))}
+export function withYoushows(primary,request=fetch){const cache=new Map();let guide=[];
+ async function read(path,json=true,ttl=60000){const old=cache.get(path);if(old?.until>Date.now())return old.data;const r=await request(path.startsWith('https://iptv-org.github.io/')?path:origin+path,{signal:AbortSignal.timeout(9000),redirect:'error'});if(!r.ok)throw Error('YouShows returned '+r.status);const text=await r.text();if(text.length>6000000)throw Error('Provider response too large');const data=json?JSON.parse(text):text;cache.set(path,{data,until:Date.now()+ttl});if(cache.size>80)cache.delete(cache.keys().next().value);return data}
+ async function channels(){guide=youshowsChannels(await read('https://iptv-org.github.io/iptv/countries/us.m3u',false,600000));return guide}
+ return async(req,res)=>{const q=new URL(req.url,'http://local').searchParams,op=q.get('op');const reply=(status,data)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify(data))};
+ if(op==='live-guide'){
+  const extra=channels().catch(()=>[]);let code=200,body;await primary(req,{set statusCode(v){code=v},get statusCode(){return code},setHeader(){},end(v){body=v}});let data;try{data=JSON.parse(body)}catch{data={channels:[]}}const more=await extra;const names=new Set((data.channels||[]).map(c=>c.name.toLowerCase().replace(/\s*\([^)]*\)/g,'')));const additions=more.filter(c=>!names.has(c.name.toLowerCase().replace(/\s*\([^)]*\)/g,''))).map(({url,...c})=>c);return reply(code===200||additions.length?200:code,{...data,channels:[...(data.channels||[]),...additions],source:'Nova TV · YouShows',youshowsChannels:additions.length});
+ }
+ if(op==='live-play'&&q.get('id')?.startsWith('ys-')){try{const item=(await channels()).find(c=>c.id===q.get('id'));if(!item)throw Error('Channel no longer available.');return reply(200,{url:liveProxyURL(item.url)})}catch(e){return reply(502,{error:e.message})}}
+ if(!op?.startsWith('ys-'))return primary(req,res);
+ if(req.method!=='GET')return reply(405,{error:'Use GET.'});
+ try{
+  if(op==='ys-movies'){const section=q.get('section')||'popular',page=Number(q.get('page')||1);if(!['popular','top_rated','upcoming'].includes(section)||!Number.isInteger(page)||page<1||page>100)throw Error('Invalid movie page.');const raw=await read('/api/tmdb?'+new URLSearchParams({endpoint:'/movie/'+section,page:String(page)}));return reply(200,{results:youshowsMovies(raw),page,totalPages:Math.min(100,Number(raw.total_pages)||1)})}
+  if(op==='ys-sports'){const category=q.get('category')||'live';if(!/^(live|\d{1,4})$/.test(category))throw Error('Invalid sport category.');const path=category==='live'?'type=live':'type=category&id='+category;return reply(200,{matches:youshowsMatches(await read('/api/sports?'+path))})}
+  if(op==='ys-categories')return reply(200,{categories:(await read('/api/sports?type=categories')).filter(c=>/^\d{1,4}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name).slice(0,60)}))});
+  if(op==='ys-streams'){const source=q.get('source')||'',id=q.get('id')||'';if(!/^[a-z0-9_-]{1,30}$/i.test(source)||!/^[-a-z0-9_]{1,120}$/i.test(id))throw Error('Invalid match source.');const rows=await read('/api/sports?'+new URLSearchParams({type:'stream',source,id}),true,15000);return reply(200,{streams:(Array.isArray(rows)?rows:[]).filter(s=>https(s.embedUrl)).slice(0,8).map(s=>({url:https(s.embedUrl),language:String(s.language||'').slice(0,15),hd:s.hd===true}))})}
+  throw Error('Unknown YouShows section.');
+ }catch(e){reply(502,{error:e.message||'YouShows could not connect. Try again shortly.'})}
+ };
+}

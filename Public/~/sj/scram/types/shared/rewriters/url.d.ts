@@ -1,4 +1,4 @@
-import { ScramjetContext } from "@/shared";
+import { ScramjetContext } from "../../shared";
 import { _URL } from "../snapshot";
 export type NavigationType = "user" | "link" | "location";
 export type RewriteUrlOptions = {

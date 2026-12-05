@@ -2,7 +2,9 @@
   'use strict';
   const pages=new Map();const sessions=new Map();let defaults=[];
   const pausedPages=new Set(['search','novatube','novamovies']);
-  const systemCards={roblox:{name:'Nova Roblox',art:'/Img/app/Roblox.jpg'},search:{name:'Nova Search',art:'/src/page-icons/search.svg'},novatube:{name:'NovaTube',art:'/src/page-icons/novatube.svg'},novamovies:{name:'Nova Movies',art:'/src/page-icons/movies.svg'}};
+  const novaGames={'nova-flip':{id:'nova-flip',kind:'game',page:'novaflip',name:'Nova Flip',art:'/content/covers/nova-flip.svg?v=2'},'nova-weed':{id:'nova-weed',kind:'game',page:'novaweed',name:'Nova Weed',art:'/content/covers/nova-weed.svg?v=2'}};
+  const novaGameByPage=page=>Object.values(novaGames).find(g=>g.page===page);
+  const systemCards={roblox:{name:'Nova Roblox',art:'/Img/app/Roblox.jpg'},search:{name:'Nova Search',art:'/src/page-icons/search.svg'},novatube:{name:'YouTube',art:'/src/page-icons/novatube.svg'},novamovies:{name:'Nova Movies',art:'/src/page-icons/movies.svg'}};
   function syncSessions(){for(const [id,el]of sessions){const split=el.hasAttribute('data-split-primary')||el.classList.contains('split-secondary-frame');const active=!document.hidden&&!panel.hidden&&!el.hidden&&(el===frame||split);if(!active&&localStorage.getItem('nova_resume_game')==='false'){el.src='about:blank';el.remove();sessions.delete(id);continue}const paused=!active;el.dataset.novaSuspended=String(paused);try{el.contentWindow.NovaSessionRuntime?.setSuspended(paused)}catch{}}}
   function syncPages(){for(const [,el]of pages){if(!pausedPages.has(el.dataset.systemPage))continue;const active=!document.hidden&&!panel.hidden&&!el.hidden&&el===frame;if(!active&&localStorage.getItem('nova_resume_game')==='false'){el.src='about:blank';el.remove();for(const [key,value]of pages)if(value===el)pages.delete(key);continue}el.dataset.novaSuspended=String(!active);try{el.contentWindow.NovaSessionRuntime?.setSuspended(!active)}catch{}}}
   let taskSignature='';const syncAll=()=>{syncSessions();syncPages();renderContinue();const signature=JSON.stringify(taskList().map(t=>[t.id,t.state]));if(signature!==taskSignature){taskSignature=signature;dispatchEvent(new CustomEvent('nova-tasks-changed'))}};
@@ -18,13 +20,14 @@
   function record(g){const item={id:g.id,name:g.name,art:g.art,kind:kind(g),playedAt:Date.now()};const rows=[item,...list().filter(x=>identity(x)!==identity(item))].slice(0,12);localStorage.setItem(key(),JSON.stringify(rows));render();window.novaGuideRender?.('home');}
   function freshFrame(){const el=document.createElement('iframe');el.id='system';el.title='Nova';el.allow='microphone; camera; autoplay; fullscreen; display-capture';el.hidden=true;document.getElementById('panel-content').before(el);return el;}
   function park(){if(frame.dataset.session!=='true')return;frame.hidden=true;frame.removeAttribute('id');frame=freshFrame();}
-  function launch(g){
+  function launch(g,youtubeChosen=false){
+    if(g.id==='app-0'&&kind(g)==='app'&&!youtubeChosen&&window.chooseNovaYouTube){window.chooseNovaYouTube({onNova:()=>openPage('novatube',true),onOriginal:()=>launch(g,true)});return;}
     if(kind(g)==='system'){openPage(String(g.id));return;}
     if(panel.dataset.view==='computer')frame.contentWindow?.postMessage({novaAction:'remoteDisconnect'},location.origin);
     cancelAIMotion();window.NovaMusic?.hide();if(localStorage.getItem('nova_resume_game')==='false')invalidate(g);const id=account()+':'+identity(g);
     if(frame.dataset.session==='true'){frame.hidden=true;frame.removeAttribute('id');}else frame.remove();
     let el=sessions.get(id);
-    if(!el){el=freshFrame();el.dataset.session='true';el.dataset.sessionKind=kind(g);el.src='player.html?kind='+kind(g)+'&id='+encodeURIComponent(g.id)+(document.body.classList.contains('nova-phone')?'&theme=nova-phone':'');sessions.set(id,el);watchSession(el);}
+    if(!el){el=freshFrame();el.dataset.session='true';el.dataset.sessionKind=kind(g);el.src=kind(g)==='game'&&novaGames[g.id]?novaGames[g.id].page+'.html':'player.html?kind='+kind(g)+'&id='+encodeURIComponent(g.id)+(document.body.classList.contains('nova-phone')?'&theme=nova-phone':'');sessions.set(id,el);watchSession(el);}
     else {sessions.delete(id);sessions.set(id,el);}
     frame=el;frame.dataset.used=String(Date.now());frame.id='system';frame.title=g.name;frame.hidden=false;
     panel.classList.remove('full-library');panel.dataset.view=kind(g);panel.hidden=false;content.hidden=true;document.getElementById('panel-title').textContent=g.name;
@@ -109,7 +112,9 @@
   function stopCurrent(target=frame){for(const [id,el]of sessions)if(el===target){el.src='about:blank';el.remove();sessions.delete(id)}if(!frame.isConnected)frame=freshFrame();}
   function taskList(){const rows=[],recent=list();for(const [map,group]of [[sessions,'session'],[pages,'page']])for(const [id,el]of map){if(!id.startsWith(account()+':')||!el.isConnected)continue;const page=el.dataset.systemPage,g=recent.find(g=>group==='page'?g.kind==='system'&&String(g.id)===page:account()+':'+identity(g)===id);rows.push({id:group+'|'+id,name:g?.name||el.title||page||'Nova app',art:g?.art||(pageIcon[page]?'/src/page-icons/'+pageIcon[page]+'.svg':'/Nova12.png'),state:el.dataset.novaSuspended==='true'?'Paused in background':!panel.hidden&&!el.hidden?'Running':'Running in background'})}return rows}
   function endTask(taskId){const split=String(taskId).indexOf('|'),group=taskId.slice(0,split),id=taskId.slice(split+1),map=group==='page'?pages:group==='session'?sessions:null;if(!map||!id.startsWith(account()+':'))return false;const el=map.get(id);if(!el)return false;if(el.hasAttribute('data-split-primary'))window.NovaSplit?.close();const visible=el===frame&&!panel.hidden;if(el.dataset.systemPage==='computer')el.contentWindow?.postMessage({novaAction:'remoteDisconnect'},location.origin);el.src='about:blank';el.remove();map.delete(id);if(el===frame){frame=freshFrame();if(visible){panel.hidden=true;document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'))}}syncAll();dispatchEvent(new CustomEvent('nova-tasks-changed'));return true}
-  window.NovaRecent={taskList,endTask,list,record,closeRetained,park,launch,resume,invalidate,openSystem,stopCurrent,syncSessions:syncAll};
+  // The top bar and Games page open Nova Flip / Nova Weed by page name: send those to the game session instead.
+  const pageOpener=window.openPage;if(typeof pageOpener==='function'){window.openPage=function(page,...args){const g=novaGameByPage(page);if(g){launch(g);return}return pageOpener.call(this,page,...args)}}
+  window.NovaRecent={novaGames,taskList,endTask,list,record,closeRetained,park,launch,resume,invalidate,openSystem,stopCurrent,syncSessions:syncAll};
   fetch('home-covers.json').then(r=>r.json()).then(rows=>{defaults=rows;render();}).catch(render);
   addEventListener('storage',render);addEventListener('nova-profile-changed',render);render();window.novaGuideRender?.('home');
 })();

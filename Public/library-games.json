@@ -9397,5 +9397,5548 @@
       "Open World"
     ],
     "addedAt": "2026-11-17T05:07:48.162Z"
+  },
+  {
+    "id": "nova-hoops",
+    "name": "Nova Hoops",
+    "art": "Img/games/nova-hoops.jpg",
+    "url": "hoops.html",
+    "genres": [
+      "Sports",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-11-28T00:00:00.000Z"
+  },
+  {
+    "id": 1063,
+    "name": "Golf Orbit",
+    "art": "content/duckmath-import/covers/451.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/golf_orbit/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker",
+      "Sports",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 451,
+      "page": "https://duckmath.org/",
+      "developer": "QuietGames"
+    }
+  },
+  {
+    "id": 1064,
+    "name": "Eagle Duckcraft",
+    "art": "content/duckmath-import/covers/668.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/duckcraft/duckcraft-v1.html",
+    "genres": [
+      "Multiplayer",
+      "RPG",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 668,
+      "page": "https://duckmath.org/",
+      "developer": "Markus Persson"
+    }
+  },
+  {
+    "id": 1065,
+    "name": "Deadly Descent",
+    "art": "content/duckmath-import/covers/370.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/deadly_descent/index.html",
+    "genres": [
+      "Strategy",
+      "Multiplayer",
+      "Horror",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 370,
+      "page": "https://duckmath.org/",
+      "developer": "Neuro Solutions"
+    }
+  },
+  {
+    "id": 1066,
+    "name": "Highway Traffic",
+    "art": "content/duckmath-import/covers/480.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/highway-traffic/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 480,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1067,
+    "name": "Love Tester",
+    "art": "content/duckmath-import/covers/490.jpg",
+    "url": "https://db2.duckmath.org/2021/3/love-tester/index.html",
+    "genres": [
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 490,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1068,
+    "name": "Velocity Rush",
+    "art": "content/duckmath-import/covers/721.webp",
+    "url": "https://db2.duckmath.org/2026/unity/velocity-rush/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 721,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1069,
+    "name": "Drift King",
+    "art": "content/duckmath-import/covers/508.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/drift-king/index.html",
+    "genres": [
+      "Multiplayer",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 508,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1070,
+    "name": "Backflip Challenge",
+    "art": "content/duckmath-import/covers/701.webp",
+    "url": "https://db2.duckmath.org/2026/unity/backflip-challenge/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 701,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1071,
+    "name": "Escape Car",
+    "art": "content/duckmath-import/covers/413.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escape_car/index.html",
+    "genres": [
+      "Racing",
+      "Sports",
+      "Multiplayer",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 413,
+      "page": "https://duckmath.org/",
+      "developer": "The developer of the mobile game \"Escape Car\" is not explicitly mentioned in the available sources. However, there is a game titled \"Escape Car\" developed by FreezeNova Games, known for their game \"Police Chase Drifter.\"  Additionally, \"Car Escape 3D\" is developed by Ahmet Ikbal Adlig.  Without more specific information, it's challenging to determine the exact developer of the \"Escape Car\" game you're referring to."
+    }
+  },
+  {
+    "id": 1072,
+    "name": "2d Fortnite",
+    "art": "content/duckmath-import/covers/144.webp",
+    "url": "https://db2.duckmath.org/2025/more/fort-battle-royale/index.html",
+    "genres": [
+      "Action",
+      "Platformer",
+      "Multiplayer",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 144,
+      "page": "https://duckmath.org/",
+      "developer": "The creator of 2D-Fortnite is not officially recognized by Epic Games, the developer of Fortnite. As a fan-made project, it is developed and maintained by independent enthusiasts who are passionate about both Fortnite and retro gaming."
+    }
+  },
+  {
+    "id": 1073,
+    "name": "Obby But Youre On A Bike",
+    "art": "content/duckmath-import/covers/397.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/obby_but_youre_on_a_bike/index.html",
+    "genres": [
+      "Sports",
+      "RPG",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 397,
+      "page": "https://duckmath.org/",
+      "developer": "FORTUNE 777"
+    }
+  },
+  {
+    "id": 1074,
+    "name": "Stack Fire Ball",
+    "art": "content/duckmath-import/covers/600.jpg",
+    "url": "https://db2.duckmath.org/2021/unity/stack-fire-ball/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 600,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1075,
+    "name": "The Binding Of Isaac",
+    "art": "content/duckmath-import/covers/320.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/thebindingofisaac/index.html",
+    "genres": [
+      "Horror",
+      "Platformer",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 320,
+      "page": "https://duckmath.org/",
+      "developer": "Edmund McMillen"
+    }
+  },
+  {
+    "id": 1076,
+    "name": "Geometry Vector",
+    "art": "content/duckmath-import/covers/714.webp",
+    "url": "https://db2.duckmath.org/2026/construct/329/geometry-vector/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 714,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1077,
+    "name": "Wheelie Bike",
+    "art": "content/duckmath-import/covers/462.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/wheelie_bike/index.html",
+    "genres": [
+      "Platformer",
+      "Racing",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 462,
+      "page": "https://duckmath.org/",
+      "developer": "FG Studio"
+    }
+  },
+  {
+    "id": 1078,
+    "name": "Stickman Gta City",
+    "art": "content/duckmath-import/covers/496.jpg",
+    "url": "https://db2.duckmath.org/2024/unity3/stickman-gta-city/index.html",
+    "genres": [
+      "RPG",
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 496,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1079,
+    "name": "Gta Simulator",
+    "art": "content/duckmath-import/covers/506.jpg",
+    "url": "https://db2.duckmath.org/2023/unity2/gta-simulator/index.html",
+    "genres": [
+      "Racing",
+      "Action",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 506,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1080,
+    "name": "Snek IO",
+    "art": "content/duckmath-import/covers/707.webp",
+    "url": "https://db2.duckmath.org/2026/more/snek-io/index.html",
+    "genres": [
+      "IO"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 707,
+      "page": "https://duckmath.org/",
+      "developer": "funnipy"
+    }
+  },
+  {
+    "id": 1081,
+    "name": "Brookhaven",
+    "art": "content/duckmath-import/covers/467.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/brookhaven/index.html",
+    "genres": [
+      "Multiplayer",
+      "Racing",
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 467,
+      "page": "https://duckmath.org/",
+      "developer": "Wolfpaq"
+    }
+  },
+  {
+    "id": 1082,
+    "name": "Steal Brainrot Duel",
+    "art": "content/duckmath-import/covers/493.webp",
+    "url": "https://db2.duckmath.org/2025/rhm2/steal-brainrot-duel/index.html",
+    "genres": [
+      "IO",
+      "RPG",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 493,
+      "page": "https://duckmath.org/",
+      "developer": "GameVGames"
+    }
+  },
+  {
+    "id": 1083,
+    "name": "Masked Special Forces",
+    "art": "content/duckmath-import/covers/332.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/masked_special_forces/index.html",
+    "genres": [
+      "Shooter",
+      "Strategy",
+      "Multiplayer",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 332,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova is an indie game studio based in Romania, founded by Cristian Marin.  They specialize in developing and publishing a diverse range of online games across multiple platforms, including web browsers, Android, iOS, Chromebooks, and Windows."
+    }
+  },
+  {
+    "id": 1084,
+    "name": "Blocky Puzzle",
+    "art": "content/duckmath-import/covers/394.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/blocky_puzzle/index.html",
+    "genres": [
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 394,
+      "page": "https://duckmath.org/",
+      "developer": "I couldn't find any information about an app called \"Blocky-Puzzle\" developed by \"Mabs Shooter.\" However, there are several other puzzle games with similar names:\n\n- **Blocky Puzzle**: Developed by Benjamin Kistler, this game challenges players to fit various shapes into a grid without leaving empty spaces. \n\n- **Blocky Blast**: Developed by Webnetic s. r. o., this game involves stacking, matching, and blasting colorful block shapes to clear rows and collect gems. \n\n- **Blocky Heroes - Puzzle Quest**: Developed by Hive 5 Studio DOO, this game requires players to slide magic blocks onto energy fields to progress through levels. \n\nIf you have more details about the app you're referring to, such as its platform or additional features, please provide them, and I'll be happy to assist you further."
+    }
+  },
+  {
+    "id": 1085,
+    "name": "Spider Dude Parkour",
+    "art": "content/duckmath-import/covers/409.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/spider_dude_parkour/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 409,
+      "page": "https://duckmath.org/",
+      "developer": "XCESSFULL"
+    }
+  },
+  {
+    "id": 1086,
+    "name": "Geometry Dash Scratch",
+    "art": "content/duckmath-import/covers/613.webp",
+    "url": "https://db2.duckmath.org/2025/scratch/geometry-dash-scratch/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 613,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1087,
+    "name": "Crazy Roll",
+    "art": "content/duckmath-import/covers/244.webp",
+    "url": "https://db2.duckmath.org/2021/unity2/crazy-roll/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer",
+      "Racing",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 244,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1088,
+    "name": "Steal Brainrots Multiplayer",
+    "art": "content/duckmath-import/covers/736.webp",
+    "url": "https://db2.duckmath.org/2026/unity/steal-brainrots-multiplayer/index.html",
+    "genres": [
+      "IO",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 736,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1089,
+    "name": "99 Nights In The Forest",
+    "art": "content/duckmath-import/covers/440.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/99_nights_in_the_forest/index.html",
+    "genres": [
+      "RPG",
+      "Horror",
+      "Multiplayer",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 440,
+      "page": "https://duckmath.org/",
+      "developer": "Grandma's Favourite Games"
+    }
+  },
+  {
+    "id": 1090,
+    "name": "Dublix",
+    "art": "content/duckmath-import/covers/479.webp",
+    "url": "https://db2.duckmath.org/2025/unity4/dublix/index.html",
+    "genres": [
+      "Racing",
+      "Multiplayer",
+      "Platformer",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 479,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1091,
+    "name": "Troll Level",
+    "art": "content/duckmath-import/covers/463.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/troll-level/index.html",
+    "genres": [
+      "Strategy",
+      "Platformer",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 463,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1092,
+    "name": "Ants Clicker",
+    "art": "content/duckmath-import/covers/724.webp",
+    "url": "https://db2.duckmath.org/2026/more/ants-clicker/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 724,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1093,
+    "name": "Stickman Parkour",
+    "art": "content/duckmath-import/covers/388.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_parkour/index.html",
+    "genres": [
+      "Sports",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 388,
+      "page": "https://duckmath.org/",
+      "developer": "The developer of \"Stickman Parkour\" varies depending on the platform and version:\n\n- **Minoan Games** developed \"Stickman Parkour Master,\" released in September 2023. \n\n- **CERE Global** created \"Stickman Parkour Master,\" also released in September 2023. \n\n- **Danik445** developed \"Stickman Parkour,\" available on Games44. \n\n- **FreezeNova** created \"Stickman Parkour,\" playable on Snokido. \n\n- **KOGameStudio** developed \"StickMan Parkour,\" a prototype 3D platformer. \n\n- **Florio07 studio** created \"Stickman Parkour,\" available on GX Games. \n\n- **Hope Corp.** developed \"Stickman Parkour,\" available on Google Play. \n\n- **Tatjana Kolesnik** is the developer of \"Stickman Parkour Runner,\" available on the App Store. \n\n- **Muhammad Nomeer Tufail** developed \"Stickman Parkour Race & Jump,\" also available on the App Store. \n\nGiven the multiple versions and platforms, the developer varies accordingly."
+    }
+  },
+  {
+    "id": 1094,
+    "name": "Ducky Clicker",
+    "art": "content/duckmath-import/covers/722.webp",
+    "url": "https://db2.duckmath.org/2026/more/ducky-clicker/index.html",
+    "genres": [
+      "Idle",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 722,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1095,
+    "name": "Soviet Sniper",
+    "art": "content/duckmath-import/covers/158.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/soviet_sniper/index.html",
+    "genres": [
+      "Shooter",
+      "Multiplayer",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 158,
+      "page": "https://duckmath.org/",
+      "developer": "I couldn't find specific information about the developer of \"Soviet Sniper.\" The game is available on platforms like Y8 Games, which hosts a variety of online games. However, the developer's name isn't prominently listed. It's possible that the game was developed by an independent or lesser-known studio, or it might be a user-generated game on the Y8 platform. Without more detailed information, I can't provide the developer's name."
+    }
+  },
+  {
+    "id": 1096,
+    "name": "Penalty King",
+    "art": "content/duckmath-import/covers/618.webp",
+    "url": "https://db2.duckmath.org/2024/q2/penalty-king/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 618,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1097,
+    "name": "Grow A Garden",
+    "art": "content/duckmath-import/covers/429.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/grow_a_garden/index.html",
+    "genres": [
+      "Arcade",
+      "Idle",
+      "Sandbox",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 429,
+      "page": "https://duckmath.org/",
+      "developer": "The creator of \"Grow-A-Garden\" is BMWLux."
+    }
+  },
+  {
+    "id": 1098,
+    "name": "Rainbow Friends Return",
+    "art": "content/duckmath-import/covers/402.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/rainbow_friends_return/index.html",
+    "genres": [
+      "Horror",
+      "RPG",
+      "Platformer",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 402,
+      "page": "https://duckmath.org/",
+      "developer": "OM Games"
+    }
+  },
+  {
+    "id": 1099,
+    "name": "Funny Shooter 2",
+    "art": "content/duckmath-import/covers/192.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/funny_shooter_2/index.html",
+    "genres": [
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 192,
+      "page": "https://duckmath.org/",
+      "developer": "GoGoMan"
+    }
+  },
+  {
+    "id": 1100,
+    "name": "Fighter Aircraft Pilot",
+    "art": "content/duckmath-import/covers/180.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fighter_aircraft_pilot/index.html",
+    "genres": [
+      "Shooter",
+      "Strategy",
+      "Action",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 180,
+      "page": "https://duckmath.org/",
+      "developer": "Faramel Games"
+    }
+  },
+  {
+    "id": 1101,
+    "name": "Incredibox",
+    "art": "content/duckmath-import/covers/206.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/incredibox/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 206,
+      "page": "https://duckmath.org/",
+      "developer": "So Far So Good"
+    }
+  },
+  {
+    "id": 1102,
+    "name": "Fast Food Manager",
+    "art": "content/duckmath-import/covers/487.webp",
+    "url": "https://db2.duckmath.org/2025/unity4/fast-food-manager/index.html",
+    "genres": [
+      "Clicker",
+      "Idle",
+      "Strategy",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 487,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1103,
+    "name": "Five Nights At Freddys Pizzeria Simulator",
+    "art": "content/duckmath-import/covers/444.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf_pizzeria_simulator/index.html",
+    "genres": [
+      "Horror"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 444,
+      "page": "https://duckmath.org/",
+      "developer": "Scott Cawthon"
+    }
+  },
+  {
+    "id": 1104,
+    "name": "Escaping The Prison",
+    "art": "content/duckmath-import/covers/294.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escapetheprison/index.html",
+    "genres": [
+      "Strategy",
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 294,
+      "page": "https://duckmath.org/",
+      "developer": "Puffballs United"
+    }
+  },
+  {
+    "id": 1105,
+    "name": "Steal Brainrot Heist",
+    "art": "content/duckmath-import/covers/663.webp",
+    "url": "https://db2.duckmath.org/2026/unity/steal-brainrot-heist/index.html",
+    "genres": [
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 663,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1106,
+    "name": "Edys Car Simulator",
+    "art": "content/duckmath-import/covers/501.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/edys-car-simulator/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 501,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1107,
+    "name": "Ink Game",
+    "art": "content/duckmath-import/covers/436.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/squid_game_2_mini_games/index.html",
+    "genres": [
+      "Platformer",
+      "Arcade",
+      "Strategy",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 436,
+      "page": "https://duckmath.org/",
+      "developer": "The developer of Ink Game is Lxenardoo."
+    }
+  },
+  {
+    "id": 1108,
+    "name": "Arrow Master",
+    "art": "content/duckmath-import/covers/150.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/arrow_master/index.html",
+    "genres": [
+      "Arcade",
+      "Multiplayer",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 150,
+      "page": "https://duckmath.org/",
+      "developer": "The developer of \"Arrow Master: Archery Game\" is 俊杰 徐."
+    }
+  },
+  {
+    "id": 1109,
+    "name": "Pixel Path",
+    "art": "content/duckmath-import/covers/400.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pixel_path/index.html",
+    "genres": [
+      "Platformer",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 400,
+      "page": "https://duckmath.org/",
+      "developer": "AppyNation Ltd."
+    }
+  },
+  {
+    "id": 1110,
+    "name": "Su Battle Royale",
+    "art": "content/duckmath-import/covers/481.jpg",
+    "url": "https://db2.duckmath.org/2024/su-battle-royale/index.html",
+    "genres": [
+      "Strategy",
+      "Shooter",
+      "Multiplayer",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 481,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1111,
+    "name": "Fnf Mods",
+    "art": "content/duckmath-import/covers/713.webp",
+    "url": "https://db2.duckmath.org/2000/fnf/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 713,
+      "page": "https://duckmath.org/",
+      "developer": "FNF"
+    }
+  },
+  {
+    "id": 1112,
+    "name": "Fnaf World",
+    "art": "content/duckmath-import/covers/667.webp",
+    "url": "https://db2.duckmath.org/2024/more2/fnaf-world/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 667,
+      "page": "https://duckmath.org/",
+      "developer": "Scott Cawthon"
+    }
+  },
+  {
+    "id": 1113,
+    "name": "99 Nights Forest Survival",
+    "art": "content/duckmath-import/covers/669.webp",
+    "url": "https://db2.duckmath.org/2026/unity/99-nights-in-the-forest-survival/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 669,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1114,
+    "name": "Warstrike",
+    "art": "content/duckmath-import/covers/511.jpg",
+    "url": "https://db2.duckmath.org/2024/unity3/warstrike/index.html",
+    "genres": [
+      "Action",
+      "Shooter",
+      "RPG",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 511,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1115,
+    "name": "Capybara Clicker",
+    "art": "content/duckmath-import/covers/326.jpg",
+    "url": "https://db2.duckmath.org/2023/q2/capy-cutie-clicker/index.html",
+    "genres": [
+      "Strategy",
+      "Clicker",
+      "Idle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 326,
+      "page": "https://duckmath.org/",
+      "developer": "Euclides"
+    }
+  },
+  {
+    "id": 1116,
+    "name": "Survival Karts",
+    "art": "content/duckmath-import/covers/504.jpg",
+    "url": "https://db2.duckmath.org/2024/unity3/survival-karts/index.html",
+    "genres": [
+      "Racing",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 504,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1117,
+    "name": "Escape Car 2",
+    "art": "content/duckmath-import/covers/744.webp",
+    "url": "https://db2.duckmath.org/2026/unity/escape-car-2/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 744,
+      "page": "https://duckmath.org/",
+      "developer": "Math"
+    }
+  },
+  {
+    "id": 1118,
+    "name": "Life Simulator",
+    "art": "content/duckmath-import/covers/705.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/life-sim-v1/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 705,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1119,
+    "name": "Cubecraft Survival",
+    "art": "content/duckmath-import/covers/485.webp",
+    "url": "https://db2.duckmath.org/2025/unity4/cubecraft-survival/index.html",
+    "genres": [
+      "Multiplayer",
+      "Sandbox",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 485,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1120,
+    "name": "Subway Runner Barcelona",
+    "art": "content/duckmath-import/covers/256.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/bus-subway-runner/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 256,
+      "page": "https://duckmath.org/",
+      "developer": "SYBO Games"
+    }
+  },
+  {
+    "id": 1121,
+    "name": "Davo",
+    "art": "content/duckmath-import/covers/488.webp",
+    "url": "https://db2.duckmath.org/2025/construct/302/davo/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 488,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1122,
+    "name": "Eggy Car",
+    "art": "content/duckmath-import/covers/178.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/eggy_car/index.html",
+    "genres": [
+      "Puzzle",
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 178,
+      "page": "https://duckmath.org/",
+      "developer": "Beedo Games"
+    }
+  },
+  {
+    "id": 1123,
+    "name": "Traffic Jam",
+    "art": "content/duckmath-import/covers/636.jpg",
+    "url": "https://db2.duckmath.org/2025/more/traffic-jam/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 636,
+      "page": "https://duckmath.org/",
+      "developer": "Gamers"
+    }
+  },
+  {
+    "id": 1124,
+    "name": "Plants Vs Zombie Hybrid Story Mod",
+    "art": "content/duckmath-import/covers/401.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pvz_hybrid_story_mod/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 401,
+      "page": "https://duckmath.org/",
+      "developer": "VooDooGroup"
+    }
+  },
+  {
+    "id": 1125,
+    "name": "Golf Bit",
+    "art": "content/duckmath-import/covers/729.webp",
+    "url": "https://db2.duckmath.org/2026/construct/328/golf-bit/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 729,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1126,
+    "name": "Five Nights At Freddys 5",
+    "art": "content/duckmath-import/covers/185.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf5/index.html",
+    "genres": [
+      "Strategy",
+      "RPG",
+      "Horror"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 185,
+      "page": "https://duckmath.org/",
+      "developer": "Scott Cawthon"
+    }
+  },
+  {
+    "id": 1127,
+    "name": "Escape Tsunami For Brainrots",
+    "art": "content/duckmath-import/covers/704.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escape-tsunami-for-brainrots/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 704,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1128,
+    "name": "Five Nights At Freddys Web",
+    "art": "content/duckmath-import/covers/381.jpg",
+    "url": "https://db2.duckmath.org/2024/more2/five-nights-at-freddys/fnaf/index.html",
+    "genres": [
+      "Multiplayer",
+      "Horror",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 381,
+      "page": "https://duckmath.org/",
+      "developer": "Wendell Sousa"
+    }
+  },
+  {
+    "id": 1129,
+    "name": "Cluster Reborn",
+    "art": "content/duckmath-import/covers/731.webp",
+    "url": "https://db2.duckmath.org/2026/unity/cluster-reborn/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 731,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1130,
+    "name": "Dune",
+    "art": "content/duckmath-import/covers/368.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/dune/index.html",
+    "genres": [
+      "Strategy",
+      "RPG",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 368,
+      "page": "https://duckmath.org/",
+      "developer": "Fredrik Haga"
+    }
+  },
+  {
+    "id": 1131,
+    "name": "Spartahoppers",
+    "art": "content/duckmath-import/covers/199.webp",
+    "url": "https://db2.duckmath.org/2025/construct/227/spartahoppers/index.html",
+    "genres": [
+      "Strategy",
+      "RPG",
+      "Arcade",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 199,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1132,
+    "name": "Pocket Champions",
+    "art": "content/duckmath-import/covers/452.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pocket_champions/index.html",
+    "genres": [
+      "Sports",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 452,
+      "page": "https://duckmath.org/",
+      "developer": "MADBOX"
+    }
+  },
+  {
+    "id": 1133,
+    "name": "Armed Forces IO",
+    "art": "content/duckmath-import/covers/635.jpg",
+    "url": "https://db2.duckmath.org/2021/unity3/armedforces-io/index.html",
+    "genres": [
+      "Multiplayer",
+      "Action",
+      "IO",
+      "Shooter"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 635,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1134,
+    "name": "Uno",
+    "art": "content/duckmath-import/covers/271.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/uno/index.html",
+    "genres": [
+      "Multiplayer",
+      "Arcade",
+      "Strategy",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 271,
+      "page": "https://duckmath.org/",
+      "developer": "Ubisoft"
+    }
+  },
+  {
+    "id": 1135,
+    "name": "Worldguessr",
+    "art": "content/duckmath-import/covers/746.jpg",
+    "url": "https://db2.duckmath.org/2026/more/worldguessr/index.html",
+    "genres": [
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 746,
+      "page": "https://duckmath.org/",
+      "developer": "Gautam"
+    }
+  },
+  {
+    "id": 1136,
+    "name": "Basketball Legends",
+    "art": "content/duckmath-import/covers/365.jpg",
+    "url": "https://db2.duckmath.org/2002/basketball-legends/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 365,
+      "page": "https://duckmath.org/",
+      "developer": "Ducky"
+    }
+  },
+  {
+    "id": 1137,
+    "name": "FPS Strike",
+    "art": "content/duckmath-import/covers/510.jpg",
+    "url": "https://db2.duckmath.org/2024/unity2/fps-strike/index.html",
+    "genres": [
+      "Shooter",
+      "Multiplayer",
+      "Strategy",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 510,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1138,
+    "name": "Police Chase Drifter",
+    "art": "content/duckmath-import/covers/507.jpg",
+    "url": "https://db2.duckmath.org/2021/3/police-chase-drifter/index.html",
+    "genres": [
+      "RPG",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 507,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1139,
+    "name": "Poppy Playtime",
+    "art": "content/duckmath-import/covers/706.webp",
+    "url": "https://db2.duckmath.org/2026/more/poppy-playtime/index.html",
+    "genres": [
+      "Horror"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 706,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1140,
+    "name": "Fish It",
+    "art": "content/duckmath-import/covers/468.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fish_it/index.html",
+    "genres": [
+      "Arcade",
+      "Strategy",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 468,
+      "page": "https://duckmath.org/",
+      "developer": "Mounia Bouhssini"
+    }
+  },
+  {
+    "id": 1141,
+    "name": "Zombie Derby Pixel Survival",
+    "art": "content/duckmath-import/covers/384.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/zombie_derby_pixel_survival/index.html",
+    "genres": [
+      "Racing",
+      "Arcade",
+      "Action",
+      "Horror"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 384,
+      "page": "https://duckmath.org/",
+      "developer": "Brinemedia"
+    }
+  },
+  {
+    "id": 1142,
+    "name": "Stealing The Diamond",
+    "art": "content/duckmath-import/covers/314.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stealing_the_diamond/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 314,
+      "page": "https://duckmath.org/",
+      "developer": "Puffballs United"
+    }
+  },
+  {
+    "id": 1143,
+    "name": "Plants Vs Brainrots",
+    "art": "content/duckmath-import/covers/459.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/plants_vs_brainrots/index.html",
+    "genres": [
+      "Idle",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 459,
+      "page": "https://duckmath.org/",
+      "developer": "Yo Gurt Studio"
+    }
+  },
+  {
+    "id": 1144,
+    "name": "Fall Brainrots",
+    "art": "content/duckmath-import/covers/703.webp",
+    "url": "https://db2.duckmath.org/2026/unity/fall-brainrots/index.html",
+    "genres": [
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 703,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1145,
+    "name": "Cs Online",
+    "art": "content/duckmath-import/covers/167.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/cs_online/index.html",
+    "genres": [
+      "Strategy",
+      "Shooter",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 167,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1146,
+    "name": "Duckcraft 12",
+    "art": "content/duckmath-import/covers/748.webp",
+    "url": "https://db2.duckmath.org/2026/more/duckcraft-12/index.html",
+    "genres": [
+      "Sandbox",
+      "IO",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 748,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1147,
+    "name": "Football Legends",
+    "art": "content/duckmath-import/covers/352.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/football_legends/index.html",
+    "genres": [
+      "Multiplayer",
+      "Arcade",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 352,
+      "page": "https://duckmath.org/",
+      "developer": "MadPuffers"
+    }
+  },
+  {
+    "id": 1148,
+    "name": "Drift Rider",
+    "art": "content/duckmath-import/covers/505.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/drift-rider/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 505,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1149,
+    "name": "Fast Food Rush",
+    "art": "content/duckmath-import/covers/492.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/fast-food-rush/index.html",
+    "genres": [
+      "Arcade",
+      "Simulation",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 492,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1150,
+    "name": "Checkout Frenzy",
+    "art": "content/duckmath-import/covers/491.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/checkout-frenzy/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 491,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1151,
+    "name": "Fnf Garcello",
+    "art": "content/duckmath-import/covers/638.webp",
+    "url": "https://db2.duckmath.org/2024/cube/fnf-garcello/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 638,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1152,
+    "name": "Head Soccer",
+    "art": "content/duckmath-import/covers/366.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/head_soccer/index.html",
+    "genres": [
+      "Sports",
+      "Action",
+      "Multiplayer",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 366,
+      "page": "https://duckmath.org/",
+      "developer": "D&D Dream"
+    }
+  },
+  {
+    "id": 1153,
+    "name": "Highway Moto",
+    "art": "content/duckmath-import/covers/655.webp",
+    "url": "https://db2.duckmath.org/2024/unity/highway-moto/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 655,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1154,
+    "name": "Super Car Driving",
+    "art": "content/duckmath-import/covers/516.jpg",
+    "url": "https://db2.duckmath.org/2024/unity2/super-car-driving/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 516,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1155,
+    "name": "Bob The Robber 4",
+    "art": "content/duckmath-import/covers/291.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/bob_the_robber_4/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 291,
+      "page": "https://duckmath.org/",
+      "developer": "Flazm"
+    }
+  },
+  {
+    "id": 1156,
+    "name": "Archer Hero",
+    "art": "content/duckmath-import/covers/498.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/archer-hero/index.html",
+    "genres": [
+      "RPG",
+      "Arcade",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 498,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1157,
+    "name": "Hexwreck Arena",
+    "art": "content/duckmath-import/covers/751.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=hexwreck-arena",
+    "genres": [
+      "Multiplayer",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 751,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1158,
+    "name": "Chess",
+    "art": "content/duckmath-import/covers/484.webp",
+    "url": "https://db2.duckmath.org/2025/unity3/chess/index.html",
+    "genres": [
+      "Multiplayer",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 484,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1159,
+    "name": "FPS Simulator",
+    "art": "content/duckmath-import/covers/575.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/fps-simulator/index.html",
+    "genres": [
+      "Shooter",
+      "Multiplayer",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 575,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1160,
+    "name": "Global Guesser",
+    "art": "content/duckmath-import/covers/727.webp",
+    "url": "https://db2.duckmath.org/2025/html/global-guesser/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 727,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1161,
+    "name": "Wrestle Bros",
+    "art": "content/duckmath-import/covers/464.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/wrestle_bros/index.html",
+    "genres": [
+      "Action",
+      "Multiplayer",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 464,
+      "page": "https://duckmath.org/",
+      "developer": "Blue Wizard Digital"
+    }
+  },
+  {
+    "id": 1162,
+    "name": "Jungle Mart",
+    "art": "content/duckmath-import/covers/715.webp",
+    "url": "https://db2.duckmath.org/2026/construct/339/jungle-mart/index.html",
+    "genres": [
+      "Arcade",
+      "Idle",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 715,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1163,
+    "name": "Penalty Challenge",
+    "art": "content/duckmath-import/covers/639.jpg",
+    "url": "https://db2.duckmath.org/2023/code/penalty-challenge/index.html",
+    "genres": [
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 639,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1164,
+    "name": "Madalin Stunt Cars Pro",
+    "art": "content/duckmath-import/covers/602.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/madalin-stunt-cars-pro/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 602,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1165,
+    "name": "Geometry Escape",
+    "art": "content/duckmath-import/covers/509.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/299/geometry-escape/index.html",
+    "genres": [
+      "Puzzle",
+      "Clicker",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 509,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1166,
+    "name": "Tap Tap Shots",
+    "art": "content/duckmath-import/covers/495.jpg",
+    "url": "https://db2.duckmath.org/2023/q/1/tap-tap-shots/index.html",
+    "genres": [
+      "Clicker",
+      "Sports",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 495,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1167,
+    "name": "Duckcraft World",
+    "art": "content/duckmath-import/covers/745.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=duckcraft-world",
+    "genres": [
+      "Multiplayer",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 745,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1168,
+    "name": "Classic Craft",
+    "art": "content/duckmath-import/covers/281.webp",
+    "url": "https://db2.duckmath.org/2026/more/duckcraft/index.html",
+    "genres": [
+      "Multiplayer",
+      "Platformer",
+      "Sandbox",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 281,
+      "page": "https://duckmath.org/",
+      "developer": "Studios"
+    }
+  },
+  {
+    "id": 1169,
+    "name": "Time Shooter Swat",
+    "art": "content/duckmath-import/covers/364.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/time_shooter_swat/index.html",
+    "genres": [
+      "Strategy",
+      "Shooter",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 364,
+      "page": "https://duckmath.org/",
+      "developer": "GoGoMan"
+    }
+  },
+  {
+    "id": 1170,
+    "name": "Electric Man 2",
+    "art": "content/duckmath-import/covers/293.webp",
+    "url": "https://db2.duckmath.org/2024/flash/electric-man-2/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 293,
+      "page": "https://duckmath.org/",
+      "developer": "Damien Clarke"
+    }
+  },
+  {
+    "id": 1171,
+    "name": "Playground Latest Version",
+    "art": "content/duckmath-import/covers/398.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/playground_latest_version/index.html",
+    "genres": [
+      "Multiplayer",
+      "Sandbox",
+      "Strategy",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 398,
+      "page": "https://duckmath.org/",
+      "developer": "Playground AI"
+    }
+  },
+  {
+    "id": 1172,
+    "name": "Stick Battle",
+    "art": "content/duckmath-import/covers/617.jpg",
+    "url": "https://db2.duckmath.org/2024/code/7/stick-battle/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 617,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1173,
+    "name": "Staggering Beauty",
+    "art": "content/duckmath-import/covers/414.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/staggering_beauty/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 414,
+      "page": "https://duckmath.org/",
+      "developer": "George Michael Brower"
+    }
+  },
+  {
+    "id": 1174,
+    "name": "Highway Driver",
+    "art": "content/duckmath-import/covers/610.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/highway-driver/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 610,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1175,
+    "name": "Burnout City",
+    "art": "content/duckmath-import/covers/519.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/burnout-city/index.html",
+    "genres": [
+      "RPG",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 519,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1176,
+    "name": "Pac Man",
+    "art": "content/duckmath-import/covers/221.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pac_man/index.html",
+    "genres": [
+      "Strategy",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 221,
+      "page": "https://duckmath.org/",
+      "developer": "Toru Iwatani"
+    }
+  },
+  {
+    "id": 1177,
+    "name": "Fire And Water",
+    "art": "content/duckmath-import/covers/181.webp",
+    "url": "https://db2.duckmath.org/2023/construct/179/fire-and-water/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 181,
+      "page": "https://duckmath.org/",
+      "developer": "Oslo Albet"
+    }
+  },
+  {
+    "id": 1178,
+    "name": "Battle Simulator",
+    "art": "content/duckmath-import/covers/260.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/battle_simulator/index.html",
+    "genres": [
+      "Strategy",
+      "Action",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 260,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1179,
+    "name": "Bffs Black Friday Collection",
+    "art": "content/duckmath-import/covers/623.webp",
+    "url": "https://db2.duckmath.org/2024/fabbox/bffs-black-friday-collection/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 623,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1180,
+    "name": "Steal A Brainrot Temu Version",
+    "art": "content/duckmath-import/covers/466.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/steal_a_brainrot/index.html",
+    "genres": [
+      "Strategy",
+      "Idle",
+      "Clicker",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 466,
+      "page": "https://duckmath.org/",
+      "developer": "SpyderSammy"
+    }
+  },
+  {
+    "id": 1181,
+    "name": "Car Football",
+    "art": "content/duckmath-import/covers/331.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/car_football/index.html",
+    "genres": [
+      "Racing",
+      "Sports",
+      "Multiplayer",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 331,
+      "page": "https://duckmath.org/",
+      "developer": "Vutune"
+    }
+  },
+  {
+    "id": 1182,
+    "name": "Axis Football League",
+    "art": "content/duckmath-import/covers/670.webp",
+    "url": "https://db2.duckmath.org/2024/flash/axis-football-league/index.html",
+    "genres": [
+      "Sports",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 670,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1183,
+    "name": "Geometry Dart 3d",
+    "art": "content/duckmath-import/covers/750.webp",
+    "url": "https://db2.duckmath.org/2026/unity/geometry-dart-3d/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 750,
+      "page": "https://duckmath.org/",
+      "developer": "Math"
+    }
+  },
+  {
+    "id": 1184,
+    "name": "Basket Hoop",
+    "art": "content/duckmath-import/covers/502.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/311/basket-hoop/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 502,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1185,
+    "name": "Infiltrating The Airship",
+    "art": "content/duckmath-import/covers/302.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/infiltratingtheairship/index.html",
+    "genres": [
+      "Puzzle",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 302,
+      "page": "https://duckmath.org/",
+      "developer": "Puffballs United"
+    }
+  },
+  {
+    "id": 1186,
+    "name": "Fleeing The Complex",
+    "art": "content/duckmath-import/covers/298.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fleeingthecomplex/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 298,
+      "page": "https://duckmath.org/",
+      "developer": "PuffballsUnited"
+    }
+  },
+  {
+    "id": 1187,
+    "name": "Rocket Hero Clicker",
+    "art": "content/duckmath-import/covers/607.webp",
+    "url": "https://db2.duckmath.org/2025/unity4/rocket-hero-clicker/index.html",
+    "genres": [
+      "RPG",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 607,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1188,
+    "name": "Tennis Masters",
+    "art": "content/duckmath-import/covers/605.jpg",
+    "url": "https://db2.duckmath.org/2024/gm/tennis-masters/index.html",
+    "genres": [
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 605,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1189,
+    "name": "Stunt Rider",
+    "art": "content/duckmath-import/covers/637.webp",
+    "url": "https://db2.duckmath.org/2024/unity/stunt-rider/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 637,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1190,
+    "name": "Cross Roads",
+    "art": "content/duckmath-import/covers/166.webp",
+    "url": "https://db2.duckmath.org/2023/unity/cross-the-road/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 166,
+      "page": "https://duckmath.org/",
+      "developer": "Hipster Whale"
+    }
+  },
+  {
+    "id": 1191,
+    "name": "Rally Point",
+    "art": "content/duckmath-import/covers/233.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/rally_point/index.html",
+    "genres": [
+      "Racing",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 233,
+      "page": "https://duckmath.org/",
+      "developer": "Xform"
+    }
+  },
+  {
+    "id": 1192,
+    "name": "Papas Pizzeria",
+    "art": "content/duckmath-import/covers/310.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/papaspizzeria/index.html",
+    "genres": [
+      "Arcade",
+      "Strategy",
+      "Simulation",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 310,
+      "page": "https://duckmath.org/",
+      "developer": "Flipline Studios"
+    }
+  },
+  {
+    "id": 1193,
+    "name": "Jasmine Beauty Salon",
+    "art": "content/duckmath-import/covers/628.webp",
+    "url": "https://db2.duckmath.org/2021/2/jasmine-beauty-salon/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 628,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1194,
+    "name": "Blocky Combat Swat",
+    "art": "content/duckmath-import/covers/644.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/blocky-combat-swat/index.html",
+    "genres": [
+      "RPG",
+      "Shooter",
+      "Horror",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 644,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1195,
+    "name": "Getting Over It",
+    "art": "content/duckmath-import/covers/198.jpg",
+    "url": "https://db2.duckmath.org/2025/scratch/getting-over-it-scratch/index.html",
+    "genres": [
+      "Racing",
+      "Puzzle",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 198,
+      "page": "https://duckmath.org/",
+      "developer": "Bennett Foddy"
+    }
+  },
+  {
+    "id": 1196,
+    "name": "Simple Loot Idle",
+    "art": "content/duckmath-import/covers/520.jpg",
+    "url": "https://db2.duckmath.org/2024/gm/games3/simple-loot-idle/index.html",
+    "genres": [
+      "RPG",
+      "Clicker",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 520,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1197,
+    "name": "Cat Simulator",
+    "art": "content/duckmath-import/covers/554.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/cat-simulator/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 554,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1198,
+    "name": "Touchdown Dynasty Multiplayer",
+    "art": "content/duckmath-import/covers/749.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=touchdown-dynasty",
+    "genres": [
+      "Multiplayer",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 749,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1199,
+    "name": "Discus",
+    "art": "content/duckmath-import/covers/349.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/discus/index.html",
+    "genres": [
+      "Sports",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 349,
+      "page": "https://duckmath.org/",
+      "developer": "Tomoko Shigetomi"
+    }
+  },
+  {
+    "id": 1200,
+    "name": "Watermelon Game",
+    "art": "content/duckmath-import/covers/549.jpg",
+    "url": "https://db2.duckmath.org/2025/construct/321/watermelon-game/index.html",
+    "genres": [
+      "Arcade",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 549,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1201,
+    "name": "Simply Up",
+    "art": "content/duckmath-import/covers/350.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/simply_up/index.html",
+    "genres": [
+      "Platformer",
+      "Multiplayer",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 350,
+      "page": "https://duckmath.org/",
+      "developer": "I couldn't find specific information about an app named \"Simply-Up\" or its developer. It's possible that the app is relatively new, niche, or not widely documented online. Alternatively, there might be a slight variation in the app's name or it could be known under a different title. Could you please provide more details about the app, such as its platform (iOS, Android, web), its purpose, or any other identifying information? This would help me assist you more effectively."
+    }
+  },
+  {
+    "id": 1202,
+    "name": "Street Fighter",
+    "art": "content/duckmath-import/covers/253.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/street_fighter/index.html",
+    "genres": [
+      "Action",
+      "RPG",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 253,
+      "page": "https://duckmath.org/",
+      "developer": "Capcom"
+    }
+  },
+  {
+    "id": 1203,
+    "name": "Turn Turn",
+    "art": "content/duckmath-import/covers/270.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/turnturn/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "Puzzle",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 270,
+      "page": "https://duckmath.org/",
+      "developer": "Ketchapp"
+    }
+  },
+  {
+    "id": 1204,
+    "name": "House Painter",
+    "art": "content/duckmath-import/covers/651.jpg",
+    "url": "https://db2.duckmath.org/2023/construct/238/house-painter/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 651,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1205,
+    "name": "Ovo Multiplayer",
+    "art": "content/duckmath-import/covers/367.jpg",
+    "url": "https://db2.duckmath.org/2025/html/ovo-online/index.html",
+    "genres": [
+      "Puzzle",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 367,
+      "page": "https://duckmath.org/",
+      "developer": "Dedra Games"
+    }
+  },
+  {
+    "id": 1206,
+    "name": "Drift City",
+    "art": "content/duckmath-import/covers/645.jpg",
+    "url": "https://db2.duckmath.org/2024/gm/games2/drift-city/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 645,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1207,
+    "name": "Poop Clicker",
+    "art": "content/duckmath-import/covers/518.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/292/poop-clicker/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 518,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1208,
+    "name": "Car Stunt King",
+    "art": "content/duckmath-import/covers/514.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/car-stunt-king/index.html",
+    "genres": [
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 514,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1209,
+    "name": "Extreme Run 3d",
+    "art": "content/duckmath-import/covers/730.webp",
+    "url": "https://db2.duckmath.org/2026/docs/extreme-run-3d/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 730,
+      "page": "https://duckmath.org/",
+      "developer": "Academy"
+    }
+  },
+  {
+    "id": 1210,
+    "name": "President Simulator",
+    "art": "content/duckmath-import/covers/231.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/president_simulator/index.html",
+    "genres": [
+      "Arcade",
+      "Strategy",
+      "Shooter"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 231,
+      "page": "https://duckmath.org/",
+      "developer": "emolingo games"
+    }
+  },
+  {
+    "id": 1211,
+    "name": "Supercars Drift",
+    "art": "content/duckmath-import/covers/569.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/supercars-drift/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 569,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1212,
+    "name": "Pixelmon Town",
+    "art": "content/duckmath-import/covers/615.webp",
+    "url": "https://db2.duckmath.org/2025/html/pixelmon-town/index.html",
+    "genres": [
+      "Arcade",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 615,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1213,
+    "name": "Ado Cars Drifter",
+    "art": "content/duckmath-import/covers/626.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/ado-cars-drifter/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 626,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1214,
+    "name": "Jacksmith",
+    "art": "content/duckmath-import/covers/303.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/jacksmith/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 303,
+      "page": "https://duckmath.org/",
+      "developer": "Flipline Studios"
+    }
+  },
+  {
+    "id": 1215,
+    "name": "Math Duck",
+    "art": "content/duckmath-import/covers/212.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/math_duck/index.html",
+    "genres": [
+      "Platformer",
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 212,
+      "page": "https://duckmath.org/",
+      "developer": "Misc.261 Games"
+    }
+  },
+  {
+    "id": 1216,
+    "name": "Fancy Pants Adventures World 3",
+    "art": "content/duckmath-import/covers/297.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld3/index.html",
+    "genres": [
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 297,
+      "page": "https://duckmath.org/",
+      "developer": "Brad Borne"
+    }
+  },
+  {
+    "id": 1217,
+    "name": "Archer Master 3d Castle Defender",
+    "art": "content/duckmath-import/covers/159.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/archer_master_3d_castle_defender/index.html",
+    "genres": [
+      "RPG",
+      "Sports",
+      "Action",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 159,
+      "page": "https://duckmath.org/",
+      "developer": "CyberGoldfinch"
+    }
+  },
+  {
+    "id": 1218,
+    "name": "Crazy Christmas 3d",
+    "art": "content/duckmath-import/covers/614.webp",
+    "url": "https://db2.duckmath.org/2025/unity3/crazy-christmas-3d/index.html",
+    "genres": [
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 614,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1219,
+    "name": "Yeti Sensation",
+    "art": "content/duckmath-import/covers/277.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/yeti_sensation/gabe.html",
+    "genres": [
+      "Arcade",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 277,
+      "page": "https://duckmath.org/",
+      "developer": "Gemioli"
+    }
+  },
+  {
+    "id": 1220,
+    "name": "Demolition Derby Multiplayer",
+    "art": "content/duckmath-import/covers/753.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=demolition-derby",
+    "genres": [
+      "Racing",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 753,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1221,
+    "name": "Idle Dev Startup",
+    "art": "content/duckmath-import/covers/355.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/idle_dev_startup/index.html",
+    "genres": [
+      "Idle",
+      "Clicker",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 355,
+      "page": "https://duckmath.org/",
+      "developer": "I couldn't find specific information about the developer of \"Idle-Dev-Startup.\" However, there is a game titled \"Idle Game Dev Simulator\" developed by Tuna Ozcelik.  Additionally, \"Idle Dev Startup\" is available on ClassicReload.com, but the developer's name isn't specified."
+    }
+  },
+  {
+    "id": 1222,
+    "name": "Drift Fury",
+    "art": "content/duckmath-import/covers/545.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/drift-fury/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 545,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1223,
+    "name": "Car Parkour",
+    "art": "content/duckmath-import/covers/632.webp",
+    "url": "https://db2.duckmath.org/2022/construct/163/car-parkour/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 632,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1224,
+    "name": "Snow Rider Multiplayer",
+    "art": "content/duckmath-import/covers/754.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=snow-rider",
+    "genres": [
+      "Racing",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 754,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1225,
+    "name": "Basketball King",
+    "art": "content/duckmath-import/covers/531.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/316/basketball-king/index.html",
+    "genres": [
+      "Arcade",
+      "Multiplayer",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 531,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1226,
+    "name": "Secret Sniper Agent",
+    "art": "content/duckmath-import/covers/592.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/129/secret-sniper-agent/index.html",
+    "genres": [
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 592,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1227,
+    "name": "The Impossible Quiz 2",
+    "art": "content/duckmath-import/covers/301.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/theimpossiblequiz2/index.html",
+    "genres": [
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 301,
+      "page": "https://duckmath.org/",
+      "developer": "Splapp-me-do"
+    }
+  },
+  {
+    "id": 1228,
+    "name": "Mini Golf",
+    "art": "content/duckmath-import/covers/214.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_golf/index.html",
+    "genres": [
+      "Arcade",
+      "Sports",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 214,
+      "page": "https://duckmath.org/",
+      "developer": "Piece Of Voxel"
+    }
+  },
+  {
+    "id": 1229,
+    "name": "Dark Forest Idle",
+    "art": "content/duckmath-import/covers/608.webp",
+    "url": "https://db2.duckmath.org/2024/godot/dark-forest-idle/index.html",
+    "genres": [
+      "Arcade",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 608,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1230,
+    "name": "Fancy Pants Adventures World 2",
+    "art": "content/duckmath-import/covers/296.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld2/index.html",
+    "genres": [
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 296,
+      "page": "https://duckmath.org/",
+      "developer": "Brad Borne"
+    }
+  },
+  {
+    "id": 1231,
+    "name": "Storm The House 2",
+    "art": "content/duckmath-import/covers/315.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/storm_the_house_2/index.html",
+    "genres": [
+      "Strategy",
+      "Shooter"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 315,
+      "page": "https://duckmath.org/",
+      "developer": "IvoryDrive"
+    }
+  },
+  {
+    "id": 1232,
+    "name": "Crazy Parking Fury",
+    "art": "content/duckmath-import/covers/550.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/crazy-parking-fury/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 550,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1233,
+    "name": "Wheres My Water",
+    "art": "content/duckmath-import/covers/274.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/where_is_the_water/index.html",
+    "genres": [
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 274,
+      "page": "https://duckmath.org/",
+      "developer": "Tim FitzRandolph"
+    }
+  },
+  {
+    "id": 1234,
+    "name": "Dreamlike Room",
+    "art": "content/duckmath-import/covers/649.webp",
+    "url": "https://db2.duckmath.org/2024/code/dreamlike-room/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 649,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1235,
+    "name": "Hero Dragon Power",
+    "art": "content/duckmath-import/covers/526.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/hero-dragon-power/index.html",
+    "genres": [
+      "RPG",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 526,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1236,
+    "name": "Interactive Buddy",
+    "art": "content/duckmath-import/covers/691.webp",
+    "url": "https://db2.duckmath.org/2024/flash/interactive-buddy/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 691,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1237,
+    "name": "Head Ball Online",
+    "art": "content/duckmath-import/covers/634.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/head-ball-online/index.html",
+    "genres": [
+      "Arcade",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 634,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1238,
+    "name": "Crazy Karts",
+    "art": "content/duckmath-import/covers/165.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/crazy_karts/index.html",
+    "genres": [
+      "Racing",
+      "Multiplayer",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 165,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1239,
+    "name": "Paper Craft",
+    "art": "content/duckmath-import/covers/223.jpg",
+    "url": "https://db2.duckmath.org/2025/scratch/paper-minecraft-scratch/index.html",
+    "genres": [
+      "Arcade",
+      "Sandbox",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 223,
+      "page": "https://duckmath.org/",
+      "developer": "Griffpatch"
+    }
+  },
+  {
+    "id": 1240,
+    "name": "City Stunts",
+    "art": "content/duckmath-import/covers/571.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/city-stunts/index.html",
+    "genres": [
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 571,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1241,
+    "name": "Tunnel Rush 2",
+    "art": "content/duckmath-import/covers/269.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/tunnel_rush_2/index.html",
+    "genres": [
+      "Platformer",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 269,
+      "page": "https://duckmath.org/",
+      "developer": "Deer Cat"
+    }
+  },
+  {
+    "id": 1242,
+    "name": "Ultimate Moto",
+    "art": "content/duckmath-import/covers/568.jpg",
+    "url": "https://db2.duckmath.org/2021/2/ultimate-moto/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 568,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1243,
+    "name": "Burnout Racers",
+    "art": "content/duckmath-import/covers/540.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/burnout-racers/index.html",
+    "genres": [
+      "Multiplayer",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 540,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1244,
+    "name": "Alien Sky Invasion",
+    "art": "content/duckmath-import/covers/653.jpg",
+    "url": "https://db2.duckmath.org/2021/unity3/alien-sky-invasion/index.html",
+    "genres": [
+      "Action",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 653,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1245,
+    "name": "Nova Clicker",
+    "art": "content/duckmath-import/covers/512.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/314/nova-clicker/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 512,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1246,
+    "name": "Papa Louie 2 When Burgers Attack",
+    "art": "content/duckmath-import/covers/307.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/papalouie2/index.html",
+    "genres": [
+      "Platformer",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 307,
+      "page": "https://duckmath.org/",
+      "developer": "Flipline Studios"
+    }
+  },
+  {
+    "id": 1247,
+    "name": "Uno Online",
+    "art": "content/duckmath-import/covers/530.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/uno-online/index.html",
+    "genres": [
+      "Puzzle",
+      "Multiplayer",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 530,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1248,
+    "name": "Burnout Drift Hunter",
+    "art": "content/duckmath-import/covers/561.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/burnout-drift-hunter/index.html",
+    "genres": [
+      "Multiplayer",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 561,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1249,
+    "name": "8 Ball Pool Billiard",
+    "art": "content/duckmath-import/covers/601.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/8-ball-pool-billiard/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 601,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1250,
+    "name": "Agent Smith",
+    "art": "content/duckmath-import/covers/579.jpg",
+    "url": "https://db2.duckmath.org/2021/unity/agent-smith/index.html",
+    "genres": [
+      "Action",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 579,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1251,
+    "name": "Stickman Peacekeeper",
+    "art": "content/duckmath-import/covers/251.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_peacekeeper/index.html?kiz10",
+    "genres": [
+      "Shooter",
+      "Strategy",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 251,
+      "page": "https://duckmath.org/",
+      "developer": "Kiz10"
+    }
+  },
+  {
+    "id": 1252,
+    "name": "Among Impostor",
+    "art": "content/duckmath-import/covers/654.jpg",
+    "url": "https://db2.duckmath.org/2023/construct/234/among-impostor/index.html",
+    "genres": [
+      "RPG",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 654,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1253,
+    "name": "Deer Hunter",
+    "art": "content/duckmath-import/covers/557.jpg",
+    "url": "https://db2.duckmath.org/2021/1/deer-hunter/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 557,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1254,
+    "name": "Only Up Galatrix",
+    "art": "content/duckmath-import/covers/757.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=only-up",
+    "genres": [
+      "Sandbox",
+      "IO",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 757,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1255,
+    "name": "Breaking The Bank",
+    "art": "content/duckmath-import/covers/292.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/breakingthebank/index.html",
+    "genres": [
+      "Puzzle",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 292,
+      "page": "https://duckmath.org/",
+      "developer": "PuffballsUnited"
+    }
+  },
+  {
+    "id": 1256,
+    "name": "F1 Drift Racer",
+    "art": "content/duckmath-import/covers/546.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/134/f1-drift-racer/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 546,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1257,
+    "name": "Basketball Slam Dunk",
+    "art": "content/duckmath-import/covers/642.jpg",
+    "url": "https://db2.duckmath.org/2021/unity2/basketball-slam-dunk/index.html",
+    "genres": [
+      "Multiplayer",
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 642,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1258,
+    "name": "Funny Shooter Bro",
+    "art": "content/duckmath-import/covers/535.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/funny-shooter-bro/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 535,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1259,
+    "name": "Cargo Jeep Racing",
+    "art": "content/duckmath-import/covers/629.webp",
+    "url": "https://db2.duckmath.org/2021/4/cargo-jeep-racing/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 629,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1260,
+    "name": "Mystery Hunt",
+    "art": "content/duckmath-import/covers/760.webp",
+    "url": "https://db2.duckmath.org/2026/galatrix/mystery-hunt/index.html",
+    "genres": [
+      "IO",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 760,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1261,
+    "name": "Tractor Farming Simulator",
+    "art": "content/duckmath-import/covers/596.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/tractor-farming-simulator/index.html",
+    "genres": [
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 596,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1262,
+    "name": "Elastic Duck",
+    "art": "content/duckmath-import/covers/735.webp",
+    "url": "https://db2.duckmath.org/2026/more/elastic-duck/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 735,
+      "page": "https://duckmath.org/",
+      "developer": "DuckMath"
+    }
+  },
+  {
+    "id": 1263,
+    "name": "Nova Craft",
+    "art": "content/duckmath-import/covers/357.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/nova_craft/index.html",
+    "genres": [
+      "Strategy",
+      "Sandbox",
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 357,
+      "page": "https://duckmath.org/",
+      "developer": "NOVA CRAFT LAB LLC"
+    }
+  },
+  {
+    "id": 1264,
+    "name": "Wheres My Pizza",
+    "art": "content/duckmath-import/covers/648.webp",
+    "url": "https://db2.duckmath.org/2024/wix/wheres-my-pizza/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 648,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1265,
+    "name": "Marble Skies",
+    "art": "content/duckmath-import/covers/372.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/marble_skies/index.html",
+    "genres": [
+      "Platformer",
+      "Sports",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 372,
+      "page": "https://duckmath.org/",
+      "developer": "Birdwall Games"
+    }
+  },
+  {
+    "id": 1266,
+    "name": "Egg Car Racing",
+    "art": "content/duckmath-import/covers/532.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/289/egg-car-racing/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 532,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1267,
+    "name": "Fortnite Z",
+    "art": "content/duckmath-import/covers/189.jpg",
+    "url": "https://turbowarp.org/404950182/embed",
+    "genres": [
+      "Horror",
+      "Multiplayer",
+      "Strategy",
+      "Shooter"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 189,
+      "page": "https://duckmath.org/",
+      "developer": "FunnyAnimatorJimTV"
+    }
+  },
+  {
+    "id": 1268,
+    "name": "Orb Farm",
+    "art": "content/duckmath-import/covers/428.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/orb_farm/index.html",
+    "genres": [
+      "Idle",
+      "Clicker",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 428,
+      "page": "https://duckmath.org/",
+      "developer": "Max Bittker"
+    }
+  },
+  {
+    "id": 1269,
+    "name": "Snaker IO",
+    "art": "content/duckmath-import/covers/720.webp",
+    "url": "https://db2.duckmath.org/2026/more/snaker-io/index.html",
+    "genres": [
+      "IO",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 720,
+      "page": "https://duckmath.org/",
+      "developer": "FreezeNova"
+    }
+  },
+  {
+    "id": 1270,
+    "name": "Rooftop Duel",
+    "art": "content/duckmath-import/covers/527.jpg",
+    "url": "https://db2.duckmath.org/2025/construct/213/rooftop-duel/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 527,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1271,
+    "name": "Super Stickman Golf",
+    "art": "content/duckmath-import/covers/382.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/super_stickman_golf/index.html",
+    "genres": [
+      "Sports",
+      "Multiplayer",
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 382,
+      "page": "https://duckmath.org/",
+      "developer": "Noodlecake Studios"
+    }
+  },
+  {
+    "id": 1272,
+    "name": "Cube Worlds",
+    "art": "content/duckmath-import/covers/533.jpg",
+    "url": "https://db2.duckmath.org/2025/html/cube-worlds/index.html",
+    "genres": [
+      "Sandbox",
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 533,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1273,
+    "name": "Mini Shooters",
+    "art": "content/duckmath-import/covers/333.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_shooters/index.html",
+    "genres": [
+      "Shooter",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 333,
+      "page": "https://duckmath.org/",
+      "developer": "The developer of \"Mini Shooters\" is Freezenova."
+    }
+  },
+  {
+    "id": 1274,
+    "name": "Neon Moto Driver",
+    "art": "content/duckmath-import/covers/660.webp",
+    "url": "https://db2.duckmath.org/2022/construct/138/neon-moto-driver/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 660,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1275,
+    "name": "Crown Defense",
+    "art": "content/duckmath-import/covers/489.webp",
+    "url": "https://db2.duckmath.org/2025/construct/337/crown-defense/index.html",
+    "genres": [
+      "RPG",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 489,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1276,
+    "name": "Super Mini Racing",
+    "art": "content/duckmath-import/covers/541.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/super-mini-racing/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 541,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1277,
+    "name": "Draw The Bridge",
+    "art": "content/duckmath-import/covers/172.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/draw_the_bridge/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 172,
+      "page": "https://duckmath.org/",
+      "developer": "VOODOO"
+    }
+  },
+  {
+    "id": 1278,
+    "name": "Helix Jump",
+    "art": "content/duckmath-import/covers/354.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/helix_jump/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer",
+      "Multiplayer",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 354,
+      "page": "https://duckmath.org/",
+      "developer": "Voodoo"
+    }
+  },
+  {
+    "id": 1279,
+    "name": "Classicube",
+    "art": "content/duckmath-import/covers/616.jpg",
+    "url": "https://db2.duckmath.org/2024/cube/classicube/index.html",
+    "genres": [
+      "Arcade",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 616,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1280,
+    "name": "Crazy Moto Racing",
+    "art": "content/duckmath-import/covers/543.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/crazy-moto-racing/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 543,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1281,
+    "name": "Fall Boys",
+    "art": "content/duckmath-import/covers/539.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/fall-boys/index.html",
+    "genres": [
+      "Racing",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 539,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1282,
+    "name": "Potty Racers 2",
+    "art": "content/duckmath-import/covers/406.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pottyracers2/index.html",
+    "genres": [
+      "Idle",
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 406,
+      "page": "https://duckmath.org/",
+      "developer": "Gonzo Games"
+    }
+  },
+  {
+    "id": 1283,
+    "name": "Crazy Stickman Physics",
+    "art": "content/duckmath-import/covers/573.jpg",
+    "url": "https://db2.duckmath.org/2023/construct/185/crazy-stickman-physics/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 573,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1284,
+    "name": "Ducklingsio",
+    "art": "content/duckmath-import/covers/416.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/ducklingsio/index.html",
+    "genres": [
+      "IO",
+      "Multiplayer",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 416,
+      "page": "https://duckmath.org/",
+      "developer": "Pelican Party Studios"
+    }
+  },
+  {
+    "id": 1285,
+    "name": "Endless Lake",
+    "art": "content/duckmath-import/covers/179.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/endless_lake/index.html",
+    "genres": [
+      "Platformer",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 179,
+      "page": "https://duckmath.org/",
+      "developer": "Vivid Games S.A."
+    }
+  },
+  {
+    "id": 1286,
+    "name": "Fun Party Makeup",
+    "art": "content/duckmath-import/covers/599.jpg",
+    "url": "https://db2.duckmath.org/2021/4/fun-party-makeup/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 599,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1287,
+    "name": "Xtreme Paintball Wars",
+    "art": "content/duckmath-import/covers/542.jpg",
+    "url": "https://db2.duckmath.org/2023/unity2/xtreme-paintball-wars/index.html",
+    "genres": [
+      "Multiplayer",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 542,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1288,
+    "name": "Conquer Kingdoms",
+    "art": "content/duckmath-import/covers/624.webp",
+    "url": "https://db2.duckmath.org/2025/unity/conquer-kingdoms/index.html",
+    "genres": [
+      "Action",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 624,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1289,
+    "name": "Su Battle Royale Galatrix",
+    "art": "content/duckmath-import/covers/752.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=su-battle-royale",
+    "genres": [
+      "Multiplayer",
+      "IO"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 752,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1290,
+    "name": "2 Player Crazy Racer",
+    "art": "content/duckmath-import/covers/553.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/2-player-crazy-racer/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 553,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1291,
+    "name": "Cat Miner 2",
+    "art": "content/duckmath-import/covers/213.webp",
+    "url": "https://scratch.mit.edu/projects/351793769/embed",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "Sandbox",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 213,
+      "page": "https://duckmath.org/",
+      "developer": "Coltroc"
+    }
+  },
+  {
+    "id": 1292,
+    "name": "Storm The House",
+    "art": "content/duckmath-import/covers/317.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse/index.html",
+    "genres": [
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 317,
+      "page": "https://duckmath.org/",
+      "developer": "IvoryDrive"
+    }
+  },
+  {
+    "id": 1293,
+    "name": "Storm The House 3",
+    "art": "content/duckmath-import/covers/316.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse3/index.html",
+    "genres": [
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 316,
+      "page": "https://duckmath.org/",
+      "developer": "IvoryDrive"
+    }
+  },
+  {
+    "id": 1294,
+    "name": "Kawaii Shooter",
+    "art": "content/duckmath-import/covers/551.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/kawaii-shooter/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 551,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1295,
+    "name": "Parkour Obby Galatrix",
+    "art": "content/duckmath-import/covers/759.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=parkour-obby",
+    "genres": [
+      "Multiplayer",
+      "IO",
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 759,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1296,
+    "name": "Mini Cars Racing",
+    "art": "content/duckmath-import/covers/656.jpg",
+    "url": "https://db2.duckmath.org/2021/unity/mini-cars-racing/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 656,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1297,
+    "name": "State IO Wars",
+    "art": "content/duckmath-import/covers/528.jpg",
+    "url": "https://db2.duckmath.org/2024/construct/233/state-io-wars/index.html",
+    "genres": [
+      "Puzzle",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 528,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1298,
+    "name": "Hexa Puzzle",
+    "art": "content/duckmath-import/covers/621.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/hexa-puzzle/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 621,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1299,
+    "name": "Hero Rush Tower Defense",
+    "art": "content/duckmath-import/covers/544.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/hero-rush-tower-defense/index.html",
+    "genres": [
+      "Action",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 544,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1300,
+    "name": "Squad Shooter",
+    "art": "content/duckmath-import/covers/657.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/squad-shooter/index.html",
+    "genres": [
+      "Shooter",
+      "Multiplayer",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 657,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1301,
+    "name": "Age Of Battle",
+    "art": "content/duckmath-import/covers/702.webp",
+    "url": "https://db2.duckmath.org/2026/unity/age-of-battle/index.html",
+    "genres": [
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 702,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1302,
+    "name": "Supermarket Simulator",
+    "art": "content/duckmath-import/covers/537.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/supermarket-simulator/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 537,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1303,
+    "name": "Vapor Trails",
+    "art": "content/duckmath-import/covers/373.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/vapor_trails/index.html",
+    "genres": [
+      "Platformer",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 373,
+      "page": "https://duckmath.org/",
+      "developer": "sevencrane"
+    }
+  },
+  {
+    "id": 1304,
+    "name": "Subway Idle 3d",
+    "art": "content/duckmath-import/covers/620.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/subway-idle-3d/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 620,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1305,
+    "name": "Kingdom Attack",
+    "art": "content/duckmath-import/covers/643.webp",
+    "url": "https://db2.duckmath.org/2021/unity3/kingdom-attack/index.html",
+    "genres": [
+      "Action",
+      "RPG",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 643,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1306,
+    "name": "Diggy",
+    "art": "content/duckmath-import/covers/696.webp",
+    "url": "https://db2.duckmath.org/2024/flash/diggy/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 696,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1307,
+    "name": "Awesome Pirates",
+    "art": "content/duckmath-import/covers/694.webp",
+    "url": "https://db2.duckmath.org/2024/flash/awesome-pirates/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 694,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1308,
+    "name": "Stick Guys Defense",
+    "art": "content/duckmath-import/covers/659.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/stick-guys-defense/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 659,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1309,
+    "name": "Cobraz IO Classic",
+    "art": "content/duckmath-import/covers/584.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/cobraz-io-classic/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 584,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1310,
+    "name": "Super Mario Defense",
+    "art": "content/duckmath-import/covers/407.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/super_mario_defense/index.html",
+    "genres": [
+      "Strategy",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 407,
+      "page": "https://duckmath.org/",
+      "developer": "Sipihr"
+    }
+  },
+  {
+    "id": 1311,
+    "name": "Darkness Survivors",
+    "art": "content/duckmath-import/covers/578.jpg",
+    "url": "https://db2.duckmath.org/2024/q2/darkness-survivors/index.html",
+    "genres": [
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 578,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1312,
+    "name": "Farming Island",
+    "art": "content/duckmath-import/covers/525.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/farming-island/index.html",
+    "genres": [
+      "Puzzle",
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 525,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1313,
+    "name": "Doggo Clicker",
+    "art": "content/duckmath-import/covers/552.jpg",
+    "url": "https://db2.duckmath.org/2024/gm/games4/doggo-clicker/index.html",
+    "genres": [
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 552,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1314,
+    "name": "Kawai Run 2",
+    "art": "content/duckmath-import/covers/405.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/kawai_run_2_offline/index.html",
+    "genres": [
+      "Platformer",
+      "Multiplayer",
+      "Sports",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 405,
+      "page": "https://duckmath.org/",
+      "developer": "Mardukane"
+    }
+  },
+  {
+    "id": 1315,
+    "name": "Idle Restaurant",
+    "art": "content/duckmath-import/covers/558.jpg",
+    "url": "https://db2.duckmath.org/2023/unity2/idle-restaurant/index.html",
+    "genres": [
+      "Simulation",
+      "Idle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 558,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1316,
+    "name": "Neighborhood Defense",
+    "art": "content/duckmath-import/covers/335.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/neighborhood_defense/index.html",
+    "genres": [
+      "Horror",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 335,
+      "page": "https://duckmath.org/",
+      "developer": "I couldn't find information about an app or game titled \"Neighborhood-Defense.\" Could you please provide more details or verify the title?"
+    }
+  },
+  {
+    "id": 1317,
+    "name": "War Simulator",
+    "art": "content/duckmath-import/covers/577.jpg",
+    "url": "https://db2.duckmath.org/2021/unity2/war-simulator/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 577,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1318,
+    "name": "Find It",
+    "art": "content/duckmath-import/covers/593.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/find-it/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 593,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1319,
+    "name": "Stunt Simulator 2",
+    "art": "content/duckmath-import/covers/555.jpg",
+    "url": "https://db2.duckmath.org/2021/unity3/stunt-simulator-2/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 555,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1320,
+    "name": "Xmas Cookie Clicker",
+    "art": "content/duckmath-import/covers/564.jpg",
+    "url": "https://db2.duckmath.org/2023/construct/288/xmas-cookie-clicker/index.html",
+    "genres": [
+      "Arcade",
+      "Clicker"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 564,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1321,
+    "name": "Rogue Soul 2",
+    "art": "content/duckmath-import/covers/685.webp",
+    "url": "https://db2.duckmath.org/2024/flash/rogue-soul-2/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 685,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1322,
+    "name": "Pizza Party",
+    "art": "content/duckmath-import/covers/226.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pizza_party/index.html",
+    "genres": [
+      "Clicker",
+      "Strategy",
+      "Arcade",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 226,
+      "page": "https://duckmath.org/",
+      "developer": "anypizza"
+    }
+  },
+  {
+    "id": 1323,
+    "name": "Slime Rush Td",
+    "art": "content/duckmath-import/covers/395.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/slime_rush_td/index.html",
+    "genres": [
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 395,
+      "page": "https://duckmath.org/",
+      "developer": "Kiz10.com"
+    }
+  },
+  {
+    "id": 1324,
+    "name": "Survival Island",
+    "art": "content/duckmath-import/covers/538.jpg",
+    "url": "https://db2.duckmath.org/2024/unity2/survival-island/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 538,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1325,
+    "name": "Speedrun Parkour",
+    "art": "content/duckmath-import/covers/582.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/145/speedrun-parkour/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 582,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1326,
+    "name": "Mafia Getaway Cars",
+    "art": "content/duckmath-import/covers/581.jpg",
+    "url": "https://db2.duckmath.org/2025/construct/298/mafia-getaway-cars/index.html",
+    "genres": [
+      "RPG",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 581,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1327,
+    "name": "The Farmer",
+    "art": "content/duckmath-import/covers/587.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/the-farmer/index.html",
+    "genres": [
+      "Arcade",
+      "Simulation"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 587,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1328,
+    "name": "Monster Survivors",
+    "art": "content/duckmath-import/covers/513.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/monster-survivors/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 513,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1329,
+    "name": "Car Wash",
+    "art": "content/duckmath-import/covers/580.jpg",
+    "url": "https://db2.duckmath.org/2023/unity2/car-wash/index.html",
+    "genres": [
+      "Arcade",
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 580,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1330,
+    "name": "Kingdom Battle 3d",
+    "art": "content/duckmath-import/covers/647.webp",
+    "url": "https://db2.duckmath.org/2025/unity2/kingdom-battle-3d/index.html",
+    "genres": [
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 647,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1331,
+    "name": "Tank Arena",
+    "art": "content/duckmath-import/covers/576.jpg",
+    "url": "https://db2.duckmath.org/2025/construct/293/tank-arena/index.html",
+    "genres": [
+      "Multiplayer",
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 576,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1332,
+    "name": "Grand Prix Multiplication",
+    "art": "content/duckmath-import/covers/200.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/grand_prix_multiplication/index.html",
+    "genres": [
+      "Puzzle",
+      "Multiplayer",
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 200,
+      "page": "https://duckmath.org/",
+      "developer": "Arcademics"
+    }
+  },
+  {
+    "id": 1333,
+    "name": "Cool Game",
+    "art": "content/duckmath-import/covers/204.png",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/heck_sucker/index.html",
+    "genres": [
+      "Arcade",
+      "RPG",
+      "Strategy",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 204,
+      "page": "https://duckmath.org/",
+      "developer": "Cool Games Studio"
+    }
+  },
+  {
+    "id": 1334,
+    "name": "American Touchdown",
+    "art": "content/duckmath-import/covers/548.jpg",
+    "url": "https://db2.duckmath.org/2021/unity3/american-touchdown/index.html",
+    "genres": [
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 548,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1335,
+    "name": "Kingdom Rush Frontiers",
+    "art": "content/duckmath-import/covers/690.webp",
+    "url": "https://db2.duckmath.org/2024/flash/kingdom-rush-frontiers/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 690,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1336,
+    "name": "Train Racing",
+    "art": "content/duckmath-import/covers/583.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/120/train-racing/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 583,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1338,
+    "name": "War Of Ships IO",
+    "art": "content/duckmath-import/covers/574.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/war-of-ships-io/index.html",
+    "genres": [
+      "Multiplayer",
+      "IO"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 574,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1339,
+    "name": "Nuts And Bolts Puzzle",
+    "art": "content/duckmath-import/covers/523.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/nuts-and-bolts-puzzle/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 523,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1340,
+    "name": "Powerslide Kart Simulator",
+    "art": "content/duckmath-import/covers/572.jpg",
+    "url": "https://db2.duckmath.org/2022/unity3/powerslide-kart-simulator/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 572,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1341,
+    "name": "Paw Clicker",
+    "art": "content/duckmath-import/covers/529.webp",
+    "url": "https://db2.duckmath.org/2025/construct/331/paw-clicker/index.html",
+    "genres": [
+      "Clicker",
+      "Idle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 529,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1342,
+    "name": "Flappy Circle",
+    "art": "content/duckmath-import/covers/187.webp",
+    "url": "https://dives05.github.io/flappyCircle/",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 187,
+      "page": "https://duckmath.org/",
+      "developer": "NamelessNames"
+    }
+  },
+  {
+    "id": 1343,
+    "name": "Mini Zombie Shooters",
+    "art": "content/duckmath-import/covers/630.webp",
+    "url": "https://db2.duckmath.org/2022/construct/162/mini-zombie-shooters/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 630,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1344,
+    "name": "Bubble Shooter Easy",
+    "art": "content/duckmath-import/covers/622.webp",
+    "url": "https://db2.duckmath.org/2024/koz/bubble-shooter-easy/index.html",
+    "genres": [
+      "Clicker",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 622,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1345,
+    "name": "Snake Wars",
+    "art": "content/duckmath-import/covers/559.jpg",
+    "url": "https://db2.duckmath.org/2024/unity/snake-wars/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 559,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1346,
+    "name": "Tiny Castle",
+    "art": "content/duckmath-import/covers/322.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/tinycastle/index.html",
+    "genres": [
+      "RPG",
+      "Strategy",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 322,
+      "page": "https://duckmath.org/",
+      "developer": "TinyCo"
+    }
+  },
+  {
+    "id": 1347,
+    "name": "Tile Match",
+    "art": "content/duckmath-import/covers/521.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/tile-match/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle",
+      "Clicker",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 521,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1348,
+    "name": "Head Basketball",
+    "art": "content/duckmath-import/covers/594.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/head-basketball/index.html",
+    "genres": [
+      "Sports"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 594,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1349,
+    "name": "Paper Planets",
+    "art": "content/duckmath-import/covers/640.webp",
+    "url": "https://db2.duckmath.org/2023/unity3/paper-planets/index.html",
+    "genres": [
+      "IO",
+      "Multiplayer",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 640,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1350,
+    "name": "Freeway Fury 2",
+    "art": "content/duckmath-import/covers/299.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/freewayfury2/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 299,
+      "page": "https://duckmath.org/",
+      "developer": "Serius Games"
+    }
+  },
+  {
+    "id": 1351,
+    "name": "Hover Racer Pro",
+    "art": "content/duckmath-import/covers/589.jpg",
+    "url": "https://db2.duckmath.org/2021/unity/hover-racer-pro/index.html",
+    "genres": [
+      "Racing"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 589,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1352,
+    "name": "Cactus Mccoy 1",
+    "art": "content/duckmath-import/covers/693.webp",
+    "url": "https://db2.duckmath.org/2024/flash/cactus-mccoy-1/index.html",
+    "genres": [
+      "Arcade",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 693,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1353,
+    "name": "Cake Match Puzzle",
+    "art": "content/duckmath-import/covers/619.webp",
+    "url": "https://db2.duckmath.org/2024/unity3/cake-match-puzzle/index.html",
+    "genres": [
+      "Arcade",
+      "Simulation",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 619,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1354,
+    "name": "Doom 2d",
+    "art": "content/duckmath-import/covers/695.webp",
+    "url": "https://db2.duckmath.org/2024/flash/doom-2d/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 695,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1355,
+    "name": "Dont Fall IO",
+    "art": "content/duckmath-import/covers/652.jpg",
+    "url": "https://db2.duckmath.org/2021/unity/dont-fall-io/index.html",
+    "genres": [
+      "IO",
+      "Platformer",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 652,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1356,
+    "name": "Survival Craft",
+    "art": "content/duckmath-import/covers/563.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/survival-craft/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 563,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1357,
+    "name": "Crazy Hill Climb",
+    "art": "content/duckmath-import/covers/585.jpg",
+    "url": "https://db2.duckmath.org/2023/construct/209/crazy-hill-climb/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 585,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1358,
+    "name": "Splashpoint",
+    "art": "content/duckmath-import/covers/758.webp",
+    "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=splashpoint",
+    "genres": [
+      "IO",
+      "Sandbox",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 758,
+      "page": "https://duckmath.org/",
+      "developer": "Galatrix"
+    }
+  },
+  {
+    "id": 1359,
+    "name": "Xx142 B2.exe",
+    "art": "content/duckmath-import/covers/276.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/xx142-b2.exe/index.html",
+    "genres": [
+      "Strategy",
+      "Puzzle",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 276,
+      "page": "https://duckmath.org/",
+      "developer": "Ben Clark and Salvatore Previti"
+    }
+  },
+  {
+    "id": 1360,
+    "name": "Galactic Driver",
+    "art": "content/duckmath-import/covers/588.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/65/galactic-driver/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 588,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1361,
+    "name": "The Farmer Craft",
+    "art": "content/duckmath-import/covers/570.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/the-farmer-craft/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 570,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1362,
+    "name": "Storm City Mafia",
+    "art": "content/duckmath-import/covers/590.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/storm-city-mafia/index.html",
+    "genres": [
+      "Action"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 590,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1363,
+    "name": "Hill Climb Cars",
+    "art": "content/duckmath-import/covers/586.jpg",
+    "url": "https://db2.duckmath.org/2021/3/hill-climb-cars/index.html",
+    "genres": [
+      "Racing",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 586,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1364,
+    "name": "Veggie Survivors",
+    "art": "content/duckmath-import/covers/650.webp",
+    "url": "https://db2.duckmath.org/2025/unity3/veggie-survivors/index.html",
+    "genres": [
+      "Arcade",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 650,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1365,
+    "name": "Mahjong",
+    "art": "content/duckmath-import/covers/565.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/mahjong/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 565,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1366,
+    "name": "Gold Miner",
+    "art": "content/duckmath-import/covers/699.webp",
+    "url": "https://db2.duckmath.org/2024/flash/gold-miner/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 699,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1367,
+    "name": "Voxel World",
+    "art": "content/duckmath-import/covers/547.jpg",
+    "url": "https://db2.duckmath.org/2025/unity/voxel-world/index.html",
+    "genres": [
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 547,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1368,
+    "name": "Soul Essence Adventure",
+    "art": "content/duckmath-import/covers/562.jpg",
+    "url": "https://db2.duckmath.org/2022/unity2/soul-essence-adventure/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 562,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1369,
+    "name": "Money Movers",
+    "art": "content/duckmath-import/covers/215.webp",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/money_movers/index.html",
+    "genres": [
+      "Puzzle",
+      "Multiplayer",
+      "Platformer"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 215,
+      "page": "https://duckmath.org/",
+      "developer": "Meow Beast"
+    }
+  },
+  {
+    "id": 1370,
+    "name": "Heist Escape",
+    "art": "content/duckmath-import/covers/598.jpg",
+    "url": "https://db2.duckmath.org/2022/construct/119/heist-escape/index.html",
+    "genres": [
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 598,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1371,
+    "name": "Siegius",
+    "art": "content/duckmath-import/covers/697.jpg",
+    "url": "https://db2.duckmath.org/2024/flash/siegius/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 697,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1372,
+    "name": "Fantasy Tower Defense",
+    "art": "content/duckmath-import/covers/337.jpg",
+    "url": "https://db2.duckmath.org/2022/unity/fantasy-tower-defense/index.html",
+    "genres": [
+      "Strategy",
+      "Arcade",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 337,
+      "page": "https://duckmath.org/",
+      "developer": "Ktisis Games"
+    }
+  },
+  {
+    "id": 1373,
+    "name": "Arena Of Heroes",
+    "art": "content/duckmath-import/covers/631.webp",
+    "url": "https://db2.duckmath.org/2022/unity/arena-of-heroes/index.html",
+    "genres": [
+      "Action",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 631,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1374,
+    "name": "Bookworm",
+    "art": "content/duckmath-import/covers/692.webp",
+    "url": "https://db2.duckmath.org/2024/flash/bookworm/index.html",
+    "genres": [
+      "Puzzle"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 692,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1375,
+    "name": "Hook Wars",
+    "art": "content/duckmath-import/covers/591.jpg",
+    "url": "https://db2.duckmath.org/2023/unity3/hook-wars/index.html",
+    "genres": [
+      "Arcade",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 591,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1376,
+    "name": "Marco",
+    "art": "content/duckmath-import/covers/597.jpg",
+    "url": "https://db2.duckmath.org/2023/unity/marco/index.html",
+    "genres": [
+      "RPG",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 597,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1377,
+    "name": "Math Experta",
+    "art": "content/duckmath-import/covers/633.webp",
+    "url": "https://db2.duckmath.org/2024/unity2/math-experta/index.html",
+    "genres": [
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 633,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1378,
+    "name": "Cactus Mccoy 2",
+    "art": "content/duckmath-import/covers/698.webp",
+    "url": "https://db2.duckmath.org/2024/flash/cactus-mccoy-2/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 698,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1379,
+    "name": "Jewelanche",
+    "art": "content/duckmath-import/covers/404.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/jewelanche/index.html",
+    "genres": [
+      "Strategy",
+      "Puzzle",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 404,
+      "page": "https://duckmath.org/",
+      "developer": "Vadym P."
+    }
+  },
+  {
+    "id": 1380,
+    "name": "Snake",
+    "art": "content/duckmath-import/covers/560.jpg",
+    "url": "https://db2.duckmath.org/2024/phaser/snake/index.html",
+    "genres": [
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 560,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1381,
+    "name": "Solitaire Adventure",
+    "art": "content/duckmath-import/covers/625.jpg",
+    "url": "https://db2.duckmath.org/2022/unity4/solitaire-adventure/index.html",
+    "genres": [
+      "Puzzle",
+      "Strategy",
+      "Arcade"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 625,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1382,
+    "name": "Nova Billiard",
+    "art": "content/duckmath-import/covers/567.jpg",
+    "url": "https://db2.duckmath.org/2021/unity2/nova-billiard/index.html",
+    "genres": [
+      "Puzzle",
+      "Arcade",
+      "Strategy"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 567,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1383,
+    "name": "Diver Down",
+    "art": "content/duckmath-import/covers/661.webp",
+    "url": "https://db2.duckmath.org/2024/godot/diver-down/index.html",
+    "genres": [
+      "Arcade",
+      "Puzzle",
+      "Platformer",
+      "RPG"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 661,
+      "page": "https://duckmath.org/",
+      "developer": "Duck"
+    }
+  },
+  {
+    "id": 1384,
+    "name": "Maddoxcraft",
+    "art": "content/duckmath-import/covers/719.jpg",
+    "url": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/maddox/maddoxcraft.html",
+    "genres": [
+      "Sandbox"
+    ],
+    "addedAt": "2026-12-02T03:45:19.113Z",
+    "source": {
+      "provider": "duckmath",
+      "id": 719,
+      "page": "https://duckmath.org/",
+      "developer": "Craft"
+    }
   }
 ]

@@ -6,6 +6,11 @@ export function nativeGameURL(item,kind,base){
   const home=new URL(base),url=new URL(item.url,home);
   return url.origin===home.origin&&url.pathname==='/content/schedule-i/index.html'?url.href:null;
  }
+ // Nova Hoops runs from Nova itself (it needs a direct connection for 1v1, so it can't go through the proxy)
+ if(kind==='game'&&item?.id==='nova-hoops'){
+  const home=new URL(base),url=new URL(item.url,home);
+  return url.origin===home.origin&&url.pathname==='/hoops.html'?url.href:null;
+ }
  if(kind==='game'&&item?.id==='local-schedule-i'){
   const home=new URL(base),url=new URL(item.url,home);
   return ['localhost','127.0.0.1','[::1]'].includes(home.hostname)&&url.origin===home.origin&&url.pathname==='/content/local-schedule-i/index.html'?url.href:null;

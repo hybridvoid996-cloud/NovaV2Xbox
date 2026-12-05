@@ -43,7 +43,7 @@
     const launch=async()=>{
       const notice=activeOverlay.querySelector('[data-panic-status]');notice.textContent='Connecting to the website…';notice.hidden=false;
       try{
-        if(!window.NovaConnection){connectionScript??=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/src/connection.js?v=20261102-panic466';script.onload=resolve;script.onerror=()=>{connectionScript=null;reject(Error('Nova connection could not load.'))};document.head.append(script)});await connectionScript}
+        if(!window.NovaConnection){connectionScript??=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/src/connection.js?v=nova-scramjet-2.1.0-20261130-frame2';script.onload=resolve;script.onerror=()=>{connectionScript=null;reject(Error('Nova connection could not load.'))};document.head.append(script)});await connectionScript}
         if(overlay!==activeOverlay)return;
         const controller=await window.NovaConnection.create({onRequestError:()=>{if(overlay===activeOverlay){notice.hidden=false;notice.textContent='The website could not be reached. Go back to Nova and try again.'}}});
         if(overlay!==activeOverlay)return;

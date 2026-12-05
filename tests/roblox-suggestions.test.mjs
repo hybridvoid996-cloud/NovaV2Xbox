@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createRobloxSuggestions} from '../Public/src/roblox-search-suggestions.mjs';
+const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve()};
+function clock(){const pending=new Map();let id=0;return {schedule(fn){pending.set(++id,fn);return id},cancel(id){pending.delete(id)},run(){for(const [id,fn] of pending){pending.delete(id);fn()}}}}
+test('late results cannot replace matches for a newer query',async()=>{const c=clock(),answers=[],pending=new Map();const suggestions=createRobloxSuggestions(q=>new Promise(resolve=>pending.set(q,resolve)),c);suggestions.query('old',r=>answers.push(r));c.run();suggestions.query('new',r=>answers.push(r));c.run();pending.get('new')(['new']);await flush();pending.get('old')(['old']);await flush();assert.deepEqual(answers,[['new']]);});
+test('closing search discards in-flight results and repeated queries use the cache',async()=>{const c=clock(),answers=[];let calls=0,resolve;const suggestions=createRobloxSuggestions(()=>{calls++;return new Promise(r=>resolve=r)},c);suggestions.query('game',r=>answers.push(r));c.run();suggestions.clear();resolve(['game']);await flush();assert.deepEqual(answers,[]);suggestions.query('game',r=>answers.push(r));c.run();await flush();assert.equal(calls,1);assert.deepEqual(answers,[['game']]);});

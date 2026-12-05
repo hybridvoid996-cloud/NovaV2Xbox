@@ -1,0 +1,59 @@
+/* YouTube's quiet dark canvas, compact navigation, and large thumbnail feed. */
+html.tube-v2{--yt-bg:#0f0f0f;--yt-red:#ff0033;--yt-red2:#ff0033}
+html.tube-v2 .tube-nav{background:#0f0f0f!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;grid-template-columns:40px 154px minmax(0,1fr) 40px 40px;gap:8px}
+html.tube-v2 .tube-brand{gap:4px!important;padding-left:4px!important}
+html.tube-v2 .tube-brand b{font-family:"Arial Narrow",Roboto,"Segoe UI",sans-serif;font-size:23px;font-weight:750;letter-spacing:-1.5px;color:#f1f1f1}
+html.tube-v2 .tube-brand b i{font-style:normal;color:inherit}
+html.tube-v2 .tube-mark{background:#ff0033;border-radius:7px;box-shadow:none;width:33px;height:23px;transition:opacity .18s}
+html.tube-v2 .tube-brand:hover .tube-mark{transform:none;opacity:.85}
+html.tube-v2 #tube-search{width:min(640px,100%);justify-self:center;max-width:640px;background:#121212!important;border:1px solid #303030!important;border-radius:24px!important;box-shadow:none!important;height:40px}
+html.tube-v2 #tube-query{font-size:16px!important;padding:0 18px!important}
+html.tube-v2 #tube-search>button{background:#ffffff0a!important;width:64px!important;border-left:1px solid #303030!important;border-radius:0 24px 24px 0!important}
+html.tube-v2 #tube-search:focus-within{border-color:#1c62b9!important;box-shadow:none!important}
+html.tube-v2 main{padding:0 32px 48px!important;margin-left:240px;max-width:none}
+html.tube-v2 .tube-topics{padding:12px 0 20px!important;margin-bottom:4px!important;background:#0f0f0f!important}
+html.tube-v2 .tube-heading-row:has(#tube-heading:empty){display:none}
+html.tube-v2 .tube-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:36px 18px!important}
+html.tube-v2 .tube-card{animation:none!important;transition:background .18s!important;transform:none!important;box-shadow:none!important;border:0!important;background:transparent!important}
+html.tube-v2 .tube-card:hover{transform:none!important;box-shadow:none!important}
+html.tube-v2 .tube-art{border-radius:12px!important;aspect-ratio:16/9;transition:border-radius .2s ease;overflow:hidden}
+html.tube-v2 .tube-art img{width:100%;height:100%;object-fit:cover;transition:none!important;transform:none!important}
+html.tube-v2 .tube-card:hover .tube-art{border-radius:5px!important}
+html.tube-v2 .tube-card:hover .tube-art{transform:none!important;box-shadow:none!important}
+html.tube-v2 .tube-art:after{display:none!important}
+html.tube-v2 .tube-card-avatar{grid-row:1/4!important}
+html.tube-v2 .tube-card:focus-visible{outline:2px solid #3ea6ff!important;outline-offset:5px;border-radius:12px}
+html.tube-v2 .tube-card-copy{padding-top:12px!important;gap:3px 12px}
+html.tube-v2 .tube-card-copy .tube-card-author{grid-column:2;font-size:14px;line-height:1.45;margin-top:2px;color:#aaa}
+html.tube-v2 .tube-card-copy strong{font-size:16px!important;line-height:1.4!important;font-weight:600!important}
+html.tube-v2 .tube-card-copy small{font-size:14px!important}
+html.tube-v2 .tube-sidebar nav>button:hover{transform:none!important}
+html.tube-v2 .tube-side-note{font-size:12px;line-height:1.6;max-width:180px}
+html.tube-v2 .tube-duration{background:#000c!important;border-radius:4px!important;font-size:12px!important;font-weight:600}
+html.tube-v2 .tube-watch-layout{gap:24px!important;grid-template-columns:minmax(0,1fr) 380px}
+html.tube-v2 body:has(#tube-watch:not([hidden])) main{padding:16px 24px 48px!important;margin:0 auto;max-width:1800px}
+html.tube-v2 .tube-watch-main>h1{font-size:20px!important;line-height:1.4;margin:12px 0!important}
+html.tube-v2 .tube-channel-bar{gap:12px;padding:0 0 12px!important;border:0!important}
+html.tube-v2 .tube-social-actions button,html.tube-v2 #tube-official{background:#ffffff14!important;border:0!important;border-radius:24px!important;min-height:36px;font-size:14px;box-shadow:none!important;transform:none!important}
+html.tube-v2 .tube-social-actions button:hover,html.tube-v2 #tube-official:hover{background:#ffffff24!important}
+html.tube-v2 .tube-description{background:#ffffff0d!important;border:0!important;border-radius:12px!important;padding:14px!important;box-shadow:none!important}
+html.tube-v2 .tube-description p{font-size:14px!important;line-height:1.6}
+html.tube-v2 .tube-card-small{grid-template-columns:168px minmax(0,1fr)!important;gap:8px!important}
+html.tube-v2 .tube-card-small .tube-card-copy strong{font-size:14px!important}
+html.tube-v2 .tube-card-small .tube-card-copy small,html.tube-v2 .tube-card-small .tube-card-author{font-size:12px!important;grid-column:1!important}
+html.tube-v2 .tube-related-heading span{display:none}
+html.tube-v2 .tube-suggestions{background:#212121!important;border:0!important;border-radius:12px!important;backdrop-filter:none!important;box-shadow:0 6px 18px #0008!important}
+html.tube-v2 .tube-player-loading{background:#000!important;pointer-events:none;gap:0}
+html.tube-v2 .tube-player-loading .tube-loading-logo,html.tube-v2 .tube-player-loading strong{display:none!important}
+html.tube-v2 .tube-player-loading small{font-size:13px;color:#aaa}
+html.tube-v2 #tube-status:empty{display:none}
+html.tube-v2 .tube-short-card .tube-art{aspect-ratio:9/16}
+html.tube-v2 .tube-grid.tube-shorts-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}
+html.tube-v2.tube-results .tube-grid{grid-template-columns:1fr!important;max-width:1120px}
+html.tube-v2 body.tube-sidebar-collapsed main{margin-left:0!important}
+html.tube-v2 body.tube-short-view main{margin-left:0!important}
+@media(min-width:1850px){html.tube-v2 .tube-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:1200px){html.tube-v2 .tube-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html.tube-v2 .tube-watch-layout{grid-template-columns:minmax(0,1fr) 320px!important}html.tube-v2 .tube-nav{grid-template-columns:40px 130px minmax(0,1fr) 40px 36px}}
+@media(max-width:900px){html.tube-v2 main{margin-left:0!important;padding:0 22px 40px!important}html.tube-v2 .tube-watch-layout{grid-template-columns:1fr!important}}
+@media(max-width:600px){html.tube-v2 .tube-nav{padding:0 8px!important;grid-template-columns:32px 96px minmax(0,1fr) 32px;gap:4px}html.tube-v2 .tube-brand b{display:block!important;font-size:19px}html.tube-v2 .tube-mark{width:25px;height:19px;border-radius:5px}html.tube-v2 .tube-brand{padding:0!important}html.tube-v2 #tube-search{margin:0!important;min-width:0}html.tube-v2 #tube-query{padding:0 10px!important;font-size:14px!important}html.tube-v2 #tube-search>button{width:34px!important}html.tube-v2 .tube-grid{grid-template-columns:1fr!important;gap:26px!important}html.tube-v2 main{padding:0 12px 32px!important}html.tube-v2 .tube-topics{gap:8px!important}html.tube-v2 .tube-card-copy strong{font-size:15px!important}html.tube-v2 body:has(#tube-watch:not([hidden])) main{padding:8px 12px 32px!important}}
+@media(prefers-reduced-motion:reduce){html.tube-v2 *{transition:none!important;scroll-behavior:auto!important}}

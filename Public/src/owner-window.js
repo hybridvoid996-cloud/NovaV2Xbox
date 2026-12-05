@@ -6,7 +6,7 @@ window.openNovaOwner=open;
 const {auth,db}=await import('./account-firebase.js');const {onValue,ref}=await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js');let stop=()=>{};
 let ownerAccess=false;
 function syncOwnerLauncher(){
- const host=document.querySelector('.os-dock nav')||document.querySelector('header nav')||document.querySelector('.header-actions');
+ const host=document.body.classList.contains('nova-main')?document.body:document.querySelector('.os-dock nav')||document.querySelector('header nav')||document.querySelector('.header-actions');
  let b=document.querySelector('.owner-launcher');
  if(!ownerAccess){b?.remove();if(panel)panel.hidden=true;window.NovaOS?.manager.get('app-owner')?.close();return;}
  if(!host)return;

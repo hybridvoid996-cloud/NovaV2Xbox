@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@mercuryworkshop/libcurl-transport": "2.0.5",
-    "@mercuryworkshop/scramjet": "2.0.67-alpha.2",
-    "@mercuryworkshop/scramjet-controller": "0.0.14",
-    "@mercuryworkshop/scramjet-utils": "0.0.3"
+    "@mercuryworkshop/scramjet": "2.1.0",
+    "@mercuryworkshop/scramjet-controller": "0.1.0",
+    "@mercuryworkshop/scramjet-utils": "0.1.0"
   }
 }

@@ -1,9 +1,9 @@
-import { ScramjetConfig, ScramjetFlags, ScramjetVersionInfo } from "@/types";
+import { ScramjetConfig, ScramjetFlags } from "../types";
 import DomHandler, { Element } from "domhandler";
-import { URLMeta } from "@rewriters/url";
+import { URLMeta } from "./rewriters/url";
 import { CookieJar } from "./cookie";
-import { TapInstance } from "@/Tap";
-import { HtmlContext } from "@/shared/rewriters/html";
+import { TapInstance } from "../Tap";
+import { HtmlContext } from "../shared/rewriters/html";
 export * from "./cookie";
 export * from "./headers";
 export * from "./htmlRules";
@@ -27,7 +27,6 @@ export type ScramjetContext = {
         };
     };
 };
-export declare const versionInfo: ScramjetVersionInfo;
 export type HtmlRewriterHooks = {
     pre: {
         context: {

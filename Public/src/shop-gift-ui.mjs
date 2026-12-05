@@ -1,3 +1,8 @@
+import {confetti} from './shop-unbox.mjs?v=20261127-fx1';
+// Gift sent: the present flies off with a ribbon trail, confetti bursts, then a short "Sent to …" card.
+function giftSentAnimation(d,name){const calm=(()=>{try{return !!(globalThis.NovaMotion?.reduced??localStorage.getItem('nova_reduce_motion')==='true')}catch{return false}})();if(calm)return Promise.resolve();
+ d.classList.add('is-sending');const card=document.createElement('div');card.className='gift-sent';const tick=document.createElement('span');tick.className='gift-sent-tick';tick.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';const t=document.createElement('b');t.textContent='Gift sent!';const sub=document.createElement('small');sub.textContent='On its way to '+name;card.append(tick,t,sub);
+ setTimeout(()=>{d.append(card);confetti(d,{count:80,x:50,y:40})},420);return new Promise(r=>setTimeout(r,1800))}
 // "Send as gift" window for crates, locker items and daily-shop cosmetics.
 import {shopPrices,crateNames} from './shop-config.mjs?v=20261112-gifts1';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -39,7 +44,7 @@ export function openGiftDialog(ctx,spec,{onSent}={}){
    if(spec.type==='crate')Object.assign(body,{kind:spec.kind,count});else body.id=spec.item.id;
    if(spec.type==='daily')body.day=spec.day;
    const data=await ctx.shopRequest('sendGift',body);
-   ctx.toast('Gift sent to '+to.name+' 🎁');d.close();onSent?.(data);
+   await giftSentAnimation(d,to.name);ctx.toast('Gift sent to '+to.name+' 🎁');d.close();onSent?.(data);
   }catch(e){error.textContent=e.message;send.disabled=false;send.textContent='Send gift'}
  },'primary');
  const render=async()=>{

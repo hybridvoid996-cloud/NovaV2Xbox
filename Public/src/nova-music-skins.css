@@ -234,3 +234,53 @@ html.reduce-motion .nmc.skin-apple .nmc-lyrics-lines .active,html.reduce-motion 
 .nmc-skin-mark img{width:100%;height:100%;object-fit:contain}.nmc-skin-choice .nmc-skin-mark img{filter:none}
 /* Brand images must remain icon-sized even when the asset has intrinsic dimensions. */
 .nmc .nmc-skin-trigger>img{display:block;width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;object-fit:contain;flex:none}.nmc .nmc-skin-trigger.is-spotify{color:#1ed760}.nmc .nmc-skin-trigger.is-apple{color:#fa2d48}.nmc .nmc-skin-trigger.is-apple:hover>img,.nmc-skin-picker.is-open .nmc-skin-trigger.is-apple>img{filter:drop-shadow(0 0 7px #fa2d4870)}
+
+/* ---------- Apple skin: search bar + suggestions (frosted, calm focus, footer hints) ---------- */
+.nmc.skin-apple .nmc-top .nmc-search{position:relative;height:36px!important;padding:0 6px 0 12px!important;gap:8px;border-radius:12px!important;
+ background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);transition:background-color .2s,border-color .2s,box-shadow .2s}
+.nmc.skin-apple .nmc-top .nmc-search:hover{background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.18)!important}
+.nmc.skin-apple .nmc-top .nmc-search:focus-within{background:rgba(18,18,22,.6)!important;border-color:rgba(255,255,255,.26)!important;
+ box-shadow:0 0 0 1px rgba(250,45,72,.55),0 8px 28px -10px rgba(250,45,72,.45),inset 0 1px 0 rgba(255,255,255,.06)!important}
+.nmc.skin-apple .nmc-top .nmc-search>svg{width:16px;height:16px;flex:none;opacity:.6;transition:opacity .2s,color .2s}
+.nmc.skin-apple .nmc-top .nmc-search:focus-within>svg{opacity:1;color:#fa2d48}
+.nmc.skin-apple .nmc-top .nmc-search input{font-size:13px!important;font-weight:500;letter-spacing:.01em;color:#fff}
+.nmc.skin-apple .nmc-top .nmc-search input::placeholder{color:rgba(255,255,255,.5)}
+/* clear and browse: small round buttons; browse gets a real grid icon instead of the ▦ character */
+.nmc.skin-apple .nmc-search .nmc-search-clear,.nmc.skin-apple .nmc-search .nmc-search-browse{display:grid;place-items:center;width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:8px;
+ color:rgba(255,255,255,.62);transition:background-color .15s,color .15s}
+.nmc.skin-apple .nmc-search .nmc-search-clear{font-size:18px!important}
+.nmc.skin-apple .nmc-search .nmc-search-browse{font-size:0!important;position:relative;margin-left:2px}
+.nmc.skin-apple .nmc-search .nmc-search-browse::before{content:"";position:absolute;left:-5px;top:5px;bottom:5px;width:1px;background:rgba(255,255,255,.14)}
+.nmc.skin-apple .nmc-search .nmc-search-browse::after{content:"";width:15px;height:15px;background:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='7.5' height='7.5' rx='2'/%3E%3Crect x='13.5' y='3' width='7.5' height='7.5' rx='2'/%3E%3Crect x='3' y='13.5' width='7.5' height='7.5' rx='2'/%3E%3Crect x='13.5' y='13.5' width='7.5' height='7.5' rx='2'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='7.5' height='7.5' rx='2'/%3E%3Crect x='13.5' y='3' width='7.5' height='7.5' rx='2'/%3E%3Crect x='3' y='13.5' width='7.5' height='7.5' rx='2'/%3E%3Crect x='13.5' y='13.5' width='7.5' height='7.5' rx='2'/%3E%3C/svg%3E") center/contain no-repeat}
+.nmc.skin-apple .nmc-search .nmc-search-clear:hover,.nmc.skin-apple .nmc-search .nmc-search-browse:hover{background:rgba(255,255,255,.12);color:#fff}
+
+/* the dropdown: a frosted sheet, hints at the bottom, soft rows */
+.nmc.skin-apple .nmc-search .nmc-search-dropdown{display:flex;flex-direction:column-reverse;top:calc(100% + 8px);padding:6px;border-radius:14px;
+ background:rgba(26,26,30,.82);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px -18px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);
+ -webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);transform-origin:50% 0;animation:nmc-apple-drop .18s cubic-bezier(.2,.8,.2,1)}
+.nmc.skin-apple .nmc-search .nmc-search-dropdown[hidden]{display:none}
+@keyframes nmc-apple-drop{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
+.nmc.skin-apple .nmc-search .nmc-search-help{margin:6px -6px -6px;padding:9px 14px;border-top:1px solid rgba(255,255,255,.07);border-radius:0 0 14px 14px;background:rgba(255,255,255,.03);
+ color:rgba(255,255,255,.42);font-size:10.5px;letter-spacing:.02em}
+.nmc.skin-apple .nmc-search .nmc-search-help>span{font-size:10.5px}
+.nmc.skin-apple .nmc-search .nmc-suggestions{display:flex;flex-direction:column;gap:2px;max-height:min(380px,60vh);overflow:auto;scrollbar-width:thin}
+.nmc.skin-apple .nmc-search .nmc-suggestion{display:flex;align-items:center;gap:11px;width:100%;padding:7px 9px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#f2f2f5;text-align:left;
+ transition:background-color .12s}
+.nmc.skin-apple .nmc-search .nmc-suggestion:hover,.nmc.skin-apple .nmc-search .nmc-suggestion[aria-selected=true]{background:rgba(255,255,255,.08)!important}
+.nmc.skin-apple .nmc-search .nmc-suggestion[aria-selected=true]{box-shadow:inset 2px 0 0 #fa2d48}
+.nmc.skin-apple .nmc-search .nmc-suggestion img{width:38px;height:38px;flex:none;border-radius:7px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.nmc.skin-apple .nmc-search .nmc-suggestion img.is-artist{border-radius:50%}
+.nmc.skin-apple .nmc-search .nmc-suggestion-glyph{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:15px;line-height:1}
+.nmc.skin-apple .nmc-search .nmc-suggestion.is-query{padding:5px 9px!important}
+.nmc.skin-apple .nmc-search .nmc-suggestion-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nmc.skin-apple .nmc-search .nmc-suggestion-copy strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmc.skin-apple .nmc-search .nmc-suggestion-copy small{font-size:11px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* empty state: a music note and a friendly hint instead of a bare line of text */
+.nmc.skin-apple .nmc-search .nmc-suggestions>.nmc-muted{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0;padding:22px 12px 18px;text-align:center;color:rgba(255,255,255,.55);font-size:12.5px}
+.nmc.skin-apple .nmc-search .nmc-suggestions>.nmc-muted::before{content:"";width:34px;height:34px;
+ background:linear-gradient(135deg,#fa2d48,#fc5c7d);
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 17.5a3 3 0 1 1-2-2.83V5.6l13-2.4v11.3a3 3 0 1 1-2-2.83V7.7L9 9.4z'/%3E%3C/svg%3E") center/contain no-repeat}
+.nmc.skin-apple .nmc-search .nmc-suggestions>.nmc-muted::after{content:"Try an artist, a song or a mood";font-size:11px;color:rgba(255,255,255,.35)}

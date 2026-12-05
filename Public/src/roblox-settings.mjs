@@ -1,0 +1,37 @@
+import {robloxIcon} from './roblox-icons.mjs';
+import {createAccountSettingsAPI} from './roblox-account-settings-api.mjs?v=20261130';
+const key='nova.roblox.display';
+function preferences(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}}
+export function applyRobloxPreferences(){const p=preferences();document.documentElement.classList.toggle('rb-reduce-motion',!!p.reduceMotion);document.documentElement.classList.toggle('rb-compact-cards',!!p.compactCards)}
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+export function mountRobloxSettings(root,{account,request,upstream,onBack,onAccountChanged,official}){
+ const wrap=el('section',null,'rb-settings rb-account-settings'),back=el('button','Back','rb-detail-back rb-icon-button');back.prepend(robloxIcon('back'));back.onclick=onBack;
+ const heading=el('header');heading.append(el('h1','My Settings'),el('p','Manage your connected Roblox account.','rb-muted'));wrap.append(back,heading);
+ const nav=el('nav',null,'rb-settings-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Account settings');const content=el('section',null,'rb-settings-content');content.setAttribute('role','tabpanel');const layout=el('div',null,'rb-settings-layout');layout.append(nav,content);wrap.append(layout);root.append(wrap);
+ const save=createAccountSettingsAPI(upstream,account.id);let revision=0;
+ const row=(title,copy)=>{const r=el('div',null,'rb-settings-row'),label=el('div');label.append(el('strong',title),el('p',copy,'rb-muted'));r.append(label);return r};
+ const read=async(url)=>{try{return {value:await request(url)}}catch{return {error:true}}};
+ function secure(title,copy,hash){const r=row(title,copy),b=el('button','Manage on Roblox ↗','rb-outline');b.onclick=()=>official('https://www.roblox.com/my/account#!/'+hash);r.append(b);content.append(r)}
+ function editor(title,value,name,{multiline=false,options}={}){const form=el('form',null,'rb-settings-edit'),label=el('label',title),input=el(options?'select':multiline?'textarea':'input');input.id='rb-setting-'+name;label.htmlFor=input.id;if(options)for(const value of options){const option=el('option',value);option.value=value;input.append(option)}input.value=value||'';if(name==='displayName'){input.minLength=3;input.maxLength=20;input.required=true}if(multiline){input.rows=4;input.maxLength=1000}const foot=el('div',null,'rb-settings-save'),submit=el('button','Save','rb-primary'),status=el('span','','rb-muted');status.setAttribute('role','status');submit.type='submit';foot.append(submit,status);form.append(label,input,foot);form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;input.disabled=true;status.textContent='Saving to Roblox…';try{await save(name,input.value);if(name==='displayName'){account.displayName=input.value;onAccountChanged?.()}if(name==='description'){const actual=await request('https://users.roblox.com/v1/description');input.value=actual.description||''}if(name==='theme'){const actual=await request('https://accountsettings.roblox.com/v1/themes/1/'+account.id);input.value=actual.themeType}status.textContent='Saved to Roblox'}catch(error){status.textContent=error.message}finally{submit.disabled=false;input.disabled=false}};content.append(form)}
+ async function paint(name){const turn=++revision;content.replaceChildren(el('h2',name));nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.textContent===name)));const live=()=>turn===revision&&wrap.isConnected;
+  if(name==='Account Info'){
+   const loading=el('p','Loading your Roblox account…','rb-muted');content.append(loading);const [profile,email,theme,types]=await Promise.all([read('https://users.roblox.com/v1/users/'+account.id),read('https://accountsettings.roblox.com/v1/email'),read('https://accountsettings.roblox.com/v1/themes/1/'+account.id),read('https://accountsettings.roblox.com/v1/themes/types')]);if(!live())return;loading.remove();
+   content.append(row('Username','@'+account.name));editor('Display name',profile.value?.displayName||account.displayName,'displayName');
+   if(profile.error)content.append(row('About','Roblox could not load your description. Try this section again.'));else editor('About',profile.value.description,'description',{multiline:true});
+   content.append(row('Email',email.error?'Unavailable — Roblox could not load your email.':(email.value.emailAddress||'No email added')+' · '+(email.value.verified?'Verified':'Not verified')));
+   const choices=Array.isArray(types.value)?types.value:types.value?.data;
+   if(!theme.error&&Array.isArray(choices)&&choices.every(v=>typeof v==='string')&&choices.includes(theme.value.themeType))editor('Roblox theme',theme.value.themeType,'theme',{options:choices});else content.append(row('Roblox theme','Unavailable — Roblox could not load your theme options.'));
+  }else if(name==='Security'){
+   const loading=el('p','Loading security status…','rb-muted');content.append(loading);const config=await read('https://twostepverification.roblox.com/v1/users/'+account.id+'/configuration');if(!live())return;loading.remove();const methods=config.value?.methods;
+   content.append(row('Two-Step Verification',config.error?'Roblox could not load your verification status.':Array.isArray(methods)?methods.filter(m=>m.enabled).map(m=>['Email','SMS','Authenticator','Recovery code','Security key','Cross-device','Password','Passkey'][m.mediaType]||'Verification method').join(', ')||'No enabled methods returned by Roblox.':'View your verification methods on Roblox.'));
+   secure('Password and verification','These changes require Roblox’s secure account verification.','security');
+  }else if(name==='Privacy'){
+   content.append(row('Privacy & content maturity','Roblox manages your account’s communication, visibility and content permissions. Nova does not override account or parental restrictions.'));secure('Privacy controls','Review and change the options available to your Roblox account.','privacy');secure('Parental Controls','Managed through Roblox by the linked parent account.','parental-controls');
+  }else if(name==='Notifications'){
+   content.append(row('Roblox notifications','Your notification preferences are managed by Roblox.'));secure('Notification preferences','Choose the Roblox notifications you receive.','notifications');
+  }else{
+   content.append(el('p','These display preferences apply to Nova on this browser.','rb-muted'));for(const [id,title,copy]of [['reduceMotion','Reduce motion','Use simpler transitions.'],['compactCards','Compact game cards','Fit more experiences on the page.']]){const r=row(title,copy),toggle=el('button',null,'rb-settings-switch');toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',title);toggle.setAttribute('aria-checked',String(!!preferences()[id]));toggle.onclick=()=>{const p=preferences();p[id]=!p[id];localStorage.setItem(key,JSON.stringify(p));toggle.setAttribute('aria-checked',String(p[id]));applyRobloxPreferences()};r.append(toggle);content.append(r)}
+  }
+ }
+ for(const [name,icon]of [['Account Info','profile'],['Security','lock'],['Privacy','friends'],['Notifications','info'],['Nova display','settings']]){const b=el('button',name,'rb-icon-button');b.prepend(robloxIcon(icon));b.setAttribute('role','tab');b.onclick=()=>void paint(name);nav.append(b)}void paint('Account Info');
+}

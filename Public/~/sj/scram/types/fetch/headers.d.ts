@@ -1,4 +1,4 @@
-import { ScramjetHeaders } from "@/shared";
+import { ScramjetHeaders } from "../shared";
 import { ScramjetFetchHandler, ScramjetFetchParsed, ScramjetFetchRequest } from ".";
 import { RawHeaders } from "@mercuryworkshop/proxy-transports";
 export declare function rewriteResponseHeaders(handler: ScramjetFetchHandler, request: ScramjetFetchRequest, parsed: ScramjetFetchParsed, rawHeaders: RawHeaders): Promise<ScramjetHeaders>;

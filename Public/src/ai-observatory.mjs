@@ -1,0 +1,16 @@
+// Observatory: a distinct landing experience, while retaining Nova's chat engine.
+const welcome=document.getElementById('welcome');
+const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||window.NovaMotion?.reduced;
+if(welcome){
+ const h=welcome.querySelector('h1');h.textContent='Small spark. Endless possibilities.';
+ welcome.querySelector('p').textContent='A place to think out loud, follow an idea, and make it real.';
+ const eyebrow=welcome.querySelector('.welcome-eyebrow');eyebrow.textContent='YOUR PERSONAL ORBIT';
+ const sculpture=document.createElement('div');sculpture.className='observatory-sculpture';sculpture.setAttribute('aria-hidden','true');sculpture.innerHTML='<div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div><div class="orbit-ring ring-three"></div><div class="orbit-core">N</div><span class="orbit-satellite"></span>';welcome.prepend(sculpture);
+ const cards=document.createElement('div');cards.className='observatory-prompts';
+ const choices=[['✧','Find a new angle','Think it through','Help me think through an idea. Ask me a question to get started.'],['⌘','Make something real','Build with Nova','Help me build a small project. Ask what I want to create.'],['↗','Follow your curiosity','Learn something','Teach me something fascinating, with a simple example.']];
+ for(const [icon,title,small,prompt]of choices){const b=document.createElement('button');b.type='button';const symbol=document.createElement('span');symbol.className='observatory-card-icon';symbol.textContent=icon;const label=document.createElement('strong');label.textContent=title;const sub=document.createElement('small');sub.textContent=small;const arrow=document.createElement('span');arrow.className='observatory-card-arrow';arrow.textContent='↗';b.append(symbol,label,sub,arrow);b.onclick=()=>{const input=document.getElementById('prompt');input.value=prompt;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()};cards.append(b)}welcome.append(cards);
+}
+// Reveal newly received replies progressively; saved replies stay instant.
+let animateNext=false;addEventListener('nova-ai-answer',()=>{animateNext=true});
+const messages=document.getElementById('messages');
+new MutationObserver(()=>{if(!animateNext||document.body.classList.contains('thinking'))return;animateNext=false;if(reduced())return;const text=messages.querySelector('.message.assistant:last-child .message-text');if(!text)return;const walker=document.createTreeWalker(text,NodeFilter.SHOW_TEXT);const entries=[];let n;while(n=walker.nextNode())if(n.textContent)entries.push([n,n.textContent]);const total=entries.reduce((sum,[,s])=>sum+s.length,0);if(!total)return;for(const [node]of entries)node.textContent='';text.classList.add('nova-revealing');text.setAttribute('aria-busy','true');const start=performance.now(),duration=Math.min(2200,Math.max(350,total*7));function frame(now){let remaining=Math.ceil(total*Math.min(1,(now-start)/duration));for(const [node,value]of entries){node.textContent=value.slice(0,Math.max(0,remaining));remaining-=value.length}if(!text.isConnected)return;if(now-start<duration)requestAnimationFrame(frame);else{text.classList.remove('nova-revealing');text.removeAttribute('aria-busy')}}requestAnimationFrame(frame)}).observe(messages,{childList:true});

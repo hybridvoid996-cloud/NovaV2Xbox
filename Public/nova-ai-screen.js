@@ -41,12 +41,12 @@ export function screenAssistant({send, onChange, getMessages, getBusy, getAutoSc
       stream.getVideoTracks()[0].addEventListener('ended', stop, {once: true});
       hostDoc = screenHost(window).document;
       if (!hostDoc.getElementById('nova-screen-style')) {
-        const style = hostDoc.createElement('link'); style.id = 'nova-screen-style'; style.rel = 'stylesheet'; style.href = new URL('nova-ai-screen.css?v=20261116-float4', location.href).href; hostDoc.head.append(style);
+        const style = hostDoc.createElement('link'); style.id = 'nova-screen-style'; style.rel = 'stylesheet'; style.href = new URL('nova-ai-screen.css?v=20261204-clean2', location.href).href; hostDoc.head.append(style);
       }
       const make = (tag, text, cls) => { const n = hostDoc.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
       panel = make('section', null, 'nova-screen-assistant'); panel.setAttribute('aria-label', 'Nova AI screen assistant');panel.dataset.aiUi=document.body.dataset.aiUi||'chatgpt';
-      const bar = make('div', null, 'screen-assistant-bar'), logo = make('img'); logo.src = new URL('Img/app/chatgpt-flaticon.png', location.href).href; logo.alt = '';
-      const title = make('strong', 'Screen help'), badge = make('span', 'Live', 'screen-live-badge');
+      const bar = make('div', null, 'screen-assistant-bar'), logo = make('img'); logo.src = new URL('/Nova12.png', location.href).href; logo.alt = '';
+      const title = make('strong', 'Nova AI'), badge = make('span', 'Live', 'screen-live-badge');
       const minimize = make('button', '−'); minimize.type = 'button'; minimize.setAttribute('aria-label', 'Minimize screen assistant'); minimize.onclick = () => panel.classList.toggle('minimized');
       const close = make('button', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Stop sharing screen'); close.onclick = stop;
       bar.append(logo, title, badge, minimize, close);
@@ -114,7 +114,7 @@ export function screenAssistant({send, onChange, getMessages, getBusy, getAutoSc
       if (!panel || !stream) { floating.close(); return; }
       floatingWindow = floating;
       panel.classList.remove('needs-float');
-      const style = floating.document.createElement('link'); style.rel = 'stylesheet'; style.href = new URL('nova-ai-screen.css?v=20261116-float4', location.href).href; floating.document.head.append(style);
+      const style = floating.document.createElement('link'); style.rel = 'stylesheet'; style.href = new URL('nova-ai-screen.css?v=20261204-clean2', location.href).href; floating.document.head.append(style);
       floating.document.documentElement.classList.add('nova-screen-popout');
       floating.document.title = '\u200b';
       panel.classList.remove('minimized'); panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = '';

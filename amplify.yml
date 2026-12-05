@@ -7,7 +7,7 @@ frontend:
     build:
       commands:
         - npm run build
-        - aws s3 sync Public/content "s3://${NOVA_ASSET_BUCKET:-nova-public-assets-542601847620}/content" --only-show-errors --region "${NOVA_ASSET_REGION:-us-east-2}"
+        - if [ "${NOVA_ASSETS_PREUPLOADED:-false}" != "true" ]; then aws s3 sync Public/content "s3://${NOVA_ASSET_BUCKET:-nova-public-assets-542601847620}/content" --only-show-errors --region "${NOVA_ASSET_REGION:-us-east-2}"; fi
         - node deploy/aws/build-amplify.mjs
   artifacts:
     baseDirectory: .amplify-hosting

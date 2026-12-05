@@ -2,7 +2,7 @@ import {customVideoPlayer,directVideoURL} from './chat-video-player.mjs?v=202610
 import {streamableEmbed,videoLinkCard} from './chat-video-links.js';
 import {appendGameInvite} from './game-invite.js';
 import {MAX_CHAT_FILE,validFile,fileCard} from './chat-files.js';
-import {uploadChatVideo} from './chat-video-upload.js';
+import {uploadChatVideo} from './chat-video-upload.js?v=20261122-up1';
 import {glyph,emojiPicker,popover} from './chat-controls.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const valid=m=>validFile(m)||m&&['image','video'].includes(m.type)&&typeof m.url==='string'&&(/^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,|data:video\/(mp4|webm);base64,)/.test(m.url));

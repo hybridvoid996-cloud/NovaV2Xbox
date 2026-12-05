@@ -2,15 +2,15 @@
 // start → issues a one-time game token; claim → verifies the token, a minimum
 // game length and (online) the host-published result, then pays out.
 import {randomUUID} from 'node:crypto';
-import {tableAction,FLIP_TABLES} from './nova-flip-table.mjs';
+import {tableAction,FLIP_TABLES,TABLE_STALE_MS} from './nova-flip-table.mjs';
 
 export const FLIP_BASE_POINTS=1000;
 export const FLIP_MAX_POINTS=2500;      // 1000 base + up to 1500 from cards left in opponents' hands
 export const FLIP_ONLINE_BONUS=0;       // online wins pay the same flat reward
-export const FLIP_WIN_COINS=5000;       // Nova Coins for every counted win
+// Points are money: every point you win is also added to your Nova Coins (a win is 1,000+).
 export const FLIP_MIN_WAGER=5000,FLIP_MAX_WAGER=1000000000;   // no real cap: bets are limited by the player's own balance
 export const FLIP_DAILY_COIN_WINS=15;   // wins per UTC day that pay coins (points still count after)
-export const FLIP_MIN_SECONDS=45;
+export const FLIP_MIN_SECONDS=30;
 
 const day=now=>new Date(now).toISOString().slice(0,10);
 const code=s=>typeof s==='string'&&/^[A-Z0-9]{5}$/.test(s);
@@ -29,7 +29,7 @@ export async function novaFlipAction({db,uid,account,b,now,initial}){
 
  if(b.op==='start'){
   const mode=b.mode==='online'?'online':'solo';
-  const players=Number(b.players);if(!Number.isInteger(players)||players<2||players>4)throw Error('Choose 2 to 4 players.');
+  const players=Number(b.players);if(!Number.isInteger(players)||players<2||players>6)throw Error('Choose 2 to 6 players.');
   if(mode==='online'&&(!code(b.room)||!uuid(b.gameId)))throw Error('Invalid room.');
   const token=randomUUID();
   await gameRef.set({token,mode,players,room:mode==='online'?b.room:null,gameId:mode==='online'?b.gameId:null,startedAt:now});
@@ -40,14 +40,14 @@ export async function novaFlipAction({db,uid,account,b,now,initial}){
  if(b.op==='claim'){
   const game=(await gameRef.get()).val();
   if(!game||game.token!==b.token)throw Error('This win was already claimed or the game was not registered.');
-  if(now-game.startedAt<FLIP_MIN_SECONDS*1000)throw Error('That game was too short to count.');
+  if(now-game.startedAt<FLIP_MIN_SECONDS*1000)throw Error('That game was under '+FLIP_MIN_SECONDS+' seconds, so it does not count.');
   let points,bonus=0;
   if(game.mode==='online'){
    const room=(await db.ref('novaFlip/rooms/'+game.room).get()).val();
    // Only the result written by the server-run table counts (never a value a player wrote).
    const result=(await db.ref(FLIP_TABLES+'/'+game.room+'/result').get()).val();
    if(!result||result.gameId!==game.gameId||result.winner!==uid)throw Error('The server did not record you as the winner.');
-   if(!room.players?.[uid]&&room.host!==uid)throw Error('You are no longer in that room.');
+   if(!room||(!room.players?.[uid]&&room.host!==uid))throw Error('You are no longer in that room.');
    points=Number(result.points)||FLIP_BASE_POINTS;
    if((result.humans||1)>=2)bonus=FLIP_ONLINE_BONUS;
   }else points=Number(b.points)||FLIP_BASE_POINTS;
@@ -58,18 +58,38 @@ export async function novaFlipAction({db,uid,account,b,now,initial}){
   const today=day(now);let paid=false;
   const statsResult=await statsRef.transaction(s=>{s={wins:0,games:0,points:0,best:0,day:'',dayWins:0,...(s||{})};if(s.day!==today){s.day=today;s.dayWins=0}paid=s.dayWins<FLIP_DAILY_COIN_WINS;s.wins++;s.points+=points;s.best=Math.max(s.best,points);if(paid)s.dayWins++;return s});
   const stats=statsResult.snapshot.val();
-  const coinsWon=paid?FLIP_WIN_COINS:0;bonus=0;
+  const coinsWon=paid?points:0;bonus=0;
   let coins=(await progress.get()).val()?.coins||0;
   if(coinsWon){const r=await progress.transaction(p=>{p={...initial(),...(p||{})};p.coins=(p.coins||0)+coinsWon;return p});coins=r.snapshot.val().coins}
   await db.ref('novaFlip/stats/'+uid).set({name:String(account?.name||'Nova player').slice(0,32),wins:stats.wins,points:stats.points,best:stats.best,updatedAt:now}).catch(()=>{});
   return {ok:true,points,coinsWon,bonus:paid?bonus:0,limited:!paid,coins,stats:{...stats,dailyLimit:FLIP_DAILY_COIN_WINS}};
  }
- if(['tableStart','tableMove','tableTick'].includes(b.op))return tableAction({db,uid,b,now,lockWagers:(room,gameId,roomData)=>lockWagers(db,room,gameId,roomData,now,initial)});
+ if(b.op==='tableStart'&&code(b.room)){
+  // With wagering on, nobody may start until every player has matched at least half the biggest bet.
+  const roomData=(await db.ref('novaFlip/rooms/'+b.room).get()).val();
+  if(roomData?.settings?.wagers){const stakes=(await wagersRef(db,b.room).get()).val()||{};const short=shortStakes(roomData,stakes);
+   if(short.length)throw Error('Waiting for '+short.map(p=>p.name+' (at least '+p.floor.toLocaleString('en-US')+')').join(', ')+' to bet.')}
+ }
+ if(['tableStart','tableMove','tableTick','tableResume','chat'].includes(b.op))return tableAction({db,uid,account,b,now,
+  lockWagers:(room,gameId,roomData)=>lockWagers(db,room,gameId,roomData,now,initial),
+  // The moment a game ends the pot is paid (or refunded) on the server, even if every player has already left.
+  onResult:room=>settleRoomWagers(db,room,now,initial).catch(()=>{})});
  if(['wager','unwager','wagerLock','wagerSettle'].includes(b.op))return wagerAction({db,uid,account,b,now,initial});
  throw Error('Unknown Nova Flip request.');
 }
 
 // ---------- Wagers ----------
+// Matching: the smallest bet allowed is half of the biggest bet anyone else placed, and never under
+// 5,000. If someone bets 100,000, everyone else must put in at least 50,000.
+export function wagerFloor(stakes,uid){
+ let high=0;for(const [id,e]of Object.entries(stakes||{}))if(id!=='_game'&&id!==uid&&e)high=Math.max(high,Number(e.amount)||0);
+ return Math.max(FLIP_MIN_WAGER,Math.ceil(high/2));
+}
+// Human players in the lobby whose bet is missing or below the floor.
+export function shortStakes(roomData,stakes){
+ const people=Object.entries(roomData?.players||{}).filter(([,p])=>!p?.bot);
+ return people.map(([id,p])=>({id,name:String(p.name||'Player'),amount:Number(stakes?.[id]?.amount)||0,floor:wagerFloor(stakes,id)})).filter(p=>p.amount<p.floor);
+}
 // Each player stakes 5,000+ coins in the lobby. Coins are held by the server in
 // novaControl/flipWagers/{room}/{uid}; rooms/{room}/wagers mirrors them for display.
 // When the host starts, the stakes are locked to that game. The human winner takes
@@ -94,6 +114,8 @@ async function payout(db,room,entries,winner,initial,now){
 export async function settleRoomWagers(db,room,now,initial){
  const [roomData,table]=await Promise.all([db.ref('novaFlip/rooms/'+room).get(),db.ref(FLIP_TABLES+'/'+room).get()]).then(r=>r.map(x=>x.val()));
  const result=table?.result,open=roomData&&roomData.status!=='closed';
+ // A game that stopped moving for a long time (a crash, everyone gone) refunds everyone.
+ const stuck=!!table&&!result&&now-Number(table.lastAt||table.startedAt||now)>TABLE_STALE_MS;
  let taken=[],winner=null;
  await wagersRef(db,room).transaction(all=>{taken=[];winner=null;if(!all)return all;
   const game=all._game;
@@ -101,8 +123,8 @@ export async function settleRoomWagers(db,room,now,initial){
    const lockedHere=game&&e.gameId===game.gameId;
    // A result posted less than 45 seconds after the stakes locked is not trusted: everyone is refunded.
    if(lockedHere&&result?.gameId===game.gameId){taken.push([id,e]);winner=!result.winnerBot&&Number(result.at||now)-Number(game.at||0)>=FLIP_MIN_SECONDS*1000?result.winner:null}
-   else if(lockedHere&&(!open||table?.gameId!==game.gameId))taken.push([id,e]);       // game abandoned
-   else if(!lockedHere&&!open)taken.push([id,e]);                                     // lobby closed
+   else if(lockedHere&&(!open||table?.gameId!==game.gameId||stuck))taken.push([id,e]);   // game abandoned or stuck
+   else if(!lockedHere&&(!open||(roomData.status==='lobby'&&!roomData.players?.[id]&&roomData.host!==id)))taken.push([id,e]);   // lobby closed, or the player left the lobby
   }
   for(const [id]of taken)delete all[id];
   if(game&&!Object.entries(all).some(([id,e])=>id!=='_game'&&e?.gameId===game.gameId))delete all._game;
@@ -128,7 +150,10 @@ async function wagerAction({db,uid,account,b,now,initial}){
  if(current?.gameId)throw Error('Your wager is locked into the current game.');
  const old=current?.amount||0;
  const amount=b.op==='unwager'?0:Number(b.amount);
- if(b.op==='wager'&&(!Number.isSafeInteger(amount)||amount<FLIP_MIN_WAGER||amount>FLIP_MAX_WAGER))throw Error('Wager at least '+FLIP_MIN_WAGER.toLocaleString('en-US')+' Nova Coins.');
+ if(b.op==='wager'){
+  const floor=wagerFloor((await wagersRef(db,b.room).get()).val(),uid);
+  if(!Number.isSafeInteger(amount)||amount<floor||amount>FLIP_MAX_WAGER)throw Error(floor>FLIP_MIN_WAGER?'Match the table: bet at least '+floor.toLocaleString('en-US')+' Nova Coins (half the biggest bet).':'Wager at least '+FLIP_MIN_WAGER.toLocaleString('en-US')+' Nova Coins.');
+ }
  const coins=await moveCoins(db,uid,old-amount,initial);
  const name=String(account?.name||'Nova player').slice(0,32);
  try{

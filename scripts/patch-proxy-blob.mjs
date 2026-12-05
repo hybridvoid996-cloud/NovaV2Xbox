@@ -4,11 +4,12 @@
 // created and recorded by this exact Scramjet client can use the fast path.
 export function patchProxyBlob(source){
  const create='r.startsWith("blob:")?t.return((0,i.IP)(r,e.context,e.meta)):t.return(r)';
- const fetch='let r=(0,n.Qf)(t.args[0]);t.args[0]=e.rewriteUrl(r,s(t.args[1]))';
+ const options=source.includes('t.args[0]=e.rewriteUrl(r,o(t.args[1]))')?'o':'s';
+ const fetch='let r=(0,n.Qf)(t.args[0]);t.args[0]=e.rewriteUrl(r,'+options+'(t.args[1]))';
  const revoke='let r=(0,n.Qf)(t.args[0]);t.args[0]=(0,i.$n)(r,e.context,e.meta),t.call()';
  if(!source.includes(create)||source.split(fetch).length!==3||!source.includes(revoke))throw Error('Scramjet Blob/fetch hooks changed; review same-frame blob support.');
  return source.replace(create,'r.startsWith("blob:")?(()=>{const v=(0,i.IP)(r,e.context,e.meta);(e.novaLocalBlobs??=new Map).set(v,r);e.novaLocalBlobs.set(r,r);t.return(v)})():t.return(r)')
- .replaceAll(fetch,'let r=(0,n.Qf)(t.args[0]);const local=e.novaLocalBlobs?.get(r);if(local){t.args[0]=local;return}t.args[0]=e.rewriteUrl(r,s(t.args[1]))')
+ .replaceAll(fetch,'let r=(0,n.Qf)(t.args[0]);const local=e.novaLocalBlobs?.get(r);if(local){t.args[0]=local;return}t.args[0]=e.rewriteUrl(r,'+options+'(t.args[1]))')
  .replace(revoke,'let r=(0,n.Qf)(t.args[0]);const local=e.novaLocalBlobs?.get(r);e.novaLocalBlobs?.delete(r);if(local)e.novaLocalBlobs?.delete(local);t.args[0]=(0,i.$n)(r,e.context,e.meta),t.call()');
 }
 

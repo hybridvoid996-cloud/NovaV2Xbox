@@ -18,7 +18,7 @@ import {appealUI} from './control-runtime.js';
 import {applyPreferences,preferenceSection,startNotifications} from './chat-preferences.js?v=20261029-motion372';
 import {attachTyping} from './chat-typing.js?v=20261027-chat344';
 import {glyph} from './chat-controls.js';
-import {richComposer,decorateMessage} from './chat-rich.js?v=20261028-profile362';
+import {richComposer,decorateMessage} from './chat-rich.js?v=20261122-up1';
 import {addFormatting,formatMessage} from './chat-format.js?v=20261021-chat245';
 const preview=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='1';applyPreferences();
 const api=await import(preview?'./chat-v2-preview.js':'./chat-v2-service.js?v=20261027-chat345');

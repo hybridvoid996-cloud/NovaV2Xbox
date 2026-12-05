@@ -32,3 +32,11 @@ test('a missing movie entry advances to fallback and successful playback stays t
  player.start();await flush();assert.equal(tasks.length,1);tasks.shift()();await flush();
  assert.deepEqual(seen,routes.slice(0,2));callbacks.ready();callbacks.fail();assert.equal(tasks.length,0);assert.deepEqual(seen,routes.slice(0,2));player.stop();
 });
+
+test('providers that played are attempted before the failed or unresponsive players',async()=>{const {orderMovieRoutes}=await import('../Public/src/movie-playback-routes.mjs');const routes=moviePlaybackRoutes({type:'movie',id:'6977'}),ordered=orderMovieRoutes(routes,values=>values);assert.equal(new URL(ordered[0]).hostname,'cno.to');assert.equal(new URL(ordered[1]).hostname,'cinejoy.pk');assert.ok(ordered.indexOf(routes.find(v=>v.includes('cinesrc.st')))<ordered.indexOf(routes.find(v=>v.includes('framextv.xyz'))));assert.deepEqual(new Set(ordered),new Set(routes));});
+
+test('Urflix players preserve movie and exact TV episode identities without duplicating existing Vidlink',async()=>{const {urflixPlaybackRoutes}=await import('../Public/src/movie-playback-routes.mjs');assert.deepEqual(urflixPlaybackRoutes({type:'tv',id:'1434',season:2,episode:3}),['https://player.cinezo.live/embed/tv/1434/2/3']);assert.equal(urflixPlaybackRoutes({type:'movie',id:'6977'})[0],'https://player.cinezo.live/embed/movie/6977');assert.deepEqual(urflixPlaybackRoutes({type:'anime',id:'124080'}),[])});
+test('anime never silently falls back to a TV source with unverified audio',()=>{
+ const item={type:'anime',id:'21',episode:1,audio:'sub',playbackBackup:{type:'tv',id:'37854',segments:[{season:1,count:20}]}};
+ assert(!moviePlaybackRoutes(item).some(url=>url.includes('/embed/tv/')||url.includes('/tv/37854')));
+});

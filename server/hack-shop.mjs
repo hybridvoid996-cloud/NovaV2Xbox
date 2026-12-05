@@ -4,10 +4,12 @@ import {hackProducts} from '../Public/src/hack-products.mjs';
 // Owners may give hack access with a server role they created themselves (random role ID),
 // so a role also counts when its name clearly names the pack, e.g. "PvZ Hacks".
 const plain=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const ROLE_NAMES={gardenless:[/gardenless/],'pvz-original':[/\bpvz\b/,/plants vs?\.? zombies/,/plants versus zombies/],blooket:[/blooket/],kahoot:[/kahoot/]};
+const ROLE_NAMES={'monkey-mart':[/monkey mart/],gardenless:[/gardenless/],'pvz-original':[/\bpvz\b/,/plants vs?\.? zombies/,/plants versus zombies/],blooket:[/blooket/],kahoot:[/kahoot/]};
 export function hackRoleMatches(product,role){
  const name=plain(role?.name);if(!name)return false;
  if(name===plain(product.name)||name===plain(product.role)||name.replace(/ /g,'')===product.role.toLowerCase())return true;
+ // Old quiz-client roles never unlock a separate bot-tools purchase.
+ if(product.id.endsWith('-bots'))return false;
  return /\bhack/.test(name)&&(ROLE_NAMES[product.id]||[]).some(pattern=>pattern.test(name));
 }
 export function ownedHackProducts(purchases={},roles={},baseRole='',definitions={}){

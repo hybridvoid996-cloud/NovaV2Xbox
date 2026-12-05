@@ -1,7 +1,7 @@
 // Nova Weed phone + GPS: drawn app icons, chat threads, contacts, an interactive map,
 // a glowing route line on the street, a compass bar, and "!" markers over people who want to buy.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {ISLAND_R,coastR} from './env.mjs?v=15';
+import {ISLAND_R,coastR} from './env.mjs?v=39';
 
 const g=(d,extra='')=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 export const APP_ICONS={
@@ -52,7 +52,7 @@ export function mapView(G,body,{h,head,PLACES,ROADS}){
  const legend=h('div',{class:'nw-legend'},...[['#5dff8a','You'],['#ffd166','Shops'],['#c77dff','Orders'],['#ffe14d','Buyers'],['#5aa0ff','Police'],['#ff7ad9','Waypoint']].map(([c,t])=>h('span',{},h('i',{style:{background:c}}),t)));
  const tip=h('p',{class:'sub'},'Tap a place or a person to set your GPS. Tap empty ground for a custom pin.');
  body.append(cv,legend,tip);
- const R=165,s=W/(R*2),P=v=>(v+R)*s,U=px=>px/s-R;
+ const R=ISLAND_R+25,s=W/(R*2),P=v=>(v+R)*s,U=px=>px/s-R;
  const pins=[];
  const draw=()=>{const x=cv.getContext('2d');pins.length=0;
   x.fillStyle='#1d5c7c';x.fillRect(0,0,W,W);
@@ -65,8 +65,8 @@ export function mapView(G,body,{h,head,PLACES,ROADS}){
   x.fillStyle='#2f6a2f';x.fillRect(P(-51),P(69),42*s,42*s);
   for(const hs of G.world?.houses||[]){x.fillStyle='#d9c9b0';x.fillRect(P(hs.x)-5,P(hs.z)-5,10,10)}
   // roads
-  x.fillStyle='#55585f';for(const r of ROADS){x.fillRect(P(r-5),P(-120),10*s,240*s);x.fillRect(P(-120),P(r-5),240*s,10*s)}
-  x.strokeStyle='rgba(255,220,100,.6)';x.setLineDash([6,6]);x.lineWidth=1.2;for(const r of ROADS){x.beginPath();x.moveTo(P(r),P(-120));x.lineTo(P(r),P(120));x.stroke();x.beginPath();x.moveTo(P(-120),P(r));x.lineTo(P(120),P(r));x.stroke()}x.setLineDash([]);
+  x.fillStyle='#55585f';for(const r of ROADS){x.fillRect(P(r-5),P(-180),10*s,360*s);x.fillRect(P(-180),P(r-5),360*s,10*s)}
+  x.strokeStyle='rgba(255,220,100,.6)';x.setLineDash([6,6]);x.lineWidth=1.2;for(const r of ROADS){x.beginPath();x.moveTo(P(r),P(-180));x.lineTo(P(r),P(180));x.stroke();x.beginPath();x.moveTo(P(-180),P(r));x.lineTo(P(180),P(r));x.stroke()}x.setLineDash([]);
   x.fillStyle='#5b5e66';x.fillRect(P(-15),P(121.5),30*s,15*s);
   // route
   const route=G.gps?.route;if(route?.length>1){x.strokeStyle='#ff7ad9';x.lineWidth=4;x.beginPath();route.forEach((p,i)=>i?x.lineTo(P(p.x),P(p.z)):x.moveTo(P(p.x),P(p.z)));x.stroke()}
@@ -75,7 +75,7 @@ export function mapView(G,body,{h,head,PLACES,ROADS}){
    if(act)pins.push({x:P(px),y:P(pz),r:Math.max(r,12),act})};
   const place=(p,label,c='#ffd166')=>pin(p.x,p.z,c,label,7,()=>G.setWaypoint({x:p.x,z:p.z,label}));
   place(PLACES.home,'Home','#ffffff');place(PLACES.garden,'Green Thumb');place(PLACES.quick,'Quick Stop');place(PLACES.thread,'Thread Co.');place(PLACES.police,'Police','#5aa0ff');place(PLACES.park,'Park','#7fe0a0');
-  if(G.world?.gas)place(G.world.gas.door,'Fuel & Go');place({x:0,z:129},'Island Motors');place({x:-40,z:80},'Board Room','#ff7ad9');if(G.world?.motel)place({x:G.world.motel.x+10,z:G.world.motel.z-4},'Vic (motel)','#ff8a5a');
+  if(G.world?.gas)place(G.world.gas.door,'Fuel & Go');place({x:0,z:198},'Island Motors');place({x:-40,z:80},'Board Room','#ff7ad9');if(G.world?.motel)place({x:G.world.motel.x+10,z:G.world.motel.z-4},'Vic (motel)','#ff8a5a');
   for(const m of (G.jobMarks?.()||[]))pin(m.x,m.z,'#5dff8a',m.label||null,m.label?8:5,()=>G.setWaypoint({x:m.x,z:m.z,label:m.label||'Job'}));
   for(const n of G.npcs){if(n.dead)continue;const p=n.g.position;if(n.order)pin(p.x,p.z,'#c77dff',n.c.name.split(' ')[0],8,()=>G.setWaypoint({follow:n,label:n.c.name}));else if(n.wants)pin(p.x,p.z,'#ffe14d',null,6,()=>G.setWaypoint({follow:n,label:n.c.name}))}
   for(const o of G.police)if(!o.dead&&o.g.visible)pin(o.g.position.x,o.g.position.z,'#5aa0ff',null,5);

@@ -1,7 +1,7 @@
-import { URLMeta } from "@rewriters/url";
-import { ScramjetContext } from "@/shared";
+import { URLMeta } from "./url";
+import { ScramjetContext } from "../../shared";
 import { RawHeaders } from "@mercuryworkshop/proxy-transports";
-import { TrackedHistoryState } from "@/fetch";
+import { TrackedHistoryState } from "../../fetch";
 export type ForeignContext = "svg" | "math" | "html";
 export type HtmlContext = {
     loadScripts: boolean;

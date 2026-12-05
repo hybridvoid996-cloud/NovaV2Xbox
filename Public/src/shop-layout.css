@@ -1,0 +1,91 @@
+/* Shop layout pass: placement and structure only, same see-through glass and colours. */
+
+/* ---------- Gambling: one group at a time behind a tab bar ---------- */
+body.nova-shop-page .gl-bar{position:sticky;top:84px;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 22px;padding:6px;border-radius:18px;
+ background:rgba(14,15,20,.55);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px -20px rgba(0,0,0,.8);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+body.nova-shop-page .gl-tab{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 14px;border:0;border-radius:13px;background:transparent;color:rgba(255,255,255,.7);text-align:left;cursor:pointer;
+ transition:background-color .2s,color .2s}
+body.nova-shop-page .gl-tab span{font:700 14px/1.2 system-ui}
+body.nova-shop-page .gl-tab small{font:500 11px/1.2 system-ui;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+body.nova-shop-page .gl-tab:hover{background:rgba(255,255,255,.06);color:#fff}
+body.nova-shop-page .gl-tab[aria-selected=true]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px -10px rgba(0,0,0,.8)}
+body.nova-shop-page .gl-tab[aria-selected=true] small{color:rgba(255,255,255,.65)}
+body.nova-shop-page .gl-group[hidden]{display:none!important}
+body.nova-shop-page .gl-group{display:grid;gap:22px;animation:gl-in .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes gl-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body.nova-shop-page .gl-group>.gl-title{display:none}           /* the tab already names the group */
+body.nova-shop-page .gl-group[data-group=stats]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+body.nova-shop-page .gl-group[data-group=stats]>.gb{grid-row:span 2}
+@media (max-width:1000px){body.nova-shop-page .gl-group[data-group=stats]{grid-template-columns:1fr}body.nova-shop-page .gl-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){body.nova-shop-page .gl-group{animation:none}}
+
+/* ---------- Trading: no glass-on-glass, a balanced start card, tidy history row ---------- */
+body.nova-shop-page #trading{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;display:grid;gap:18px}
+body.nova-shop-page #trading .live-trade-hub{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;gap:0!important;padding:0!important;overflow:hidden;border-radius:22px!important}
+body.nova-shop-page #trading .live-hero{padding:30px 32px!important;display:flex;flex-direction:column;justify-content:center;gap:10px}
+body.nova-shop-page #trading .live-hero h3{margin:0!important;font-size:30px!important;letter-spacing:-.02em}
+body.nova-shop-page #trading .live-hero p{margin:0!important;max-width:440px}
+body.nova-shop-page #trading .live-side{padding:28px 30px!important;border-left:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:10px}
+body.nova-shop-page #trading .live-search input{height:46px;border-radius:14px!important}
+body.nova-shop-page #trading .live-rooms{min-height:70px;display:grid;gap:8px}
+body.nova-shop-page #trading .live-rooms .trade-empty{display:grid;place-items:center;min-height:70px;margin:0;border:1px dashed rgba(255,255,255,.14);border-radius:14px;color:rgba(255,255,255,.5)}
+/* steps read as a connected path */
+body.nova-shop-page #trading .live-steps{position:relative;display:flex!important;gap:0!important;margin-top:8px!important;padding:0!important}
+body.nova-shop-page #trading .live-steps li{position:relative;flex:1;list-style:none;background:none!important;border:0!important;padding:0 8px 0 0!important}
+body.nova-shop-page #trading .live-steps li:not(:last-child)::after{content:"";position:absolute;top:13px;left:34px;right:6px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.06))}
+/* earlier offers: a clear full-width row instead of a stray link */
+body.nova-shop-page #trading .trade-legacy{border-radius:16px;background:rgba(14,15,20,.45);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+body.nova-shop-page #trading .trade-legacy>summary{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;list-style:none;font-weight:700;color:rgba(255,255,255,.85)}
+body.nova-shop-page #trading .trade-legacy>summary::-webkit-details-marker{display:none}
+body.nova-shop-page #trading .trade-legacy>summary::after{content:"›";margin-left:auto;font-size:20px;transition:transform .2s;color:rgba(255,255,255,.5)}
+body.nova-shop-page #trading .trade-legacy[open]>summary::after{transform:rotate(90deg)}
+body.nova-shop-page #trading .trade-legacy>summary:hover{color:#fff}
+body.nova-shop-page #trading .trade-community{border-radius:22px!important}
+@media (max-width:900px){body.nova-shop-page #trading .live-trade-hub{grid-template-columns:1fr!important}body.nova-shop-page #trading .live-side{border-left:0;border-top:1px solid rgba(255,255,255,.09)}}
+/* game pickers: an even grid that fills the row instead of wrapping one tile onto its own line */
+body.nova-shop-page .gl-group .arc>.arc-tabs:not(.cz-tabs),body.nova-shop-page .gl-group .rg>.arc-tabs,body.nova-shop-page .gl-group .cz-tabs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important;gap:8px!important}
+body.nova-shop-page .gl-group .arc-tab{min-width:0!important;width:auto!important}
+body.nova-shop-page .gl-group .arc-tab small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+body.nova-shop-page .gl-group .arc-tab{padding:10px 12px!important;gap:2px 10px!important}
+body.nova-shop-page .gl-group .arc-tab>i{width:28px!important;height:28px!important;font-size:14px!important}
+body.nova-shop-page .gl-group .arc-tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+
+/* community trades: lighter cards, gave/got split by a line instead of two more boxes, compact footer */
+body.nova-shop-page #trading .trade-feed-card{padding:14px 16px!important;gap:10px!important;border-radius:18px!important;background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important;backdrop-filter:none!important}
+body.nova-shop-page #trading .trade-feed-card:hover{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important}
+body.nova-shop-page #trading .trade-offer-grid{position:relative;gap:0!important;grid-template-columns:1fr 1fr!important}
+body.nova-shop-page #trading .trade-offer-grid::before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:1px;background:rgba(255,255,255,.1)}
+body.nova-shop-page #trading .trade-feed-offer{background:none!important;border:0!important;box-shadow:none!important;padding:4px 14px 4px 2px!important;min-height:0!important}
+body.nova-shop-page #trading .trade-feed-offer.side-want{padding:4px 2px 4px 16px!important}
+body.nova-shop-page #trading .trade-feed-offer>small{display:block;margin-bottom:6px}
+body.nova-shop-page #trading .trade-feed-items{gap:6px!important;min-height:0!important}
+body.nova-shop-page #trading .trade-vote-bar{height:3px!important;border-radius:3px;overflow:hidden;margin:2px 0}
+body.nova-shop-page #trading .trade-feed-footer{min-height:0!important}
+body.nova-shop-page #trading .trade-vote{height:30px!important;padding:0 10px!important}
+
+/* ---------- Locker: square tiles, 4 per row, item list as tall as the preview ---------- */
+body.nova-shop-page #collection-panel .lk{align-items:start}
+body.nova-shop-page #collection-panel .lk-stage{position:sticky;top:96px}
+body.nova-shop-page #collection-panel .lk-side{display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 120px);min-height:0}
+body.nova-shop-page #collection-panel .lk-grid{flex:1;min-height:0;max-height:none!important;overflow:auto!important;grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:10px!important;align-content:start;padding-right:4px;scrollbar-width:thin}
+body.nova-shop-page #collection-panel .lk-tile{height:auto!important;min-height:0!important;display:flex!important;flex-direction:column;padding:6px!important;border-radius:14px!important}
+body.nova-shop-page #collection-panel .lk-tile .lk-art{aspect-ratio:1/1;height:auto!important;width:100%;border-radius:10px;overflow:hidden;display:grid;place-items:center}
+body.nova-shop-page #collection-panel .lk-tile .lk-art img{width:100%;height:100%;object-fit:cover}
+body.nova-shop-page #collection-panel .lk-tile .lk-meta{padding:6px 2px 2px!important;min-height:0!important}
+body.nova-shop-page #collection-panel .lk-tile .lk-meta b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.nova-shop-page #collection-panel .lk-tile .lk-meta small{font-size:10.5px}
+body.nova-shop-page #collection-panel .lk-loadout{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:980px){body.nova-shop-page #collection-panel .lk-stage{position:static}body.nova-shop-page #collection-panel .lk-side{max-height:none}}
+
+/* ---------- Crates: 3 even columns, buttons line up along each row ---------- */
+body.nova-shop-page #legacy-shop .shop-crate-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important;align-items:stretch}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case{display:flex!important;flex-direction:column;height:auto!important;padding:18px!important}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case .case-box{height:210px!important}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case>p.muted{min-height:2.8em;margin:2px 0 8px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case>.case-preview-button{align-self:flex-start;margin-bottom:10px}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case>.case-offers{margin-top:auto!important}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case>.shop-credit-offers{min-height:0}
+@media (max-width:1100px){body.nova-shop-page #legacy-shop .shop-crate-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:640px){body.nova-shop-page #legacy-shop .shop-crate-grid{grid-template-columns:1fr!important}}
+body.nova-shop-page #legacy-shop .shop-crate-grid{align-items:stretch!important}
+body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case{align-self:stretch!important}

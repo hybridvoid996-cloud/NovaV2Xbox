@@ -1,3 +1,4 @@
+import {deepAIImage} from '../server/deepai-image.mjs';
 import {ANKO_MODELS,ankoAnswer} from '../server/anko-ai.mjs';
 import {groqPool,groqKeys} from '../server/groq-key-pool.mjs';
 import {ANSWER_MODES,answerMode} from '../Public/src/ai-answer-modes.mjs';
@@ -5,10 +6,11 @@ export const config={maxDuration:120};
 const limits=new Map();
 export const createHandler=(request=fetch,env=process.env,{systemPrompt,maxOutputTokens,jsonResponse=false,maxInputCharacters=24000}={})=>{const pool=groqPool(env);return async(req,res)=>{
  res.setHeader('Cache-Control','no-store');const send=(status,body)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(body))};
- if(req.method==='GET')return send(200,{models:[{id:'auto',name:'Auto · Nova selects',available:pool.available},{id:'fast',name:'GPT-OSS 20B · Fast',available:pool.available},{id:'reasoning',name:'GPT-OSS 120B · Reasoning',available:pool.available},{id:'vision',name:'Qwen 3.8 · Images + text',available:pool.available},{id:'deepseek',name:'DeepSeek V4.1 Flash',available:!!env.DEEPSEEK_API_KEY},{id:'free',name:'OpenRouter · Free models',available:!!env.OPENROUTER_API_KEY},...ANKO_MODELS]});
+ if(req.method==='GET')return send(200,{models:[{id:'auto',name:'Auto · Nova selects',available:pool.available},{id:'fast',name:'GPT-OSS 20B · Fast',available:pool.available},{id:'reasoning',name:'GPT-OSS 120B · Reasoning',available:pool.available},{id:'vision',name:'Qwen 3.8 · Images + text',available:pool.available},{id:'deepseek',name:'DeepSeek V4.1 Flash',available:!!env.DEEPSEEK_API_KEY},{id:'free',name:'OpenRouter · Free models',available:!!env.OPENROUTER_API_KEY},...ANKO_MODELS,{id:'deepai:image',name:'DeepAI · Image generation',available:!!env.DEEPAI_API_KEY}]});
  if(req.method!=='POST'){res.setHeader('Allow','POST');return send(405,{error:'Use POST.'})}
  if(req.headers.origin){try{if(new URL(req.headers.origin).host!==(req.headers['x-forwarded-host']||req.headers.host))return send(403,{error:'Open AI from Nova.'})}catch{return send(403,{error:'Invalid origin.'})}}
  let b=req.body;try{if(!b){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>3200000)return send(413,{error:'Images are too large. Use smaller images.'})}b=JSON.parse(raw)}else if(typeof b==='string')b=JSON.parse(b)}catch{return send(400,{error:'Invalid request.'})}
+ if(b?.model==='deepai:image'){const last=b.messages?.at(-1);if(!last||last.role!=='user'||typeof last.text!=='string'||!last.text.trim()||last.text.length>6000)return send(400,{error:'Describe the image you want to create.'});try{return send(200,await deepAIImage(request,{prompt:last.text,key:env.DEEPAI_API_KEY,signal:AbortSignal.timeout(70000)}))}catch(e){return send(503,{error:e.message})}}
  const messages=b?.messages;if(!Array.isArray(messages)||!messages.length||messages.length>20)return send(400,{error:'Send up to 20 messages.'});
  let chars=0,images=0,totalBytes=0;const clean=[];
  for(const m of messages){

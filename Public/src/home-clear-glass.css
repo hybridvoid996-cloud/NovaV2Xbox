@@ -1,0 +1,34 @@
+/* Clear wallpaper glass: no dark fill or stacked plates on the Home controls. */
+html body.nova-main.nova-main:not(.main-library-page)>header,
+html body.nova-main.nova-main:not(.main-library-page) nav.main-dock,
+html body.nova-main.nova-main:not(.main-library-page) #home-continue,
+html body.nova-main.nova-main:not(.main-library-page) .main-home-status,
+html body.nova-main.nova-main:not(.main-library-page)>header .home-more-controls{
+ background:rgba(255,255,255,.025)!important;
+ background-image:none!important;
+ border-color:rgba(255,255,255,.25)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important;
+ backdrop-filter:blur(10px) saturate(1.08)!important;
+ -webkit-backdrop-filter:blur(10px) saturate(1.08)!important;
+ --liquid-frost:0!important;
+}
+html body.nova-main.nova-main:not(.main-library-page)>header::before,
+html body.nova-main.nova-main:not(.main-library-page)>header::after,
+html body.nova-main.nova-main:not(.main-library-page) nav.main-dock::before,
+html body.nova-main.nova-main:not(.main-library-page) nav.main-dock::after,
+html body.nova-main.nova-main:not(.main-library-page) #home-continue::before,
+html body.nova-main.nova-main:not(.main-library-page) #home-continue::after,
+html body.nova-main.nova-main:not(.main-library-page) .main-home-status::after{
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html body.nova-main.nova-main:not(.main-library-page)>header nav,
+html body.nova-main.nova-main:not(.main-library-page)>header .main-profile,
+html body.nova-main.nova-main:not(.main-library-page) .continue-cards{
+ background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+html body.nova-main.nova-main:not(.main-library-page) .continue-card{
+ background:rgba(255,255,255,.035)!important;border-color:#ffffff35!important;box-shadow:inset 0 1px #ffffff25!important;
+}
+html body.nova-main.nova-main:not(.main-library-page) :is(.main-home-status,.continue-heading,.main-profile){color:#fff;text-shadow:0 1px 3px #000b,0 1px 9px #0006}
+html body.nova-main.nova-main:not(.main-library-page) :is(header,nav.main-dock) button svg{filter:drop-shadow(0 1px 2px #0009)}
+html.nova-low-power body.nova-main.nova-main:not(.main-library-page) :is(header,nav.main-dock,#home-continue,.main-home-status){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(255,255,255,.025)!important}

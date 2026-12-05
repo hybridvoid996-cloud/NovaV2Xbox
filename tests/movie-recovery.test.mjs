@@ -24,3 +24,12 @@ test('an explicit Play button waits for the user, then re-arms bounded startup',
  player.start();await flush();launches[0].hold({awaitingUser:true});c.advance(300000);await flush();assert.equal(launches.length,1);assert.equal(states.at(-1),'interactive');
  launches[0].resume();c.advance(25000);assert.equal(states.at(-1),'reconnecting');c.advance(1000);await flush();assert.equal(launches.length,2);player.stop();
 });
+
+test('switching sources invalidates old loss callbacks and disposes the old player once',async()=>{
+ const c=clock(),sessions=[],states=[],disposed=[];
+ const player=createMovieRecovery({...c,launch:session=>{sessions.push(session);const index=sessions.length;return ()=>disposed.push(index)},onState:state=>states.push(state)});
+ player.start();await flush();sessions[0].ready();player.start();await flush();
+ sessions[0].lost();sessions[0].fail();sessions[0].ready();sessions[0].progress();
+ assert.equal(sessions.length,2);assert.deepEqual(disposed,[1]);assert.equal(states.at(-1),'loading');
+ sessions[1].ready();c.advance(100000);await flush();assert.equal(sessions.length,2);assert.equal(states.at(-1),'ready');player.stop();assert.deepEqual(disposed,[1,2]);
+});
