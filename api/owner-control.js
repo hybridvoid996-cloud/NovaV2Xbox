@@ -60,7 +60,8 @@ if(ban.exists()&&!protectedOwner)return reply(403,{error:'Your Nova access is su
 if(typeof action==='string'&&action.startsWith('movieParty'))return reply(200,await moviePartyAction({db,uid:who.uid,account,b,now}));
 if(['searchProxyStatus','searchProxySave','searchProxyDelete','searchProxyEnable','searchProxyTest','searchProxySession'].includes(action))return reply(200,await searchProxyAction({db,uid:who.uid,action,b,now}));
 if(['streakClaim','streakRestore','dailyRewardsStatus','streakProfile','friendInviteCreate','friendInviteClaim'].includes(action))return reply(200,await dailyRewards({db,auth,uid:who.uid,account,action,b,now}));
-if(action==='robloxAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Roblox Launcher is available to owners and admins only.'});return reply(200,{allowed:true})}
+if(action==='robloxAccess')return reply(200,{allowed:true});
+if(action==='ownerStudioAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Owner Studio is available to owners and admins only.'});return reply(200,{allowed:true})}
 if(action==='ownerGrantRank'){if(!owner)return reply(403,{error:'Only owners can give ranks.'});return reply(200,await ownerGrantRank({db,owner,actor:who.uid,uid:b.uid,rankId:b.rank,now}))}
 if(['rankPulse','rankProfile','rankMusic','rankMovie','rankBoard'].includes(action))return reply(200,await rankAction(db,who.uid,action,b,now));
 if(action==='accountStarterEffect')return reply(200,await accountStarterEffect({db,uid:who.uid,account,b,now}));

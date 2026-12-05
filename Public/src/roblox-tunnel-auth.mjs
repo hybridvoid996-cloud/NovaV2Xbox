@@ -10,8 +10,10 @@ export function prepareGameProxy(){
   const update=()=>refresh||(refresh=(async()=>{
    if(!auth.currentUser)throw Error('Sign in to Nova before using the game proxy.');
    const token=await auth.currentUser.getIdToken();
+   const access=await fetch('/api/owner-control',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'robloxAccess'}),signal:AbortSignal.timeout(20000)});
+   if(!access.ok){const result=await access.json().catch(()=>({}));throw Error(result.error||'Sign in to Nova before using Roblox.');}
    const response=await fetch(SERVICE+'/api/roblox-game',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
-   if(!response.ok)throw Error(response.status===401?'This Nova account cannot use Roblox.':'The game proxy is not ready. Please try again.');
+   if(!response.ok)throw Error(response.status===401?'The game relay could not verify your approved Nova session.':'The game proxy is not ready. Please try again.');
    credential=await response.json();
   })().finally(()=>refresh=null));
   channel.onmessage=async({data})=>{
