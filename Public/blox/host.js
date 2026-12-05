@@ -1,3 +1,13 @@
+if(typeof window!=='undefined'&&new URL(location.href).searchParams.get('gameProxy')==='1'&&!new URL(import.meta.url).searchParams.has('library')){
+ try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ catch(error){
+  const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
+  const title=document.getElementById('loading-error-title');if(title)title.textContent='Game proxy unavailable';
+  const message=document.getElementById('loading-error-message');if(message)message.textContent=error.message;
+  for(const id of ['loading-error-leave','loading-cancel']){const button=document.getElementById(id);if(button)button.onclick=()=>location.assign('/roblox.html?gameProxy=1');}
+  throw error;
+ }
+}
 // Host page for Roblox's own browser client (binary type WebClientApp, pulled
 // into vendor/webblox/engine by scripts/fetch-webblox.mjs).
 //

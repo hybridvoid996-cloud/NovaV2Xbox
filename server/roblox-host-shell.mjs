@@ -5,7 +5,16 @@ export function prepareRobloxHost(source) {
  // capabilities, not just an address; requesting Darwin's configuration can
  // select a transport the browser binary does not implement. Older native-only
  // requests retain their existing fallback. Never invent server capabilities.
- return source.replace('out.set("rbx-user-agent", "Roblox/Darwin");',String.raw`if (!/Roblox\/Web\b/i.test(out.get("rbx-user-agent") || "")) out.set("rbx-user-agent", "Roblox/Darwin");`)
+ return `if(typeof window!=='undefined'&&new URL(location.href).searchParams.get('gameProxy')==='1'&&!new URL(import.meta.url).searchParams.has('library')){
+ try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ catch(error){
+  const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
+  const title=document.getElementById('loading-error-title');if(title)title.textContent='Game proxy unavailable';
+  const message=document.getElementById('loading-error-message');if(message)message.textContent=error.message;
+  for(const id of ['loading-error-leave','loading-cancel']){const button=document.getElementById(id);if(button)button.onclick=()=>location.assign('/roblox.html?gameProxy=1');}
+  throw error;
+ }
+}\n`+source.replace('out.set("rbx-user-agent", "Roblox/Darwin");',String.raw`if (!/Roblox\/Web\b/i.test(out.get("rbx-user-agent") || "")) out.set("rbx-user-agent", "Roblox/Darwin");`)
   .replace('placeId: String(game.rootPlaceId),','universeId: game.universeId, placeId: String(game.rootPlaceId),').replace('size=150x150&format=Webp','size=512x512&format=Webp').replace('function showLauncher() {','function showLauncher() { location.replace("/roblox.html"); return;')
   .replace('boot().catch(', 'if (!new URL(import.meta.url).searchParams.has("library")) boot().catch(')
   + `\ndocument.getElementById('loading-cancel')?.addEventListener('click',()=>location.assign('/roblox.html'));\nexport {robloxJson,searchGames,upstream};

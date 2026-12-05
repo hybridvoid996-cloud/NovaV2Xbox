@@ -5,7 +5,7 @@ export function origin(value){try{const u=new URL(value);return u.protocol==='ht
 // The current live Nova link is the account home. New Nova links listed in NEW_NOVA_ORIGINS sign people in
 // automatically by borrowing that login, so moving to a new link keeps everyone signed in with their stuff.
 // Add the new Amplify URL to NEW_NOVA_ORIGINS once it exists (or set NOVA_LOGIN_TRUSTED_ORIGINS on both apps).
-export const LIVE_NOVA_ORIGIN='https://main.dnw9x6dxqh8lf.amplifyapp.com';
+export const LIVE_NOVA_ORIGIN='https://main.dfe9ub9t2h0uu.amplifyapp.com';
 export const NEW_NOVA_ORIGINS=[];
 export function configuration(env=process.env){
  const primary=origin(env.NOVA_LOGIN_ORIGIN||LIVE_NOVA_ORIGIN);
