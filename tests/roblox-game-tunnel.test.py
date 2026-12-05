@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch, AsyncMock
 from datetime import datetime, timedelta, timezone
 
 from aiohttp import web, ClientSession
@@ -104,6 +105,14 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
                     'https://abc.qdmux.roblox.com:22/','https://user@abc.qdmux.roblox.com/',
                     'https://abc.qdmux.roblox.com.evil.test/']:
             with self.assertRaises(ValueError):await bridge.validate_target(url)
+
+    async def test_roblox_assigned_game_port_is_preserved(self):
+        resolver=AsyncMock(return_value=[(2,2,17,'',('8.8.8.8',64292))])
+        with patch.object(asyncio.get_running_loop(),'getaddrinfo',resolver):
+            target=await bridge.validate_target('https://abc.qdmux.roblox.com:64292/game?session=test')
+        self.assertEqual(target.port,64292)
+        self.assertEqual(target.path,'/game?session=test')
+        resolver.assert_awaited_once_with('abc.qdmux.roblox.com',64292,type=bridge.socket.SOCK_DGRAM)
 
     async def test_pinned_certificate_lifetime_and_digest(self):
         bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),))

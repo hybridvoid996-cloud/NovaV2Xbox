@@ -75,11 +75,12 @@ async def validate_target(value, options=None):
     if not isinstance(value, str) or len(value) > 4096:
         raise ValueError("Invalid game address")
     url = urlsplit(value)
+    port = url.port or 443
     if (url.scheme != "https" or url.username or url.password or url.fragment
-            or url.port not in (None, 443) or not HOST.fullmatch(url.hostname or "")):
+            or not (port == 443 or 1024 <= port <= 65535) or not HOST.fullmatch(url.hostname or "")):
         raise ValueError("Only Roblox game-server HTTPS connections are allowed")
     records = await asyncio.get_running_loop().getaddrinfo(
-        url.hostname, 443, type=socket.SOCK_DGRAM)
+        url.hostname, port, type=socket.SOCK_DGRAM)
     addresses = list(dict.fromkeys(row[4][0] for row in records))
     if not addresses or any(not ipaddress.ip_address(ip).is_global for ip in addresses):
         raise ValueError("Non-public game-server address")
@@ -88,7 +89,7 @@ async def validate_target(value, options=None):
     path = url.path or "/"
     if url.query:
         path += "?" + url.query
-    return Target(url.hostname, addresses[0], 443, path,
+    return Target(url.hostname, addresses[0], port, path,
                   certificate_pins(options or {}))
 
 
@@ -169,7 +170,7 @@ class GameConnection(QuicConnectionProtocol):
         self.session = self._quic.get_next_available_stream_id()
         self.http.send_headers(self.session, [
             (b":method", b"CONNECT"), (b":scheme", b"https"),
-            (b":authority", target.host.encode()), (b":path", target.path.encode()),
+            (b":authority", (target.host + (":" + str(target.port) if target.port != 443 else "")).encode()), (b":path", target.path.encode()),
             (b":protocol", b"webtransport"),
             (b"origin", b"https://main.dfe9ub9t2h0uu.amplifyapp.com"),
             (b"sec-webtransport-http3-draft", b"draft02"),

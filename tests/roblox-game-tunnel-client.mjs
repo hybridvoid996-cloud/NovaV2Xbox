@@ -4,7 +4,7 @@ import {createRelayedWebTransport} from '../Public/src/roblox-game-tunnel.mjs';
 const [relay,pin,mode='echo']=process.argv.slice(2);
 class LocalSocket extends WebSocket{constructor(url){super(url,{origin:'http://127.0.0.1:8780'})}}
 const WT=createRelayedWebTransport({relayURL:relay,WebSocketImpl:LocalSocket});
-const transport=new WT('https://relay-test.qdmux.roblox.com/game',{
+const transport=new WT('https://relay-test.qdmux.roblox.com:64292/game',{
  serverCertificateHashes:[{algorithm:'sha-256',value:Uint8Array.from(pin.match(/../g).map(x=>parseInt(x,16)))}]
 });
 transport.closed.catch(()=>{});

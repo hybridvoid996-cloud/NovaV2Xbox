@@ -37,9 +37,10 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    console.info('[Nova game proxy] Opening relayed game transport');
    report('Connecting game tunnel…');
    const target=new URL(url);
+   report('Game endpoint port '+(target.port||'443'));
    if(target.protocol!=='https:'||target.username||target.password||target.hash||
       !/^(?:[a-z0-9-]{1,63}\.)+qdmux\.roblox\.com$/i.test(target.hostname)||
-      target.port&&target.port!=='443')throw new TypeError('Only Roblox game-server HTTPS connections are allowed');
+      target.port&&target.port!=='443'&&!(Number(target.port)>=1024&&Number(target.port)<=65535))throw new TypeError('Only Roblox game-server HTTPS connections are allowed');
    const pins=(options.serverCertificateHashes||[]).map(pin=>{
     const value=bytes(pin.value);
     if(pin.algorithm!=='sha-256'||value.byteLength!==32)throw new TypeError('Invalid server certificate hash');
