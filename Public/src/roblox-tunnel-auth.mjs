@@ -4,8 +4,14 @@ export function prepareGameProxy(){
  if(prepared)return prepared;
  prepared=(async()=>{
   if(typeof BroadcastChannel!=='function')throw Error('This browser cannot share Nova game authorization with the game engine.');
-  const {auth}=await import('./account-firebase.js');await auth.authStateReady();
   const channel=new BroadcastChannel('nova-roblox-game-authorization');
+  const diagnostics=new BroadcastChannel('nova-roblox-game-diagnostics');
+  const line=document.createElement('small');line.id='nova-game-tunnel-status';line.textContent='Checking Nova game authorization…';line.style.cssText='display:block;margin-top:12px;max-width:32em;color:#bbb;font:12px system-ui';
+  document.querySelector('.loading-card')?.append(line);
+  diagnostics.onmessage=({data})=>{if(typeof data==='string')line.textContent=data.slice(0,160)};
+  let authTimer;
+  const {auth}=await Promise.race([import('./account-firebase.js'),new Promise((_,reject)=>{authTimer=setTimeout(()=>reject(Error('Nova sign-in did not finish loading. Reopen Nova and sign in again.')),20000)})]).finally(()=>clearTimeout(authTimer));
+  await auth.authStateReady();
   let refresh,credential;
   const update=()=>refresh||(refresh=(async()=>{
    if(!auth.currentUser)throw Error('Sign in to Nova before using the game proxy.');
@@ -23,7 +29,8 @@ export function prepareGameProxy(){
    }catch{channel.postMessage({type:'credential',id:data.id,error:true});}
   };
   await update();
-  addEventListener('pagehide',()=>channel.close(),{once:true});
+  line.textContent='Game proxy authorized · waiting for engine';
+  addEventListener('pagehide',()=>{channel.close();diagnostics.close()},{once:true});
   return channel;
  })().catch(error=>{prepared=null;throw error});
  return prepared;

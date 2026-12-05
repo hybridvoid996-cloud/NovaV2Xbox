@@ -57,3 +57,14 @@ test('game engine workers can obtain scoped tickets without SharedWorker',async(
  try{assert.equal((await once(worker,'message'))[0],'scoped-test-ticket');}
  finally{channel.close();await worker.terminate();}
 });
+
+test('resetting an outgoing stream does not kill the game transport',async()=>{
+ const {createRelayedWebTransport}=await import('../Public/src/roblox-game-tunnel.mjs');
+ const server=new WebSocketServer({port:0,host:'127.0.0.1'});await once(server,'listening');let peer;
+ server.on('connection',socket=>{peer=socket;socket.on('message',(data,binary)=>{if(binary)return;const message=JSON.parse(data);if(message.type==='connect')socket.send(JSON.stringify({type:'ready',maxDatagramSize:1024}));if(message.type==='open')socket.send(JSON.stringify({type:'opened',id:message.id,streamId:14,unidirectional:true}));})});
+ const WT=createRelayedWebTransport({relayURL:`ws://127.0.0.1:${server.address().port}`,WebSocketImpl:WebSocket});
+ const transport=new WT('https://test.qdmux.roblox.com/game');transport.closed.catch(()=>{});
+ try{await transport.ready;const writer=(await transport.createUnidirectionalStream()).getWriter();const closed=assert.rejects(writer.closed,/stream reset/);const reset=Buffer.alloc(9);reset[0]=4;reset.writeUInt32LE(14,1);peer.send(reset);await closed;
+  assert.equal(peer.readyState,WebSocket.OPEN);await transport.datagrams.writable.getWriter().write(new Uint8Array([1]));transport.close();await transport.closed;
+ }finally{for(const socket of server.clients)socket.terminate();await new Promise(resolve=>server.close(resolve));}
+});
