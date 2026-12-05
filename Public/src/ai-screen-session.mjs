@@ -1,0 +1,5 @@
+export async function saveScreenSession({messages,id=crypto.randomUUID(),storage=localStorage,storeImage}){
+ if(!Array.isArray(messages)||!messages.length)throw Error('Ask a screen question before saving this session.');
+ const saved=[];for(const m of messages.slice(-40)){if(!['user','assistant'].includes(m.role)||typeof m.text!=='string')continue;const row={role:m.role,text:m.text.slice(0,6000)};if(m.screenImage){if(!storeImage)throw Error('Snapshot storage is unavailable.');row.imageId=crypto.randomUUID();await storeImage(row.imageId,m.screenImage);row.screen=true}saved.push(row)}
+ let chats;try{chats=JSON.parse(storage.getItem('nova-ai-chats')||'[]')}catch{throw Error('Your saved chats could not be read. Nothing was overwritten.')}if(!Array.isArray(chats))throw Error('Your saved chats could not be read.');const chat={id,title:'Screen session · '+new Date().toLocaleDateString(),messages:saved};storage.setItem('nova-ai-chats',JSON.stringify([chat,...chats.filter(c=>c.id!==id)].slice(0,30)));return chat;
+}

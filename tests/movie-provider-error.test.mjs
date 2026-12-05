@@ -20,3 +20,14 @@ test('visible stream fetch failures request recovery without treating unrelated 
  assert(isMovieProviderError('Failed to fetch. Try again or switch server.'));
  assert(!isMovieProviderError('Failed to fetch comments'));
 });
+
+test('an explicit unable-to-play media failure advances to another provider',()=>{assert.equal(isMovieProviderError('INITIALIZING Andromeda / Source 01 Unable to play media.'),true)});
+
+test('Cinezo no-source failures trigger recovery instead of an endless loader',()=>{assert.equal(isMovieProviderError('No working sources found Please try again in a moment'),true);});
+
+test('sandbox rejection is a provider failure, not an ordinary title',()=>{
+ assert(isMovieProviderError('Please remove sandbox attributes from the iframe tag to play this video.'));
+ assert(isMovieProviderError('Video playback is not supported in a sandboxed iframe.'));
+ assert(!isMovieProviderError('Sandbox', 'Sandbox'));
+ assert(!isMovieProviderError('A documentary about iframe sandbox attributes.'));
+});

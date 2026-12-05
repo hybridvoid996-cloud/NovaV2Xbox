@@ -1,0 +1,24 @@
+import {applyMonkeySave,restoreMonkeySave,readMonkeySave,monkeySaveKey,monkeyBackupKey} from './monkey-mart-save.mjs?v=20261201-monkey1';
+export function mountMonkeyMartTools(checkAccess){
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/src/monkey-mart-tools.css?v=1';document.head.append(css);
+ const open=document.createElement('button');open.className='mm-tools-open';open.textContent='Mart tools';open.setAttribute('aria-expanded','false');
+ const menu=document.createElement('dialog');menu.className='mm-tools';menu.setAttribute('aria-label','Monkey Mart tools');
+ menu.innerHTML='<header><img src="/content/monkey-mart/logo.png" alt=""><div><small>NOVA WORKSHOP</small><h2>Monkey Mart</h2></div><button aria-label="Close Mart tools">×</button></header><nav aria-label="Tool categories"><button data-tab="resources" aria-selected="true">Resources</button><button data-tab="collection">Collection</button><button data-tab="save">Save & reset</button></nav><section data-pane="resources"><h3>Stock up your mart</h3><p>Changes are saved, then the game reloads. Cash appears at the checkout for you to collect.</p><label>Checkout cash<input id="mm-cash" type="number" min="0" max="999999999" step="1" value="100000"></label><button data-action="money">Add checkout cash</button><label>Gem balance<input id="mm-gems" type="number" min="0" max="999999" step="1" value="1000"></label><button data-action="gems">Set gems</button></section><section data-pane="collection" hidden><h3>Your monkey, your style</h3><p>Unlock the saved hat collection. Pick a hat using the game’s hat menu after reloading.</p><button data-action="hats">Unlock all hats</button></section><section data-pane="save" hidden><h3>Save management</h3><p>Each tool keeps a copy of your previous save. Restore it to undo the most recent change, including a reset.</p><button data-action="restore">Restore previous save</button><hr><h3>Start fresh</h3><p>Reset all Monkey Mart progress: marts, money, gems, hats and upgrades. Your Nova account, coins and purchased pack stay intact.</p><button data-action="reset" class="mm-danger">Reset everything in Monkey Mart</button><div id="mm-confirm" hidden><p>Reset this game and reload? Your current save will be backed up first.</p><button data-action="confirm-reset" class="mm-danger">Yes, reset Monkey Mart</button><button data-action="cancel-reset">Keep my progress</button></div></section><output role="status"></output>';
+ document.body.append(open,menu);const status=menu.querySelector('output');
+ open.onclick=()=>{menu.showModal();open.setAttribute('aria-expanded','true');try{const s=readMonkeySave(localStorage.getItem(monkeySaveKey));status.textContent='Mart '+s.numMarket+' · '+Number(s.amount_gems||0).toLocaleString()+' gems';menu.querySelector('[data-action="restore"]').disabled=!localStorage.getItem(monkeyBackupKey)}catch(e){status.textContent=e.message}};
+ menu.querySelector('header button').onclick=()=>menu.close();menu.addEventListener('close',()=>{open.setAttribute('aria-expanded','false');menu.querySelector('#mm-confirm').hidden=true});
+ for(const b of menu.querySelectorAll('[data-tab]'))b.onclick=()=>{for(const t of menu.querySelectorAll('[data-tab]'))t.setAttribute('aria-selected',String(t===b));for(const p of menu.querySelectorAll('[data-pane]'))p.hidden=p.dataset.pane!==b.dataset.tab};
+ let applying=false;
+ for(const b of menu.querySelectorAll('[data-action]'))b.onclick=async()=>{
+  const action=b.dataset.action;if(action==='reset'||action==='cancel-reset'){menu.querySelector('#mm-confirm').hidden=action!=='reset';return}
+  if(applying)return;applying=true;b.disabled=true;
+  try{
+   if(!await checkAccess())throw Error('Open this pack from your purchased Nova hacks.');
+   if(action==='restore')restoreMonkeySave(localStorage);else applyMonkeySave(localStorage,action==='confirm-reset'?'reset':action,action==='money'?Number(menu.querySelector('#mm-cash').value):action==='gems'?Number(menu.querySelector('#mm-gems').value):undefined);
+   sessionStorage.setItem('nova-monkey-tools-reopen',menu.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab||'resources');status.textContent='Saved. Reloading Monkey Mart…';location.reload();
+  }catch(e){status.textContent=e.message;applying=false;b.disabled=false}
+ };
+
+ const reopen=sessionStorage.getItem('nova-monkey-tools-reopen');if(reopen){sessionStorage.removeItem('nova-monkey-tools-reopen');const timer=setInterval(()=>{try{readMonkeySave(localStorage.getItem(monkeySaveKey));clearInterval(timer);menu.querySelector('[data-tab="'+(['resources','collection','save'].includes(reopen)?reopen:'resources')+'"]').click();open.click();status.textContent='Change applied. You can keep testing or close this menu to play.'}catch{}},500);setTimeout(()=>clearInterval(timer),20000)}
+ return {open,menu};
+}

@@ -1,4 +1,4 @@
-import {hackProducts} from './hack-products.mjs?v=20261112-paused1';
+import {hackProducts} from './hack-products.mjs?v=20261202-kahoot-live1';
 import {control} from './control-client.js';
 const product=hackProducts.find(p=>p.id===new URLSearchParams(location.search).get('product')&&p.client),status=document.getElementById('status'),retry=document.getElementById('retry');
 let view,loading=false,watch=0;

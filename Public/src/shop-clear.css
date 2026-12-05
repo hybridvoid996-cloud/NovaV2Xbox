@@ -1,0 +1,70 @@
+/* Nova Shop, see-through pass: the wallpaper shows (lighter tint, no blur), panels are frosted glass,
+   and the arcade gets cleaner game tiles, bet panel, chips and play button. Loaded last on shop.html. */
+:root{--sc-glass:rgba(16,17,22,.46);--sc-glass-hi:rgba(255,255,255,.08);--sc-edge:rgba(255,255,255,.13);--sc-edge-hi:rgba(255,255,255,.3);--sc-blur:blur(18px) saturate(1.35);--sc-win:#38e08c}
+
+/* the background: show it */
+body.nova-shop-page::before{background:linear-gradient(160deg,rgba(6,9,16,.22),rgba(4,6,12,.42))!important}
+#shop-wallpaper{filter:none!important;transform:none!important;inset:0!important}
+html.reduce-motion #shop-wallpaper{filter:blur(2px)!important}
+
+/* top bar and side rail: glass */
+body.nova-shop-page .shop-top{background:linear-gradient(180deg,rgba(10,11,15,.55),rgba(10,11,15,.3))!important;border:1px solid var(--sc-edge)!important;backdrop-filter:var(--sc-blur)!important;-webkit-backdrop-filter:var(--sc-blur)!important}
+body.nova-shop-page .shop-sidebar{background:var(--sc-glass)!important;border:1px solid var(--sc-edge)!important;backdrop-filter:var(--sc-blur)!important;-webkit-backdrop-filter:var(--sc-blur)!important}
+
+/* the big panels: one consistent frosted card */
+body.nova-shop-page :is(.shop-glass-hero,.gb,.shop-live-results,.daily-countdown,.shop-refresh,.arc-controls,.arc-stage){
+ background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),var(--sc-glass)!important;border:1px solid var(--sc-edge)!important;
+ box-shadow:0 24px 60px -28px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.07)!important;backdrop-filter:var(--sc-blur)!important;-webkit-backdrop-filter:var(--sc-blur)!important}
+body.nova-shop-page :is(.shop-glass-hero,.gb,.shop-live-results){border-radius:22px!important}
+
+/* ---------- Arcade ---------- */
+body.nova-shop-page .shop-games h1,body.nova-shop-page .shop-games h2{text-shadow:0 2px 18px rgba(0,0,0,.45)}
+/* game picker tiles */
+body.nova-shop-page .arc-tab{position:relative;padding:12px 14px!important;border-radius:16px!important;border:1px solid var(--sc-edge)!important;background:var(--sc-glass)!important;
+ backdrop-filter:var(--sc-blur);-webkit-backdrop-filter:var(--sc-blur);box-shadow:none!important;transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,background-color .2s,box-shadow .2s!important}
+body.nova-shop-page .arc-tab>i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.1);font-style:normal;font-size:16px;color:#fff;transition:background-color .2s,transform .3s cubic-bezier(.2,1.4,.4,1)}
+body.nova-shop-page .arc-tab span{font-weight:700;color:#fff}
+body.nova-shop-page .arc-tab small{color:rgba(255,255,255,.55)!important}
+body.nova-shop-page .arc-tab:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22)!important;background:rgba(30,31,38,.55)!important}
+body.nova-shop-page .arc-tab:hover>i{transform:scale(1.08) rotate(-6deg)}
+body.nova-shop-page .arc-tab[aria-selected=true]{background:linear-gradient(135deg,rgba(56,224,140,.16),rgba(255,255,255,.05)),var(--sc-glass)!important;border-color:rgba(56,224,140,.55)!important;
+ box-shadow:0 0 0 1px rgba(56,224,140,.25),0 12px 30px -14px rgba(56,224,140,.55)!important}
+body.nova-shop-page .arc-tab[aria-selected=true]>i{background:var(--sc-win);color:#04210f}
+/* bet panel */
+body.nova-shop-page .arc-controls{border-radius:20px!important;padding:18px!important}
+body.nova-shop-page .arc-field label{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+body.nova-shop-page .arc-bet{height:48px;border-radius:14px!important;background:rgba(0,0,0,.35)!important;border:1px solid rgba(255,255,255,.14)!important;color:#ffe08a!important;font-size:20px!important;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;
+ transition:border-color .15s,box-shadow .15s}
+body.nova-shop-page .arc-bet:focus{outline:none;border-color:rgba(255,224,138,.6)!important;box-shadow:0 0 0 3px rgba(255,224,138,.15)}
+body.nova-shop-page .arc-chips{gap:6px!important}
+body.nova-shop-page .arc-chips button{border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.06)!important;color:rgba(255,255,255,.82)!important;font-weight:700;transition:background-color .15s,transform .15s}
+body.nova-shop-page .arc-chips button:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
+body.nova-shop-page .arc-chips button:active{transform:scale(.94)}
+body.nova-shop-page .arc-seg{padding:4px;gap:3px;border-radius:12px!important;background:rgba(0,0,0,.28)!important;border:1px solid rgba(255,255,255,.1)!important}
+body.nova-shop-page .arc-seg button{border:0!important;border-radius:9px!important;background:transparent!important;color:rgba(255,255,255,.62)!important;font-weight:700}
+body.nova-shop-page .arc-seg button[aria-pressed=true]{background:#fff!important;color:#101014!important;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+body.nova-shop-page .arc-info,body.nova-shop-page .arc-note{color:rgba(255,255,255,.5)!important}
+/* play button: a bright, confident call to action; disabled reads as glass */
+body.nova-shop-page .arc-play{height:50px;border-radius:14px!important;border:0!important;background:linear-gradient(180deg,#5ef0a0,#1fbf6a)!important;color:#04210f!important;font-size:15px!important;font-weight:800;letter-spacing:.02em;
+ box-shadow:0 12px 28px -10px rgba(56,224,140,.7),inset 0 1px 0 rgba(255,255,255,.45)!important;transition:transform .15s,filter .15s,box-shadow .2s}
+body.nova-shop-page .arc-play:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 16px 34px -10px rgba(56,224,140,.85),inset 0 1px 0 rgba(255,255,255,.45)!important}
+body.nova-shop-page .arc-play:not(:disabled):active{transform:translateY(1px) scale(.99)}
+body.nova-shop-page .arc-play:disabled{background:rgba(255,255,255,.08)!important;color:rgba(255,255,255,.45)!important;box-shadow:none!important;cursor:not-allowed}
+body.nova-shop-page .arc-err{color:#ffb4b4!important}
+/* game board */
+body.nova-shop-page .arc-stage{border-radius:22px!important;background:radial-gradient(120% 80% at 50% 0%,rgba(56,224,140,.08),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),var(--sc-glass)!important}
+body.nova-shop-page .rg-stat{border-radius:14px!important;background:rgba(0,0,0,.3)!important;border:1px solid rgba(255,255,255,.1)!important}
+body.nova-shop-page .rg-stat strong{color:#fff;font-variant-numeric:tabular-nums}
+body.nova-shop-page .rg-mines button{border-radius:12px!important;border:1px solid rgba(255,255,255,.08)!important;background:rgba(255,255,255,.06)!important;transition:transform .15s,background-color .15s}
+body.nova-shop-page .rg-mines button:not(:disabled):hover{transform:translateY(-2px);background:rgba(255,255,255,.12)!important}
+@media (prefers-reduced-motion:reduce){body.nova-shop-page :is(.arc-tab,.arc-play,.rg-mines button){transition:none!important}body.nova-shop-page .arc-tab:hover{transform:none}}
+/* readability: the game panels must stay readable even where blur can't render over the video,
+   so they're more solid than the rest of the (see-through) shop */
+body.nova-shop-page .arc-controls{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(12,13,18,.72)!important}
+body.nova-shop-page .arc-stage{background:radial-gradient(120% 80% at 50% 0%,rgba(56,224,140,.09),transparent 60%),rgba(10,11,15,.74)!important}
+body.nova-shop-page .arc-tab{background:rgba(14,15,20,.62)!important}
+body.nova-shop-page .arc-tab:hover{background:rgba(26,27,34,.7)!important}
+body.nova-shop-page .arc-tab[aria-selected=true]{background:linear-gradient(135deg,rgba(56,224,140,.2),rgba(255,255,255,.04)),rgba(14,15,20,.7)!important}
+body.nova-shop-page .rg-mines button{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05)),rgba(20,21,27,.9)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 10px -4px rgba(0,0,0,.6)}
+body.nova-shop-page .rg-mines button:not(:disabled):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08)),rgba(26,27,34,.92)!important}
+body.nova-shop-page :is(.gb,.shop-live-results){background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(12,13,18,.62)!important}

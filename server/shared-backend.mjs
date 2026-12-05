@@ -1,6 +1,6 @@
 // Public address only; credentials stay on the primary deployment.
-export const SHARED_BACKEND='https://main.dnw9x6dxqh8lf.amplifyapp.com';
-export const REMOTE_BACKEND='https://main.dnw9x6dxqh8lf.amplifyapp.com';
+export const SHARED_BACKEND='https://main.dfe9ub9t2h0uu.amplifyapp.com';
+export const REMOTE_BACKEND='https://main.dfe9ub9t2h0uu.amplifyapp.com';
 const endpoints=new Set(['account-support','account-recovery','account-login','owner-control','chat-owner','staff-users','voice','voice-account','remote','music']);
 export function withSharedBackend(endpoint,handler,{env=process.env,request=fetch}={}){
  if(!endpoints.has(endpoint))throw Error('Unsupported shared endpoint');
@@ -26,7 +26,7 @@ export function withSharedBackend(endpoint,handler,{env=process.env,request=fetc
    try{const data=JSON.parse(result);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid response')}catch{return reply(503,response.status===402||/^\s*Payment required/i.test(result)?'The main Nova backend is restricted by Vercel. The site owner needs to check Vercel usage and billing.':'The main Nova backend returned an unavailable response. Try again shortly.')}
    if(endpoint==='owner-control'&&response.status===400){
     let payload;try{payload=JSON.parse(body||'{}')}catch{}
-    if(['aiWorkspace','chatMutualFriends','chatFriendRequest','chatDirectory','chatRequests','chatRequestSend','chatRequestAccept','chatRequestIgnore','rankPulse','rankProfile','rankBoard','rankMusic','rankMovie','dailyRewardsStatus','streakClaim','streakRestore','streakProfile','friendInviteCreate','friendInviteClaim'].includes(payload?.action)&&JSON.parse(result).error==='Unknown action.')return reply(503,'The latest Nova features need to be published to the main account server.');
+    if(['updateReact','storeCasino','storeMarket','hoopsReward','aiWorkspace','chatMutualFriends','chatFriendRequest','chatDirectory','chatRequests','chatRequestSend','chatRequestAccept','chatRequestIgnore','rankPulse','rankProfile','rankBoard','rankMusic','rankMovie','dailyRewardsStatus','streakClaim','streakRestore','streakProfile','friendInviteCreate','friendInviteClaim'].includes(payload?.action)&&JSON.parse(result).error==='Unknown action.')return reply(503,'The latest Nova features need to be published to the main account server.');
    }
    // Keep local tool fixes current, after the primary backend authorizes this user.
    let output=result;

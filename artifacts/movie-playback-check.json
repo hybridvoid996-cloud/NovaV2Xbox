@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-21",
+  "title": "No Country for Old Men",
+  "tmdbId": 6977,
+  "method": "Real browser video readiness through NovaConnection; 26-second per-provider startup window. One movie, not a guarantee for every title.",
+  "results": [
+    {
+      "provider": "cno.to",
+      "result": "video ready",
+      "seconds": 15
+    },
+    {
+      "provider": "framextv.xyz",
+      "result": "provider error"
+    },
+    {
+      "provider": "cinejoy.pk",
+      "result": "video ready",
+      "seconds": 11
+    },
+    {
+      "provider": "ishowstream.cc",
+      "result": "no playable video in 26 seconds"
+    },
+    {
+      "provider": "zxcstream.cc",
+      "result": "no playable video in 26 seconds"
+    },
+    {
+      "provider": "cinesrc.st",
+      "result": "video ready",
+      "seconds": 15
+    },
+    {
+      "provider": "player.vidzee.wtf",
+      "result": "video ready",
+      "seconds": 7
+    },
+    {
+      "provider": "vidsrc.su",
+      "result": "video ready",
+      "seconds": 6
+    },
+    {
+      "provider": "vidlink.pro",
+      "result": "video ready",
+      "seconds": 8
+    },
+    {
+      "provider": "www.movy.sx",
+      "result": "video ready",
+      "seconds": 8
+    },
+    {
+      "provider": "shuttletv.pk",
+      "result": "no playable video in 26 seconds"
+    }
+  ],
+  "controlsVerified": [
+    "play/pause",
+    "forward 10 seconds",
+    "mute",
+    "1.5x playback speed",
+    "native English subtitle track selection"
+  ],
+  "limitations": [
+    "Not all movie titles tested",
+    "Anime and Live TV not part of this 11-provider movie test",
+    "Native subtitles available only where exposed by the provider media element",
+    "Native fullscreen could not be confirmed in the in-app browser; viewport expansion is used if fullscreen is unavailable."
+  ]
+}

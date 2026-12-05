@@ -1,0 +1,61 @@
+/* Final settings layout: one navigation column and a readable content workspace. */
+html body .settings-shell{grid-template-columns:218px minmax(0,1fr)!important;padding:0!important;gap:0!important;max-width:none!important;width:100%;height:100dvh!important;box-sizing:border-box}
+html body .settings-shell *{box-sizing:border-box}
+html body .settings-shell .settings-side{padding:28px 14px 24px!important;border:0!important;border-right:1px solid #ffffff12!important;border-radius:0!important;background:#11121665!important;box-shadow:none!important;backdrop-filter:none!important;overflow-y:auto!important}
+html body .settings-shell .settings-brand{margin:0 0 20px!important;padding:0 12px!important;min-height:24px!important;font-size:0!important}
+html body .settings-shell .settings-brand:after{content:'Settings';display:block;font:600 19px/1.4 'Segoe UI',sans-serif!important;letter-spacing:-.5px!important;margin:0!important;color:#f2f2f5!important}
+html body .settings-shell .settings-search{min-height:38px!important;padding:10px 12px!important;border:1px solid #ffffff12!important;border-radius:9px!important;background:#ffffff04!important;margin:0 0 10px!important;color:#eee!important;font-size:11px!important}
+html body .settings-shell .settings-nav-group{margin:24px 12px 8px!important;font-size:9px!important;letter-spacing:1.1px;color:#9696a3!important;font-weight:550!important}
+html body .settings-shell .settings-side nav{gap:3px!important}
+html body .settings-shell .settings-side nav button{min-height:38px!important;padding:9px 12px!important;gap:11px!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;font-size:12px!important;font-weight:450!important;color:#b4b4c0!important;translate:none!important;transition:background .18s,color .18s!important}
+html body .settings-shell .settings-side nav button[aria-current=true]{background:#ffffff0d!important;color:#fff!important;box-shadow:none!important}
+html body .settings-shell .settings-side nav button[aria-current=true]:before{display:none!important}
+html body .settings-shell .settings-side nav button:hover{background:#ffffff08!important;color:#fff!important}
+html body .settings-shell .settings-side nav svg{width:17px!important;height:17px!important;opacity:.8}
+html body .settings-shell>main{padding:0 clamp(24px,4vw,64px) 48px!important;border:0!important;border-radius:0!important;background:#10111580!important;box-shadow:none!important;backdrop-filter:none!important;overflow-y:auto!important;scroll-padding-top:108px;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent}
+html body .settings-shell>main>header{position:sticky!important;top:0!important;z-index:5;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;max-width:980px;height:88px!important;min-height:88px!important;margin:0 auto 24px!important;padding:0!important;border:0!important;border-bottom:1px solid #ffffff12!important;border-radius:0!important;background:#15161ce8!important;backdrop-filter:blur(18px)!important;box-shadow:0 -24px #15161ce8!important;text-shadow:none!important}
+html body .settings-shell h1{font-size:26px!important;letter-spacing:-.8px!important;font-weight:600!important;line-height:1.3!important;margin:0!important;color:#f4f4f6!important}
+html body .settings-shell .settings-back{display:flex!important;align-items:center;gap:8px;background:#ffffff05!important;border:1px solid #ffffff16!important;border-radius:8px!important;padding:9px 12px!important;color:#c6c6cf!important;font-size:11px!important;box-shadow:none!important;transition:background .18s,color .18s!important}
+html body .settings-shell .settings-back:hover{background:#ffffff0e!important;color:#fff!important}
+html body .settings-shell .settings-back svg{width:15px!important;height:15px!important}
+html body .settings-shell #settings-content{max-width:980px;margin:0 auto!important;animation:settings-clean-in .2s ease-out!important}
+html body .settings-shell #settings-content>.description{font-size:12px!important;line-height:1.7;color:#b1b1bd!important;margin:0 0 22px!important}
+html body .settings-shell #settings-content .card{border:1px solid #ffffff14!important;border-radius:13px!important;background:#16171c70!important;box-shadow:none!important;overflow:hidden;margin:18px 0!important}
+html body .settings-shell #settings-content .card-title{padding:17px 21px!important;border-bottom:1px solid #ffffff0d!important;background:transparent!important;font-size:10px!important;font-weight:600!important;letter-spacing:.8px!important;color:#bcbcc8!important}
+html body .settings-shell #settings-content .card-pad{padding:22px!important;background:transparent!important}
+html body .settings-shell #settings-content .row{padding:19px 22px!important;border-color:#ffffff0c!important;background:transparent!important;gap:20px!important}
+html body .settings-shell #settings-content h3{font-size:13px!important;font-weight:550!important;color:#e1e1e8!important}
+html body .settings-shell #settings-content .row p{font-size:11px!important;line-height:1.7;color:#a3a3b1!important;margin-top:5px!important}
+html body .settings-shell #settings-content .field{font-size:11px!important;color:#bcbcc8!important;line-height:1.6;gap:7px!important;margin:0 0 16px!important}
+html body .settings-shell #settings-content :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){border:1px solid #ffffff16!important;border-radius:8px!important;background:#0c0d1270!important;color:#eee!important;box-shadow:none!important;min-height:40px!important;padding:10px 12px!important;font:12px/1.5 'Segoe UI',sans-serif!important;transition:border-color .18s,background .18s!important}
+html body .settings-shell #settings-content textarea{min-height:82px!important;resize:vertical}
+html body .settings-shell #settings-content :is(input,textarea,select):focus{outline:2px solid #ffffff16!important;outline-offset:1px!important;border-color:#ffffff50!important;background:#111218b0!important}
+html body .settings-shell #settings-content .btn{min-height:36px;padding:9px 13px!important;border:1px solid #ffffff1b!important;border-radius:8px!important;background:#ffffff07!important;color:#dedee7!important;font:500 11px/1.4 'Segoe UI',sans-serif!important;box-shadow:none!important;transition:background .18s,transform .18s!important}
+html body .settings-shell #settings-content .btn:hover{background:#ffffff10!important;transform:translateY(-1px)}
+html body .settings-shell #settings-content .btn.primary{background:#eeeef2!important;border-color:#eeeef2!important;color:#19191e!important}
+html body .settings-shell #settings-content .actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px!important;margin:0 0 16px!important}
+html body .settings-shell #settings-content .hint{font-size:10px!important;line-height:1.7!important;color:#9393a2!important;margin:8px 0 18px!important}
+html body .settings-shell #settings-content .profile-editor{display:grid;grid-template-columns:200px minmax(0,1fr)}
+html body .settings-shell #settings-content .profile-editor .profile-banner{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:18px;padding:26px 22px!important;min-height:0!important;border:0!important;border-right:1px solid #ffffff10!important;border-radius:0!important;background:#ffffff03!important}
+html body .settings-shell #settings-content .profile-avatar{width:68px!important;height:68px!important;min-width:68px!important;flex:0 0 68px!important;border:1px solid #ffffff1c!important;box-shadow:none!important;background:#ffffff08!important;font-size:25px!important;overflow:hidden}
+html body .settings-shell #settings-content .profile-avatar img{width:100%;height:100%;object-fit:cover}
+html body .settings-shell #settings-content .profile-banner>div:last-child{min-width:0;width:100%}
+html body .settings-shell #settings-content .profile-banner h2{font-size:17px!important;font-weight:600!important;letter-spacing:-.3px!important;overflow-wrap:anywhere;margin:0 0 7px!important}
+html body .settings-shell #settings-content .profile-banner p{font-size:11px!important;line-height:1.7!important;color:#a4a4b1!important;margin:0 0 14px!important}
+html body .settings-shell #settings-content .profile-banner small{font-size:9px!important;color:#80808f!important;line-height:1.7!important}
+html body .settings-shell #settings-content .profile-editor .actions:last-child{border-top:1px solid #ffffff0e;padding-top:17px;margin:20px 0 0!important}
+html body .settings-shell #settings-content .profile-editor .actions:last-child .hint{margin:0!important}
+html body .settings-shell #settings-content .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 10px!important}
+html body .settings-shell #settings-content .stat{padding:17px 20px!important;min-height:80px;border:1px solid #ffffff12!important;border-radius:11px!important;background:#ffffff03!important;box-shadow:none!important}
+html body .settings-shell #settings-content .stat b{font-size:23px!important;letter-spacing:-.6px;font-weight:550!important}
+html body .settings-shell #settings-content .stat span{font-size:10px!important;color:#9898a7!important;margin-top:4px}
+html body .settings-shell #settings-content .recent-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px!important}
+html body .settings-shell #settings-content .recent-game{min-width:0;background:transparent!important;border:0!important;box-shadow:none!important}
+html body .settings-shell #settings-content .recent-game img{display:block;width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover!important;border-radius:10px!important;margin-bottom:9px}
+html body .settings-shell #settings-content .recent-game span{font-size:11px!important;line-height:1.5;color:#bdbdc9!important}
+html body .settings-shell #settings-status:not(:empty){max-width:980px;margin:18px auto!important;border:1px solid #ffffff14!important;border-radius:9px!important;background:#202126b0!important;font-size:12px;padding:12px 16px!important;box-shadow:none!important}
+@keyframes settings-clean-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(max-width:1000px){html body .settings-shell{grid-template-columns:190px minmax(0,1fr)!important}html body .settings-shell>main{padding-right:24px!important;padding-left:24px!important}html body .settings-shell #settings-content .profile-editor{grid-template-columns:165px minmax(0,1fr)}html body .settings-shell #settings-content .profile-editor .profile-banner{padding:23px 18px!important}}
+@media(max-width:760px){html body .settings-shell{grid-template-columns:60px minmax(0,1fr)!important}html body .settings-shell .settings-side{padding:20px 6px!important}html body .settings-shell :is(.settings-brand,.settings-search,.settings-nav-group){display:none!important}html body .settings-shell .settings-side nav{gap:7px!important}html body .settings-shell .settings-side nav button{justify-content:center!important;padding:11px!important}html body .settings-shell .settings-side nav button span{display:none!important}html body .settings-shell #settings-content .profile-editor{grid-template-columns:1fr}html body .settings-shell #settings-content .profile-editor .profile-banner{flex-direction:row;align-items:center;border-right:0!important;border-bottom:1px solid #ffffff10!important}html body .settings-shell .settings-back span{display:none}html body .settings-shell>main>header{height:74px!important;min-height:74px!important}html body .settings-shell #settings-content .recent-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:440px){html body .settings-shell>main{padding-right:14px!important;padding-left:14px!important}html body .settings-shell #settings-content .card-pad{padding:17px!important}html body .settings-shell #settings-content .stats{gap:6px}html body .settings-shell #settings-content .stat{padding:13px 10px!important}html body .settings-shell #settings-content .stat span{font-size:9px!important}}
+@media(prefers-reduced-motion:reduce){html body .settings-shell #settings-content{animation:none!important}html body .settings-shell *{transition:none!important;scroll-behavior:auto!important}}

@@ -1,4 +1,4 @@
-import { IncrementalHtmlRewriter } from "@/shared";
+import { IncrementalHtmlRewriter } from "../shared";
 import { ScramjetClient } from "./client";
 import { SourceMaps } from "./shared/sourcemaps";
 export declare class SingletonBox {

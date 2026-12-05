@@ -180,8 +180,10 @@
           ".validate": "newData.isBoolean()"
         },
         "preferences": {
+          "nova_wallpaper_poster": {".validate": "newData.isString() && newData.val().length < 2048 && (newData.val() === '' || newData.val().beginsWith('https://') || newData.val().beginsWith('/backgrounds/'))"},
+          "nova_wallpaper_is_video": {".validate": "newData.val() === 'true' || newData.val() === 'false'"},
           "nova_wallpaper": {
-            ".validate": "newData.isString() && newData.val().length < 500 && newData.val().beginsWith('/backgrounds/')"
+            ".validate": "newData.isString() && newData.val().length < 2048 && (newData.val().beginsWith('/backgrounds/') || newData.val().beginsWith('https://'))"
           },
           "nova_grad": {
             ".validate": "newData.isString() && newData.val().length < 500"

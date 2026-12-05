@@ -1,8 +1,8 @@
 // Nova Weed main menu set: night-time, your character outside a backyard grow shed
 // with the doors open and purple grow light spilling out over the grass.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {makePerson,animatePerson,setHighEyes} from './people.mjs?v=15';
-import {makePlantModel,makePotModel,makeSoil} from './plants.mjs?v=15';
+import {makePerson,animatePerson,setHighEyes} from './people.mjs?v=39';
+import {makePlantModel,makePotModel,makeSoil} from './plants.mjs?v=39';
 
 export function buildMenuSet(scene){
  const g=new THREE.Group();g.position.set(-19.5,0,117);scene.add(g);

@@ -1,0 +1,115 @@
+/* Nova Park front screen, third pass: tabs across the top, the title big in the bottom left over the park tour,
+   panels on the right. Loaded after hoops.css and ui.css and only overrides them. */
+#hp-lobby.hm{grid-template-columns:56px minmax(0,1fr) minmax(360px,440px) 56px;grid-template-rows:88px minmax(0,1fr) auto 44px;
+ background:
+  linear-gradient(180deg,rgba(6,7,10,.82) 0%,rgba(6,7,10,.35) 11%,rgba(6,7,10,0) 22%),
+  linear-gradient(0deg,rgba(6,7,10,.9) 0%,rgba(6,7,10,.45) 22%,rgba(6,7,10,0) 46%),
+  linear-gradient(90deg,rgba(6,7,10,0) 52%,rgba(6,7,10,.55) 74%,rgba(6,7,10,.8) 100%)}
+#hp-lobby.hm::before{display:none}
+#hp-lobby .hm-side{display:contents}
+
+/* ---- top bar: the tabs ---- */
+#hp-lobby .hm-nav{grid-row:1;grid-column:2/4;align-self:center;display:flex;gap:6px;margin:0;padding:0}
+#hp-lobby .hm-nav button{margin:0;padding:10px 18px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;font:italic 800 26px/1 var(--disp);letter-spacing:.03em;color:rgba(255,255,255,.58);transform:none;animation:ui-rise .5s var(--ease-out) both}
+#hp-lobby .hm-nav button i{font:700 11px/1 var(--body);letter-spacing:.18em;color:rgba(255,255,255,.32)}
+#hp-lobby .hm-nav button::before{left:18px;right:18px;top:auto;bottom:2px;width:auto;height:3px;border-radius:2px;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-out)}
+#hp-lobby .hm-nav button::after{inset:2px 4px;background:rgba(255,255,255,.06);border-radius:3px;transform:skewX(-12deg) scaleX(0)}
+#hp-lobby .hm-nav button:hover{color:#fff;transform:none}
+#hp-lobby .hm-nav button:hover::after{transform:skewX(-12deg) scaleX(1)}
+#hp-lobby .hm-nav button.on{color:#fff;transform:none}
+#hp-lobby .hm-nav button.on::before{transform:scaleX(1)}
+#hp-lobby .hm-nav button.on::after{transform:skewX(-12deg) scaleX(0)}
+#hp-lobby .hm-nav button.on i{color:var(--acc)}
+
+/* ---- top right: coins ---- */
+#hp-lobby .hm-top{grid-row:1;grid-column:3;justify-self:end;align-self:center;display:flex;gap:10px;animation:ui-rise .5s var(--ease-out) .2s both}
+.hm-coins{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 10px;border:1px solid var(--edge-hi);border-radius:999px;background:rgba(10,11,16,.72)}
+.hm-coins i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2b0 0 18%,#ff8a3d 40%,#c94d14 100%);box-shadow:0 0 0 2px rgba(255,122,47,.25)}
+.hm-coins b{font:800 18px/1 var(--disp);letter-spacing:.03em}
+.hm-coins small{font:600 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+/* ---- the title, bottom left ---- */
+#hp-lobby .hm-brand{grid-row:3;grid-column:2;align-self:end;padding-bottom:10px}
+#hp-lobby .hm-brand h1{font-size:clamp(84px,11vw,156px);line-height:.8;margin-top:12px}
+#hp-lobby .hm-brand h1 em{display:inline;margin-left:.12em}
+#hp-lobby .hm-brand p{font-size:16px;color:rgba(255,255,255,.72);margin-top:16px}
+#hp-lobby .hm-foot{grid-row:4;grid-column:2;align-self:center;margin:0}
+
+/* where the camera is right now (the park tour behind the menu) */
+.hm-loc{grid-row:2;grid-column:2;align-self:end;justify-self:start;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:10px 16px 10px 12px;margin-bottom:18px;border-left:3px solid var(--acc);background:linear-gradient(90deg,rgba(10,11,16,.7),rgba(10,11,16,0));transition:opacity .35s}
+.hm-loc i{grid-row:1/3;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 rgba(255,122,47,.6);animation:ui-ping 2s infinite}
+.hm-loc b{font:italic 800 20px/1.05 var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.hm-loc span{font:500 13px var(--body);color:var(--mute)}
+.hm-loc.swap{opacity:0}
+#hp-lobby:not([data-tab=play]) .hm-loc{opacity:0}
+
+/* ---- right panel ---- */
+#hp-lobby .hm-panel{grid-row:2/4;grid-column:3;align-self:center;margin:0;max-height:calc(100vh - 160px);border-radius:0 0 4px 4px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);background:linear-gradient(180deg,rgba(18,20,28,.94),rgba(9,10,15,.96))}
+#hp-lobby .hm-panel::before{right:22px}
+#hp-lobby[data-tab=character] .hm-panel,#hp-lobby[data-tab=shop] .hm-panel{align-self:stretch;margin:8px 0 0}
+#hp-lobby[data-tab=character]{background:linear-gradient(180deg,rgba(6,7,10,.82) 0%,rgba(6,7,10,0) 18%),linear-gradient(90deg,rgba(6,7,10,0) 55%,rgba(6,7,10,.7) 78%,rgba(6,7,10,.85) 100%)}
+#hp-lobby[data-tab=character] .hm-brand,#hp-lobby[data-tab=shop] .hm-brand{opacity:.0;pointer-events:none}
+
+/* the park's areas, as small tiles under the button */
+#hp-lobby .hm-areas{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:16px 0 0;margin:0;border-top:1px solid var(--edge);list-style:none}
+#hp-lobby .hm-areas li{display:flex;flex-direction:column;gap:2px;padding:11px 12px 12px;border:1px solid var(--edge);border-left:3px solid var(--a,var(--acc));border-radius:3px;background:rgba(255,255,255,.025);font:500 12.5px/1.35 var(--body);color:var(--mute)}
+#hp-lobby .hm-areas li::before{display:none}
+#hp-lobby .hm-areas li:hover{background:rgba(255,255,255,.05)}
+#hp-lobby .hm-areas li small{font:700 10px var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--a,var(--acc))}
+#hp-lobby .hm-areas li b{font:italic 800 19px/1.05 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:#fff}
+#hp-lobby .hm-areas li[data-area=center]{--a:#8f7bff}
+#hp-lobby .hm-areas li[data-area=street]{--a:#ff7a2f}
+#hp-lobby .hm-areas li[data-area=strip]{--a:#ff4fa3}
+#hp-lobby .hm-areas li[data-area=online]{--a:#38d17a}
+
+@media (max-width:900px){
+ #hp-lobby.hm{grid-template-columns:16px minmax(0,1fr) 16px;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:auto;background:rgba(6,7,10,.78)}
+ #hp-lobby .hm-nav{grid-column:2;grid-row:1;flex-wrap:wrap;padding-top:10px}
+ #hp-lobby .hm-nav button{font-size:20px;padding:8px 10px 10px}
+ #hp-lobby .hm-top{grid-column:2;grid-row:2;justify-self:start}
+ #hp-lobby .hm-brand{display:none}
+ #hp-lobby .hm-loc{display:none}
+ #hp-lobby .hm-panel{grid-column:2;grid-row:3;max-height:none;margin:12px 0}
+ #hp-lobby .hm-foot{grid-column:2;grid-row:4}
+ #hp-lobby .hm-areas{grid-template-columns:1fr}
+}
+
+/* =============== Shop tab: a wide store next to your player =============== */
+#hp-lobby[data-tab=shop] .hm-panel{grid-column:2/4;justify-self:end;width:min(940px,100%)}
+#hp-lobby[data-tab=shop]{background:linear-gradient(180deg,rgba(6,7,10,.82) 0%,rgba(6,7,10,0) 18%),linear-gradient(90deg,rgba(6,7,10,0) 22%,rgba(6,7,10,.75) 42%,rgba(6,7,10,.9) 100%)}
+#hp-lobby .hm-bal{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hm-testtag{color:#c9bbff!important;border-color:rgba(143,123,255,.55)!important;background:rgba(109,76,255,.12);border-radius:3px}
+#hp-lobby[data-tab=shop] .hm-shoptabs{grid-template-columns:repeat(6,minmax(0,1fr))!important;position:sticky;top:0;z-index:2;padding-bottom:8px!important;background:linear-gradient(180deg,rgba(14,16,22,1) 80%,rgba(14,16,22,0))}
+#hp-lobby[data-tab=shop] .hm-shoptabs button b{font-size:17px;line-height:1.05}
+#hp-lobby[data-tab=shop] .hm-crates{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+#hp-lobby[data-tab=shop] .hm-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+@media (max-width:1100px){#hp-lobby[data-tab=shop] .hm-shoptabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:900px){#hp-lobby[data-tab=shop] .hm-panel{grid-column:2;width:auto}}
+
+/* =============== Nova Shop in the park: a full store screen =============== */
+.lk.cr{top:50%;left:50%;right:auto;bottom:auto;width:min(1120px,94vw);height:min(760px,90vh);transform:translate(-50%,-50%);padding:0;gap:0;border:1px solid var(--edge-hi);border-radius:6px;overflow:hidden auto;
+ background:radial-gradient(120% 70% at 85% -10%,rgba(109,76,255,.22),transparent 60%),radial-gradient(90% 60% at -5% 110%,rgba(255,122,47,.16),transparent 60%),linear-gradient(180deg,#12141c,#090a0f);
+ box-shadow:0 0 0 100vmax rgba(4,5,8,.62),0 40px 120px rgba(0,0,0,.6);animation:cr-store-in .35s var(--ease-out) both}
+@keyframes cr-store-in{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%)}}
+.lk.cr .lk-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px 18px;background:linear-gradient(180deg,#12141c 70%,rgba(18,20,28,0));border:0}
+.lk.cr .lk-title{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.lk.cr .lk-title b{font:italic 900 44px/1 var(--disp);letter-spacing:.01em;background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
+.lk.cr .lk-title b::first-line{color:#fff}
+.lk.cr .lk-title small{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--edge-hi);border-radius:999px;font:700 13px var(--body);color:#fff;background:rgba(255,255,255,.04)}
+.lk.cr .lk-title small::before{content:"";width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2b0 0 18%,#ff8a3d 40%,#c94d14 100%)}
+.lk.cr .lk-x{width:42px;height:42px;border-radius:50%;font-size:16px}
+.lk.cr .lk-note{margin:0;padding:0 28px 14px;font:500 14px var(--body);color:var(--mute)}
+.lk.cr .cr-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:4px 28px 22px}
+.lk.cr .cr-card{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;justify-items:stretch;gap:12px;padding:0 0 16px;border:1px solid var(--edge);border-radius:6px;overflow:hidden;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--c3) 55%,#0d0e14) 0%,#0e0f15 62%)}
+.lk.cr .cr-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.lk.cr .cr-card .cr-box{justify-self:center;--s:86px;width:100%;height:150px;background:radial-gradient(60% 70% at 50% 60%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 70%)}
+.lk.cr .cr-info{padding:0 16px}
+.lk.cr .cr-info b{font-size:26px}
+.lk.cr .cr-info small{font-size:12px;color:rgba(255,255,255,.62)}
+.lk.cr .cr-odds{height:7px;margin-top:8px}
+.lk.cr .cr-open{margin:0 16px;justify-content:center;padding:12px;border-radius:4px;font:italic 800 19px var(--disp);letter-spacing:.04em}
+.lk.cr .cr-sub{padding:0 28px}
+.lk.cr .cr-hist{padding:0 28px 24px}
+@media (max-width:980px){.lk.cr .cr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.lk.cr{width:100vw;height:100vh;border-radius:0}.lk.cr .cr-grid{grid-template-columns:1fr;padding:4px 14px 18px}.lk.cr .lk-head,.lk.cr .lk-note{padding-left:14px;padding-right:14px}.lk.cr .lk-title b{font-size:34px}}

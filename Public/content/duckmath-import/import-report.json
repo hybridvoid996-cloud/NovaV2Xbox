@@ -1,0 +1,3742 @@
+{
+  "source": "https://duckmath.org/",
+  "scanned": 483,
+  "added": [
+    {
+      "id": 1063,
+      "sourceId": 451,
+      "name": "Golf Orbit",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/golf_orbit/index.html",
+      "art": "content/duckmath-import/covers/451.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1064,
+      "sourceId": 668,
+      "name": "Eagle Duckcraft",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/duckcraft/duckcraft-v1.html",
+      "art": "content/duckmath-import/covers/668.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1065,
+      "sourceId": 370,
+      "name": "Deadly Descent",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/deadly_descent/index.html",
+      "art": "content/duckmath-import/covers/370.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1066,
+      "sourceId": 480,
+      "name": "Highway Traffic",
+      "url": "https://db2.duckmath.org/2022/unity/highway-traffic/index.html",
+      "art": "content/duckmath-import/covers/480.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1067,
+      "sourceId": 490,
+      "name": "Love Tester",
+      "url": "https://db2.duckmath.org/2021/3/love-tester/index.html",
+      "art": "content/duckmath-import/covers/490.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1068,
+      "sourceId": 721,
+      "name": "Velocity Rush",
+      "url": "https://db2.duckmath.org/2026/unity/velocity-rush/index.html",
+      "art": "content/duckmath-import/covers/721.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1069,
+      "sourceId": 508,
+      "name": "Drift King",
+      "url": "https://db2.duckmath.org/2024/unity/drift-king/index.html",
+      "art": "content/duckmath-import/covers/508.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1070,
+      "sourceId": 701,
+      "name": "Backflip Challenge",
+      "url": "https://db2.duckmath.org/2026/unity/backflip-challenge/index.html",
+      "art": "content/duckmath-import/covers/701.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1071,
+      "sourceId": 413,
+      "name": "Escape Car",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escape_car/index.html",
+      "art": "content/duckmath-import/covers/413.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1072,
+      "sourceId": 144,
+      "name": "2d Fortnite",
+      "url": "https://db2.duckmath.org/2025/more/fort-battle-royale/index.html",
+      "art": "content/duckmath-import/covers/144.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1073,
+      "sourceId": 397,
+      "name": "Obby But Youre On A Bike",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/obby_but_youre_on_a_bike/index.html",
+      "art": "content/duckmath-import/covers/397.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1074,
+      "sourceId": 600,
+      "name": "Stack Fire Ball",
+      "url": "https://db2.duckmath.org/2021/unity/stack-fire-ball/index.html",
+      "art": "content/duckmath-import/covers/600.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1075,
+      "sourceId": 320,
+      "name": "The Binding Of Isaac",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/thebindingofisaac/index.html",
+      "art": "content/duckmath-import/covers/320.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1076,
+      "sourceId": 714,
+      "name": "Geometry Vector",
+      "url": "https://db2.duckmath.org/2026/construct/329/geometry-vector/index.html",
+      "art": "content/duckmath-import/covers/714.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1077,
+      "sourceId": 462,
+      "name": "Wheelie Bike",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/wheelie_bike/index.html",
+      "art": "content/duckmath-import/covers/462.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1078,
+      "sourceId": 496,
+      "name": "Stickman Gta City",
+      "url": "https://db2.duckmath.org/2024/unity3/stickman-gta-city/index.html",
+      "art": "content/duckmath-import/covers/496.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1079,
+      "sourceId": 506,
+      "name": "Gta Simulator",
+      "url": "https://db2.duckmath.org/2023/unity2/gta-simulator/index.html",
+      "art": "content/duckmath-import/covers/506.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1080,
+      "sourceId": 707,
+      "name": "Snek IO",
+      "url": "https://db2.duckmath.org/2026/more/snek-io/index.html",
+      "art": "content/duckmath-import/covers/707.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1081,
+      "sourceId": 467,
+      "name": "Brookhaven",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/brookhaven/index.html",
+      "art": "content/duckmath-import/covers/467.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1082,
+      "sourceId": 493,
+      "name": "Steal Brainrot Duel",
+      "url": "https://db2.duckmath.org/2025/rhm2/steal-brainrot-duel/index.html",
+      "art": "content/duckmath-import/covers/493.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1083,
+      "sourceId": 332,
+      "name": "Masked Special Forces",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/masked_special_forces/index.html",
+      "art": "content/duckmath-import/covers/332.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1084,
+      "sourceId": 394,
+      "name": "Blocky Puzzle",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/blocky_puzzle/index.html",
+      "art": "content/duckmath-import/covers/394.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1085,
+      "sourceId": 409,
+      "name": "Spider Dude Parkour",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/spider_dude_parkour/index.html",
+      "art": "content/duckmath-import/covers/409.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1086,
+      "sourceId": 613,
+      "name": "Geometry Dash Scratch",
+      "url": "https://db2.duckmath.org/2025/scratch/geometry-dash-scratch/index.html",
+      "art": "content/duckmath-import/covers/613.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1087,
+      "sourceId": 244,
+      "name": "Crazy Roll",
+      "url": "https://db2.duckmath.org/2021/unity2/crazy-roll/index.html",
+      "art": "content/duckmath-import/covers/244.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1088,
+      "sourceId": 736,
+      "name": "Steal Brainrots Multiplayer",
+      "url": "https://db2.duckmath.org/2026/unity/steal-brainrots-multiplayer/index.html",
+      "art": "content/duckmath-import/covers/736.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1089,
+      "sourceId": 440,
+      "name": "99 Nights In The Forest",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/99_nights_in_the_forest/index.html",
+      "art": "content/duckmath-import/covers/440.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1090,
+      "sourceId": 479,
+      "name": "Dublix",
+      "url": "https://db2.duckmath.org/2025/unity4/dublix/index.html",
+      "art": "content/duckmath-import/covers/479.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1091,
+      "sourceId": 463,
+      "name": "Troll Level",
+      "url": "https://db2.duckmath.org/2024/unity2/troll-level/index.html",
+      "art": "content/duckmath-import/covers/463.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1092,
+      "sourceId": 724,
+      "name": "Ants Clicker",
+      "url": "https://db2.duckmath.org/2026/more/ants-clicker/index.html",
+      "art": "content/duckmath-import/covers/724.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1093,
+      "sourceId": 388,
+      "name": "Stickman Parkour",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_parkour/index.html",
+      "art": "content/duckmath-import/covers/388.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1094,
+      "sourceId": 722,
+      "name": "Ducky Clicker",
+      "url": "https://db2.duckmath.org/2026/more/ducky-clicker/index.html",
+      "art": "content/duckmath-import/covers/722.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1095,
+      "sourceId": 158,
+      "name": "Soviet Sniper",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/soviet_sniper/index.html",
+      "art": "content/duckmath-import/covers/158.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1096,
+      "sourceId": 618,
+      "name": "Penalty King",
+      "url": "https://db2.duckmath.org/2024/q2/penalty-king/index.html",
+      "art": "content/duckmath-import/covers/618.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1097,
+      "sourceId": 429,
+      "name": "Grow A Garden",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/grow_a_garden/index.html",
+      "art": "content/duckmath-import/covers/429.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1098,
+      "sourceId": 402,
+      "name": "Rainbow Friends Return",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/rainbow_friends_return/index.html",
+      "art": "content/duckmath-import/covers/402.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1099,
+      "sourceId": 192,
+      "name": "Funny Shooter 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/funny_shooter_2/index.html",
+      "art": "content/duckmath-import/covers/192.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1100,
+      "sourceId": 180,
+      "name": "Fighter Aircraft Pilot",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fighter_aircraft_pilot/index.html",
+      "art": "content/duckmath-import/covers/180.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1101,
+      "sourceId": 206,
+      "name": "Incredibox",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/incredibox/index.html",
+      "art": "content/duckmath-import/covers/206.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1102,
+      "sourceId": 487,
+      "name": "Fast Food Manager",
+      "url": "https://db2.duckmath.org/2025/unity4/fast-food-manager/index.html",
+      "art": "content/duckmath-import/covers/487.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1103,
+      "sourceId": 444,
+      "name": "Five Nights At Freddys Pizzeria Simulator",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf_pizzeria_simulator/index.html",
+      "art": "content/duckmath-import/covers/444.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1104,
+      "sourceId": 294,
+      "name": "Escaping The Prison",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escapetheprison/index.html",
+      "art": "content/duckmath-import/covers/294.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1105,
+      "sourceId": 663,
+      "name": "Steal Brainrot Heist",
+      "url": "https://db2.duckmath.org/2026/unity/steal-brainrot-heist/index.html",
+      "art": "content/duckmath-import/covers/663.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1106,
+      "sourceId": 501,
+      "name": "Edys Car Simulator",
+      "url": "https://db2.duckmath.org/2022/unity/edys-car-simulator/index.html",
+      "art": "content/duckmath-import/covers/501.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1107,
+      "sourceId": 436,
+      "name": "Ink Game",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/squid_game_2_mini_games/index.html",
+      "art": "content/duckmath-import/covers/436.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1108,
+      "sourceId": 150,
+      "name": "Arrow Master",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/arrow_master/index.html",
+      "art": "content/duckmath-import/covers/150.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1109,
+      "sourceId": 400,
+      "name": "Pixel Path",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pixel_path/index.html",
+      "art": "content/duckmath-import/covers/400.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1110,
+      "sourceId": 481,
+      "name": "Su Battle Royale",
+      "url": "https://db2.duckmath.org/2024/su-battle-royale/index.html",
+      "art": "content/duckmath-import/covers/481.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1111,
+      "sourceId": 713,
+      "name": "Fnf Mods",
+      "url": "https://db2.duckmath.org/2000/fnf/index.html",
+      "art": "content/duckmath-import/covers/713.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1112,
+      "sourceId": 667,
+      "name": "Fnaf World",
+      "url": "https://db2.duckmath.org/2024/more2/fnaf-world/index.html",
+      "art": "content/duckmath-import/covers/667.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1113,
+      "sourceId": 669,
+      "name": "99 Nights Forest Survival",
+      "url": "https://db2.duckmath.org/2026/unity/99-nights-in-the-forest-survival/index.html",
+      "art": "content/duckmath-import/covers/669.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1114,
+      "sourceId": 511,
+      "name": "Warstrike",
+      "url": "https://db2.duckmath.org/2024/unity3/warstrike/index.html",
+      "art": "content/duckmath-import/covers/511.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1115,
+      "sourceId": 326,
+      "name": "Capybara Clicker",
+      "url": "https://db2.duckmath.org/2023/q2/capy-cutie-clicker/index.html",
+      "art": "content/duckmath-import/covers/326.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1116,
+      "sourceId": 504,
+      "name": "Survival Karts",
+      "url": "https://db2.duckmath.org/2024/unity3/survival-karts/index.html",
+      "art": "content/duckmath-import/covers/504.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1117,
+      "sourceId": 744,
+      "name": "Escape Car 2",
+      "url": "https://db2.duckmath.org/2026/unity/escape-car-2/index.html",
+      "art": "content/duckmath-import/covers/744.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1118,
+      "sourceId": 705,
+      "name": "Life Simulator",
+      "url": "https://db2.duckmath.org/2025/unity/life-sim-v1/index.html",
+      "art": "content/duckmath-import/covers/705.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1119,
+      "sourceId": 485,
+      "name": "Cubecraft Survival",
+      "url": "https://db2.duckmath.org/2025/unity4/cubecraft-survival/index.html",
+      "art": "content/duckmath-import/covers/485.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1120,
+      "sourceId": 256,
+      "name": "Subway Runner Barcelona",
+      "url": "https://db2.duckmath.org/2022/unity/bus-subway-runner/index.html",
+      "art": "content/duckmath-import/covers/256.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1121,
+      "sourceId": 488,
+      "name": "Davo",
+      "url": "https://db2.duckmath.org/2025/construct/302/davo/index.html",
+      "art": "content/duckmath-import/covers/488.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1122,
+      "sourceId": 178,
+      "name": "Eggy Car",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/eggy_car/index.html",
+      "art": "content/duckmath-import/covers/178.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1123,
+      "sourceId": 636,
+      "name": "Traffic Jam",
+      "url": "https://db2.duckmath.org/2025/more/traffic-jam/index.html",
+      "art": "content/duckmath-import/covers/636.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1124,
+      "sourceId": 401,
+      "name": "Plants Vs Zombie Hybrid Story Mod",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pvz_hybrid_story_mod/index.html",
+      "art": "content/duckmath-import/covers/401.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1125,
+      "sourceId": 729,
+      "name": "Golf Bit",
+      "url": "https://db2.duckmath.org/2026/construct/328/golf-bit/index.html",
+      "art": "content/duckmath-import/covers/729.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1126,
+      "sourceId": 185,
+      "name": "Five Nights At Freddys 5",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf5/index.html",
+      "art": "content/duckmath-import/covers/185.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1127,
+      "sourceId": 704,
+      "name": "Escape Tsunami For Brainrots",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/escape-tsunami-for-brainrots/index.html",
+      "art": "content/duckmath-import/covers/704.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1128,
+      "sourceId": 381,
+      "name": "Five Nights At Freddys Web",
+      "url": "https://db2.duckmath.org/2024/more2/five-nights-at-freddys/fnaf/index.html",
+      "art": "content/duckmath-import/covers/381.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1129,
+      "sourceId": 731,
+      "name": "Cluster Reborn",
+      "url": "https://db2.duckmath.org/2026/unity/cluster-reborn/index.html",
+      "art": "content/duckmath-import/covers/731.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1130,
+      "sourceId": 368,
+      "name": "Dune",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/dune/index.html",
+      "art": "content/duckmath-import/covers/368.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1131,
+      "sourceId": 199,
+      "name": "Spartahoppers",
+      "url": "https://db2.duckmath.org/2025/construct/227/spartahoppers/index.html",
+      "art": "content/duckmath-import/covers/199.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1132,
+      "sourceId": 452,
+      "name": "Pocket Champions",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pocket_champions/index.html",
+      "art": "content/duckmath-import/covers/452.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1133,
+      "sourceId": 635,
+      "name": "Armed Forces IO",
+      "url": "https://db2.duckmath.org/2021/unity3/armedforces-io/index.html",
+      "art": "content/duckmath-import/covers/635.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1134,
+      "sourceId": 271,
+      "name": "Uno",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/uno/index.html",
+      "art": "content/duckmath-import/covers/271.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1135,
+      "sourceId": 746,
+      "name": "Worldguessr",
+      "url": "https://db2.duckmath.org/2026/more/worldguessr/index.html",
+      "art": "content/duckmath-import/covers/746.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1136,
+      "sourceId": 365,
+      "name": "Basketball Legends",
+      "url": "https://db2.duckmath.org/2002/basketball-legends/index.html",
+      "art": "content/duckmath-import/covers/365.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1137,
+      "sourceId": 510,
+      "name": "FPS Strike",
+      "url": "https://db2.duckmath.org/2024/unity2/fps-strike/index.html",
+      "art": "content/duckmath-import/covers/510.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1138,
+      "sourceId": 507,
+      "name": "Police Chase Drifter",
+      "url": "https://db2.duckmath.org/2021/3/police-chase-drifter/index.html",
+      "art": "content/duckmath-import/covers/507.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1139,
+      "sourceId": 706,
+      "name": "Poppy Playtime",
+      "url": "https://db2.duckmath.org/2026/more/poppy-playtime/index.html",
+      "art": "content/duckmath-import/covers/706.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1140,
+      "sourceId": 468,
+      "name": "Fish It",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fish_it/index.html",
+      "art": "content/duckmath-import/covers/468.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1141,
+      "sourceId": 384,
+      "name": "Zombie Derby Pixel Survival",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/zombie_derby_pixel_survival/index.html",
+      "art": "content/duckmath-import/covers/384.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1142,
+      "sourceId": 314,
+      "name": "Stealing The Diamond",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stealing_the_diamond/index.html",
+      "art": "content/duckmath-import/covers/314.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1143,
+      "sourceId": 459,
+      "name": "Plants Vs Brainrots",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/plants_vs_brainrots/index.html",
+      "art": "content/duckmath-import/covers/459.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1144,
+      "sourceId": 703,
+      "name": "Fall Brainrots",
+      "url": "https://db2.duckmath.org/2026/unity/fall-brainrots/index.html",
+      "art": "content/duckmath-import/covers/703.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1145,
+      "sourceId": 167,
+      "name": "Cs Online",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/cs_online/index.html",
+      "art": "content/duckmath-import/covers/167.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1146,
+      "sourceId": 748,
+      "name": "Duckcraft 12",
+      "url": "https://db2.duckmath.org/2026/more/duckcraft-12/index.html",
+      "art": "content/duckmath-import/covers/748.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1147,
+      "sourceId": 352,
+      "name": "Football Legends",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/football_legends/index.html",
+      "art": "content/duckmath-import/covers/352.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1148,
+      "sourceId": 505,
+      "name": "Drift Rider",
+      "url": "https://db2.duckmath.org/2023/unity3/drift-rider/index.html",
+      "art": "content/duckmath-import/covers/505.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1149,
+      "sourceId": 492,
+      "name": "Fast Food Rush",
+      "url": "https://db2.duckmath.org/2025/unity/fast-food-rush/index.html",
+      "art": "content/duckmath-import/covers/492.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1150,
+      "sourceId": 491,
+      "name": "Checkout Frenzy",
+      "url": "https://db2.duckmath.org/2025/unity/checkout-frenzy/index.html",
+      "art": "content/duckmath-import/covers/491.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1151,
+      "sourceId": 638,
+      "name": "Fnf Garcello",
+      "url": "https://db2.duckmath.org/2024/cube/fnf-garcello/index.html",
+      "art": "content/duckmath-import/covers/638.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1152,
+      "sourceId": 366,
+      "name": "Head Soccer",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/head_soccer/index.html",
+      "art": "content/duckmath-import/covers/366.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1153,
+      "sourceId": 655,
+      "name": "Highway Moto",
+      "url": "https://db2.duckmath.org/2024/unity/highway-moto/index.html",
+      "art": "content/duckmath-import/covers/655.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1154,
+      "sourceId": 516,
+      "name": "Super Car Driving",
+      "url": "https://db2.duckmath.org/2024/unity2/super-car-driving/index.html",
+      "art": "content/duckmath-import/covers/516.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1155,
+      "sourceId": 291,
+      "name": "Bob The Robber 4",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/bob_the_robber_4/index.html",
+      "art": "content/duckmath-import/covers/291.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1156,
+      "sourceId": 498,
+      "name": "Archer Hero",
+      "url": "https://db2.duckmath.org/2023/unity/archer-hero/index.html",
+      "art": "content/duckmath-import/covers/498.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1157,
+      "sourceId": 751,
+      "name": "Hexwreck Arena",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=hexwreck-arena",
+      "art": "content/duckmath-import/covers/751.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1158,
+      "sourceId": 484,
+      "name": "Chess",
+      "url": "https://db2.duckmath.org/2025/unity3/chess/index.html",
+      "art": "content/duckmath-import/covers/484.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1159,
+      "sourceId": 575,
+      "name": "FPS Simulator",
+      "url": "https://db2.duckmath.org/2023/unity3/fps-simulator/index.html",
+      "art": "content/duckmath-import/covers/575.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1160,
+      "sourceId": 727,
+      "name": "Global Guesser",
+      "url": "https://db2.duckmath.org/2025/html/global-guesser/index.html",
+      "art": "content/duckmath-import/covers/727.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1161,
+      "sourceId": 464,
+      "name": "Wrestle Bros",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/wrestle_bros/index.html",
+      "art": "content/duckmath-import/covers/464.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1162,
+      "sourceId": 715,
+      "name": "Jungle Mart",
+      "url": "https://db2.duckmath.org/2026/construct/339/jungle-mart/index.html",
+      "art": "content/duckmath-import/covers/715.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1163,
+      "sourceId": 639,
+      "name": "Penalty Challenge",
+      "url": "https://db2.duckmath.org/2023/code/penalty-challenge/index.html",
+      "art": "content/duckmath-import/covers/639.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1164,
+      "sourceId": 602,
+      "name": "Madalin Stunt Cars Pro",
+      "url": "https://db2.duckmath.org/2023/unity/madalin-stunt-cars-pro/index.html",
+      "art": "content/duckmath-import/covers/602.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1165,
+      "sourceId": 509,
+      "name": "Geometry Escape",
+      "url": "https://db2.duckmath.org/2024/construct/299/geometry-escape/index.html",
+      "art": "content/duckmath-import/covers/509.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1166,
+      "sourceId": 495,
+      "name": "Tap Tap Shots",
+      "url": "https://db2.duckmath.org/2023/q/1/tap-tap-shots/index.html",
+      "art": "content/duckmath-import/covers/495.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1167,
+      "sourceId": 745,
+      "name": "Duckcraft World",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=duckcraft-world",
+      "art": "content/duckmath-import/covers/745.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1168,
+      "sourceId": 281,
+      "name": "Classic Craft",
+      "url": "https://db2.duckmath.org/2026/more/duckcraft/index.html",
+      "art": "content/duckmath-import/covers/281.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1169,
+      "sourceId": 364,
+      "name": "Time Shooter Swat",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/time_shooter_swat/index.html",
+      "art": "content/duckmath-import/covers/364.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1170,
+      "sourceId": 293,
+      "name": "Electric Man 2",
+      "url": "https://db2.duckmath.org/2024/flash/electric-man-2/index.html",
+      "art": "content/duckmath-import/covers/293.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1171,
+      "sourceId": 398,
+      "name": "Playground Latest Version",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/playground_latest_version/index.html",
+      "art": "content/duckmath-import/covers/398.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1172,
+      "sourceId": 617,
+      "name": "Stick Battle",
+      "url": "https://db2.duckmath.org/2024/code/7/stick-battle/index.html",
+      "art": "content/duckmath-import/covers/617.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1173,
+      "sourceId": 414,
+      "name": "Staggering Beauty",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/staggering_beauty/index.html",
+      "art": "content/duckmath-import/covers/414.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1174,
+      "sourceId": 610,
+      "name": "Highway Driver",
+      "url": "https://db2.duckmath.org/2024/unity2/highway-driver/index.html",
+      "art": "content/duckmath-import/covers/610.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1175,
+      "sourceId": 519,
+      "name": "Burnout City",
+      "url": "https://db2.duckmath.org/2024/unity/burnout-city/index.html",
+      "art": "content/duckmath-import/covers/519.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1176,
+      "sourceId": 221,
+      "name": "Pac Man",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pac_man/index.html",
+      "art": "content/duckmath-import/covers/221.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1177,
+      "sourceId": 181,
+      "name": "Fire And Water",
+      "url": "https://db2.duckmath.org/2023/construct/179/fire-and-water/index.html",
+      "art": "content/duckmath-import/covers/181.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1178,
+      "sourceId": 260,
+      "name": "Battle Simulator",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/battle_simulator/index.html",
+      "art": "content/duckmath-import/covers/260.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1179,
+      "sourceId": 623,
+      "name": "Bffs Black Friday Collection",
+      "url": "https://db2.duckmath.org/2024/fabbox/bffs-black-friday-collection/index.html",
+      "art": "content/duckmath-import/covers/623.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1180,
+      "sourceId": 466,
+      "name": "Steal A Brainrot Temu Version",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/steal_a_brainrot/index.html",
+      "art": "content/duckmath-import/covers/466.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1181,
+      "sourceId": 331,
+      "name": "Car Football",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/car_football/index.html",
+      "art": "content/duckmath-import/covers/331.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1182,
+      "sourceId": 670,
+      "name": "Axis Football League",
+      "url": "https://db2.duckmath.org/2024/flash/axis-football-league/index.html",
+      "art": "content/duckmath-import/covers/670.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1183,
+      "sourceId": 750,
+      "name": "Geometry Dart 3d",
+      "url": "https://db2.duckmath.org/2026/unity/geometry-dart-3d/index.html",
+      "art": "content/duckmath-import/covers/750.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1184,
+      "sourceId": 502,
+      "name": "Basket Hoop",
+      "url": "https://db2.duckmath.org/2024/construct/311/basket-hoop/index.html",
+      "art": "content/duckmath-import/covers/502.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1185,
+      "sourceId": 302,
+      "name": "Infiltrating The Airship",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/infiltratingtheairship/index.html",
+      "art": "content/duckmath-import/covers/302.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1186,
+      "sourceId": 298,
+      "name": "Fleeing The Complex",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fleeingthecomplex/index.html",
+      "art": "content/duckmath-import/covers/298.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1187,
+      "sourceId": 607,
+      "name": "Rocket Hero Clicker",
+      "url": "https://db2.duckmath.org/2025/unity4/rocket-hero-clicker/index.html",
+      "art": "content/duckmath-import/covers/607.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1188,
+      "sourceId": 605,
+      "name": "Tennis Masters",
+      "url": "https://db2.duckmath.org/2024/gm/tennis-masters/index.html",
+      "art": "content/duckmath-import/covers/605.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1189,
+      "sourceId": 637,
+      "name": "Stunt Rider",
+      "url": "https://db2.duckmath.org/2024/unity/stunt-rider/index.html",
+      "art": "content/duckmath-import/covers/637.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1190,
+      "sourceId": 166,
+      "name": "Cross Roads",
+      "url": "https://db2.duckmath.org/2023/unity/cross-the-road/index.html",
+      "art": "content/duckmath-import/covers/166.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1191,
+      "sourceId": 233,
+      "name": "Rally Point",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/rally_point/index.html",
+      "art": "content/duckmath-import/covers/233.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1192,
+      "sourceId": 310,
+      "name": "Papas Pizzeria",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/papaspizzeria/index.html",
+      "art": "content/duckmath-import/covers/310.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1193,
+      "sourceId": 628,
+      "name": "Jasmine Beauty Salon",
+      "url": "https://db2.duckmath.org/2021/2/jasmine-beauty-salon/index.html",
+      "art": "content/duckmath-import/covers/628.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1194,
+      "sourceId": 644,
+      "name": "Blocky Combat Swat",
+      "url": "https://db2.duckmath.org/2023/unity3/blocky-combat-swat/index.html",
+      "art": "content/duckmath-import/covers/644.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1195,
+      "sourceId": 198,
+      "name": "Getting Over It",
+      "url": "https://db2.duckmath.org/2025/scratch/getting-over-it-scratch/index.html",
+      "art": "content/duckmath-import/covers/198.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1196,
+      "sourceId": 520,
+      "name": "Simple Loot Idle",
+      "url": "https://db2.duckmath.org/2024/gm/games3/simple-loot-idle/index.html",
+      "art": "content/duckmath-import/covers/520.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1197,
+      "sourceId": 554,
+      "name": "Cat Simulator",
+      "url": "https://db2.duckmath.org/2022/unity4/cat-simulator/index.html",
+      "art": "content/duckmath-import/covers/554.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1198,
+      "sourceId": 749,
+      "name": "Touchdown Dynasty Multiplayer",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=touchdown-dynasty",
+      "art": "content/duckmath-import/covers/749.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1199,
+      "sourceId": 349,
+      "name": "Discus",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/discus/index.html",
+      "art": "content/duckmath-import/covers/349.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1200,
+      "sourceId": 549,
+      "name": "Watermelon Game",
+      "url": "https://db2.duckmath.org/2025/construct/321/watermelon-game/index.html",
+      "art": "content/duckmath-import/covers/549.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1201,
+      "sourceId": 350,
+      "name": "Simply Up",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/simply_up/index.html",
+      "art": "content/duckmath-import/covers/350.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1202,
+      "sourceId": 253,
+      "name": "Street Fighter",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/street_fighter/index.html",
+      "art": "content/duckmath-import/covers/253.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1203,
+      "sourceId": 270,
+      "name": "Turn Turn",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/turnturn/index.html",
+      "art": "content/duckmath-import/covers/270.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1204,
+      "sourceId": 651,
+      "name": "House Painter",
+      "url": "https://db2.duckmath.org/2023/construct/238/house-painter/index.html",
+      "art": "content/duckmath-import/covers/651.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1205,
+      "sourceId": 367,
+      "name": "Ovo Multiplayer",
+      "url": "https://db2.duckmath.org/2025/html/ovo-online/index.html",
+      "art": "content/duckmath-import/covers/367.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1206,
+      "sourceId": 645,
+      "name": "Drift City",
+      "url": "https://db2.duckmath.org/2024/gm/games2/drift-city/index.html",
+      "art": "content/duckmath-import/covers/645.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1207,
+      "sourceId": 518,
+      "name": "Poop Clicker",
+      "url": "https://db2.duckmath.org/2024/construct/292/poop-clicker/index.html",
+      "art": "content/duckmath-import/covers/518.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1208,
+      "sourceId": 514,
+      "name": "Car Stunt King",
+      "url": "https://db2.duckmath.org/2024/unity/car-stunt-king/index.html",
+      "art": "content/duckmath-import/covers/514.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1209,
+      "sourceId": 730,
+      "name": "Extreme Run 3d",
+      "url": "https://db2.duckmath.org/2026/docs/extreme-run-3d/index.html",
+      "art": "content/duckmath-import/covers/730.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1210,
+      "sourceId": 231,
+      "name": "President Simulator",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/president_simulator/index.html",
+      "art": "content/duckmath-import/covers/231.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1211,
+      "sourceId": 569,
+      "name": "Supercars Drift",
+      "url": "https://db2.duckmath.org/2023/unity3/supercars-drift/index.html",
+      "art": "content/duckmath-import/covers/569.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1212,
+      "sourceId": 615,
+      "name": "Pixelmon Town",
+      "url": "https://db2.duckmath.org/2025/html/pixelmon-town/index.html",
+      "art": "content/duckmath-import/covers/615.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1213,
+      "sourceId": 626,
+      "name": "Ado Cars Drifter",
+      "url": "https://db2.duckmath.org/2023/unity3/ado-cars-drifter/index.html",
+      "art": "content/duckmath-import/covers/626.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1214,
+      "sourceId": 303,
+      "name": "Jacksmith",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/jacksmith/index.html",
+      "art": "content/duckmath-import/covers/303.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1215,
+      "sourceId": 212,
+      "name": "Math Duck",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/math_duck/index.html",
+      "art": "content/duckmath-import/covers/212.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1216,
+      "sourceId": 297,
+      "name": "Fancy Pants Adventures World 3",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld3/index.html",
+      "art": "content/duckmath-import/covers/297.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1217,
+      "sourceId": 159,
+      "name": "Archer Master 3d Castle Defender",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/archer_master_3d_castle_defender/index.html",
+      "art": "content/duckmath-import/covers/159.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1218,
+      "sourceId": 614,
+      "name": "Crazy Christmas 3d",
+      "url": "https://db2.duckmath.org/2025/unity3/crazy-christmas-3d/index.html",
+      "art": "content/duckmath-import/covers/614.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1219,
+      "sourceId": 277,
+      "name": "Yeti Sensation",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/yeti_sensation/gabe.html",
+      "art": "content/duckmath-import/covers/277.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1220,
+      "sourceId": 753,
+      "name": "Demolition Derby Multiplayer",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=demolition-derby",
+      "art": "content/duckmath-import/covers/753.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1221,
+      "sourceId": 355,
+      "name": "Idle Dev Startup",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/idle_dev_startup/index.html",
+      "art": "content/duckmath-import/covers/355.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1222,
+      "sourceId": 545,
+      "name": "Drift Fury",
+      "url": "https://db2.duckmath.org/2023/unity/drift-fury/index.html",
+      "art": "content/duckmath-import/covers/545.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1223,
+      "sourceId": 632,
+      "name": "Car Parkour",
+      "url": "https://db2.duckmath.org/2022/construct/163/car-parkour/index.html",
+      "art": "content/duckmath-import/covers/632.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1224,
+      "sourceId": 754,
+      "name": "Snow Rider Multiplayer",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=snow-rider",
+      "art": "content/duckmath-import/covers/754.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1225,
+      "sourceId": 531,
+      "name": "Basketball King",
+      "url": "https://db2.duckmath.org/2024/construct/316/basketball-king/index.html",
+      "art": "content/duckmath-import/covers/531.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1226,
+      "sourceId": 592,
+      "name": "Secret Sniper Agent",
+      "url": "https://db2.duckmath.org/2022/construct/129/secret-sniper-agent/index.html",
+      "art": "content/duckmath-import/covers/592.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1227,
+      "sourceId": 301,
+      "name": "The Impossible Quiz 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/theimpossiblequiz2/index.html",
+      "art": "content/duckmath-import/covers/301.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1228,
+      "sourceId": 214,
+      "name": "Mini Golf",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_golf/index.html",
+      "art": "content/duckmath-import/covers/214.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1229,
+      "sourceId": 608,
+      "name": "Dark Forest Idle",
+      "url": "https://db2.duckmath.org/2024/godot/dark-forest-idle/index.html",
+      "art": "content/duckmath-import/covers/608.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1230,
+      "sourceId": 296,
+      "name": "Fancy Pants Adventures World 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld2/index.html",
+      "art": "content/duckmath-import/covers/296.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1231,
+      "sourceId": 315,
+      "name": "Storm The House 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/storm_the_house_2/index.html",
+      "art": "content/duckmath-import/covers/315.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1232,
+      "sourceId": 550,
+      "name": "Crazy Parking Fury",
+      "url": "https://db2.duckmath.org/2022/unity3/crazy-parking-fury/index.html",
+      "art": "content/duckmath-import/covers/550.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1233,
+      "sourceId": 274,
+      "name": "Wheres My Water",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/where_is_the_water/index.html",
+      "art": "content/duckmath-import/covers/274.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1234,
+      "sourceId": 649,
+      "name": "Dreamlike Room",
+      "url": "https://db2.duckmath.org/2024/code/dreamlike-room/index.html",
+      "art": "content/duckmath-import/covers/649.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1235,
+      "sourceId": 526,
+      "name": "Hero Dragon Power",
+      "url": "https://db2.duckmath.org/2023/unity/hero-dragon-power/index.html",
+      "art": "content/duckmath-import/covers/526.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1236,
+      "sourceId": 691,
+      "name": "Interactive Buddy",
+      "url": "https://db2.duckmath.org/2024/flash/interactive-buddy/index.html",
+      "art": "content/duckmath-import/covers/691.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1237,
+      "sourceId": 634,
+      "name": "Head Ball Online",
+      "url": "https://db2.duckmath.org/2024/unity2/head-ball-online/index.html",
+      "art": "content/duckmath-import/covers/634.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1238,
+      "sourceId": 165,
+      "name": "Crazy Karts",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/crazy_karts/index.html",
+      "art": "content/duckmath-import/covers/165.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1239,
+      "sourceId": 223,
+      "name": "Paper Craft",
+      "url": "https://db2.duckmath.org/2025/scratch/paper-minecraft-scratch/index.html",
+      "art": "content/duckmath-import/covers/223.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1240,
+      "sourceId": 571,
+      "name": "City Stunts",
+      "url": "https://db2.duckmath.org/2023/unity3/city-stunts/index.html",
+      "art": "content/duckmath-import/covers/571.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1241,
+      "sourceId": 269,
+      "name": "Tunnel Rush 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/tunnel_rush_2/index.html",
+      "art": "content/duckmath-import/covers/269.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1242,
+      "sourceId": 568,
+      "name": "Ultimate Moto",
+      "url": "https://db2.duckmath.org/2021/2/ultimate-moto/index.html",
+      "art": "content/duckmath-import/covers/568.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1243,
+      "sourceId": 540,
+      "name": "Burnout Racers",
+      "url": "https://db2.duckmath.org/2024/unity/burnout-racers/index.html",
+      "art": "content/duckmath-import/covers/540.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1244,
+      "sourceId": 653,
+      "name": "Alien Sky Invasion",
+      "url": "https://db2.duckmath.org/2021/unity3/alien-sky-invasion/index.html",
+      "art": "content/duckmath-import/covers/653.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1245,
+      "sourceId": 512,
+      "name": "Nova Clicker",
+      "url": "https://db2.duckmath.org/2024/construct/314/nova-clicker/index.html",
+      "art": "content/duckmath-import/covers/512.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1246,
+      "sourceId": 307,
+      "name": "Papa Louie 2 When Burgers Attack",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/papalouie2/index.html",
+      "art": "content/duckmath-import/covers/307.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1247,
+      "sourceId": 530,
+      "name": "Uno Online",
+      "url": "https://db2.duckmath.org/2022/unity4/uno-online/index.html",
+      "art": "content/duckmath-import/covers/530.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1248,
+      "sourceId": 561,
+      "name": "Burnout Drift Hunter",
+      "url": "https://db2.duckmath.org/2022/unity4/burnout-drift-hunter/index.html",
+      "art": "content/duckmath-import/covers/561.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1249,
+      "sourceId": 601,
+      "name": "8 Ball Pool Billiard",
+      "url": "https://db2.duckmath.org/2022/unity3/8-ball-pool-billiard/index.html",
+      "art": "content/duckmath-import/covers/601.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1250,
+      "sourceId": 579,
+      "name": "Agent Smith",
+      "url": "https://db2.duckmath.org/2021/unity/agent-smith/index.html",
+      "art": "content/duckmath-import/covers/579.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1251,
+      "sourceId": 251,
+      "name": "Stickman Peacekeeper",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_peacekeeper/index.html?kiz10",
+      "art": "content/duckmath-import/covers/251.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1252,
+      "sourceId": 654,
+      "name": "Among Impostor",
+      "url": "https://db2.duckmath.org/2023/construct/234/among-impostor/index.html",
+      "art": "content/duckmath-import/covers/654.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1253,
+      "sourceId": 557,
+      "name": "Deer Hunter",
+      "url": "https://db2.duckmath.org/2021/1/deer-hunter/index.html",
+      "art": "content/duckmath-import/covers/557.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1254,
+      "sourceId": 757,
+      "name": "Only Up Galatrix",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=only-up",
+      "art": "content/duckmath-import/covers/757.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1255,
+      "sourceId": 292,
+      "name": "Breaking The Bank",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/breakingthebank/index.html",
+      "art": "content/duckmath-import/covers/292.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1256,
+      "sourceId": 546,
+      "name": "F1 Drift Racer",
+      "url": "https://db2.duckmath.org/2022/construct/134/f1-drift-racer/index.html",
+      "art": "content/duckmath-import/covers/546.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1257,
+      "sourceId": 642,
+      "name": "Basketball Slam Dunk",
+      "url": "https://db2.duckmath.org/2021/unity2/basketball-slam-dunk/index.html",
+      "art": "content/duckmath-import/covers/642.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1258,
+      "sourceId": 535,
+      "name": "Funny Shooter Bro",
+      "url": "https://db2.duckmath.org/2024/unity/funny-shooter-bro/index.html",
+      "art": "content/duckmath-import/covers/535.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1259,
+      "sourceId": 629,
+      "name": "Cargo Jeep Racing",
+      "url": "https://db2.duckmath.org/2021/4/cargo-jeep-racing/index.html",
+      "art": "content/duckmath-import/covers/629.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1260,
+      "sourceId": 760,
+      "name": "Mystery Hunt",
+      "url": "https://db2.duckmath.org/2026/galatrix/mystery-hunt/index.html",
+      "art": "content/duckmath-import/covers/760.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1261,
+      "sourceId": 596,
+      "name": "Tractor Farming Simulator",
+      "url": "https://db2.duckmath.org/2022/unity/tractor-farming-simulator/index.html",
+      "art": "content/duckmath-import/covers/596.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1262,
+      "sourceId": 735,
+      "name": "Elastic Duck",
+      "url": "https://db2.duckmath.org/2026/more/elastic-duck/index.html",
+      "art": "content/duckmath-import/covers/735.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1263,
+      "sourceId": 357,
+      "name": "Nova Craft",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/nova_craft/index.html",
+      "art": "content/duckmath-import/covers/357.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1264,
+      "sourceId": 648,
+      "name": "Wheres My Pizza",
+      "url": "https://db2.duckmath.org/2024/wix/wheres-my-pizza/index.html",
+      "art": "content/duckmath-import/covers/648.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1265,
+      "sourceId": 372,
+      "name": "Marble Skies",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/marble_skies/index.html",
+      "art": "content/duckmath-import/covers/372.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1266,
+      "sourceId": 532,
+      "name": "Egg Car Racing",
+      "url": "https://db2.duckmath.org/2024/construct/289/egg-car-racing/index.html",
+      "art": "content/duckmath-import/covers/532.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1267,
+      "sourceId": 189,
+      "name": "Fortnite Z",
+      "url": "https://turbowarp.org/404950182/embed",
+      "art": "content/duckmath-import/covers/189.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1268,
+      "sourceId": 428,
+      "name": "Orb Farm",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/orb_farm/index.html",
+      "art": "content/duckmath-import/covers/428.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1269,
+      "sourceId": 720,
+      "name": "Snaker IO",
+      "url": "https://db2.duckmath.org/2026/more/snaker-io/index.html",
+      "art": "content/duckmath-import/covers/720.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1270,
+      "sourceId": 527,
+      "name": "Rooftop Duel",
+      "url": "https://db2.duckmath.org/2025/construct/213/rooftop-duel/index.html",
+      "art": "content/duckmath-import/covers/527.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1271,
+      "sourceId": 382,
+      "name": "Super Stickman Golf",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/super_stickman_golf/index.html",
+      "art": "content/duckmath-import/covers/382.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1272,
+      "sourceId": 533,
+      "name": "Cube Worlds",
+      "url": "https://db2.duckmath.org/2025/html/cube-worlds/index.html",
+      "art": "content/duckmath-import/covers/533.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1273,
+      "sourceId": 333,
+      "name": "Mini Shooters",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_shooters/index.html",
+      "art": "content/duckmath-import/covers/333.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1274,
+      "sourceId": 660,
+      "name": "Neon Moto Driver",
+      "url": "https://db2.duckmath.org/2022/construct/138/neon-moto-driver/index.html",
+      "art": "content/duckmath-import/covers/660.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1275,
+      "sourceId": 489,
+      "name": "Crown Defense",
+      "url": "https://db2.duckmath.org/2025/construct/337/crown-defense/index.html",
+      "art": "content/duckmath-import/covers/489.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1276,
+      "sourceId": 541,
+      "name": "Super Mini Racing",
+      "url": "https://db2.duckmath.org/2022/unity4/super-mini-racing/index.html",
+      "art": "content/duckmath-import/covers/541.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1277,
+      "sourceId": 172,
+      "name": "Draw The Bridge",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/draw_the_bridge/index.html",
+      "art": "content/duckmath-import/covers/172.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1278,
+      "sourceId": 354,
+      "name": "Helix Jump",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/helix_jump/index.html",
+      "art": "content/duckmath-import/covers/354.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1279,
+      "sourceId": 616,
+      "name": "Classicube",
+      "url": "https://db2.duckmath.org/2024/cube/classicube/index.html",
+      "art": "content/duckmath-import/covers/616.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1280,
+      "sourceId": 543,
+      "name": "Crazy Moto Racing",
+      "url": "https://db2.duckmath.org/2022/unity3/crazy-moto-racing/index.html",
+      "art": "content/duckmath-import/covers/543.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1281,
+      "sourceId": 539,
+      "name": "Fall Boys",
+      "url": "https://db2.duckmath.org/2023/unity3/fall-boys/index.html",
+      "art": "content/duckmath-import/covers/539.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1282,
+      "sourceId": 406,
+      "name": "Potty Racers 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pottyracers2/index.html",
+      "art": "content/duckmath-import/covers/406.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1283,
+      "sourceId": 573,
+      "name": "Crazy Stickman Physics",
+      "url": "https://db2.duckmath.org/2023/construct/185/crazy-stickman-physics/index.html",
+      "art": "content/duckmath-import/covers/573.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1284,
+      "sourceId": 416,
+      "name": "Ducklingsio",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/ducklingsio/index.html",
+      "art": "content/duckmath-import/covers/416.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1285,
+      "sourceId": 179,
+      "name": "Endless Lake",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/endless_lake/index.html",
+      "art": "content/duckmath-import/covers/179.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1286,
+      "sourceId": 599,
+      "name": "Fun Party Makeup",
+      "url": "https://db2.duckmath.org/2021/4/fun-party-makeup/index.html",
+      "art": "content/duckmath-import/covers/599.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1287,
+      "sourceId": 542,
+      "name": "Xtreme Paintball Wars",
+      "url": "https://db2.duckmath.org/2023/unity2/xtreme-paintball-wars/index.html",
+      "art": "content/duckmath-import/covers/542.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1288,
+      "sourceId": 624,
+      "name": "Conquer Kingdoms",
+      "url": "https://db2.duckmath.org/2025/unity/conquer-kingdoms/index.html",
+      "art": "content/duckmath-import/covers/624.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1289,
+      "sourceId": 752,
+      "name": "Su Battle Royale Galatrix",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=su-battle-royale",
+      "art": "content/duckmath-import/covers/752.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1290,
+      "sourceId": 553,
+      "name": "2 Player Crazy Racer",
+      "url": "https://db2.duckmath.org/2022/unity3/2-player-crazy-racer/index.html",
+      "art": "content/duckmath-import/covers/553.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1291,
+      "sourceId": 213,
+      "name": "Cat Miner 2",
+      "url": "https://scratch.mit.edu/projects/351793769/embed",
+      "art": "content/duckmath-import/covers/213.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1292,
+      "sourceId": 317,
+      "name": "Storm The House",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse/index.html",
+      "art": "content/duckmath-import/covers/317.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1293,
+      "sourceId": 316,
+      "name": "Storm The House 3",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse3/index.html",
+      "art": "content/duckmath-import/covers/316.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1294,
+      "sourceId": 551,
+      "name": "Kawaii Shooter",
+      "url": "https://db2.duckmath.org/2024/unity/kawaii-shooter/index.html",
+      "art": "content/duckmath-import/covers/551.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1295,
+      "sourceId": 759,
+      "name": "Parkour Obby Galatrix",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=parkour-obby",
+      "art": "content/duckmath-import/covers/759.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1296,
+      "sourceId": 656,
+      "name": "Mini Cars Racing",
+      "url": "https://db2.duckmath.org/2021/unity/mini-cars-racing/index.html",
+      "art": "content/duckmath-import/covers/656.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1297,
+      "sourceId": 528,
+      "name": "State IO Wars",
+      "url": "https://db2.duckmath.org/2024/construct/233/state-io-wars/index.html",
+      "art": "content/duckmath-import/covers/528.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1298,
+      "sourceId": 621,
+      "name": "Hexa Puzzle",
+      "url": "https://db2.duckmath.org/2024/unity2/hexa-puzzle/index.html",
+      "art": "content/duckmath-import/covers/621.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1299,
+      "sourceId": 544,
+      "name": "Hero Rush Tower Defense",
+      "url": "https://db2.duckmath.org/2023/unity/hero-rush-tower-defense/index.html",
+      "art": "content/duckmath-import/covers/544.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1300,
+      "sourceId": 657,
+      "name": "Squad Shooter",
+      "url": "https://db2.duckmath.org/2024/unity2/squad-shooter/index.html",
+      "art": "content/duckmath-import/covers/657.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1301,
+      "sourceId": 702,
+      "name": "Age Of Battle",
+      "url": "https://db2.duckmath.org/2026/unity/age-of-battle/index.html",
+      "art": "content/duckmath-import/covers/702.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1302,
+      "sourceId": 537,
+      "name": "Supermarket Simulator",
+      "url": "https://db2.duckmath.org/2025/unity/supermarket-simulator/index.html",
+      "art": "content/duckmath-import/covers/537.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1303,
+      "sourceId": 373,
+      "name": "Vapor Trails",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/vapor_trails/index.html",
+      "art": "content/duckmath-import/covers/373.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1304,
+      "sourceId": 620,
+      "name": "Subway Idle 3d",
+      "url": "https://db2.duckmath.org/2022/unity4/subway-idle-3d/index.html",
+      "art": "content/duckmath-import/covers/620.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1305,
+      "sourceId": 643,
+      "name": "Kingdom Attack",
+      "url": "https://db2.duckmath.org/2021/unity3/kingdom-attack/index.html",
+      "art": "content/duckmath-import/covers/643.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1306,
+      "sourceId": 696,
+      "name": "Diggy",
+      "url": "https://db2.duckmath.org/2024/flash/diggy/index.html",
+      "art": "content/duckmath-import/covers/696.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1307,
+      "sourceId": 694,
+      "name": "Awesome Pirates",
+      "url": "https://db2.duckmath.org/2024/flash/awesome-pirates/index.html",
+      "art": "content/duckmath-import/covers/694.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1308,
+      "sourceId": 659,
+      "name": "Stick Guys Defense",
+      "url": "https://db2.duckmath.org/2022/unity3/stick-guys-defense/index.html",
+      "art": "content/duckmath-import/covers/659.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1309,
+      "sourceId": 584,
+      "name": "Cobraz IO Classic",
+      "url": "https://db2.duckmath.org/2022/unity/cobraz-io-classic/index.html",
+      "art": "content/duckmath-import/covers/584.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1310,
+      "sourceId": 407,
+      "name": "Super Mario Defense",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/super_mario_defense/index.html",
+      "art": "content/duckmath-import/covers/407.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1311,
+      "sourceId": 578,
+      "name": "Darkness Survivors",
+      "url": "https://db2.duckmath.org/2024/q2/darkness-survivors/index.html",
+      "art": "content/duckmath-import/covers/578.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1312,
+      "sourceId": 525,
+      "name": "Farming Island",
+      "url": "https://db2.duckmath.org/2025/unity/farming-island/index.html",
+      "art": "content/duckmath-import/covers/525.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1313,
+      "sourceId": 552,
+      "name": "Doggo Clicker",
+      "url": "https://db2.duckmath.org/2024/gm/games4/doggo-clicker/index.html",
+      "art": "content/duckmath-import/covers/552.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1314,
+      "sourceId": 405,
+      "name": "Kawai Run 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/kawai_run_2_offline/index.html",
+      "art": "content/duckmath-import/covers/405.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1315,
+      "sourceId": 558,
+      "name": "Idle Restaurant",
+      "url": "https://db2.duckmath.org/2023/unity2/idle-restaurant/index.html",
+      "art": "content/duckmath-import/covers/558.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1316,
+      "sourceId": 335,
+      "name": "Neighborhood Defense",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/neighborhood_defense/index.html",
+      "art": "content/duckmath-import/covers/335.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1317,
+      "sourceId": 577,
+      "name": "War Simulator",
+      "url": "https://db2.duckmath.org/2021/unity2/war-simulator/index.html",
+      "art": "content/duckmath-import/covers/577.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1318,
+      "sourceId": 593,
+      "name": "Find It",
+      "url": "https://db2.duckmath.org/2025/unity/find-it/index.html",
+      "art": "content/duckmath-import/covers/593.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1319,
+      "sourceId": 555,
+      "name": "Stunt Simulator 2",
+      "url": "https://db2.duckmath.org/2021/unity3/stunt-simulator-2/index.html",
+      "art": "content/duckmath-import/covers/555.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1320,
+      "sourceId": 564,
+      "name": "Xmas Cookie Clicker",
+      "url": "https://db2.duckmath.org/2023/construct/288/xmas-cookie-clicker/index.html",
+      "art": "content/duckmath-import/covers/564.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1321,
+      "sourceId": 685,
+      "name": "Rogue Soul 2",
+      "url": "https://db2.duckmath.org/2024/flash/rogue-soul-2/index.html",
+      "art": "content/duckmath-import/covers/685.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1322,
+      "sourceId": 226,
+      "name": "Pizza Party",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/pizza_party/index.html",
+      "art": "content/duckmath-import/covers/226.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1323,
+      "sourceId": 395,
+      "name": "Slime Rush Td",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/slime_rush_td/index.html",
+      "art": "content/duckmath-import/covers/395.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1324,
+      "sourceId": 538,
+      "name": "Survival Island",
+      "url": "https://db2.duckmath.org/2024/unity2/survival-island/index.html",
+      "art": "content/duckmath-import/covers/538.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1325,
+      "sourceId": 582,
+      "name": "Speedrun Parkour",
+      "url": "https://db2.duckmath.org/2022/construct/145/speedrun-parkour/index.html",
+      "art": "content/duckmath-import/covers/582.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1326,
+      "sourceId": 581,
+      "name": "Mafia Getaway Cars",
+      "url": "https://db2.duckmath.org/2025/construct/298/mafia-getaway-cars/index.html",
+      "art": "content/duckmath-import/covers/581.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1327,
+      "sourceId": 587,
+      "name": "The Farmer",
+      "url": "https://db2.duckmath.org/2022/unity/the-farmer/index.html",
+      "art": "content/duckmath-import/covers/587.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1328,
+      "sourceId": 513,
+      "name": "Monster Survivors",
+      "url": "https://db2.duckmath.org/2025/unity/monster-survivors/index.html",
+      "art": "content/duckmath-import/covers/513.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1329,
+      "sourceId": 580,
+      "name": "Car Wash",
+      "url": "https://db2.duckmath.org/2023/unity2/car-wash/index.html",
+      "art": "content/duckmath-import/covers/580.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1330,
+      "sourceId": 647,
+      "name": "Kingdom Battle 3d",
+      "url": "https://db2.duckmath.org/2025/unity2/kingdom-battle-3d/index.html",
+      "art": "content/duckmath-import/covers/647.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1331,
+      "sourceId": 576,
+      "name": "Tank Arena",
+      "url": "https://db2.duckmath.org/2025/construct/293/tank-arena/index.html",
+      "art": "content/duckmath-import/covers/576.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1332,
+      "sourceId": 200,
+      "name": "Grand Prix Multiplication",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/grand_prix_multiplication/index.html",
+      "art": "content/duckmath-import/covers/200.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1333,
+      "sourceId": 204,
+      "name": "Cool Game",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/heck_sucker/index.html",
+      "art": "content/duckmath-import/covers/204.png",
+      "entryStatus": 200
+    },
+    {
+      "id": 1334,
+      "sourceId": 548,
+      "name": "American Touchdown",
+      "url": "https://db2.duckmath.org/2021/unity3/american-touchdown/index.html",
+      "art": "content/duckmath-import/covers/548.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1335,
+      "sourceId": 690,
+      "name": "Kingdom Rush Frontiers",
+      "url": "https://db2.duckmath.org/2024/flash/kingdom-rush-frontiers/index.html",
+      "art": "content/duckmath-import/covers/690.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1336,
+      "sourceId": 583,
+      "name": "Train Racing",
+      "url": "https://db2.duckmath.org/2022/construct/120/train-racing/index.html",
+      "art": "content/duckmath-import/covers/583.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1338,
+      "sourceId": 574,
+      "name": "War Of Ships IO",
+      "url": "https://db2.duckmath.org/2022/unity3/war-of-ships-io/index.html",
+      "art": "content/duckmath-import/covers/574.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1339,
+      "sourceId": 523,
+      "name": "Nuts And Bolts Puzzle",
+      "url": "https://db2.duckmath.org/2025/unity/nuts-and-bolts-puzzle/index.html",
+      "art": "content/duckmath-import/covers/523.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1340,
+      "sourceId": 572,
+      "name": "Powerslide Kart Simulator",
+      "url": "https://db2.duckmath.org/2022/unity3/powerslide-kart-simulator/index.html",
+      "art": "content/duckmath-import/covers/572.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1341,
+      "sourceId": 529,
+      "name": "Paw Clicker",
+      "url": "https://db2.duckmath.org/2025/construct/331/paw-clicker/index.html",
+      "art": "content/duckmath-import/covers/529.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1342,
+      "sourceId": 187,
+      "name": "Flappy Circle",
+      "url": "https://dives05.github.io/flappyCircle/",
+      "art": "content/duckmath-import/covers/187.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1343,
+      "sourceId": 630,
+      "name": "Mini Zombie Shooters",
+      "url": "https://db2.duckmath.org/2022/construct/162/mini-zombie-shooters/index.html",
+      "art": "content/duckmath-import/covers/630.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1344,
+      "sourceId": 622,
+      "name": "Bubble Shooter Easy",
+      "url": "https://db2.duckmath.org/2024/koz/bubble-shooter-easy/index.html",
+      "art": "content/duckmath-import/covers/622.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1345,
+      "sourceId": 559,
+      "name": "Snake Wars",
+      "url": "https://db2.duckmath.org/2024/unity/snake-wars/index.html",
+      "art": "content/duckmath-import/covers/559.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1346,
+      "sourceId": 322,
+      "name": "Tiny Castle",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/tinycastle/index.html",
+      "art": "content/duckmath-import/covers/322.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1347,
+      "sourceId": 521,
+      "name": "Tile Match",
+      "url": "https://db2.duckmath.org/2025/unity/tile-match/index.html",
+      "art": "content/duckmath-import/covers/521.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1348,
+      "sourceId": 594,
+      "name": "Head Basketball",
+      "url": "https://db2.duckmath.org/2022/unity/head-basketball/index.html",
+      "art": "content/duckmath-import/covers/594.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1349,
+      "sourceId": 640,
+      "name": "Paper Planets",
+      "url": "https://db2.duckmath.org/2023/unity3/paper-planets/index.html",
+      "art": "content/duckmath-import/covers/640.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1350,
+      "sourceId": 299,
+      "name": "Freeway Fury 2",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/freewayfury2/index.html",
+      "art": "content/duckmath-import/covers/299.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1351,
+      "sourceId": 589,
+      "name": "Hover Racer Pro",
+      "url": "https://db2.duckmath.org/2021/unity/hover-racer-pro/index.html",
+      "art": "content/duckmath-import/covers/589.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1352,
+      "sourceId": 693,
+      "name": "Cactus Mccoy 1",
+      "url": "https://db2.duckmath.org/2024/flash/cactus-mccoy-1/index.html",
+      "art": "content/duckmath-import/covers/693.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1353,
+      "sourceId": 619,
+      "name": "Cake Match Puzzle",
+      "url": "https://db2.duckmath.org/2024/unity3/cake-match-puzzle/index.html",
+      "art": "content/duckmath-import/covers/619.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1354,
+      "sourceId": 695,
+      "name": "Doom 2d",
+      "url": "https://db2.duckmath.org/2024/flash/doom-2d/index.html",
+      "art": "content/duckmath-import/covers/695.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1355,
+      "sourceId": 652,
+      "name": "Dont Fall IO",
+      "url": "https://db2.duckmath.org/2021/unity/dont-fall-io/index.html",
+      "art": "content/duckmath-import/covers/652.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1356,
+      "sourceId": 563,
+      "name": "Survival Craft",
+      "url": "https://db2.duckmath.org/2022/unity/survival-craft/index.html",
+      "art": "content/duckmath-import/covers/563.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1357,
+      "sourceId": 585,
+      "name": "Crazy Hill Climb",
+      "url": "https://db2.duckmath.org/2023/construct/209/crazy-hill-climb/index.html",
+      "art": "content/duckmath-import/covers/585.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1358,
+      "sourceId": 758,
+      "name": "Splashpoint",
+      "url": "https://db2.duckmath.org/2001/galatrix/index.html?class=splashpoint",
+      "art": "content/duckmath-import/covers/758.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1359,
+      "sourceId": 276,
+      "name": "Xx142 B2.exe",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/xx142-b2.exe/index.html",
+      "art": "content/duckmath-import/covers/276.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1360,
+      "sourceId": 588,
+      "name": "Galactic Driver",
+      "url": "https://db2.duckmath.org/2022/construct/65/galactic-driver/index.html",
+      "art": "content/duckmath-import/covers/588.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1361,
+      "sourceId": 570,
+      "name": "The Farmer Craft",
+      "url": "https://db2.duckmath.org/2022/unity4/the-farmer-craft/index.html",
+      "art": "content/duckmath-import/covers/570.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1362,
+      "sourceId": 590,
+      "name": "Storm City Mafia",
+      "url": "https://db2.duckmath.org/2022/unity/storm-city-mafia/index.html",
+      "art": "content/duckmath-import/covers/590.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1363,
+      "sourceId": 586,
+      "name": "Hill Climb Cars",
+      "url": "https://db2.duckmath.org/2021/3/hill-climb-cars/index.html",
+      "art": "content/duckmath-import/covers/586.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1364,
+      "sourceId": 650,
+      "name": "Veggie Survivors",
+      "url": "https://db2.duckmath.org/2025/unity3/veggie-survivors/index.html",
+      "art": "content/duckmath-import/covers/650.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1365,
+      "sourceId": 565,
+      "name": "Mahjong",
+      "url": "https://db2.duckmath.org/2025/unity/mahjong/index.html",
+      "art": "content/duckmath-import/covers/565.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1366,
+      "sourceId": 699,
+      "name": "Gold Miner",
+      "url": "https://db2.duckmath.org/2024/flash/gold-miner/index.html",
+      "art": "content/duckmath-import/covers/699.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1367,
+      "sourceId": 547,
+      "name": "Voxel World",
+      "url": "https://db2.duckmath.org/2025/unity/voxel-world/index.html",
+      "art": "content/duckmath-import/covers/547.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1368,
+      "sourceId": 562,
+      "name": "Soul Essence Adventure",
+      "url": "https://db2.duckmath.org/2022/unity2/soul-essence-adventure/index.html",
+      "art": "content/duckmath-import/covers/562.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1369,
+      "sourceId": 215,
+      "name": "Money Movers",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/money_movers/index.html",
+      "art": "content/duckmath-import/covers/215.webp",
+      "entryStatus": 200
+    },
+    {
+      "id": 1370,
+      "sourceId": 598,
+      "name": "Heist Escape",
+      "url": "https://db2.duckmath.org/2022/construct/119/heist-escape/index.html",
+      "art": "content/duckmath-import/covers/598.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1371,
+      "sourceId": 697,
+      "name": "Siegius",
+      "url": "https://db2.duckmath.org/2024/flash/siegius/index.html",
+      "art": "content/duckmath-import/covers/697.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1372,
+      "sourceId": 337,
+      "name": "Fantasy Tower Defense",
+      "url": "https://db2.duckmath.org/2022/unity/fantasy-tower-defense/index.html",
+      "art": "content/duckmath-import/covers/337.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1373,
+      "sourceId": 631,
+      "name": "Arena Of Heroes",
+      "url": "https://db2.duckmath.org/2022/unity/arena-of-heroes/index.html",
+      "art": "content/duckmath-import/covers/631.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1374,
+      "sourceId": 692,
+      "name": "Bookworm",
+      "url": "https://db2.duckmath.org/2024/flash/bookworm/index.html",
+      "art": "content/duckmath-import/covers/692.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1375,
+      "sourceId": 591,
+      "name": "Hook Wars",
+      "url": "https://db2.duckmath.org/2023/unity3/hook-wars/index.html",
+      "art": "content/duckmath-import/covers/591.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1376,
+      "sourceId": 597,
+      "name": "Marco",
+      "url": "https://db2.duckmath.org/2023/unity/marco/index.html",
+      "art": "content/duckmath-import/covers/597.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1377,
+      "sourceId": 633,
+      "name": "Math Experta",
+      "url": "https://db2.duckmath.org/2024/unity2/math-experta/index.html",
+      "art": "content/duckmath-import/covers/633.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1378,
+      "sourceId": 698,
+      "name": "Cactus Mccoy 2",
+      "url": "https://db2.duckmath.org/2024/flash/cactus-mccoy-2/index.html",
+      "art": "content/duckmath-import/covers/698.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1379,
+      "sourceId": 404,
+      "name": "Jewelanche",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/jewelanche/index.html",
+      "art": "content/duckmath-import/covers/404.jpg",
+      "entryStatus": 200
+    },
+    {
+      "id": 1380,
+      "sourceId": 560,
+      "name": "Snake",
+      "url": "https://db2.duckmath.org/2024/phaser/snake/index.html",
+      "art": "content/duckmath-import/covers/560.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1381,
+      "sourceId": 625,
+      "name": "Solitaire Adventure",
+      "url": "https://db2.duckmath.org/2022/unity4/solitaire-adventure/index.html",
+      "art": "content/duckmath-import/covers/625.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1382,
+      "sourceId": 567,
+      "name": "Nova Billiard",
+      "url": "https://db2.duckmath.org/2021/unity2/nova-billiard/index.html",
+      "art": "content/duckmath-import/covers/567.jpg",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1383,
+      "sourceId": 661,
+      "name": "Diver Down",
+      "url": "https://db2.duckmath.org/2024/godot/diver-down/index.html",
+      "art": "content/duckmath-import/covers/661.webp",
+      "entryStatus": 200,
+      "directEntryChecked": true
+    },
+    {
+      "id": 1384,
+      "sourceId": 719,
+      "name": "Maddoxcraft",
+      "url": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/maddox/maddoxcraft.html",
+      "art": "content/duckmath-import/covers/719.jpg",
+      "entryStatus": 200
+    }
+  ],
+  "skipped": [
+    {
+      "sourceId": 410,
+      "title": "race-survival-arena-king",
+      "reason": "Duplicate title",
+      "match": "Survival Race"
+    },
+    {
+      "sourceId": 282,
+      "title": "eagle-craft",
+      "reason": "Duplicate title",
+      "match": "Minecraft — Multi-Version"
+    },
+    {
+      "sourceId": 343,
+      "title": "gun-spin",
+      "reason": "Duplicate title",
+      "match": "Gunspin"
+    },
+    {
+      "sourceId": 201,
+      "title": "granny",
+      "reason": "Duplicate title",
+      "match": "Granny"
+    },
+    {
+      "sourceId": 393,
+      "title": "ragdoll-archers",
+      "reason": "Duplicate title",
+      "match": "Ragdoll Archers"
+    },
+    {
+      "sourceId": 248,
+      "title": "snow-rider-3d",
+      "reason": "Duplicate title",
+      "match": "Snow Rider 3D"
+    },
+    {
+      "sourceId": 186,
+      "title": "five-nights-at-freddys",
+      "reason": "Duplicate title",
+      "match": "Five Nights at Freddy's"
+    },
+    {
+      "sourceId": 218,
+      "title": "moto-x3m",
+      "reason": "Duplicate title",
+      "match": "Moto X3M"
+    },
+    {
+      "sourceId": 450,
+      "title": "twerk-race-3d",
+      "reason": "Duplicate title",
+      "match": "Twerk Race 3D"
+    },
+    {
+      "sourceId": 430,
+      "title": "steal-a-brainrot",
+      "reason": "Duplicate title",
+      "match": "Steal A Brainrot"
+    },
+    {
+      "sourceId": 419,
+      "title": "ragdoll-hit",
+      "reason": "Duplicate title",
+      "match": "Ragdoll Hit"
+    },
+    {
+      "sourceId": 146,
+      "title": "among-us",
+      "reason": "Duplicate title",
+      "match": "Among Us (real)"
+    },
+    {
+      "sourceId": 427,
+      "title": "ultrakill",
+      "reason": "Duplicate title",
+      "match": "ULTRAKILL"
+    },
+    {
+      "sourceId": 182,
+      "title": "five-nights-at-freddys-2",
+      "reason": "Duplicate title",
+      "match": "Five Nights at Freddy's 2"
+    },
+    {
+      "sourceId": 250,
+      "title": "sh3llsh0ck",
+      "reason": "Service or hub rather than a standalone game"
+    },
+    {
+      "sourceId": 191,
+      "title": "friday-night-funkin",
+      "reason": "Duplicate title",
+      "match": "Friday Night Funkin"
+    },
+    {
+      "sourceId": 411,
+      "title": "thorns-and-ballons",
+      "reason": "Duplicate title",
+      "match": "Thorns and Balloons"
+    },
+    {
+      "sourceId": 280,
+      "title": "cookie-clicker",
+      "reason": "Duplicate title",
+      "match": "Cookie Clicker"
+    },
+    {
+      "sourceId": 386,
+      "title": "bridge-race",
+      "reason": "Duplicate title",
+      "match": "Bridge Race"
+    },
+    {
+      "sourceId": 415,
+      "title": "super-liquid-soccer",
+      "reason": "Duplicate title",
+      "match": "Super Liquid Soccer"
+    },
+    {
+      "sourceId": 457,
+      "title": "football-bros",
+      "reason": "Duplicate title",
+      "match": "Football Bros"
+    },
+    {
+      "sourceId": 460,
+      "title": "baseball-bros",
+      "reason": "Duplicate title",
+      "match": "Baseball Bros"
+    },
+    {
+      "sourceId": 353,
+      "title": "solar-smash",
+      "reason": "Duplicate title",
+      "match": "Solar Smash"
+    },
+    {
+      "sourceId": 453,
+      "title": "geometry-dash",
+      "reason": "Duplicate title",
+      "match": "Geometry Dash"
+    },
+    {
+      "sourceId": 455,
+      "title": "pizza-tower",
+      "reason": "Duplicate title",
+      "match": "Pizza Tower"
+    },
+    {
+      "sourceId": 152,
+      "title": "baldis-basics",
+      "reason": "Duplicate title",
+      "match": "Baldi's Basics"
+    },
+    {
+      "sourceId": 441,
+      "title": "doki-doki-literature-club",
+      "reason": "Duplicate title",
+      "match": "Doki Doki Literature Club"
+    },
+    {
+      "sourceId": 153,
+      "title": "basketball-stars",
+      "reason": "Duplicate title",
+      "match": "Basketball Stars"
+    },
+    {
+      "sourceId": 725,
+      "title": "tomodachi-collection",
+      "reason": "Duplicate title",
+      "match": "Tomodachi Collection"
+    },
+    {
+      "sourceId": 432,
+      "title": "pokemon-emerald",
+      "reason": "Duplicate title",
+      "match": "Pokemon Emerald"
+    },
+    {
+      "sourceId": 497,
+      "title": "crazy-cattle-3d-pro",
+      "reason": "Duplicate title",
+      "match": "Crazy Cattle 3D"
+    },
+    {
+      "sourceId": 500,
+      "title": "real-flight-simulator",
+      "reason": "Duplicate title",
+      "match": "Real Flight Simulator"
+    },
+    {
+      "sourceId": 700,
+      "title": "drift-hunters-2024",
+      "reason": "Duplicate title",
+      "match": "Drift Hunters"
+    },
+    {
+      "sourceId": 442,
+      "title": "undertale-yellow",
+      "reason": "Duplicate title",
+      "match": "Undertale Yellow"
+    },
+    {
+      "sourceId": 247,
+      "title": "smash-karts",
+      "reason": "Duplicate title",
+      "match": "Smash Karts"
+    },
+    {
+      "sourceId": 142,
+      "title": "1v1.lol",
+      "reason": "Duplicate title",
+      "match": "1v1.LoL"
+    },
+    {
+      "sourceId": 420,
+      "title": "cod-zombies-portable",
+      "reason": "Duplicate title",
+      "match": "COD Nazi Zombies Portable"
+    },
+    {
+      "sourceId": 448,
+      "title": "clash-royale",
+      "reason": "Duplicate title",
+      "match": "Clash Royale"
+    },
+    {
+      "sourceId": 522,
+      "title": "drift-hunters-pro",
+      "reason": "Duplicate title",
+      "match": "Drift Hunters"
+    },
+    {
+      "sourceId": 184,
+      "title": "five-nights-at-freddys-4",
+      "reason": "Duplicate title",
+      "match": "Five Nights at Freddy's 4"
+    },
+    {
+      "sourceId": 465,
+      "title": "basket-bros",
+      "reason": "Duplicate title",
+      "match": "Basket Bros"
+    },
+    {
+      "sourceId": 385,
+      "title": "bloonstd-5",
+      "reason": "Duplicate title",
+      "match": "Bloons TD 5"
+    },
+    {
+      "sourceId": 449,
+      "title": "hollow-knight",
+      "reason": "Duplicate title",
+      "match": "Hollow Knight"
+    },
+    {
+      "sourceId": 155,
+      "title": "e-life-simulator",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 203,
+      "title": "happy-wheels",
+      "reason": "Duplicate title",
+      "match": "Happy Wheels"
+    },
+    {
+      "sourceId": 741,
+      "title": "galatrix",
+      "reason": "Duplicate title",
+      "match": "Roblox"
+    },
+    {
+      "sourceId": 205,
+      "title": "hole.io",
+      "reason": "Duplicate title",
+      "match": "Hole.io"
+    },
+    {
+      "sourceId": 245,
+      "title": "super-mario-64",
+      "reason": "Duplicate title",
+      "match": "Super Mario 64"
+    },
+    {
+      "sourceId": 249,
+      "title": "spiral-roll",
+      "reason": "Duplicate title",
+      "match": "Spiral Roll"
+    },
+    {
+      "sourceId": 433,
+      "title": "pokemon-red",
+      "reason": "Duplicate title",
+      "match": "Pokemon Red"
+    },
+    {
+      "sourceId": 217,
+      "title": "moto-x3m-winter",
+      "reason": "Duplicate title",
+      "match": "Moto X3M Winter"
+    },
+    {
+      "sourceId": 499,
+      "title": "stickman-destruction",
+      "reason": "Duplicate title",
+      "match": "Stickman Destruction"
+    },
+    {
+      "sourceId": 173,
+      "title": "drift-boss",
+      "reason": "Duplicate title",
+      "match": "Drift Boss"
+    },
+    {
+      "sourceId": 157,
+      "title": "burrito-bison",
+      "reason": "Duplicate title",
+      "match": "Burrito Bison"
+    },
+    {
+      "sourceId": 708,
+      "title": "robux-cloud",
+      "reason": "Service or hub rather than a standalone game"
+    },
+    {
+      "sourceId": 183,
+      "title": "five-nights-at-freddys-3",
+      "reason": "Duplicate title",
+      "match": "Five Nights at Freddy's 3"
+    },
+    {
+      "sourceId": 151,
+      "title": "backrooms",
+      "reason": "Duplicate title",
+      "match": "Backrooms"
+    },
+    {
+      "sourceId": 232,
+      "title": "plants-vs-zombies",
+      "reason": "Duplicate title",
+      "match": "Plants vs Zombies"
+    },
+    {
+      "sourceId": 383,
+      "title": "crazycattle3d",
+      "reason": "Duplicate title",
+      "match": "Crazy Cattle 3D"
+    },
+    {
+      "sourceId": 309,
+      "title": "papas-freezeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Freezeria"
+    },
+    {
+      "sourceId": 604,
+      "title": "spacebar-clicker",
+      "reason": "Duplicate title",
+      "match": "Spacebar Clicker"
+    },
+    {
+      "sourceId": 148,
+      "title": "animal-crossing",
+      "reason": "Duplicate title",
+      "match": "Animal Crossing (GAMECUBE)"
+    },
+    {
+      "sourceId": 447,
+      "title": "bit-planes",
+      "reason": "Duplicate title",
+      "match": "BitPlanes"
+    },
+    {
+      "sourceId": 606,
+      "title": "drift-hunters",
+      "reason": "Duplicate title",
+      "match": "Drift Hunters"
+    },
+    {
+      "sourceId": 389,
+      "title": "moto-x3m-3",
+      "reason": "Duplicate title",
+      "match": "Moto X3M 3"
+    },
+    {
+      "sourceId": 321,
+      "title": "the-impossible-quiz",
+      "reason": "Duplicate title",
+      "match": "The Impossible Quiz"
+    },
+    {
+      "sourceId": 262,
+      "title": "temple-run-2",
+      "reason": "Duplicate title",
+      "match": "Temple Run 2"
+    },
+    {
+      "sourceId": 603,
+      "title": "sprunki",
+      "reason": "Duplicate title",
+      "match": "Sprunki"
+    },
+    {
+      "sourceId": 390,
+      "title": "moto-x3m-pool-party",
+      "reason": "Duplicate title",
+      "match": "Moto X3M Pool Party"
+    },
+    {
+      "sourceId": 515,
+      "title": "elastic-man",
+      "reason": "Duplicate title",
+      "match": "Elastic Man"
+    },
+    {
+      "sourceId": 391,
+      "title": "moto-x3m-spooky-land",
+      "reason": "Duplicate title",
+      "match": "Moto X3M Spooky"
+    },
+    {
+      "sourceId": 345,
+      "title": "ovo",
+      "reason": "Duplicate title",
+      "match": "OvO"
+    },
+    {
+      "sourceId": 177,
+      "title": "duck-life-4",
+      "reason": "Duplicate title",
+      "match": "Duck Life 4"
+    },
+    {
+      "sourceId": 665,
+      "title": "run-3-freezenova",
+      "reason": "Duplicate title",
+      "match": "Run 3"
+    },
+    {
+      "sourceId": 658,
+      "title": "we-become-what-we-behold",
+      "reason": "Duplicate title",
+      "match": "We Become What We Behold"
+    },
+    {
+      "sourceId": 609,
+      "title": "basket-random-pro",
+      "reason": "Duplicate title",
+      "match": "Basket Random"
+    },
+    {
+      "sourceId": 456,
+      "title": "growden-io",
+      "reason": "Duplicate title",
+      "match": "Growden.io"
+    },
+    {
+      "sourceId": 257,
+      "title": "super-mario-bros",
+      "reason": "Duplicate title",
+      "match": "Super Mario Bros"
+    },
+    {
+      "sourceId": 376,
+      "title": "basket-random",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 304,
+      "title": "learn-2-fly-2",
+      "reason": "Duplicate title",
+      "match": "Learn to Fly 2"
+    },
+    {
+      "sourceId": 359,
+      "title": "doge-miner",
+      "reason": "Duplicate title",
+      "match": "Doge Miner"
+    },
+    {
+      "sourceId": 470,
+      "title": "kart-bros",
+      "reason": "Duplicate title",
+      "match": "Kart Bros"
+    },
+    {
+      "sourceId": 336,
+      "title": "time-shooter-2",
+      "reason": "Duplicate title",
+      "match": "Time Shooter 2"
+    },
+    {
+      "sourceId": 210,
+      "title": "madalin-stunt-cars-2",
+      "reason": "Duplicate title",
+      "match": "Madalin Stunt Cars 2"
+    },
+    {
+      "sourceId": 239,
+      "title": "rooftop-snipers",
+      "reason": "Duplicate title",
+      "match": "Rooftop Snipers"
+    },
+    {
+      "sourceId": 164,
+      "title": "crazy-cars",
+      "reason": "Duplicate title",
+      "match": "Crazy Cars"
+    },
+    {
+      "sourceId": 208,
+      "title": "jetpack-joyride",
+      "reason": "Duplicate title",
+      "match": "Jetpack Joyride"
+    },
+    {
+      "sourceId": 290,
+      "title": "bloxorz",
+      "reason": "Duplicate title",
+      "match": "Bloxorz"
+    },
+    {
+      "sourceId": 261,
+      "title": "tanuki-sunset",
+      "reason": "Duplicate title",
+      "match": "Tanuki Sunset"
+    },
+    {
+      "sourceId": 171,
+      "title": "doom-1",
+      "reason": "Duplicate title",
+      "match": "DOOM"
+    },
+    {
+      "sourceId": 677,
+      "title": "papas-scooperia",
+      "reason": "Duplicate title",
+      "match": "Papa's Scooperia"
+    },
+    {
+      "sourceId": 230,
+      "title": "portal",
+      "reason": "Duplicate title",
+      "match": "Portal"
+    },
+    {
+      "sourceId": 311,
+      "title": "papas-tacomia",
+      "reason": "Duplicate title",
+      "match": "Papa's Taco Mia"
+    },
+    {
+      "sourceId": 258,
+      "title": "super-star-car",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 323,
+      "title": "the-worlds-hardest-game",
+      "reason": "Duplicate title",
+      "match": "The World's Hardest Game"
+    },
+    {
+      "sourceId": 418,
+      "title": "cheese-chompers-3d",
+      "reason": "Duplicate title",
+      "match": "Cheese Chompers 3D"
+    },
+    {
+      "sourceId": 503,
+      "title": "block-blast",
+      "reason": "Duplicate title",
+      "match": "Block Blast"
+    },
+    {
+      "sourceId": 174,
+      "title": "duck-life",
+      "reason": "Duplicate title",
+      "match": "Duck Life"
+    },
+    {
+      "sourceId": 454,
+      "title": "red-ball-4",
+      "reason": "Duplicate title",
+      "match": "Red Ball 4"
+    },
+    {
+      "sourceId": 168,
+      "title": "cs-surf",
+      "reason": "Duplicate title",
+      "match": "CS Surf"
+    },
+    {
+      "sourceId": 161,
+      "title": "cluster-rush",
+      "reason": "Duplicate title",
+      "match": "Cluster Rush"
+    },
+    {
+      "sourceId": 240,
+      "title": "run-3",
+      "reason": "Duplicate title",
+      "match": "Run 3"
+    },
+    {
+      "sourceId": 675,
+      "title": "papas-bakeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Bakeria"
+    },
+    {
+      "sourceId": 534,
+      "title": "highway-racer-pro",
+      "reason": "Duplicate title",
+      "match": "Highway Racer"
+    },
+    {
+      "sourceId": 676,
+      "title": "papas-donuteria",
+      "reason": "Duplicate title",
+      "match": "Papa's Donuteria"
+    },
+    {
+      "sourceId": 188,
+      "title": "flappy-bird",
+      "reason": "Duplicate title",
+      "match": "Flappy Bird"
+    },
+    {
+      "sourceId": 176,
+      "title": "duck-life-3",
+      "reason": "Duplicate title",
+      "match": "Duck Life 3"
+    },
+    {
+      "sourceId": 726,
+      "title": "famidash",
+      "reason": "Duplicate title",
+      "match": "Famidash"
+    },
+    {
+      "sourceId": 358,
+      "title": "little-alchemy-2",
+      "reason": "Duplicate title",
+      "match": "Little Alchemy 2"
+    },
+    {
+      "sourceId": 517,
+      "title": "soccer-random-pro",
+      "reason": "Duplicate title",
+      "match": "Soccer Random"
+    },
+    {
+      "sourceId": 308,
+      "title": "papas-burgeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Burgeria"
+    },
+    {
+      "sourceId": 330,
+      "title": "justfall.lol",
+      "reason": "Duplicate title",
+      "match": "JustFall.lol"
+    },
+    {
+      "sourceId": 674,
+      "title": "papas-cheeseria",
+      "reason": "Duplicate title",
+      "match": "Papa's Cheeseria"
+    },
+    {
+      "sourceId": 305,
+      "title": "meat-boy",
+      "reason": "Duplicate title",
+      "match": "Meatboy"
+    },
+    {
+      "sourceId": 678,
+      "title": "papas-sushiria",
+      "reason": "Duplicate title",
+      "match": "Papa's Sushiria"
+    },
+    {
+      "sourceId": 170,
+      "title": "doodle-jump",
+      "reason": "Duplicate title",
+      "match": "Doodle Jump"
+    },
+    {
+      "sourceId": 681,
+      "title": "papas-wingeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Wingeria"
+    },
+    {
+      "sourceId": 399,
+      "title": "deepest-sword",
+      "reason": "Duplicate title",
+      "match": "Deepest Sword"
+    },
+    {
+      "sourceId": 318,
+      "title": "super-smash-flash",
+      "reason": "Duplicate title",
+      "match": "Super Smash Flash"
+    },
+    {
+      "sourceId": 686,
+      "title": "papas-cupcakeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Cupcakeria"
+    },
+    {
+      "sourceId": 673,
+      "title": "learn-to-fly-3",
+      "reason": "Duplicate title",
+      "match": "Learn to Fly 3"
+    },
+    {
+      "sourceId": 683,
+      "title": "papas-pastaria",
+      "reason": "Duplicate title",
+      "match": "Papa's Pastaria"
+    },
+    {
+      "sourceId": 682,
+      "title": "papas-pancakeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Pancakeria"
+    },
+    {
+      "sourceId": 672,
+      "title": "swords-and-souls",
+      "reason": "Duplicate title",
+      "match": "Swords and Souls"
+    },
+    {
+      "sourceId": 237,
+      "title": "rodeo-stampede",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 273,
+      "title": "vex-8",
+      "reason": "Duplicate title",
+      "match": "Vex 8"
+    },
+    {
+      "sourceId": 375,
+      "title": "soccer-random",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 313,
+      "title": "raft-wars-2",
+      "reason": "Duplicate title",
+      "match": "Raft Wars 2"
+    },
+    {
+      "sourceId": 324,
+      "title": "the-worlds-hardest-game-2",
+      "reason": "Duplicate title",
+      "match": "The World's Hardest Game 2"
+    },
+    {
+      "sourceId": 611,
+      "title": "cool-cookie-clicker",
+      "reason": "Duplicate title",
+      "match": "Cookie Clicker"
+    },
+    {
+      "sourceId": 264,
+      "title": "tetris",
+      "reason": "Duplicate title",
+      "match": "Tetris"
+    },
+    {
+      "sourceId": 717,
+      "title": "riddle-school",
+      "reason": "Duplicate title",
+      "match": "Riddle School"
+    },
+    {
+      "sourceId": 688,
+      "title": "papas-hot-doggeria",
+      "reason": "Duplicate title",
+      "match": "Papa's Hot Doggeria"
+    },
+    {
+      "sourceId": 175,
+      "title": "duck-life-2",
+      "reason": "Duplicate title",
+      "match": "Duck Life 2"
+    },
+    {
+      "sourceId": 684,
+      "title": "learn-to-fly",
+      "reason": "Duplicate title",
+      "match": "Learn to Fly"
+    },
+    {
+      "sourceId": 143,
+      "title": "2048",
+      "reason": "Duplicate title",
+      "match": "2048"
+    },
+    {
+      "sourceId": 680,
+      "title": "learn-to-fly-idle",
+      "reason": "Duplicate title",
+      "match": "Learn to Fly Idle"
+    },
+    {
+      "sourceId": 286,
+      "title": "awesome-tanks-2",
+      "reason": "Duplicate title",
+      "match": "Awesome Tanks 2"
+    },
+    {
+      "sourceId": 387,
+      "title": "duck-life-5",
+      "reason": "Duplicate title",
+      "match": "Duck Life 5"
+    },
+    {
+      "sourceId": 285,
+      "title": "awesome-tanks",
+      "reason": "Duplicate title",
+      "match": "Awesome Tanks"
+    },
+    {
+      "sourceId": 689,
+      "title": "run-1",
+      "reason": "Duplicate title",
+      "match": "Run 1"
+    },
+    {
+      "sourceId": 312,
+      "title": "raft-wars",
+      "reason": "Duplicate title",
+      "match": "Raft Wars"
+    },
+    {
+      "sourceId": 284,
+      "title": "alien-hominid",
+      "reason": "Duplicate title",
+      "match": "Alien Hominid"
+    },
+    {
+      "sourceId": 319,
+      "title": "swords-and-sandals-2",
+      "reason": "Duplicate title",
+      "match": "Swords and Sandals 2"
+    },
+    {
+      "sourceId": 287,
+      "title": "bloonstd",
+      "reason": "Duplicate title",
+      "match": "Bloons TD"
+    },
+    {
+      "sourceId": 362,
+      "title": "choppy-orc",
+      "reason": "Duplicate title",
+      "match": "Choppy Orc"
+    },
+    {
+      "sourceId": 169,
+      "title": "digital-museum",
+      "reason": "Service or hub rather than a standalone game"
+    },
+    {
+      "sourceId": 288,
+      "title": "bloonstd-2",
+      "reason": "Duplicate title",
+      "match": "Bloons TD 2"
+    },
+    {
+      "sourceId": 289,
+      "title": "bloonstd-3",
+      "reason": "Duplicate title",
+      "match": "Bloons TD 3"
+    },
+    {
+      "sourceId": 732,
+      "title": "idle-duck-breakout",
+      "reason": "Duplicate title",
+      "match": "Idle Breakout"
+    },
+    {
+      "sourceId": 378,
+      "title": "volley-random",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 595,
+      "title": "run-3-space",
+      "reason": "Duplicate title",
+      "match": "Run 3"
+    },
+    {
+      "sourceId": 755,
+      "title": "garden-tycoon",
+      "reason": "Duplicate title",
+      "match": "Roblox"
+    },
+    {
+      "sourceId": 377,
+      "title": "boxing-random",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 711,
+      "title": "cloud",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 728,
+      "title": "library",
+      "reason": "Service or hub rather than a standalone game"
+    },
+    {
+      "sourceId": 756,
+      "title": "brainrot-heist",
+      "reason": "Duplicate title",
+      "match": "Roblox"
+    },
+    {
+      "sourceId": 267,
+      "title": "truck-loader-4",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 306,
+      "title": "orion-sandbox",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 556,
+      "title": "sudoku",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 536,
+      "title": "wordle",
+      "reason": "Not publicly listed"
+    },
+    {
+      "sourceId": 743,
+      "title": "duckcraft",
+      "reason": "Duplicate resolved game URL",
+      "match": "Classic Craft"
+    }
+  ],
+  "checkedAt": "2026-12-02T03:45:19.113Z"
+}

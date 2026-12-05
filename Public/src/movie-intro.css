@@ -1,0 +1,78 @@
+/* Nova Movies intro (original Nova animation, red theme) + "Who's watching?" picker. */
+.nmi{--r1:#ff1f2d;--r2:#b0060f;--r3:#ff6a4d;position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;display:grid;place-items:center;cursor:pointer;perspective:900px;transition:opacity .5s ease}
+.nmi.is-out{opacity:0}
+/* Deep red bloom behind everything, vignette and film grain on top. */
+.nmi::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 50%,#ff1f2d40 0,#8a000a22 22%,transparent 50%);opacity:0;transform:scale(.6)}
+.nmi.is-play::before{animation:nmi-bloom 3.2s ease .3s forwards}
+@keyframes nmi-bloom{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1)}80%{opacity:.9}100%{opacity:0;transform:scale(1.6)}}
+.nmi::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#000 88%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E")}
+
+/* Light tunnel: red rings rush toward the camera. */
+.nmi-tunnel{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d}
+.nmi-tunnel i{position:absolute;width:min(70vmin,620px);aspect-ratio:1;border-radius:50%;border:1.5px solid hsl(calc(352 + var(--i)*3) 100% calc(52% + var(--i)*2%) / .6);
+ box-shadow:0 0 28px hsl(356 100% 50% / .5),inset 0 0 28px hsl(356 100% 45% / .35);opacity:0;transform:translateZ(-1600px) scale(.2)}
+.nmi.is-play .nmi-tunnel i{animation:nmi-ring 1.6s cubic-bezier(.55,0,.85,.4) calc(var(--i)*.085s) forwards}
+@keyframes nmi-ring{0%{opacity:0;transform:translateZ(-1600px) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translateZ(700px) scale(1.6)}}
+
+/* Embers gather into the logo's orbit. */
+.nmi-sparks{position:absolute;inset:0;display:grid;place-items:center}
+.nmi-sparks i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#ffd2c8;box-shadow:0 0 8px #ff5a3d,0 0 18px #ff1f2d;opacity:0}
+.nmi.is-play .nmi-sparks i{animation:nmi-spark 1.1s cubic-bezier(.2,.7,.2,1) calc(.75s + var(--d)) forwards}
+@keyframes nmi-spark{0%{opacity:0;transform:rotate(var(--a)) translateX(calc(var(--r)*2.4))}40%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 120deg)) translateX(70px)}}
+
+/* Logo in two glowing orbits, with a light sweep across it. */
+.nmi-mark{position:relative;width:140px;height:140px;display:grid;place-items:center;opacity:0;transform:scale(.6)}
+.nmi-mark img{width:96px;height:96px;object-fit:contain;position:relative;filter:brightness(0) invert(1) drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px var(--r1)) drop-shadow(0 0 48px #ff1f2d99);
+ -webkit-mask-image:linear-gradient(110deg,#000 40%,#0009 50%,#000 60%);-webkit-mask-size:300% 100%;mask-image:linear-gradient(110deg,#000 40%,#0009 50%,#000 60%);mask-size:300% 100%}
+.nmi.is-play .nmi-mark img{animation:nmi-sheen 1.4s ease 1.3s both}
+@keyframes nmi-sheen{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+.nmi-orbit{position:absolute;inset:0;border-radius:50%;border:2.5px solid transparent;border-top-color:#fff;border-right-color:var(--r1);filter:drop-shadow(0 0 8px var(--r1))}
+.nmi-orbit2{inset:-16px;border-width:1.5px;border-top-color:transparent;border-bottom-color:var(--r3);border-left-color:var(--r2);opacity:.85}
+.nmi.is-play .nmi-mark{animation:nmi-mark 2.9s cubic-bezier(.2,.8,.2,1) .9s forwards}
+.nmi.is-play .nmi-orbit{animation:nmi-spin 1.6s cubic-bezier(.3,.6,.3,1) 1s infinite}
+.nmi.is-play .nmi-orbit2{animation:nmi-spin 2.4s linear 1s infinite reverse}
+@keyframes nmi-mark{0%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(1.05)}30%{transform:scale(1)}72%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(9);filter:blur(6px)}}
+@keyframes nmi-spin{to{transform:rotate(360deg)}}
+
+/* Horizontal red lens flare as the logo lands. */
+.nmi-flare{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,var(--r2) 25%,var(--r1) 40%,#fff 50%,var(--r1) 60%,var(--r2) 75%,transparent);box-shadow:0 0 26px var(--r1),0 0 60px #ff1f2d66;opacity:0;transform:scaleX(0)}
+.nmi.is-play .nmi-flare{animation:nmi-flare 1s ease-out 1.2s forwards}
+@keyframes nmi-flare{0%{opacity:0;transform:scaleX(0)}35%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.25)}}
+
+/* Wordmark. */
+.nmi-word{position:absolute;top:calc(50% + 100px);font:900 clamp(20px,3.2vw,30px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.42em;color:#fff;opacity:0;text-shadow:0 0 14px #ff1f2daa,0 0 34px #ff1f2d55;padding-left:.42em}
+.nmi-word b{font-weight:300;color:var(--r1);text-shadow:0 0 16px #ff1f2dcc}
+.nmi.is-play .nmi-word{animation:nmi-word 2.2s ease 1.35s forwards}
+@keyframes nmi-word{0%{opacity:0;letter-spacing:.9em;filter:blur(8px)}35%{opacity:1;letter-spacing:.42em;filter:blur(0)}75%{opacity:1}100%{opacity:0;filter:blur(4px)}}
+
+.nmi-skip{position:absolute;right:28px;bottom:26px;z-index:2;padding:9px 18px;border-radius:999px;border:1px solid #ffffff30;background:#ffffff10;color:#fff;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);opacity:0;transition:opacity .3s,background .2s,border-color .2s}
+.nmi.is-play .nmi-skip{opacity:.7}.nmi-skip:hover{opacity:1;background:#ff1f2d33;border-color:#ff1f2d99}
+
+/* "Who's watching?" */
+#movie-profiles.nmp{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;
+ background:radial-gradient(ellipse 70% 55% at 50% 42%,#3a0509 0,#16040699 45%,transparent 75%),radial-gradient(ellipse at 50% 120%,#5a060c55,transparent 60%),#070506!important;backdrop-filter:none!important;animation:nmp-in .7s cubic-bezier(.2,.8,.2,1) both}
+#movie-profiles.nmp[hidden]{display:none}
+@keyframes nmp-in{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+#movie-profiles.nmp .movie-wordmark{color:#ff1f2d!important;text-shadow:none}
+#movie-profiles.nmp .movie-profile-content{position:relative;display:flex;flex-direction:column;align-items:center;gap:30px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:24px}
+#movie-profiles.nmp .movie-eyebrow{display:none}
+#movie-profiles.nmp h1{margin:0;font:600 clamp(32px,5vw,58px)/1.1 "Segoe UI",system-ui,sans-serif;color:#fff;letter-spacing:-.01em;text-shadow:0 4px 30px #000;animation:nmp-rise .6s cubic-bezier(.2,.8,.2,1) .1s both}
+#movie-profiles.nmp .movie-profile-tile{display:flex;flex-direction:column;align-items:center;gap:16px;background:none!important;border:0!important;box-shadow:none!important;padding:0;cursor:pointer;color:#9a9396;animation:nmp-rise .6s cubic-bezier(.2,.8,.2,1) .22s both}
+#movie-profiles.nmp #movie-profile-art{position:relative;display:block;width:clamp(116px,14vw,168px);aspect-ratio:1;border-radius:12px;overflow:hidden;outline:3px solid transparent;outline-offset:4px;
+ background:linear-gradient(145deg,#e50914,#7a0610);transition:outline-color .2s,transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;box-shadow:0 20px 44px -18px #000,0 0 0 1px #ffffff14}
+#movie-profiles.nmp #movie-profile-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#movie-profiles.nmp .movie-profile-tile strong{font:500 clamp(14px,1.6vw,19px) "Segoe UI",system-ui,sans-serif;color:inherit;transition:color .2s}
+#movie-profiles.nmp .movie-profile-tile small{display:none}
+#movie-profiles.nmp .movie-profile-tile:hover #movie-profile-art,#movie-profiles.nmp .movie-profile-tile:focus-visible #movie-profile-art{outline-color:#fff;transform:scale(1.05);box-shadow:0 26px 60px -18px #000}
+#movie-profiles.nmp .movie-profile-tile:hover,#movie-profiles.nmp .movie-profile-tile:focus-visible{color:#fff;outline:none}
+#movie-profiles.nmp .movie-manage{margin-top:14px;padding:11px 28px;background:transparent!important;border:1px solid #6e6669!important;border-radius:4px;color:#9a9396;font:500 13.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;transition:color .2s,border-color .2s,background .2s;animation:nmp-rise .6s cubic-bezier(.2,.8,.2,1) .34s both}
+#movie-profiles.nmp .movie-manage:hover{color:#fff;border-color:#ff1f2d!important;background:transparent!important}
+@keyframes nmp-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* Chosen avatar zooms into the screen. */
+.nmp-zoom{position:fixed;z-index:2147483001;border-radius:12px;overflow:hidden;pointer-events:none;background:#e50914;transition:all .65s cubic-bezier(.6,0,.2,1)}
+.nmp-zoom img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nmp-zoom.is-go{left:50%!important;top:50%!important;width:160vmax!important;height:160vmax!important;transform:translate(-50%,-50%);opacity:0;border-radius:50%}
+
+@media (max-width:560px){.nmi-mark{width:108px;height:108px}.nmi-mark img{width:74px;height:74px}.nmi-word{top:calc(50% + 80px)}}
+@media (prefers-reduced-motion:reduce){#movie-profiles.nmp::before{animation:none}}

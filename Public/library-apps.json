@@ -188,15 +188,15 @@
       "Entertainment"
     ]
   },
-    {
-        "id": "app-21",
-        "name": "Antiwatch",
-        "art": "Img/app/antiwatch.jpg",
-        "url": "https://aniwatch9.com.ro/",
-        "genres": [
-        "Entertainment"
-        ]
-    },
+  {
+    "id": "app-21",
+    "name": "Antiwatch",
+    "art": "Img/app/antiwatch.jpg",
+    "url": "https://aniwatch9.com.ro/",
+    "genres": [
+      "Entertainment"
+    ]
+  },
   {
     "id": "app-22",
     "name": "Steam",
@@ -288,7 +288,7 @@
     ]
   },
   {
-    "id": "app-32",  
+    "id": "app-32",
     "name": "Y8",
     "art": "Img/app/y8.png",
     "url": "https://www.y8.com",
@@ -359,7 +359,7 @@
       "Development"
     ]
   },
-   {
+  {
     "id": "app-40",
     "name": "Roblox",
     "art": "Img/app/Roblox.jpg",
@@ -386,7 +386,7 @@
       "Entertainment"
     ]
   },
-   {
+  {
     "id": "app-43",
     "name": "Stumble Guys",
     "art": "Img/game/stumbleguys.jpg",
@@ -421,5 +421,192 @@
     "genres": [
       "Entertainment"
     ]
+  },
+  {
+    "id": "app-47",
+    "name": "Xbox Cloud Gaming",
+    "art": "Img/app/xbox-cloud.png",
+    "url": "https://www.xbox.com/play",
+    "genres": [
+      "Gaming"
+    ]
+  },
+  {
+    "id": "app-48",
+    "name": "Boosteroid",
+    "art": "Img/app/boosteroid.svg",
+    "url": "https://cloud.boosteroid.com/",
+    "genres": [
+      "Gaming"
+    ]
+  },
+  {
+    "id": "app-49",
+    "name": "Amazon Luna",
+    "art": "Img/app/luna.png",
+    "url": "https://luna.amazon.com/",
+    "genres": [
+      "Gaming"
+    ]
+  },
+  {
+    "id": "app-crazygames",
+    "name": "CrazyGames",
+    "art": "Img/app/services/crazygames.jpg",
+    "url": "https://www.crazygames.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:39.195Z"
+  },
+  {
+    "id": "app-kongregate",
+    "name": "Kongregate",
+    "art": "Img/app/services/kongregate.png",
+    "url": "https://www.kongregate.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:39.704Z"
+  },
+  {
+    "id": "app-bgames",
+    "name": "BGames",
+    "art": "Img/app/services/bgames.png",
+    "url": "https://www.bgames.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:39.127Z"
+  },
+  {
+    "id": "app-airconsole",
+    "name": "AirConsole",
+    "art": "Img/app/services/airconsole.ico",
+    "url": "https://www.airconsole.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:40.078Z"
+  },
+  {
+    "id": "app-chess",
+    "name": "Chess.com",
+    "art": "Img/app/services/chess.png",
+    "url": "https://www.chess.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:40.111Z"
+  },
+  {
+    "id": "app-lichess",
+    "name": "Lichess",
+    "art": "Img/app/services/lichess.ico",
+    "url": "https://lichess.org/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:40.079Z"
+  },
+  {
+    "id": "app-jigsawplanet",
+    "name": "Jigsaw Planet",
+    "art": "Img/app/services/jigsawplanet.ico",
+    "url": "https://www.jigsawplanet.com/",
+    "genres": [
+      "Game Websites"
+    ],
+    "addedAt": "2026-12-03T00:28:40.348Z"
+  },
+  {
+    "id": "app-scratch",
+    "name": "Scratch",
+    "art": "Img/app/services/scratch.ico",
+    "url": "https://scratch.mit.edu/",
+    "genres": [
+      "Creative"
+    ],
+    "addedAt": "2026-12-03T00:28:40.348Z"
+  },
+  {
+    "id": "app-photopea",
+    "name": "Photopea",
+    "art": "Img/app/services/photopea.png",
+    "url": "https://www.photopea.com/",
+    "genres": [
+      "Creative"
+    ],
+    "addedAt": "2026-12-03T00:28:40.363Z"
+  },
+  {
+    "id": "app-blacknut",
+    "name": "Blacknut",
+    "art": "Img/app/services/blacknut.ico",
+    "url": "https://www.blacknut.com/en",
+    "genres": [
+      "Cloud Gaming"
+    ],
+    "addedAt": "2026-12-03T00:28:41.464Z"
+  },
+  {
+    "id": "app-antstream",
+    "name": "Antstream Arcade",
+    "art": "Img/app/services/antstream.png",
+    "url": "https://www.antstream.com/",
+    "genres": [
+      "Cloud Gaming"
+    ],
+    "addedAt": "2026-12-03T00:28:40.663Z"
+  },
+  {
+    "id": "app-watched",
+    "name": "Watched",
+    "art": "Img/app/services/watched.png",
+    "url": "https://watched.cx/home",
+    "genres": [
+      "Movies & TV"
+    ],
+    "addedAt": "2026-12-03T00:28:41.231Z"
+  },
+  {
+    "id": "app-cno",
+    "name": "Cno",
+    "art": "Img/app/services/cno.png",
+    "url": "https://cno.to/",
+    "genres": [
+      "Movies & TV"
+    ],
+    "addedAt": "2026-12-03T00:28:41.754Z"
+  },
+  {
+    "id": "app-tubi",
+    "name": "Tubi",
+    "art": "Img/app/services/tubi.ico",
+    "url": "https://tubitv.com/",
+    "genres": [
+      "Movies & TV"
+    ],
+    "addedAt": "2026-12-03T00:28:41.937Z"
+  },
+  {
+    "id": "app-pluto",
+    "name": "Pluto TV",
+    "art": "Img/app/services/pluto.png",
+    "url": "https://pluto.tv/",
+    "genres": [
+      "Movies & TV"
+    ],
+    "addedAt": "2026-12-03T00:28:43.408Z"
+  },
+  {
+    "id": "app-plex",
+    "name": "Plex",
+    "art": "Img/app/services/plex.png",
+    "url": "https://watch.plex.tv/",
+    "genres": [
+      "Movies & TV"
+    ],
+    "addedAt": "2026-12-03T00:28:44.499Z"
   }
-]  
+]

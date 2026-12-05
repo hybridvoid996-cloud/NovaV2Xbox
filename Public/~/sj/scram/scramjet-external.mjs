@@ -2,7 +2,6 @@
 // Re-exports of globalThis.$scramjet (set by the IIFE bundle).
 const __external = /** @type {any} */ (globalThis).$scramjet;
 export const {
-	BareResponse,
 	CookieJar,
 	IncrementalHtmlRewriter,
 	Plugin,

@@ -17,6 +17,10 @@ export async function createProductionServer({load=url=>import(url),publicRoot=f
   try{
    const url=new URL(req.url,'http://nova.internal');
    if(url.pathname==='/healthz'){res.setHeader('Cache-Control','no-store');res.statusCode=200;res.end('ok');return}
+   if(url.pathname==='/api/roblox-game'){
+    const {gameGateway}=await import('./roblox-game-gateway.mjs');
+    return gameGateway.http(req,res);
+   }
    if(/^\/(?:__|testing-preview|cosmetics-preview|rank-preview|nova-phone-preview)/.test(url.pathname)||url.pathname==='/api/local-ai-preview')return fail(404,'Not found.');
    let module;
    if(url.pathname.startsWith('/game-runtime/fortnite18/'))module=new URL('./fortnite-relay.mjs',import.meta.url);
@@ -51,7 +55,12 @@ export async function createProductionServer({load=url=>import(url),publicRoot=f
    await serveLocalStatic(req,res,publicRoot);
   }catch(error){onError(error);if(!res.headersSent)fail(500,'Nova could not complete this request.');else res.destroy()}
  });
- server.on('upgrade',async(req,socket,head)=>{try{const {handleUpgrade}=await load(new URL('../lib/wisp.mjs',import.meta.url).href);await handleUpgrade(req,socket,head)}catch{socket.destroy()}});
+ server.on('upgrade',async(req,socket,head)=>{try{
+  if(new URL(req.url,'http://nova.internal').pathname==='/api/roblox-game'){
+   const {gameGateway}=await import('./roblox-game-gateway.mjs');return gameGateway.upgrade(req,socket,head);
+  }
+  const {handleUpgrade}=await load(new URL('../lib/wisp.mjs',import.meta.url).href);await handleUpgrade(req,socket,head)
+ }catch{socket.destroy()}});
  server.requestTimeout=120000;server.headersTimeout=15000;
  return server;
 }

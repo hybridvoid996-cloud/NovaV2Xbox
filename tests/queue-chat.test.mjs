@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {queueChat} from '../server/queue-chat.mjs';
+function database(seed){const values=structuredClone(seed);return {values,ref:path=>({get:async()=>({val:()=>values[path]??null,exists:()=>values[path]!=null}),transaction:async fn=>{const next=fn(values[path]??null);if(next===undefined)return {committed:false};values[path]=next;return {committed:true}}})}}
+const base={uid:'you',account:{name:'You'},role:'member',now:100000};
+test('only waiting members and staff can access queue chat',async()=>{const db=database({novaQueue:{waiting:{you:{}}}});await queueChat({...base,db});await assert.rejects(queueChat({...base,uid:'outsider',db}),/while you are waiting/);await queueChat({...base,uid:'owner',role:'owner',db})});
+test('server assigns identity and role, limits messages, and prevents flooding',async()=>{const db=database({novaQueue:{waiting:{you:{}}}});const result=await queueChat({...base,db,b:{op:'send',text:'Hello',role:'owner',name:'Fake'}});assert.equal(result.messages[0].name,'You');assert.equal(result.messages[0].role,'member');await assert.rejects(queueChat({...base,db,b:{op:'send',text:'Again'}}),/Wait a moment/);await assert.rejects(queueChat({...base,db,b:{op:'send',text:'x'.repeat(501)}}),/1–500/)});
+test('chat bans and mutes apply in the queue too',async()=>{await assert.rejects(queueChat({...base,db:database({novaQueue:{waiting:{you:{}}},'novaChatV2/bans/you':true})}),/suspended/);await assert.rejects(queueChat({...base,db:database({novaQueue:{waiting:{you:{}}},'novaChatV2/mutes/you':200000}),b:{op:'send',text:'Hello'}}),/muted/)});

@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCatalog,parseDetail} from '../server/motion-wallpapers.mjs';
+const card=(href='/forest',src='/i/c/364x205/media/42/forest.jpg')=>`<a href=${href}><img src=${src}><span class=ttl>Forest &amp; Light</span></a>`;
+test('catalog reads unquoted site markup and removes duplicates and foreign assets',()=>{const result=parseCatalog(card()+card()+card('/other','https://example.com/a.jpg'));assert.equal(result.length,1);assert.equal(result[0].name,'Forest & Light');assert.equal(result[0].poster,'https://motionbgs.com/i/c/364x205/media/42/forest.jpg')});
+test('detail uses the actual media filename rather than guessing dimensions',()=>{assert.equal(parseDetail('<video poster="/i/c/960x540/media/42/forest.jpg"><source src=/media/42/forest.960x540.mp4></video>','forest').src,'https://motionbgs.com/media/42/forest.960x540.mp4')});
+test('detail rejects foreign hosts and missing animations',()=>{assert.throws(()=>parseDetail('<video poster=/i/c/960x540/media/42/forest.jpg><source src=https://elsewhere.test/media/42/test.mp4></video>','forest'));assert.throws(()=>parseDetail('<p>Nothing here</p>','forest'))});
+test('HD download is applied while the small video remains the gallery preview',()=>{const d=parseDetail('<video poster=/i/c/960x540/media/42/forest.jpg><source src=/media/42/forest.960x540.mp4></video><a href=/dl/hd/42>HD</a>','forest');assert.equal(d.src,'https://motionbgs.com/dl/hd/42/');assert.equal(d.previewSrc,'https://motionbgs.com/media/42/forest.960x540.mp4');assert.equal(d.poster,'https://motionbgs.com/i/c/1920x1080/media/42/forest.jpg');assert.equal(d.quality,'1080p')});

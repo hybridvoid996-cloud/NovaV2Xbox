@@ -1,6 +1,6 @@
 // Only the account's appearance preferences go to its paired desktop.
 // Never forward the account record (which may contain private account fields).
-export function remoteProfile(uid,account={},origin='https://main.dnw9x6dxqh8lf.amplifyapp.com'){
+export function remoteProfile(uid,account={},origin='https://main.dfe9ub9t2h0uu.amplifyapp.com'){
  const preferences=account.preferences||{};
  let background=null;
  try{

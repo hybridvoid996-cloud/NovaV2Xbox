@@ -1,4 +1,4 @@
-import { ScramjetClient } from "@client/index";
+import { ScramjetClient } from "../index";
 declare enum RewriteType {
     Insert = 0,
     Replace = 1

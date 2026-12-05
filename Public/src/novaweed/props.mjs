@@ -2,8 +2,9 @@
 // planters, cones, bushes by the houses and dumpsters in the alleys. Each prop type is drawn
 // with instancing, so hundreds of props cost only a handful of draw calls.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {rng} from './people.mjs?v=15';
-import {ROADS} from './world.mjs?v=15';
+import {rng} from './people.mjs?v=39';
+import {ROADS,EXT} from './world.mjs?v=39';
+import {prop} from './models.mjs?v=13';
 
 export function buildProps(scene,world){
  const r=rng(777),types={};
@@ -27,12 +28,12 @@ export function buildProps(scene,world){
  const nearCross=p=>ROADS.some(q=>Math.abs(q-p)<10.5);
  // power poles down one side of every road, joined by wires
  const rows=[];
- for(const rd of ROADS)for(const axis of ['z','x']){const row=[];for(let p=-100;p<=100;p+=25){if(nearCross(p))continue;const x=axis==='z'?rd+9.6:p,z=axis==='z'?p:rd+9.6;if(put('pole',x,z,axis==='z'?0:Math.PI/2))row.push({x,z,axis})}rows.push(row)}
+ for(const rd of ROADS)for(const axis of ['z','x']){const row=[];for(let p=-(EXT-20);p<=EXT-20;p+=25){if(nearCross(p))continue;const x=axis==='z'?rd+9.6:p,z=axis==='z'?p:rd+9.6;if(put('pole',x,z,axis==='z'?0:Math.PI/2))row.push({x,z,axis})}rows.push(row)}
  const wp=[];for(const row of rows)for(let i=0;i<row.length-1;i++){const a=row[i],b=row[i+1];for(const off of [-1.05,1.05]){const ox=a.axis==='z'?off:0,oz=a.axis==='z'?0:off;
   for(let k=0;k<8;k++){const t0=k/8,t1=(k+1)/8,sag=t=>7.7-Math.sin(t*Math.PI)*.9;wp.push(a.x+(b.x-a.x)*t0+ox,sag(t0),a.z+(b.z-a.z)*t0+oz,a.x+(b.x-a.x)*t1+ox,sag(t1),a.z+(b.z-a.z)*t1+oz)}}}
  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:'#1b1d22'})));
  // sidewalk furniture
- for(const rd of ROADS)for(const axis of ['z','x'])for(const side of [-1,1])for(let p=-104;p<=104;p+=6.5){
+ for(const rd of ROADS)for(const axis of ['z','x'])for(const side of [-1,1])for(let p=-(EXT-16);p<=EXT-16;p+=6.5){
   if(nearCross(p)||r()>.3)continue;const lat=rd+side*8.25,x=axis==='z'?lat:p+r()*2,z=axis==='z'?p+r()*2:lat;const k=r();
   const face=axis==='z'?(side>0?-Math.PI/2:Math.PI/2):(side>0?Math.PI:0);
   if(k<.16)put('hydrant',x,z);else if(k<.42)put('can',x,z);else if(k<.68)put('bench',x,z,face);else if(k<.9)put('planter',x,z,face);else put('cone',x,z,r()*3);
@@ -42,6 +43,13 @@ export function buildProps(scene,world){
  for(const bx of [-90,-30,30,90])for(const bz of [-90,-30,30,90])if(r()<.7)put('dumpster',bx+(r()<.5?-1:1)*.2,bz+(r()-.5)*6,Math.PI/2);
  // instanced meshes
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),s3=new THREE.Vector3();let count=0;
+ // Swap the built-in shapes for the CC0 KayKit models where we have one, sized to the old prop's height.
+ const SWAP={hydrant:'firehydrant',can:'trash_A',bench:'bench',bush:'bush',dumpster:'dumpster'};
+ for(const [name,file] of Object.entries(SWAP)){const t=types[name],src=prop(file);if(!t||!src)continue;
+  const old=new THREE.Box3();for(const p of t.parts){p.geo.computeBoundingBox();old.union(p.geo.boundingBox)}
+  src.updateMatrixWorld(true);const nb=new THREE.Box3().setFromObject(src),k=(old.max.y-old.min.y)/Math.max(.001,nb.max.y-nb.min.y);
+  const parts=[];src.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);g.translate(-(nb.min.x+nb.max.x)/2,-nb.min.y,-(nb.min.z+nb.max.z)/2);g.scale(k,k,k);parts.push({geo:g,mat:o.material})});
+  if(parts.length)t.parts=parts}
  for(const t of Object.values(types)){if(!t.list.length)continue;count+=t.list.length;for(const part of t.parts){const im=new THREE.InstancedMesh(part.geo,part.mat,t.list.length);
   t.list.forEach((o,i)=>{q.setFromAxisAngle(up,o.ry);m4.compose(v.set(o.x,0,o.z),q,s3.setScalar(o.s));im.setMatrixAt(i,m4)});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im)}}
  return {count};

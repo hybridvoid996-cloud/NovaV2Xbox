@@ -28,24 +28,30 @@ function puffAtlas(){
 const VERT=`
 attribute vec3 offset;attribute vec4 data;attribute vec3 tint;
 uniform float uFogNear,uFogFar;
-varying vec2 vUv;varying float vA,vFog,vShade;varying vec3 vC;
+varying vec2 vUv,vN;varying float vA,vFog,vShade,vAge;varying vec3 vC;
 void main(){
  vShade=.74+.36*(position.y+.5);   // lit from above, darker underside
  vec4 mv=modelViewMatrix*vec4(offset,1.);
  float c=cos(data.z),s=sin(data.z);vec2 p=position.xy;
  mv.xy+=vec2(c*p.x-s*p.y,s*p.x+c*p.y)*data.x;
  gl_Position=projectionMatrix*mv;
- vUv=(uv+vec2(mod(data.w,2.),floor(data.w/2.)))*.5;
+ float vv=floor(data.w);vAge=fract(data.w);vUv=(uv+vec2(mod(vv,2.),floor(vv/2.)))*.5;vN=uv*1.7+offset.xz*.07+vec2(vAge*1.3,-vAge*.9);
  float d=-mv.z;
  vA=data.y*smoothstep(.12,.7,d);          // fade out when it's right on the lens
  vFog=smoothstep(uFogNear,uFogFar,d);vC=tint;
 }`;
 const FRAG=`
 uniform sampler2D map;uniform vec3 uLight,uFogColor;
-varying vec2 vUv;varying float vA,vFog,vShade;varying vec3 vC;
+varying vec2 vUv,vN;varying float vA,vFog,vShade,vAge;varying vec3 vC;
+float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 void main(){
- float a=texture2D(map,vUv).a*vA;if(a<.004)discard;
- gl_FragColor=vec4(mix(vC*uLight*vShade,uFogColor,vFog),min(1.,a));
+ // billow: warp the puff with drifting noise, then let the edges break up as the puff ages
+ float w=nz(vN*3.)*.6+nz(vN*7.)*.4;
+ float t=texture2D(map,vUv+(w-.5)*.035).a;
+ float edge=smoothstep(vAge*.55,vAge*.55+.38,t*1.5*(.75+w*.5));
+ float a=t*edge*vA*1.2;if(a<.004)discard;
+ vec3 col=vC*uLight*(vShade*(.85+w*.3));gl_FragColor=vec4(mix(col,uFogColor,vFog),min(1.,a));
  #include <colorspace_fragment>
 }`;
 
@@ -95,7 +101,7 @@ export function createFx(scene){
    for(let i=0;i<n;i++){
     const u=P.age[i]/P.life[i],ease=1-(1-u)*(1-u);
     o[i*3]=P.x[i];o[i*3+1]=P.y[i];o[i*3+2]=P.z[i];
-    d[i*4]=P.s0[i]+(P.s1[i]-P.s0[i])*ease;d[i*4+1]=P.a[i]*Math.min(1,u*9)*Math.pow(1-u,1.3);d[i*4+2]=P.rot[i];d[i*4+3]=P.v[i];
+    d[i*4]=P.s0[i]+(P.s1[i]-P.s0[i])*ease;d[i*4+1]=P.a[i]*Math.min(1,u*9)*Math.pow(1-u,1.3);d[i*4+2]=P.rot[i];d[i*4+3]=P.v[i]+Math.min(.99,u);
     c[i*3]=P.r[i];c[i*3+1]=P.g[i];c[i*3+2]=P.b[i];
    }
    geo.instanceCount=n;

@@ -1,4 +1,4 @@
-importScripts('/~/sj/controller/controller.sw.js');
+importScripts('/~/sj/controller/controller.sw.js?v=nova-scramjet-2.1.0-20261130-frame2');
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 // Player/Search live outside this worker's /~/sj/ scope. Include those pages

@@ -1,0 +1,87 @@
+// Performance for weak computers (school laptops, Chromebooks): pick a graphics tier from the GPU, merge the park's
+// static pieces into a few big meshes so it draws in far fewer calls, and an Auto mode that lowers the resolution
+// (then shadows, then grass) whenever the frame rate drops, and raises the resolution back when there's room.
+import * as THREE from '/vendor/three/three.module.min.js';
+import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
+
+const SKEY='nova_hoops_settings',TKEY='nova_hoops_tier2';
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+
+// Most players are on laptops, so the guess leans light. From the graphics chip's name:
+//   low    - software rendering, phone/Chromebook chips, older Intel (UHD / HD Graphics), small machines
+//   medium - newer laptop chips: Intel Iris Xe / Arc laptop, AMD Ryzen built-in Radeon, Apple M chips,
+//            NVIDIA MX, and any computer that turns out to be running on a battery
+//   high   - everything else (desktop graphics cards, gaming laptop RTX/RX cards)
+export function gpuName(){try{const c=document.createElement('canvas'),gl=c.getContext('webgl');if(!gl)return '';const e=gl.getExtension('WEBGL_debug_renderer_info');
+ const r=String((e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))||'');gl.getExtension('WEBGL_lose_context')?.loseContext();return r}catch{return ''}}
+export function guessTier(r=gpuName()){
+ if(!r||/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|videocore|vivante/i.test(r)||/CrOS/.test(navigator.userAgent))return 'low';
+ if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency||8)<=4)return 'low';
+ if(/intel/i.test(r)&&/(uhd|hd graphics|hd \d)/i.test(r))return 'low';
+ if(/intel|iris|apple|radeon(\(tm\))? graphics|vega|radeon(\(tm\))? \d{3}m|\bmx ?\d{3}/i.test(r))return 'medium';
+ return 'high'}
+
+let TIER=null;
+// the tier the park is built and drawn at: the player's choice, or (Auto) what this computer is known to manage
+export function tier(){if(TIER)return TIER;const q=read(SKEY)?.quality;if(q==='high'||q==='medium'||q==='low')return TIER=q;
+ const saved=localStorage.getItem(TKEY);if(saved==='high'||saved==='medium'||saved==='low')return TIER=saved;
+ TIER=guessTier();try{localStorage.setItem(TKEY,TIER)}catch{}
+ // a laptop on battery slows its graphics down to save power: if this one is, start at medium from the next visit
+ if(TIER==='high')navigator.getBattery?.().then(b=>{if(b&&(!b.charging||b.level<1||(b.chargingTime>0&&b.chargingTime!==Infinity)))rememberTier('medium')}).catch(()=>{});
+ return TIER}
+export const tierScale=()=>({high:1,medium:.65,low:.35})[tier()];
+export function rememberTier(t){try{localStorage.setItem(TKEY,t)}catch{}}
+
+// ---- merge static meshes: same material + shadow flags + attributes, in 48 m cells so off-screen cells still cull ----
+export function bakeStatic(scene,candidates,{exclude=[],probe=()=>{},cell=48}={}){
+ const ex=new Set();for(const r of exclude)r?.traverse?.(o=>ex.add(o));
+ const list=candidates.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!ex.has(o)&&!o.children.length&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&!o.geometry.morphAttributes?.position&&!o.userData.noBake);
+ // materials that look the same (lots of objects make their own copy) count as one, unless one of them changes while the park runs
+ const sig=m=>[m.type,m.color?.getHex(),m.emissive?.getHex(),m.emissiveIntensity,m.roughness,m.metalness,m.map?.uuid,m.emissiveMap?.uuid,m.normalMap?.uuid,m.roughnessMap?.uuid,m.alphaMap?.uuid,m.side,m.vertexColors,m.flatShading,m.opacity,m.envMapIntensity,m.alphaTest,m.toneMapped,m.fog,m.wireframe,m.depthWrite,m.depthTest,m.userData.snow,m.onBeforeCompile?String(m.onBeforeCompile):'',m.customProgramCacheKey?.()].join('/');
+ scene.updateMatrixWorld(true);const snap=new Map(list.map(o=>[o,o.matrixWorld.clone()])),msnap=new Map(list.map(o=>[o.material,sig(o.material)]));
+ try{probe()}catch(e){console.warn('bake probe',e)}scene.updateMatrixWorld(true);
+ const visibleUp=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};
+ const moving=new Set();for(const [m,k] of msnap)if(sig(m)!==k)moving.add(m);
+ const groups=new Map(),c=new THREE.Vector3();
+ for(const o of list){if(!snap.get(o).equals(o.matrixWorld)||!visibleUp(o)||o.matrixWorld.determinant()<=0)continue;
+  const g=o.geometry,attrs=Object.keys(g.attributes).sort().join(',');if(!g.attributes.position||!g.attributes.normal)continue;
+  c.setFromMatrixPosition(o.matrixWorld);const key=[moving.has(o.material)?o.material.uuid:msnap.get(o.material),o.castShadow,o.receiveShadow,o.renderOrder,attrs,!!g.index,Math.floor(c.x/cell),Math.floor(c.z/cell)].join('|');
+  let a=groups.get(key);if(!a)groups.set(key,a=[]);a.push(o)}
+ let removed=0,made=0;
+ for(const a of groups.values()){if(a.length<2)continue;const geos=a.map(o=>{const g=o.geometry.clone();g.clearGroups();g.morphAttributes={};g.applyMatrix4(o.matrixWorld);return g});
+  const merged=mergeGeometries(geos,false);for(const g of geos)g.dispose();if(!merged)continue;merged.computeBoundingSphere();
+  const m=new THREE.Mesh(merged,a[0].material);m.castShadow=a[0].castShadow;m.receiveShadow=a[0].receiveShadow;m.renderOrder=a[0].renderOrder;m.matrixAutoUpdate=false;m.userData.baked=a.length;scene.add(m);made++;
+  for(const o of a){o.parent?.remove(o);removed++}}
+ return {removed,made}}
+
+// ---- Auto: watch the real frame time and trade resolution (then shadows, then grass) for smoothness ----
+export function autoQuality({renderer,resize,steps}){
+ const dpr=devicePixelRatio||1,t=tier(),max=Math.min(dpr,t==='high'?1.5:t==='medium'?1:.85),min=Math.min(max,.55);
+ let pr=max,acc=0,n=0,last=0,good=0,stage=0,on=false,quietUntil=0,mul=1;
+ const set=v=>{pr=Math.max(min,Math.min(max,v));renderer.setPixelRatio(pr*mul);resize()};
+ return {get stage(){return stage},get pr(){return pr},
+  // while a big effect plays on a weaker computer, draw at a bit lower resolution (effects fill the screen with glow)
+  boost(v){const m=v&&t!=='high'?.78:1;if(m!==mul&&on){mul=m;set(pr);quietUntil=performance.now()+800}},
+  enable(v){on=v;acc=n=good=0;quietUntil=performance.now()+4000;if(v){stage=0;set(max);for(const s of steps)s.off?.()}},
+  pause(ms=3000){quietUntil=performance.now()+ms;acc=n=0},
+  frame(now){if(!on)return;const dt=now-last;last=now;if(document.hidden||dt>250||now<quietUntil){acc=n=0;return}acc+=dt;n++;if(acc<1500)return;const avg=acc/n;acc=n=0;
+   if(avg>22.5){good=0;if(pr>min+.01){set(pr*(avg>33?.75:.87))}else if(stage<steps.length){steps[stage++].on();quietUntil=now+2500;if(stage>=2&&t!=='low')rememberTier(t==='high'?'medium':'low')}}
+   else if(avg<18){if(++good>=4){good=0;if(pr<max-.01)set(pr+.1)}}}}}
+
+// ---- shader warm-up: compile the material kinds effects use, a few at a time while the game is idle, so the
+//      first time an effect plays it doesn't freeze while the graphics card compiles its shaders ----
+export function warmShaders(renderer,scene,camera){
+ const plane=new THREE.PlaneGeometry(.01,.01),pts=new THREE.BufferGeometry();pts.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3));pts.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1],3));
+ plane.setAttribute('color',new THREE.Float32BufferAttribute(new Array(12).fill(1),3));
+ const tex=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);tex.needsUpdate=true;const B=[0,1],objs=[];
+ for(const map of B)for(const vc of B)for(const fog of B)for(const tm of B)for(const ds of B){
+  objs.push(new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:map?tex:null,vertexColors:!!vc,fog:!!fog,toneMapped:!!tm,side:ds?THREE.DoubleSide:THREE.FrontSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+  // lit effect pieces: solid and see-through, smooth and flat-shaded (each is its own shader)
+  if(tm)for(const tr of B)for(const flat of B)objs.push(new THREE.Mesh(plane,new THREE.MeshStandardMaterial({map:map?tex:null,vertexColors:!!vc,fog:!!fog,side:ds?THREE.DoubleSide:THREE.FrontSide,transparent:!!tr,flatShading:!!flat,emissive:0x111111})));}
+ for(const vc of B)for(const fog of B)for(const tm of B)for(const sa of B){objs.push(new THREE.Points(pts,new THREE.PointsMaterial({map:tex,vertexColors:!!vc,fog:!!fog,toneMapped:!!tm,sizeAttenuation:!!sa,transparent:true,depthWrite:false})));
+  objs.push(new THREE.LineSegments(pts,new THREE.LineBasicMaterial({vertexColors:!!vc,fog:!!fog,toneMapped:!!tm,transparent:true})))}
+ for(const fog of B)for(const tm of B)objs.push(new THREE.Sprite(new THREE.SpriteMaterial({map:tex,fog:!!fog,toneMapped:!!tm,transparent:true})));
+ const keep=[];let i=0;const idle=f=>(self.requestIdleCallback||(c=>setTimeout(c,120)))(f,{timeout:1500});
+ const next=async()=>{if(i>=objs.length)return;const g=new THREE.Group();for(let k=0;k<6&&i<objs.length;k++,i++){const o=objs[i];o.frustumCulled=false;g.add(o)}keep.push(g);
+  try{await renderer.compileAsync(g,camera,scene)}catch(e){try{renderer.compile(g,camera,scene)}catch{}}idle(next)};
+ idle(next);return keep}

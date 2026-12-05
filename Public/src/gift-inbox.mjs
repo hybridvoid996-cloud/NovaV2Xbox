@@ -1,6 +1,6 @@
 // Home: when Nova opens, show any gifts other players sent (who sent it, their note, then the unboxing).
 import {control} from './control-client.js';
-import {giftIntro} from './shop-unbox.mjs?v=20261112-gifts1';
+import {giftIntro} from './shop-unbox.mjs?v=20261127-fx1';
 let running=false;
 async function showGifts(){
  if(running)return;running=true;

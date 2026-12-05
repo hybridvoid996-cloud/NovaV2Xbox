@@ -1,5 +1,5 @@
-import { ScramjetContext } from "@/shared";
-import { URLMeta } from "@rewriters/url";
+import { ScramjetContext } from "../../shared";
+import { URLMeta } from "./url";
 type RewriterResult = {
     js: string | Uint8Array;
     map: Uint8Array | null;

@@ -1,0 +1,4832 @@
+[
+  {
+    "id": 410,
+    "title": "race-survival-arena-king",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/race_survival_arena_king/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/race-survival-arena-king.jpg",
+    "categories": "strategy sports car casual rpg platformer 3d new io multiplayer driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Brain Massage"
+  },
+  {
+    "id": 282,
+    "title": "eagle-craft",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/eagle-craft.jpg",
+    "categories": "3d multiplayer new rpg strategy casual minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Markus"
+  },
+  {
+    "id": 343,
+    "title": "gun-spin",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/gun_spin/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io//img/gun-spin.jpg",
+    "categories": "flash multiplayer 2d idle sports casual clicker platformer brainrot strategy fps io",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Famobi"
+  },
+  {
+    "id": 451,
+    "title": "golf-orbit",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/golf_orbit/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Golf-Orbit-Play-Online.jpg",
+    "categories": "casual clicker sports 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "QuietGames"
+  },
+  {
+    "id": 668,
+    "title": "eagle-duckcraft",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/duckcraft/duckcraft-v1.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/eagle-duckcraft-new.webp",
+    "categories": "multiplayer rpg strategy casual new 3d minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Markus Persson"
+  },
+  {
+    "id": 201,
+    "title": "granny",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/granny/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/granny.webp",
+    "categories": "puzzle driving horror strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "DVloper"
+  },
+  {
+    "id": 393,
+    "title": "ragdoll-archers",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/ragdoll_archers/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ragdoll-archers.jpg",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ericetto"
+  },
+  {
+    "id": 248,
+    "title": "snow-rider-3d",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/snow_rider_3d/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/snowrider3d.webp",
+    "categories": "3d casual driving multiplayer sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ashima Prabhakar"
+  },
+  {
+    "id": 186,
+    "title": "five-nights-at-freddys",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fnaf.webp",
+    "categories": null,
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 370,
+    "title": "deadly-descent",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/deadly_descent/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/deadly-descent.jpg",
+    "categories": "strategy multiplayer horror sports rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Neuro Solutions"
+  },
+  {
+    "id": 218,
+    "title": "moto-x3m",
+    "link": "https://db2.duckmath.org/2024/gm/moto-x3m/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/motox3m.webp",
+    "categories": "casual driving sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 450,
+    "title": "twerk-race-3d",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/twerk_race_3d/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/twerk-race-3d.webp",
+    "categories": "food sports girls new 3d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Freeplay LLC"
+  },
+  {
+    "id": 480,
+    "title": "highway-traffic",
+    "link": "https://db2.duckmath.org/2022/unity/highway-traffic/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Highway-Traffic-2.jpg",
+    "categories": "driving 3d car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 490,
+    "title": "love-tester",
+    "link": "https://db2.duckmath.org/2021/3/love-tester/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/love-tester.jpg ",
+    "categories": "puzzle girls casual brainrot 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 430,
+    "title": "steal-a-brainrot",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/steal_a_brainrot_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/steal-a-brainrot.jpg",
+    "categories": "3d brainrot minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "SpyderSammy"
+  },
+  {
+    "id": 721,
+    "title": "velocity-rush",
+    "link": "https://db2.duckmath.org/2026/unity/velocity-rush/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/velocity-rush.webp",
+    "categories": "3d new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 419,
+    "title": "ragdoll-hit",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/ragdoll_hit/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ragdoll-hit.jpg",
+    "categories": "2d fighting multiplayer platformer stickman",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ericetto"
+  },
+  {
+    "id": 146,
+    "title": "among-us",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/among_us/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/amongus.webp",
+    "categories": "puzzle multiplayer strategy io casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Innersloth"
+  },
+  {
+    "id": 508,
+    "title": "drift-king",
+    "link": "https://db2.duckmath.org/2024/unity/drift-king/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Drift-King.jpg",
+    "categories": "3d multiplayer driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 427,
+    "title": "ultrakill",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/ultrakill/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ultrakill.jpg",
+    "categories": "multiplayer fps fighting 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Arsi \"Hakita\" Patala"
+  },
+  {
+    "id": 182,
+    "title": "five-nights-at-freddys-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fnaf2.webp",
+    "categories": "puzzle horror strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 250,
+    "title": "sh3llsh0ck",
+    "link": "https://mathlete.pages.dev",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/shell-shockers.webp",
+    "categories": "3d io fps 2-player rpg strategy multiplayer fighting driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find any information about an app called \"Sh3llSh0ck\" or its developer, Leo R. It's possible that the app is not widely known or hasn't been publicly documented. If you have more details or context about the app, please provide them, and I'll do my best to assist you further."
+  },
+  {
+    "id": 191,
+    "title": "friday-night-funkin",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/friday_night_funkin/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/friday.webp",
+    "categories": "casual 2d puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The Funkin' Crew Inc."
+  },
+  {
+    "id": 411,
+    "title": "thorns-and-ballons",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/thorns_and_ballons/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/thorns-and-ballons.jpg",
+    "categories": "casual puzzle strategy 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Fun Space Limited"
+  },
+  {
+    "id": 701,
+    "title": "backflip-challenge",
+    "link": "https://db2.duckmath.org/2026/unity/backflip-challenge/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/backflip-challenge-game-lg.webp",
+    "categories": "3d clicker casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 280,
+    "title": "cookie-clicker",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/cookie_clicker/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/cookieclicker.webp",
+    "categories": "2d idle strategy casual clicker food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Julien \"Orteil\" Thiennot"
+  },
+  {
+    "id": 413,
+    "title": "escape-car",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/escape_car/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Escape-Car.jpg",
+    "categories": "driving car 2d sports multiplayer puzzle 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of the mobile game \"Escape Car\" is not explicitly mentioned in the available sources. However, there is a game titled \"Escape Car\" developed by FreezeNova Games, known for their game \"Police Chase Drifter.\"  Additionally, \"Car Escape 3D\" is developed by Ahmet Ikbal Adlig.  Without more specific information, it's challenging to determine the exact developer of the \"Escape Car\" game you're referring to."
+  },
+  {
+    "id": 386,
+    "title": "bridge-race",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bridge_race/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/bridge-race.jpg",
+    "categories": "platformer multiplayer strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Supersonic Studios Ltd."
+  },
+  {
+    "id": 415,
+    "title": "super-liquid-soccer",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_liquid_soccer/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/super-liquid-soccer.jpg",
+    "categories": "sports multiplayer strategy 3d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Punyrobot"
+  },
+  {
+    "id": 144,
+    "title": "2d-fortnite",
+    "link": "https://db2.duckmath.org/2025/more/fort-battle-royale/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fort-battle-royale.webp",
+    "categories": "fighting platformer multiplayer strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The creator of 2D-Fortnite is not officially recognized by Epic Games, the developer of Fortnite. As a fan-made project, it is developed and maintained by independent enthusiasts who are passionate about both Fortnite and retro gaming."
+  },
+  {
+    "id": 397,
+    "title": "obby-but-youre-on-a-bike",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/obby_but_youre_on_a_bike/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/obby-but-youre-on-a-bike.jpg",
+    "categories": "2d sports rpg strategy casual roblox platformer multiplayer driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FORTUNE 777"
+  },
+  {
+    "id": 457,
+    "title": "football-bros",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/football_bros/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/football-bros.jpg",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Blue Wizard Digital"
+  },
+  {
+    "id": 460,
+    "title": "baseball-bros",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/baseball_bros/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/baseball-bros.jpg",
+    "categories": "new sports 2d flash multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Blue Wizard Digital"
+  },
+  {
+    "id": 600,
+    "title": "stack-fire-ball",
+    "link": "https://db2.duckmath.org/2021/unity/stack-fire-ball/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Stack-Fire-Ball-Game.jpg",
+    "categories": "3d casual clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 320,
+    "title": "the-binding-of-isaac",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/thebindingofisaac/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/isaac.webp",
+    "categories": "flash horror 2d platformer rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Edmund McMillen"
+  },
+  {
+    "id": 353,
+    "title": "solar-smash",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/solar_smash/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/solar-smash.png",
+    "categories": "casual strategy 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Paradyme Games"
+  },
+  {
+    "id": 714,
+    "title": "geometry-vector",
+    "link": "https://db2.duckmath.org/2026/construct/329/geometry-vector/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/geometry-vector.webp",
+    "categories": "2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 453,
+    "title": "geometry-dash",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/geometry_freezenova/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Geometry-Dash.jpg",
+    "categories": "puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 455,
+    "title": "pizza-tower",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pizza_tower/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/pizza-tower.jpg",
+    "categories": "platformer 2d new casual food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Tour De Pizza"
+  },
+  {
+    "id": 152,
+    "title": "baldis-basics",
+    "link": "https://db2.duckmath.org/2026/more/baldis-basics/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/baldis.webp",
+    "categories": "puzzle brainrot 2d horror multiplayer strategy casual rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Micah McGonigal"
+  },
+  {
+    "id": 462,
+    "title": "wheelie-bike",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/wheelie_bike/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/wheelie-bike.jpg",
+    "categories": "2d platformer driving sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FG Studio"
+  },
+  {
+    "id": 441,
+    "title": "doki-doki-literature-club",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/ddlc/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/doki-doki-literature-club.jpg",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Dan Salvato"
+  },
+  {
+    "id": 496,
+    "title": "stickman-gta-city",
+    "link": "https://db2.duckmath.org/2024/unity3/stickman-gta-city/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/stickman-gta-city-free.jpg",
+    "categories": "rpg 3d stickman car casual",
+    "is_listed": true,
+    "alternative_name": "gta",
+    "developer_name": "Duck"
+  },
+  {
+    "id": 153,
+    "title": "basketball-stars",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/basketball_stars/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/basketball-stars.webp",
+    "categories": "2-player sports 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Miniclip SA"
+  },
+  {
+    "id": 506,
+    "title": "gta-simulator",
+    "link": "https://db2.duckmath.org/2023/unity2/gta-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/GTA-Simulator.jpg",
+    "categories": "car 3d fighting rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 725,
+    "title": "tomodachi-collection",
+    "link": "https://db2.duckmath.org/2026/em/tomodachi-collection/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/tomodachi-collection.webp",
+    "categories": "casual emulator 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Nintendo"
+  },
+  {
+    "id": 432,
+    "title": "pokemon-emerald",
+    "link": "https://db2.duckmath.org/2026/em/pokemon-emerald/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/pokemon-emerald.jpg",
+    "categories": "emulator strategy rpg 2d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Game Freak"
+  },
+  {
+    "id": 497,
+    "title": "crazy-cattle-3d-pro",
+    "link": "https://db2.duckmath.org/2025/unity3/crazy-cattle-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/crazy-cattle-3d.webp",
+    "categories": "fighting rpg casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 707,
+    "title": "snek-io",
+    "link": "https://db2.duckmath.org/2026/more/snek-io/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/snek-io.webp",
+    "categories": "io 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "funnipy"
+  },
+  {
+    "id": 467,
+    "title": "brookhaven",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/brookhaven/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/brookhaven.jpg",
+    "categories": "multiplayer driving rpg casual roblox new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wolfpaq"
+  },
+  {
+    "id": 493,
+    "title": "steal-brainrot-duel",
+    "link": "https://db2.duckmath.org/2025/rhm2/steal-brainrot-duel/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/steal-brainrot-duel-2.webp",
+    "categories": "3d io rpg strategy brainrot casual roblox new multiplayer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "GameVGames"
+  },
+  {
+    "id": 332,
+    "title": "masked-special-forces",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/masked_special_forces/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/masked-special-forces.jpg",
+    "categories": "fps strategy multiplayer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova is an indie game studio based in Romania, founded by Cristian Marin.  They specialize in developing and publishing a diverse range of online games across multiple platforms, including web browsers, Android, iOS, Chromebooks, and Windows."
+  },
+  {
+    "id": 500,
+    "title": "real-flight-simulator",
+    "link": "https://db2.duckmath.org/2023/unity2/real-flight-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Real-Flight-Simulator-2.jpg",
+    "categories": "casual 3d rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 700,
+    "title": "drift-hunters-2024",
+    "link": "https://db2.duckmath.org/2024/unity/drift-hunters-2024/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/drift-hunters-2024-freezenova.jpg",
+    "categories": "driving 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 394,
+    "title": "blocky-puzzle",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/blocky_puzzle/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/blocky-puzzle.jpg",
+    "categories": "2d puzzle strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find any information about an app called \"Blocky-Puzzle\" developed by \"Mabs Shooter.\" However, there are several other puzzle games with similar names:\n\n- **Blocky Puzzle**: Developed by Benjamin Kistler, this game challenges players to fit various shapes into a grid without leaving empty spaces. \n\n- **Blocky Blast**: Developed by Webnetic s. r. o., this game involves stacking, matching, and blasting colorful block shapes to clear rows and collect gems. \n\n- **Blocky Heroes - Puzzle Quest**: Developed by Hive 5 Studio DOO, this game requires players to slide magic blocks onto energy fields to progress through levels. \n\nIf you have more details about the app you're referring to, such as its platform or additional features, please provide them, and I'll be happy to assist you further."
+  },
+  {
+    "id": 409,
+    "title": "spider-dude-parkour",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/spider_dude_parkour/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/spider-dude-parkour.jpg",
+    "categories": "casual platformer 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "XCESSFULL"
+  },
+  {
+    "id": 442,
+    "title": "undertale-yellow",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/undertale_yellow/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Undertale-Yellow.webp",
+    "categories": "casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The creator of Undertale Yellow is Team Undertale Yellow. The game was developed by a team of over twenty people, including writer and composer Josiah R. Smith, known online as MasterSwordRemix."
+  },
+  {
+    "id": 247,
+    "title": "smash-karts",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/smash_karts/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/smashkarts.webp",
+    "categories": "multiplayer driving 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Tall Team"
+  },
+  {
+    "id": 613,
+    "title": "geometry-dash-scratch",
+    "link": "https://db2.duckmath.org/2025/scratch/geometry-dash-scratch/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Geometry-Dash-Scratch.webp",
+    "categories": "casual clicker 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 244,
+    "title": "crazy-roll",
+    "link": "https://db2.duckmath.org/2021/unity2/crazy-roll/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/crazy-roll.webp",
+    "categories": "casual platformer driving sports 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 142,
+    "title": "1v1.lol",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/1v1lol/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/1v1.lol-old.webp",
+    "categories": "io fighting multiplayer 3d fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "JustPlay.LOL"
+  },
+  {
+    "id": 736,
+    "title": "steal-brainrots-multiplayer",
+    "link": "https://db2.duckmath.org/2026/unity/steal-brainrots-multiplayer/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/steal-brainrots-multiplayer.webp",
+    "categories": "3d io multiplayer brainrot",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 440,
+    "title": "99-nights-in-the-forest",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/99_nights_in_the_forest/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/99-nights-in-the-forest.png",
+    "categories": "rpg horror multiplayer roblox minecraft strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Grandma's Favourite Games"
+  },
+  {
+    "id": 420,
+    "title": "cod-zombies-portable",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/cod_zombies_portable/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/cod-zombies-portable.jpeg",
+    "categories": "horror multiplayer emulator strategy fps rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The creator of CoD Zombies: Portable (NZ:P) is the NZ:P Team."
+  },
+  {
+    "id": 448,
+    "title": "clash-royale",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/clash_royale/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/clash-royale.jpg",
+    "categories": "multiplayer strategy casual 2-player fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Supercell"
+  },
+  {
+    "id": 522,
+    "title": "drift-hunters-pro",
+    "link": "https://db2.duckmath.org/2023/unity/drift-hunters-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Drift-Hunters-Pro.jpg",
+    "categories": "3d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 184,
+    "title": "five-nights-at-freddys-4",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf4/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fnaf4.webp",
+    "categories": "strategy horror puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 479,
+    "title": "dublix",
+    "link": "https://db2.duckmath.org/2025/unity4/dublix/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/dublix.webp",
+    "categories": "driving multiplayer platformer puzzle roblox 3d minecraft food casual brainrot sports strategy rpg io girls idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 463,
+    "title": "troll-level",
+    "link": "https://db2.duckmath.org/2024/unity2/troll-level/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/troll-level-game.webp",
+    "categories": "2d strategy platformer multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 465,
+    "title": "basket-bros",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/basket_bros/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/basket-bros.jpeg",
+    "categories": "multiplayer 2-player strategy new casual 2d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Blue Wizard Digital"
+  },
+  {
+    "id": 385,
+    "title": "bloonstd-5",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/btd5/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/bloonstd-5.jpg",
+    "categories": "multiplayer strategy 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ninja Kiwi"
+  },
+  {
+    "id": 449,
+    "title": "hollow-knight",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/hollow_knight/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/hollow-knight.jpg",
+    "categories": "rpg platformer 2d new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Team Cherry"
+  },
+  {
+    "id": 155,
+    "title": "e-life-simulator",
+    "link": "https://db2.duckmath.org/2025/more/e-life-simulation/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/life-simulator.jpg",
+    "categories": "idle rpg 2d casual strategy",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Candywriter, LLC"
+  },
+  {
+    "id": 724,
+    "title": "ants-clicker",
+    "link": "https://db2.duckmath.org/2026/more/ants-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/ants-clicker.webp",
+    "categories": "2d clicker casual idle new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 388,
+    "title": "stickman-parkour",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_parkour/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/stickman-parkour.webp",
+    "categories": "2d stickman sports platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of \"Stickman Parkour\" varies depending on the platform and version:\n\n- **Minoan Games** developed \"Stickman Parkour Master,\" released in September 2023. \n\n- **CERE Global** created \"Stickman Parkour Master,\" also released in September 2023. \n\n- **Danik445** developed \"Stickman Parkour,\" available on Games44. \n\n- **FreezeNova** created \"Stickman Parkour,\" playable on Snokido. \n\n- **KOGameStudio** developed \"StickMan Parkour,\" a prototype 3D platformer. \n\n- **Florio07 studio** created \"Stickman Parkour,\" available on GX Games. \n\n- **Hope Corp.** developed \"Stickman Parkour,\" available on Google Play. \n\n- **Tatjana Kolesnik** is the developer of \"Stickman Parkour Runner,\" available on the App Store. \n\n- **Muhammad Nomeer Tufail** developed \"Stickman Parkour Race & Jump,\" also available on the App Store. \n\nGiven the multiple versions and platforms, the developer varies accordingly."
+  },
+  {
+    "id": 203,
+    "title": "happy-wheels",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/happy_wheels/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/happpywheels.webp",
+    "categories": "flash platformer horror driving 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Jim Bonacci"
+  },
+  {
+    "id": 722,
+    "title": "ducky-clicker",
+    "link": "https://db2.duckmath.org/2026/more/ducky-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/ducky-clicker.webp",
+    "categories": "2d new idle clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 158,
+    "title": "soviet-sniper",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/soviet_sniper/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/cod.webp",
+    "categories": "fps multiplayer strategy 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find specific information about the developer of \"Soviet Sniper.\" The game is available on platforms like Y8 Games, which hosts a variety of online games. However, the developer's name isn't prominently listed. It's possible that the game was developed by an independent or lesser-known studio, or it might be a user-generated game on the Y8 platform. Without more detailed information, I can't provide the developer's name."
+  },
+  {
+    "id": 618,
+    "title": "penalty-king",
+    "link": "https://db2.duckmath.org/2024/q2/penalty-king/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/penalty-king.webp",
+    "categories": "clicker casual sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 429,
+    "title": "grow-a-garden",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/grow_a_garden/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/grow-a-garden.jpg",
+    "categories": "casual idle 2d roblox minecraft food rpg strategy clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The creator of \"Grow-A-Garden\" is BMWLux."
+  },
+  {
+    "id": 402,
+    "title": "rainbow-friends-return",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/rainbow_friends_return/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/rainbow-friends-return.jpg",
+    "categories": "roblox horror rpg platformer strategy puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "OM Games"
+  },
+  {
+    "id": 192,
+    "title": "funny-shooter-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/funny_shooter_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/funntshooes.webp",
+    "categories": "3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "GoGoMan"
+  },
+  {
+    "id": 180,
+    "title": "fighter-aircraft-pilot",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fighter_aircraft_pilot/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fighter-aircraft-pilotb.webp",
+    "categories": "fps strategy 3d fighting driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Faramel Games"
+  },
+  {
+    "id": 206,
+    "title": "incredibox",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/incredibox/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/incredibox.webp",
+    "categories": "2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "So Far So Good"
+  },
+  {
+    "id": 487,
+    "title": "fast-food-manager",
+    "link": "https://db2.duckmath.org/2025/unity4/fast-food-manager/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fast-food-manager.webp",
+    "categories": "3d clicker idle papas strategy food casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 444,
+    "title": "five-nights-at-freddys-pizzeria-simulator",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf_pizzeria_simulator/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/five-nights-at-freddys-pizzeria-simulator.jpg",
+    "categories": "horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 741,
+    "title": "galatrix",
+    "link": "https://db2.duckmath.org/2001/galatrix/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/galatrix-512.webp",
+    "categories": "cloud 3d roblox platformer new io brainrot minecraft multiplayer",
+    "is_listed": true,
+    "alternative_name": "roblox",
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 205,
+    "title": "hole.io",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/holeio/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/hole.io.webp",
+    "categories": "multiplayer puzzle strategy io",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Voodoo"
+  },
+  {
+    "id": 245,
+    "title": "super-mario-64",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_mario_64/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/supermario64.webp",
+    "categories": "multiplayer emulator 3d platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Nintendo EAD"
+  },
+  {
+    "id": 249,
+    "title": "spiral-roll",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/spiral_roll/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/spiralroll.webp",
+    "categories": "strategy casual 3d puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Voodoo"
+  },
+  {
+    "id": 433,
+    "title": "pokemon-red",
+    "link": "https://db2.duckmath.org/2026/em/pokemon-red/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/pokemon-red.jpg",
+    "categories": "2d rpg strategy casual emulator multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Game Freak"
+  },
+  {
+    "id": 294,
+    "title": "escaping-the-prison",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/escapetheprison/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/escapeprison.webp",
+    "categories": "flash strategy puzzle stickman casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Puffballs United"
+  },
+  {
+    "id": 663,
+    "title": "steal-brainrot-heist",
+    "link": "https://db2.duckmath.org/2026/unity/steal-brainrot-heist/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/steal-brainrot-heist-2.webp",
+    "categories": "multiplayer brainrot 3d roblox",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 501,
+    "title": "edys-car-simulator",
+    "link": "https://db2.duckmath.org/2022/unity/edys-car-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Edys-Car-Simulator-Online.jpg",
+    "categories": "driving casual car 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 436,
+    "title": "ink-game",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/squid_game_2_mini_games/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ink-game.png",
+    "categories": "platformer casual roblox strategy multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of Ink Game is Lxenardoo."
+  },
+  {
+    "id": 150,
+    "title": "arrow-master",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/arrow_master/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/arrowmaster.oi.webp",
+    "categories": "3d casual multiplayer sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of \"Arrow Master: Archery Game\" is 俊杰 徐."
+  },
+  {
+    "id": 400,
+    "title": "pixel-path",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pixel_path/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/pixel-path.webp",
+    "categories": "platformer puzzle 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "AppyNation Ltd."
+  },
+  {
+    "id": 481,
+    "title": "su-battle-royale",
+    "link": "https://db2.duckmath.org/2024/su-battle-royale/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Su-Battle-Royale.jpg",
+    "categories": "strategy fps 2d multiplayer casual rpg io",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 217,
+    "title": "moto-x3m-winter",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/moto_x3m_winter/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/motox3mwinter.webp",
+    "categories": "driving casual 3d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 713,
+    "title": "fnf-mods",
+    "link": "https://db2.duckmath.org/2000/fnf/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/fnf-mods.webp",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FNF"
+  },
+  {
+    "id": 499,
+    "title": "stickman-destruction",
+    "link": "https://db2.duckmath.org/2021/unity3/stickman-destruction/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Stickman-Destruction.jpg",
+    "categories": "casual stickman 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 667,
+    "title": "fnaf-world",
+    "link": "https://db2.duckmath.org/2024/more2/fnaf-world/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fnaf-world-game.webp",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 173,
+    "title": "drift-boss",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/drift_boss/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/driftboss.webp",
+    "categories": "puzzle driving 2d sports casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MarketJS"
+  },
+  {
+    "id": 669,
+    "title": "99-nights-forest-survival",
+    "link": "https://db2.duckmath.org/2026/unity/99-nights-in-the-forest-survival/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/99-nights-in-the-forest-survival-lg.webp",
+    "categories": "rpg 3d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 511,
+    "title": "warstrike",
+    "link": "https://db2.duckmath.org/2024/unity3/warstrike/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/WarStrike-Online.jpg",
+    "categories": "fighting fps rpg 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 326,
+    "title": "capybara-clicker",
+    "link": "https://db2.duckmath.org/2023/q2/capy-cutie-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/capybara-clicker.jpg",
+    "categories": "strategy clicker idle casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Euclides"
+  },
+  {
+    "id": 157,
+    "title": "burrito-bison",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/burrito_bison_launcha_libre/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/burrito-bison.jpg",
+    "categories": "2d sports fighting food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Juicy Beast Studio"
+  },
+  {
+    "id": 504,
+    "title": "survival-karts",
+    "link": "https://db2.duckmath.org/2024/unity3/survival-karts/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/survival-karts-play.jpg",
+    "categories": "car 3d driving fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 708,
+    "title": "robux-cloud",
+    "link": "https://db2.duckmath.org/2001/cloud/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cloud-gaming.webp",
+    "categories": "roblox",
+    "is_listed": true,
+    "alternative_name": "roblox",
+    "developer_name": "R"
+  },
+  {
+    "id": 183,
+    "title": "five-nights-at-freddys-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fnaf3.webp",
+    "categories": "strategy puzzle horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 744,
+    "title": "escape-car-2",
+    "link": "https://db2.duckmath.org/2026/unity/escape-car-2/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/escape-car-2.webp",
+    "categories": "3d driving new car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Math"
+  },
+  {
+    "id": 151,
+    "title": "backrooms",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/backroomsv1.5/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/backrooms1.webp",
+    "categories": "multiplayer puzzle horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Esyverse"
+  },
+  {
+    "id": 705,
+    "title": "life-simulator",
+    "link": "https://db2.duckmath.org/2025/unity/life-sim-v1/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/life-simulator.jpg",
+    "categories": "casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 485,
+    "title": "cubecraft-survival",
+    "link": "https://db2.duckmath.org/2025/unity4/cubecraft-survival/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/cubecraft-survival.webp",
+    "categories": "multiplayer 3d minecraft rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 256,
+    "title": "subway-runner-barcelona",
+    "link": "https://db2.duckmath.org/2022/unity/bus-subway-runner/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/subway-runner-barcelona.jpg",
+    "categories": "casual platformer food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "SYBO Games"
+  },
+  {
+    "id": 232,
+    "title": "plants-vs-zombies",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pvz/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/pvz.webp",
+    "categories": "casual puzzle multiplayer strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "PopCap Games"
+  },
+  {
+    "id": 488,
+    "title": "davo",
+    "link": "https://db2.duckmath.org/2025/construct/302/davo/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/davo.webp",
+    "categories": "2d stickman casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 178,
+    "title": "eggy-car",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/eggy_car/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/eggy-car.webp",
+    "categories": "puzzle casual car 2d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Beedo Games"
+  },
+  {
+    "id": 636,
+    "title": "traffic-jam",
+    "link": "https://db2.duckmath.org/2025/more/traffic-jam/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Traffic-Jam.jpg",
+    "categories": "3d car driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gamers"
+  },
+  {
+    "id": 383,
+    "title": "crazycattle3d",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/crazycattle3d/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Crazy-Cattle-3D.jpg",
+    "categories": "fighting strategy casual 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Anna"
+  },
+  {
+    "id": 401,
+    "title": "plants-vs-zombie-hybrid-story-mod",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pvz_hybrid_story_mod/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/plants-vs-zombie-hybrid-story-mod.webp",
+    "categories": "brainrot strategy casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "VooDooGroup"
+  },
+  {
+    "id": 309,
+    "title": "papas-freezeria",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/papasfreezeria/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/icecream.webp",
+    "categories": "casual flash papas strategy food girls",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 729,
+    "title": "golf-bit",
+    "link": "https://db2.duckmath.org/2026/construct/328/golf-bit/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/golf-bit.webp",
+    "categories": "new 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 185,
+    "title": "five-nights-at-freddys-5",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fnaf5/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fnaf5.webp",
+    "categories": "strategy rpg horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Scott Cawthon"
+  },
+  {
+    "id": 604,
+    "title": "spacebar-clicker",
+    "link": "https://db2.duckmath.org/2024/more/spacebar-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Spacebar-Clicker.jpg",
+    "categories": "clicker 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 148,
+    "title": "animal-crossing",
+    "link": "https://db2.duckmath.org/2023/unity/cross-the-road/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/animal_crossing.webp",
+    "categories": "casual strategy rpg multiplayer emulator",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 704,
+    "title": "escape-tsunami-for-brainrots",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/escape-tsunami-for-brainrots/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/escape-tsunami-for-brainrots.webp",
+    "categories": "brainrot 3d roblox",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 447,
+    "title": "bit-planes",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bit_planes/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/bit-planes.webp",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Anton Medvedev"
+  },
+  {
+    "id": 381,
+    "title": "five-nights-at-freddys-web",
+    "link": "https://db2.duckmath.org/2024/more2/five-nights-at-freddys/fnaf/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/five-nights-at-freddys-web.jpg",
+    "categories": "multiplayer 2d horror strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wendell Sousa"
+  },
+  {
+    "id": 606,
+    "title": "drift-hunters",
+    "link": "https://db2.duckmath.org/2023/unity3/drift-hunters/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Drift-Hunters-Game.jpg",
+    "categories": "3d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 731,
+    "title": "cluster-reborn",
+    "link": "https://db2.duckmath.org/2026/unity/cluster-reborn/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/cluster-reborn.webp",
+    "categories": "new 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 368,
+    "title": "dune",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/dune/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/dune.jpg",
+    "categories": "2d strategy rpg multiplayer 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Fredrik Haga"
+  },
+  {
+    "id": 389,
+    "title": "moto-x3m-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/moto_x3m_3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/moto-x3m-3.jpg",
+    "categories": "casual driving 2d sports platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 321,
+    "title": "the-impossible-quiz",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/theimpossiblequiz/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/impossible.webp",
+    "categories": "brainrot puzzle flash brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Splapp-me-do"
+  },
+  {
+    "id": 199,
+    "title": "spartahoppers",
+    "link": "https://db2.duckmath.org/2025/construct/227/spartahoppers/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/spartahoppers.webp",
+    "categories": "strategy rpg casual fighting 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 452,
+    "title": "pocket-champions",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pocket_champions/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/pocket-champions.jpg",
+    "categories": "sports 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MADBOX"
+  },
+  {
+    "id": 635,
+    "title": "armed-forces-io",
+    "link": "https://db2.duckmath.org/2021/unity3/armedforces-io/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Armed-Forces-io.jpg",
+    "categories": "multiplayer fighting io fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 271,
+    "title": "uno",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/uno/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/uno.webp",
+    "categories": "multiplayer casual strategy puzzle 2-player",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ubisoft"
+  },
+  {
+    "id": 262,
+    "title": "temple-run-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/temple_run_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/templerun2.webp",
+    "categories": "platformer casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Imangi Studios"
+  },
+  {
+    "id": 603,
+    "title": "sprunki",
+    "link": "https://db2.duckmath.org/2024/more2/sprunki/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Sprunki.jpg",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 390,
+    "title": "moto-x3m-pool-party",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/moto_x3m_pool_party/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Moto-X3M-Pool-Party-512x512.jpg",
+    "categories": "2d platformer 3d casual sports driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 746,
+    "title": "worldguessr",
+    "link": "https://db2.duckmath.org/2026/more/worldguessr/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/world-guesser.jpg",
+    "categories": "new multiplayer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gautam"
+  },
+  {
+    "id": 365,
+    "title": "basketball-legends",
+    "link": "https://db2.duckmath.org/2002/basketball-legends/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/basketball-legends.jpg",
+    "categories": "2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ducky"
+  },
+  {
+    "id": 515,
+    "title": "elastic-man",
+    "link": "https://db2.duckmath.org/2025/more/elastic-man/gm/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Elastic-Man-Game-2.jpg",
+    "categories": "clicker 3d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 510,
+    "title": "fps-strike",
+    "link": "https://db2.duckmath.org/2024/unity2/fps-strike/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fps-strike-online.jpg",
+    "categories": "3d fps multiplayer strategy fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 391,
+    "title": "moto-x3m-spooky-land",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/moto_x3m_spooky_land/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Moto-X3M-Pool-Party-512x512.jpg",
+    "categories": "horror 2d platformer sports casual driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 507,
+    "title": "police-chase-drifter",
+    "link": "https://db2.duckmath.org/2021/3/police-chase-drifter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Police-Chase-Drifter-Online.jpg",
+    "categories": "rpg driving 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 706,
+    "title": "poppy-playtime",
+    "link": "https://db2.duckmath.org/2026/more/poppy-playtime/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/poppy.webp",
+    "categories": "horror 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 345,
+    "title": "ovo",
+    "link": "https://db2.duckmath.org/2025/html/ovo-online/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ovo.jpg",
+    "categories": "platformer sports 2d multiplayer puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of the OVO Energy app is OVO Energy Ltd."
+  },
+  {
+    "id": 177,
+    "title": "duck-life-4",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/duck_life_4/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/dl4.webp",
+    "categories": "sports casual strategy rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wix Games"
+  },
+  {
+    "id": 468,
+    "title": "fish-it",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fish_it/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fish-it.jpg",
+    "categories": "new roblox temu casual strategy sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Mounia Bouhssini"
+  },
+  {
+    "id": 384,
+    "title": "zombie-derby-pixel-survival",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/zombie_derby_pixel_survival/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/zombie-derby-pixel-survival.jpg",
+    "categories": "2d driving casual fighting horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Brinemedia"
+  },
+  {
+    "id": 314,
+    "title": "stealing-the-diamond",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/stealing_the_diamond/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/stealdiamond.webp",
+    "categories": "casual stickman flash puzzle strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Puffballs United"
+  },
+  {
+    "id": 459,
+    "title": "plants-vs-brainrots",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/plants_vs_brainrots/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/plants-vs-brainrots.jpg",
+    "categories": "idle strategy brainrot casual roblox new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Yo Gurt Studio"
+  },
+  {
+    "id": 665,
+    "title": "run-3-freezenova",
+    "link": "https://db2.duckmath.org/2026/unity/run-3/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/run-freezenova.webp",
+    "categories": "3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 703,
+    "title": "fall-brainrots",
+    "link": "https://db2.duckmath.org/2026/unity/fall-brainrots/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/fall-brainrots-game-lg.webp",
+    "categories": "3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 167,
+    "title": "cs-online",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/cs_online/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/1.6.webp",
+    "categories": "strategy fps multiplayer 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 748,
+    "title": "duckcraft-12",
+    "link": "https://db2.duckmath.org/2026/more/duckcraft-12/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/duckcraft-12.webp",
+    "categories": "minecraft new io multiplayer",
+    "is_listed": true,
+    "alternative_name": "eaglercraft,minecraft",
+    "developer_name": "Duck"
+  },
+  {
+    "id": 352,
+    "title": "football-legends",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/football_legends/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Football-Legends.jpg",
+    "categories": "multiplayer 2-player casual 2d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "MadPuffers"
+  },
+  {
+    "id": 658,
+    "title": "we-become-what-we-behold",
+    "link": "https://db2.duckmath.org/2024/more/we-become-what-we-behold/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/we-become-what-we-behold-game.webp",
+    "categories": "casual clicker rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 505,
+    "title": "drift-rider",
+    "link": "https://db2.duckmath.org/2023/unity3/drift-rider/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Drift-Rider.jpg",
+    "categories": "driving casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 492,
+    "title": "fast-food-rush",
+    "link": "https://db2.duckmath.org/2025/unity/fast-food-rush/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fast-food-rush.jpg",
+    "categories": "casual food rpg 3d papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 491,
+    "title": "checkout-frenzy",
+    "link": "https://db2.duckmath.org/2025/unity/checkout-frenzy/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/checkout-frenzy-cashier-game.jpg",
+    "categories": "casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 609,
+    "title": "basket-random-pro",
+    "link": "https://db2.duckmath.org/2025/construct/320/basket-random-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/basket-random-pro.webp",
+    "categories": "sports 2-player",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 638,
+    "title": "fnf-garcello",
+    "link": "https://db2.duckmath.org/2024/cube/fnf-garcello/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/fnf-garcello.webp",
+    "categories": "casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 366,
+    "title": "head-soccer",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/head_soccer/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/head-soccer.jpg",
+    "categories": "3d sports 2d fighting multiplayer casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "D&D Dream"
+  },
+  {
+    "id": 655,
+    "title": "highway-moto",
+    "link": "https://db2.duckmath.org/2024/unity/highway-moto/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/highway-moto-512.webp",
+    "categories": "driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 516,
+    "title": "super-car-driving",
+    "link": "https://db2.duckmath.org/2024/unity2/super-car-driving/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/supercardriving-2.jpg",
+    "categories": "3d car driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 291,
+    "title": "bob-the-robber-4",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bob_the_robber_4/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/bob-the-robber-4.jpg",
+    "categories": "flash strategy casual puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flazm"
+  },
+  {
+    "id": 498,
+    "title": "archer-hero",
+    "link": "https://db2.duckmath.org/2023/unity/archer-hero/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Archer-Hero-Online.jpg",
+    "categories": "rpg 3d casual fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 456,
+    "title": "growden-io",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/growden_io/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/growden-io.jpeg",
+    "categories": "new idle io strategy roblox casual multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of Growden-IO is Legion Games."
+  },
+  {
+    "id": 751,
+    "title": "hexwreck-arena",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=hexwreck-arena",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/hexwreck-arena.webp",
+    "categories": "3d new multiplayer driving car cloud",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 484,
+    "title": "chess",
+    "link": "https://db2.duckmath.org/2025/unity3/chess/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/chess-freezenova.webp",
+    "categories": "2d multiplayer strategy 2-player",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 575,
+    "title": "fps-simulator",
+    "link": "https://db2.duckmath.org/2023/unity3/fps-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Fps-simulator.jpg",
+    "categories": "fps 3d multiplayer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 257,
+    "title": "super-mario-bros",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_mario_bros/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/super_mario_bros_old.webp",
+    "categories": "multiplayer platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Shigeru Miyamoto"
+  },
+  {
+    "id": 727,
+    "title": "global-guesser",
+    "link": "https://db2.duckmath.org/2025/html/global-guesser/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/global-guesser.webp",
+    "categories": "2d new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 376,
+    "title": "basket-random",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/basket_random/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Basket-Random.jpg",
+    "categories": "2-player sports multiplayer casual flash 2d",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "RHM Interactive"
+  },
+  {
+    "id": 464,
+    "title": "wrestle-bros",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/wrestle_bros/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/wheelie-bike.jpg",
+    "categories": "fighting new multiplayer 2-player sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Blue Wizard Digital"
+  },
+  {
+    "id": 715,
+    "title": "jungle-mart",
+    "link": "https://db2.duckmath.org/2026/construct/339/jungle-mart/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/jungle-mart.webp",
+    "categories": "2d casual idle food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 639,
+    "title": "penalty-challenge",
+    "link": "https://db2.duckmath.org/2023/code/penalty-challenge/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/penalty-challenge-512.jpg",
+    "categories": "3d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 304,
+    "title": "learn-2-fly-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/learn_to_fly_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/learntofly2.webp",
+    "categories": "flash casual strategy sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Fishing Cactus"
+  },
+  {
+    "id": 602,
+    "title": "madalin-stunt-cars-pro",
+    "link": "https://db2.duckmath.org/2023/unity/madalin-stunt-cars-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Madalin-Stunt-Cars-Pro-Game.jpg",
+    "categories": "3d driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 359,
+    "title": "doge-miner",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/doge_miner/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/doge-miner.jpg",
+    "categories": "idle 2d clicker casual brainrot strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of Doge-Miner is rkn."
+  },
+  {
+    "id": 470,
+    "title": "kart-bros",
+    "link": "https://db2.duckmath.org/2024/unity3/survival-karts/pre.html?g=kart-bros",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/kart-bros.jpg",
+    "categories": "multiplayer sports strategy casual 3d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Blue Wizard Digital"
+  },
+  {
+    "id": 509,
+    "title": "geometry-escape",
+    "link": "https://db2.duckmath.org/2024/construct/299/geometry-escape/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Geometry-Escape.jpg",
+    "categories": "puzzle 2d clicker casual strategy brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 336,
+    "title": "time-shooter-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/time_shooter_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Time-Shooter-2.jpg",
+    "categories": "fps fighting puzzle 3d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "GoGoMan"
+  },
+  {
+    "id": 210,
+    "title": "madalin-stunt-cars-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/madalin_stunt_cars_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/madalin.webp",
+    "categories": "driving sports multiplayer 3d car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Madalin Stanciu"
+  },
+  {
+    "id": 495,
+    "title": "tap-tap-shots",
+    "link": "https://db2.duckmath.org/2023/q/1/tap-tap-shots/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/TapTap-Shots.jpg",
+    "categories": "clicker sports 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 745,
+    "title": "duckcraft-world",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=duckcraft-world",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/duckcraft-world-1.webp",
+    "categories": "cloud 3d multiplayer new minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 281,
+    "title": "classic-craft",
+    "link": "https://db2.duckmath.org/2026/more/duckcraft/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/mc-classic.webp",
+    "categories": "multiplayer platformer 3d minecraft casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Studios"
+  },
+  {
+    "id": 239,
+    "title": "rooftop-snipers",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/rooftop_snipers/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/rooftop.webp",
+    "categories": "2-player fighting multiplayer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Michael Eichler"
+  },
+  {
+    "id": 364,
+    "title": "time-shooter-swat",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/time_shooter_swat/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/time-shooter-swat.jpg",
+    "categories": "strategy fps fighting 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "GoGoMan"
+  },
+  {
+    "id": 164,
+    "title": "crazy-cars",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/crazy_cars/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/crazycars.webp",
+    "categories": "multiplayer 3d 2-player driving car sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Abdulrahman Albar"
+  },
+  {
+    "id": 293,
+    "title": "electric-man-2",
+    "link": "https://db2.duckmath.org/2024/flash/electric-man-2/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/electric.webp",
+    "categories": "flash stickman fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Damien Clarke"
+  },
+  {
+    "id": 208,
+    "title": "jetpack-joyride",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/jetpack_joyride/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/jetpackjoyride.webp",
+    "categories": "casual multiplayer platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Halfbrick Studios"
+  },
+  {
+    "id": 398,
+    "title": "playground-latest-version",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/playground_latest_version/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/playground-latest-version.jpg",
+    "categories": "multiplayer minecraft strategy rpg 2d fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Playground AI"
+  },
+  {
+    "id": 617,
+    "title": "stick-battle",
+    "link": "https://db2.duckmath.org/2024/code/7/stick-battle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/stick-battle-unblocked.jpg",
+    "categories": "fighting 2-player stickman",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 290,
+    "title": "bloxorz",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bloxorz/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/bloxorz.webp",
+    "categories": "3d brain strategy puzzle flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Damien Clarke"
+  },
+  {
+    "id": 414,
+    "title": "staggering-beauty",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/staggering_beauty/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/staggering-beauty.jpg",
+    "categories": "brainrot casual 2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "George Michael Brower"
+  },
+  {
+    "id": 610,
+    "title": "highway-driver",
+    "link": "https://db2.duckmath.org/2024/unity2/highway-driver/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/highway-driver-512.webp",
+    "categories": "driving car 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 261,
+    "title": "tanuki-sunset",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/tanuki_sunset/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/tanuki.webp",
+    "categories": "driving platformer sports casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Rewind Games"
+  },
+  {
+    "id": 519,
+    "title": "burnout-city",
+    "link": "https://db2.duckmath.org/2024/unity/burnout-city/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/burnoutcity.jpg",
+    "categories": "3d rpg driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 221,
+    "title": "pac-man",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pac_man/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/pacman.webp",
+    "categories": "strategy 2d puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Toru Iwatani"
+  },
+  {
+    "id": 171,
+    "title": "doom-1",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/doom_1/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/doom1.webp",
+    "categories": "2d multiplayer fps horror",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Bethesda Softworks"
+  },
+  {
+    "id": 677,
+    "title": "papas-scooperia",
+    "link": "https://db2.duckmath.org/2024/flash/papas-scooperia/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-scooperia.webp",
+    "categories": "food 2d papas flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 230,
+    "title": "portal",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/portal_tfv/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/portal.webp",
+    "categories": "fps brain puzzle platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Valve"
+  },
+  {
+    "id": 311,
+    "title": "papas-tacomia",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/papastacomia/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/taco.webp",
+    "categories": "girls flash food casual strategy papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 181,
+    "title": "fire-and-water",
+    "link": "https://db2.duckmath.org/2023/construct/179/fire-and-water/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fireboy.webp",
+    "categories": "casual platformer 2-player puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Oslo Albet"
+  },
+  {
+    "id": 258,
+    "title": "super-star-car",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_star_car/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/superstarcar.webp",
+    "categories": "sports car driving 3d",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Barnzmu"
+  },
+  {
+    "id": 323,
+    "title": "the-worlds-hardest-game",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/theworldshardestgame/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/hardgame1.webp",
+    "categories": "puzzle 3d strategy flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Stephen Critoph"
+  },
+  {
+    "id": 260,
+    "title": "battle-simulator",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/battle_simulator/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/tabs.webp",
+    "categories": "strategy fighting multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 418,
+    "title": "cheese-chompers-3d",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/cheese_chompers_3d/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/cheese-chompers-3d.jpeg",
+    "categories": "multiplayer strategy 3d platformer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreePlay LLC"
+  },
+  {
+    "id": 503,
+    "title": "block-blast",
+    "link": "https://db2.duckmath.org/2024/unity3/block-blast/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/block-blast.jpg",
+    "categories": "2d casual puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 623,
+    "title": "bffs-black-friday-collection",
+    "link": "https://db2.duckmath.org/2024/fabbox/bffs-black-friday-collection/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/bffs-black-friday-collection.webp",
+    "categories": "2d girls",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 466,
+    "title": "steal-a-brainrot-temu-version",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/steal_a_brainrot/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/steal-a-brainrot-temu-version.jpg",
+    "categories": "strategy brainrot idle new clicker roblox multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "SpyderSammy"
+  },
+  {
+    "id": 331,
+    "title": "car-football",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/car_football/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Car-Football.jpg",
+    "categories": "car sports multiplayer 2d driving strategy 2-player",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Vutune"
+  },
+  {
+    "id": 670,
+    "title": "axis-football-league",
+    "link": "https://db2.duckmath.org/2024/flash/axis-football-league/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/axis-football-league-game.webp",
+    "categories": "sports casual flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 174,
+    "title": "duck-life",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/duck_life/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/dl1.webp",
+    "categories": "strategy sports casual 2d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wix Games"
+  },
+  {
+    "id": 454,
+    "title": "red-ball-4",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/redball_4/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/red-ball-4.jpg",
+    "categories": "2d puzzle platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Yohoho Games"
+  },
+  {
+    "id": 168,
+    "title": "cs-surf",
+    "link": "https://scratch.mit.edu/projects/159243389/embed",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/cssurf.webp",
+    "categories": "platformer multiplayer sports fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Denis Pletnev"
+  },
+  {
+    "id": 750,
+    "title": "geometry-dart-3d",
+    "link": "https://db2.duckmath.org/2026/unity/geometry-dart-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/geometry-dart-3d.webp",
+    "categories": "3d casual 2-player new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Math"
+  },
+  {
+    "id": 161,
+    "title": "cluster-rush",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/cluster_rush/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/cluster_rush.webp",
+    "categories": "platformer 3d fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Landfall Games"
+  },
+  {
+    "id": 502,
+    "title": "basket-hoop",
+    "link": "https://db2.duckmath.org/2024/construct/311/basket-hoop/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Basket-Hoop.jpg",
+    "categories": "casual clicker sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 240,
+    "title": "run-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/run3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/run3.webp",
+    "categories": "casual platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Joseph Cloutier"
+  },
+  {
+    "id": 302,
+    "title": "infiltrating-the-airship",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/infiltratingtheairship/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/airship.webp",
+    "categories": "puzzle stickman strategy casual flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Puffballs United"
+  },
+  {
+    "id": 298,
+    "title": "fleeing-the-complex",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fleeingthecomplex/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/complex.webp",
+    "categories": "stickman casual puzzle flash strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "PuffballsUnited"
+  },
+  {
+    "id": 607,
+    "title": "rocket-hero-clicker",
+    "link": "https://db2.duckmath.org/2025/unity4/rocket-hero-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/rocket-hero-clicker.webp",
+    "categories": "rpg 2d fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 675,
+    "title": "papas-bakeria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-bakeria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-bakeria.webp",
+    "categories": "2d papas food flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 605,
+    "title": "tennis-masters",
+    "link": "https://db2.duckmath.org/2024/gm/tennis-masters/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Tennis-Masters-2.jpg",
+    "categories": "sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 534,
+    "title": "highway-racer-pro",
+    "link": "https://db2.duckmath.org/2024/unity/highway-racer-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Highway-Racer-Pro.jpg",
+    "categories": "driving 3d car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 637,
+    "title": "stunt-rider",
+    "link": "https://db2.duckmath.org/2024/unity/stunt-rider/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/stunt-rider.webp",
+    "categories": "driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 676,
+    "title": "papas-donuteria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-donuteria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/donuteria.webp",
+    "categories": "2d flash food papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 188,
+    "title": "flappy-bird",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/flappy_bird/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/flappy-bird-game.webp",
+    "categories": "2d casual io platformer multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Dong Nguyen"
+  },
+  {
+    "id": 176,
+    "title": "duck-life-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/duck_life_3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/dl3.webp",
+    "categories": "sports casual flash strategy 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wix Games"
+  },
+  {
+    "id": 726,
+    "title": "famidash",
+    "link": "https://db2.duckmath.org/2026/em/famidash/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/famidash.webp",
+    "categories": "platformer 2d emulator",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "TFDSoft"
+  },
+  {
+    "id": 358,
+    "title": "little-alchemy-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/little_alchemy_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/little-alchemy-2.jpg",
+    "categories": "2d puzzle casual brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Recloak"
+  },
+  {
+    "id": 166,
+    "title": "cross-roads",
+    "link": "https://db2.duckmath.org/2023/unity/cross-the-road/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/crossyroad.webp",
+    "categories": "casual platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Hipster Whale"
+  },
+  {
+    "id": 233,
+    "title": "rally-point",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/rally_point/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/rallypoint.webp",
+    "categories": "3d driving sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Xform"
+  },
+  {
+    "id": 310,
+    "title": "papas-pizzeria",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/papaspizzeria/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/papapizza.webp",
+    "categories": "casual strategy papas food girls flash clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 628,
+    "title": "jasmine-beauty-salon",
+    "link": "https://db2.duckmath.org/2021/2/jasmine-beauty-salon/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Jasmine-Beauty-Salon.webp",
+    "categories": "casual girls",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 644,
+    "title": "blocky-combat-swat",
+    "link": "https://db2.duckmath.org/2023/unity3/blocky-combat-swat/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/blocky-combat-swat.jpg",
+    "categories": "rpg fps horror fighting multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 517,
+    "title": "soccer-random-pro",
+    "link": "https://db2.duckmath.org/2024/construct/303/soccer-random-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/soccer-random-pro.jpg",
+    "categories": "2-player sports 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 308,
+    "title": "papas-burgeria",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/papasburgeria/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/burger.webp",
+    "categories": "girls papas strategy flash casual clicker food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 198,
+    "title": "getting-over-it",
+    "link": "https://db2.duckmath.org/2025/scratch/getting-over-it-scratch/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Getting-Over-It.jpg",
+    "categories": "driving puzzle platformer brainrot",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Bennett Foddy"
+  },
+  {
+    "id": 330,
+    "title": "justfall.lol",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/just_fall_lol/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/justfall-lol.jpeg",
+    "categories": "platformer 3d multiplayer idle sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Lior Alterman"
+  },
+  {
+    "id": 520,
+    "title": "simple-loot-idle",
+    "link": "https://db2.duckmath.org/2024/gm/games3/simple-loot-idle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/simple-loot-idle.jpg",
+    "categories": "rpg clicker 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 554,
+    "title": "cat-simulator",
+    "link": "https://db2.duckmath.org/2022/unity4/cat-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Cat-Simulator-Online.jpg",
+    "categories": "3d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 749,
+    "title": "touchdown-dynasty-multiplayer",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=touchdown-dynasty",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/touchdown-dynasty.webp",
+    "categories": "3d multiplayer new minecraft cloud",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 349,
+    "title": "discus",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/discus/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/disc_us.webp",
+    "categories": "sports strategy brainrot 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Tomoko Shigetomi"
+  },
+  {
+    "id": 549,
+    "title": "watermelon-game",
+    "link": "https://db2.duckmath.org/2025/construct/321/watermelon-game/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Watermelon-Game-Online.jpg",
+    "categories": "casual food 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 350,
+    "title": "simply-up",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/simply_up/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/simply-up.jpg",
+    "categories": "platformer 2d multiplayer sports flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find specific information about an app named \"Simply-Up\" or its developer. It's possible that the app is relatively new, niche, or not widely documented online. Alternatively, there might be a slight variation in the app's name or it could be known under a different title. Could you please provide more details about the app, such as its platform (iOS, Android, web), its purpose, or any other identifying information? This would help me assist you more effectively."
+  },
+  {
+    "id": 253,
+    "title": "street-fighter",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/street_fighter/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/street-fighter.webp",
+    "categories": "fighting 2d rpg 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Capcom"
+  },
+  {
+    "id": 674,
+    "title": "papas-cheeseria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-cheeseria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-cheeseria.webp",
+    "categories": "food flash 2d papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 305,
+    "title": "meat-boy",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/meat/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/meat.webp",
+    "categories": "platformer flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Edmund McMillen"
+  },
+  {
+    "id": 678,
+    "title": "papas-sushiria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-sushiria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-sushiria.webp",
+    "categories": "papas 2d flash food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 270,
+    "title": "turn-turn",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/turnturn/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/turn-turn.webp",
+    "categories": "strategy casual puzzle platformer driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ketchapp"
+  },
+  {
+    "id": 651,
+    "title": "house-painter",
+    "link": "https://db2.duckmath.org/2023/construct/238/house-painter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/house-painter-512.jpg",
+    "categories": "casual puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 367,
+    "title": "ovo-multiplayer",
+    "link": "https://db2.duckmath.org/2025/html/ovo-online/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ovo-multiplayer.jpg",
+    "categories": "2d 3d puzzle platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Dedra Games"
+  },
+  {
+    "id": 645,
+    "title": "drift-city",
+    "link": "https://db2.duckmath.org/2024/gm/games2/drift-city/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/drift-city-unblocked.jpg",
+    "categories": "driving 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 518,
+    "title": "poop-clicker",
+    "link": "https://db2.duckmath.org/2024/construct/292/poop-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Poop-Clicker.jpg",
+    "categories": "casual 2d clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 514,
+    "title": "car-stunt-king",
+    "link": "https://db2.duckmath.org/2024/unity/car-stunt-king/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Car-Stunt-King.jpg",
+    "categories": "3d casual driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 730,
+    "title": "extreme-run-3d",
+    "link": "https://db2.duckmath.org/2026/docs/extreme-run-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/extreme-run-3d.webp",
+    "categories": "3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Academy"
+  },
+  {
+    "id": 231,
+    "title": "president-simulator",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/president_simulator/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/pres_sim.webp",
+    "categories": "casual strategy 2d fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "emolingo games"
+  },
+  {
+    "id": 170,
+    "title": "doodle-jump",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/doodle_jump/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/doodle.webp",
+    "categories": "2d casual idle platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Igor and Marko Pušenjak"
+  },
+  {
+    "id": 569,
+    "title": "supercars-drift",
+    "link": "https://db2.duckmath.org/2023/unity3/supercars-drift/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/SuperCars-Drift.jpg",
+    "categories": "car driving 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 681,
+    "title": "papas-wingeria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-wingeria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-wingeria.webp",
+    "categories": "2d flash food papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 399,
+    "title": "deepest-sword",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/deepest_sword/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/deepest-sword.jpg",
+    "categories": "brainrot casual platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Cosmic Adventure Squad"
+  },
+  {
+    "id": 318,
+    "title": "super-smash-flash",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/supersmashflash/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/smashflash2.webp",
+    "categories": "platformer flash fighting multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gregory McLeod"
+  },
+  {
+    "id": 615,
+    "title": "pixelmon-town",
+    "link": "https://db2.duckmath.org/2025/html/pixelmon-town/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/pixelmon-town-game-512.webp",
+    "categories": "3d casual minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 686,
+    "title": "papas-cupcakeria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-cupcakeria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-cupcakeria.webp",
+    "categories": "papas casual flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 626,
+    "title": "ado-cars-drifter",
+    "link": "https://db2.duckmath.org/2023/unity3/ado-cars-drifter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/ado-cars-drifter.jpg",
+    "categories": "driving car 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 303,
+    "title": "jacksmith",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/jacksmith/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/jackSmith.webp",
+    "categories": "strategy flash casual rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 212,
+    "title": "math-duck",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/math_duck/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/math-duck.webp",
+    "categories": "platformer brain casual puzzle 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Misc.261 Games"
+  },
+  {
+    "id": 297,
+    "title": "fancy-pants-adventures-world-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fpaw3.webp",
+    "categories": "flash 2d platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Brad Borne"
+  },
+  {
+    "id": 159,
+    "title": "archer-master-3d-castle-defender",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/archer_master_3d_castle_defender/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/archer-master-3d-castle-defender.jpg",
+    "categories": "rpg sports fighting 3d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "CyberGoldfinch"
+  },
+  {
+    "id": 673,
+    "title": "learn-to-fly-3",
+    "link": "https://db2.duckmath.org/2024/flash/learn-to-fly-3/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/learn-to-fly-3.webp",
+    "categories": "2d flash casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 683,
+    "title": "papas-pastaria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-pastaria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-pastaria.webp",
+    "categories": "food flash papas 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 614,
+    "title": "crazy-christmas-3d",
+    "link": "https://db2.duckmath.org/2025/unity3/crazy-christmas-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/crazy-christmas-game.webp",
+    "categories": "rpg 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 682,
+    "title": "papas-pancakeria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-pancakeria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/papas-pancakeria.webp",
+    "categories": "food papas 2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 672,
+    "title": "swords-and-souls",
+    "link": "https://db2.duckmath.org/2024/flash/swords-and-souls/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/swords-and-souls-512.webp",
+    "categories": "flash fighting 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 237,
+    "title": "rodeo-stampede",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/rodeo_stampede/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/rodeo-stampede.webp",
+    "categories": "idle 2d casual strategy clicker",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Featherweight Games Pty Limited"
+  },
+  {
+    "id": 273,
+    "title": "vex-8",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/vex_8/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/vex-8.webp",
+    "categories": "platformer puzzle 2d stickman",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Azerion Casual Games"
+  },
+  {
+    "id": 277,
+    "title": "yeti-sensation",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/yeti_sensation/gabe.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/yetidash.webp",
+    "categories": "casual platformer 2d 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gemioli"
+  },
+  {
+    "id": 753,
+    "title": "demolition-derby-multiplayer",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=demolition-derby",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/demolition-derby-multiplayer.webp",
+    "categories": "car 3d driving cloud new multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 355,
+    "title": "idle-dev-startup",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/idle_dev_startup/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/idle-dev-startup.jpg",
+    "categories": "idle clicker casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find specific information about the developer of \"Idle-Dev-Startup.\" However, there is a game titled \"Idle Game Dev Simulator\" developed by Tuna Ozcelik.  Additionally, \"Idle Dev Startup\" is available on ClassicReload.com, but the developer's name isn't specified."
+  },
+  {
+    "id": 545,
+    "title": "drift-fury",
+    "link": "https://db2.duckmath.org/2023/unity/drift-fury/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Drift-Fury.jpg",
+    "categories": "driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 632,
+    "title": "car-parkour",
+    "link": "https://db2.duckmath.org/2022/construct/163/car-parkour/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Car-Parkour.webp",
+    "categories": "2d car casual driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 754,
+    "title": "snow-rider-multiplayer",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=snow-rider",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/snow-rider-multiplayer.webp",
+    "categories": "cloud driving multiplayer new 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 531,
+    "title": "basketball-king",
+    "link": "https://db2.duckmath.org/2024/construct/316/basketball-king/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/basketball-king.jpg",
+    "categories": "2d 2-player casual multiplayer sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 592,
+    "title": "secret-sniper-agent",
+    "link": "https://db2.duckmath.org/2022/construct/129/secret-sniper-agent/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Secret-Sniper-Agent.jpg",
+    "categories": "rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 375,
+    "title": "soccer-random",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/soccer_random/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/soccer-random.jpg",
+    "categories": "multiplayer 2d casual sports 2-player",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "RHM Interactive"
+  },
+  {
+    "id": 301,
+    "title": "the-impossible-quiz-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/theimpossiblequiz2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/impossible2.webp",
+    "categories": "brain flash puzzle brainrot",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Splapp-me-do"
+  },
+  {
+    "id": 214,
+    "title": "mini-golf",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_golf/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/golfmini.webp",
+    "categories": "casual sports 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Piece Of Voxel"
+  },
+  {
+    "id": 313,
+    "title": "raft-wars-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/raftwars2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/rw2.webp",
+    "categories": "strategy casual 2-player flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Martijn Kunst"
+  },
+  {
+    "id": 608,
+    "title": "dark-forest-idle",
+    "link": "https://db2.duckmath.org/2024/godot/dark-forest-idle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/dark-forest-idle-512.webp",
+    "categories": "2d casual idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 296,
+    "title": "fancy-pants-adventures-world-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/fpaworld2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/fpaw2.webp",
+    "categories": "flash platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Brad Borne"
+  },
+  {
+    "id": 315,
+    "title": "storm-the-house-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/storm_the_house_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/storm-the-house-2.webp",
+    "categories": "strategy flash stickman fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "IvoryDrive"
+  },
+  {
+    "id": 550,
+    "title": "crazy-parking-fury",
+    "link": "https://db2.duckmath.org/2022/unity3/crazy-parking-fury/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Crazy-Parking-Fury.jpg",
+    "categories": "3d car driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 274,
+    "title": "wheres-my-water",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/where_is_the_water/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/wheresmywater.webp",
+    "categories": "puzzle 2d brain strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Tim FitzRandolph"
+  },
+  {
+    "id": 649,
+    "title": "dreamlike-room",
+    "link": "https://db2.duckmath.org/2024/code/dreamlike-room/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/dreamlike-room.webp",
+    "categories": "girls 2d casual brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 526,
+    "title": "hero-dragon-power",
+    "link": "https://db2.duckmath.org/2023/unity/hero-dragon-power/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Hero-Dragon-Power-Game.jpg",
+    "categories": "rpg fighting 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 324,
+    "title": "the-worlds-hardest-game-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/theworldshardestgame2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/hardgame2.webp",
+    "categories": "platformer puzzle brain flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The World's Hardest Game 2 was developed by Stephen Critoph, also known as Snubby Land."
+  },
+  {
+    "id": 691,
+    "title": "interactive-buddy",
+    "link": "https://db2.duckmath.org/2024/flash/interactive-buddy/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/interactive-buddy-game.webp",
+    "categories": "2d flash casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 634,
+    "title": "head-ball-online",
+    "link": "https://db2.duckmath.org/2024/unity2/head-ball-online/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/head-ball-online-512.webp",
+    "categories": "casual sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 611,
+    "title": "cool-cookie-clicker",
+    "link": "https://db2.duckmath.org/2025/construct/260/cool-cookie-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cool-cookie-clicker.webp",
+    "categories": "food casual clicker",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 165,
+    "title": "crazy-karts",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/crazy_karts/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/crazy-karts.webp",
+    "categories": "driving multiplayer 3d casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 264,
+    "title": "tetris",
+    "link": "https://scratch.mit.edu/projects/451773001/embed",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/tetris.webp",
+    "categories": "multiplayer puzzle 2d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Alexey Pajitnov"
+  },
+  {
+    "id": 223,
+    "title": "paper-craft",
+    "link": "https://db2.duckmath.org/2025/scratch/paper-minecraft-scratch/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Paper-Minecraft.jpg",
+    "categories": "2d casual minecraft platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Griffpatch"
+  },
+  {
+    "id": 571,
+    "title": "city-stunts",
+    "link": "https://db2.duckmath.org/2023/unity3/city-stunts/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/City-Stunts-Game.jpg",
+    "categories": "3d casual driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 269,
+    "title": "tunnel-rush-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/tunnel_rush_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/tunnelrush.webp",
+    "categories": "platformer multiplayer 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Deer Cat"
+  },
+  {
+    "id": 568,
+    "title": "ultimate-moto",
+    "link": "https://db2.duckmath.org/2021/2/ultimate-moto/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ultimate-moto.jpg",
+    "categories": "driving 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 540,
+    "title": "burnout-racers",
+    "link": "https://db2.duckmath.org/2024/unity/burnout-racers/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Burnout-Racers.jpg",
+    "categories": "3d multiplayer driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 653,
+    "title": "alien-sky-invasion",
+    "link": "https://db2.duckmath.org/2021/unity3/alien-sky-invasion/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Alien-Sky-Invasion.jpg",
+    "categories": "fighting rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 512,
+    "title": "nova-clicker",
+    "link": "https://db2.duckmath.org/2024/construct/314/nova-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Nova-Clicker.jpg",
+    "categories": "clicker casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 307,
+    "title": "papa-louie-2-when-burgers-attack",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/papalouie2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/papalouie2_100x100%20(1).webp",
+    "categories": "flash 2d platformer food girls",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Flipline Studios"
+  },
+  {
+    "id": 530,
+    "title": "uno-online",
+    "link": "https://db2.duckmath.org/2022/unity4/uno-online/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Uno-Online-2.jpg",
+    "categories": "brain multiplayer 2-player casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 717,
+    "title": "riddle-school",
+    "link": "https://db2.duckmath.org/2025/flash/riddle-school/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/riddle-school.webp",
+    "categories": "flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 561,
+    "title": "burnout-drift-hunter",
+    "link": "https://db2.duckmath.org/2022/unity4/burnout-drift-hunter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Burnout-Drift-Hunter-Online.jpg",
+    "categories": "multiplayer 3d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 601,
+    "title": "8-ball-pool-billiard",
+    "link": "https://db2.duckmath.org/2022/unity3/8-ball-pool-billiard/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/8-Ball-Pool-Billiard.jpg",
+    "categories": "casual brain strategy 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 579,
+    "title": "agent-smith",
+    "link": "https://db2.duckmath.org/2021/unity/agent-smith/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Agent-Smith-2.jpg",
+    "categories": "fighting 3d rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 251,
+    "title": "stickman-peacekeeper",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/stickman_peacekeeper/index.html?kiz10",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/stickmanpeace.webp",
+    "categories": "fps strategy stickman fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Kiz10"
+  },
+  {
+    "id": 654,
+    "title": "among-impostor",
+    "link": "https://db2.duckmath.org/2023/construct/234/among-impostor/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/among-impostor-512.jpg",
+    "categories": "2d rpg multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 688,
+    "title": "papas-hot-doggeria",
+    "link": "https://db2.duckmath.org/2024/flash/papas-hot-doggeria/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/hot-doggeria.webp",
+    "categories": "2d flash food papas",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 175,
+    "title": "duck-life-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/duck_life_2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/dl2.webp",
+    "categories": "casual strategy sports rpg 2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wix Games"
+  },
+  {
+    "id": 557,
+    "title": "deer-hunter",
+    "link": "https://db2.duckmath.org/2021/1/deer-hunter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Deer-Hunter.jpg",
+    "categories": "2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 684,
+    "title": "learn-to-fly",
+    "link": "https://db2.duckmath.org/2024/flash/learn-to-fly/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/learn-to-fly.webp",
+    "categories": "2d casual flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 757,
+    "title": "only-up-galatrix",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=only-up",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/only-up.webp",
+    "categories": "3d minecraft io cloud roblox new multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 143,
+    "title": "2048",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/2048/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/2048.webp",
+    "categories": "brainrot strategy puzzle casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gabriele Cirulli"
+  },
+  {
+    "id": 292,
+    "title": "breaking-the-bank",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/breakingthebank/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/breakbank.webp",
+    "categories": "stickman flash puzzle casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "PuffballsUnited"
+  },
+  {
+    "id": 546,
+    "title": "f1-drift-racer",
+    "link": "https://db2.duckmath.org/2022/construct/134/f1-drift-racer/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/F1-Drift-Racer.jpg",
+    "categories": "2d driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 680,
+    "title": "learn-to-fly-idle",
+    "link": "https://db2.duckmath.org/2024/flash/learn-to-fly-idle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/learn-to-fly-idle.webp",
+    "categories": "flash casual 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 642,
+    "title": "basketball-slam-dunk",
+    "link": "https://db2.duckmath.org/2021/unity2/basketball-slam-dunk/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Basketball-Slam-Dunk.jpg",
+    "categories": "multiplayer 2d 2-player sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 535,
+    "title": "funny-shooter-bro",
+    "link": "https://db2.duckmath.org/2024/unity/funny-shooter-bro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Funny-Shooter-Bro.jpg",
+    "categories": "3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 629,
+    "title": "cargo-jeep-racing",
+    "link": "https://db2.duckmath.org/2021/4/cargo-jeep-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Cargo-Jeep-Racing.webp",
+    "categories": "2d driving casual car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 760,
+    "title": "mystery-hunt",
+    "link": "https://db2.duckmath.org/2026/galatrix/mystery-hunt/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/mystery-hunt.webp",
+    "categories": "io roblox 3d new minecraft cloud",
+    "is_listed": true,
+    "alternative_name": "murder-mystery",
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 596,
+    "title": "tractor-farming-simulator",
+    "link": "https://db2.duckmath.org/2022/unity/tractor-farming-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Tractor-Farming-Simulator.jpg",
+    "categories": "3d casual driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 735,
+    "title": "elastic-duck",
+    "link": "https://db2.duckmath.org/2026/more/elastic-duck/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/elastic-duck.webp",
+    "categories": "clicker 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "DuckMath"
+  },
+  {
+    "id": 286,
+    "title": "awesome-tanks-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/awesometanks2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/awesome-tanks-2.webp",
+    "categories": "flash strategy multiplayer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Alexander Gette"
+  },
+  {
+    "id": 357,
+    "title": "nova-craft",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/nova_craft/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Nova-Craft.jpg",
+    "categories": "2d strategy minecraft puzzle casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "NOVA CRAFT LAB LLC"
+  },
+  {
+    "id": 648,
+    "title": "wheres-my-pizza",
+    "link": "https://db2.duckmath.org/2024/wix/wheres-my-pizza/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/wheres-my-pizza-game.webp",
+    "categories": "rpg casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 372,
+    "title": "marble-skies",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/marble_skies/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/marble_skies.webp",
+    "categories": "platformer 3d sports 2d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Birdwall Games"
+  },
+  {
+    "id": 532,
+    "title": "egg-car-racing",
+    "link": "https://db2.duckmath.org/2024/construct/289/egg-car-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/egg-car-racing.jpg",
+    "categories": "car 2d driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 189,
+    "title": "fortnite-z",
+    "link": "https://turbowarp.org/404950182/embed",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/fort-2d.jpg",
+    "categories": "2d horror multiplayer 3d strategy fps",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FunnyAnimatorJimTV"
+  },
+  {
+    "id": 428,
+    "title": "orb-farm",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/orb_farm/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/orb-farm.jpg",
+    "categories": "2d idle clicker casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Max Bittker"
+  },
+  {
+    "id": 720,
+    "title": "snaker-io",
+    "link": "https://db2.duckmath.org/2026/more/snaker-io/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/snaker-io.webp",
+    "categories": "io casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "FreezeNova"
+  },
+  {
+    "id": 527,
+    "title": "rooftop-duel",
+    "link": "https://db2.duckmath.org/2025/construct/213/rooftop-duel/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Rooftop-Duel-Online.jpg",
+    "categories": "2-player 2d clicker casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 382,
+    "title": "super-stickman-golf",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_stickman_golf/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/super-stickman-golf.jpg",
+    "categories": "2d sports multiplayer puzzle strategy stickman",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Noodlecake Studios"
+  },
+  {
+    "id": 533,
+    "title": "cube-worlds",
+    "link": "https://db2.duckmath.org/2025/html/cube-worlds/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Cube-Worlds.jpg",
+    "categories": "minecraft rpg casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 387,
+    "title": "duck-life-5",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/duck_life_5/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/duck-life-5.jpg",
+    "categories": "casual flash platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Wix Games"
+  },
+  {
+    "id": 333,
+    "title": "mini-shooters",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/mini_shooters/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/mini-shooters.jpg",
+    "categories": "fps multiplayer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The developer of \"Mini Shooters\" is Freezenova."
+  },
+  {
+    "id": 660,
+    "title": "neon-moto-driver",
+    "link": "https://db2.duckmath.org/2022/construct/138/neon-moto-driver/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/neon-moto-driver.webp",
+    "categories": "2d driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 285,
+    "title": "awesome-tanks",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/awesometanks/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/awesometanks1.webp",
+    "categories": "multiplayer flash 2d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Alexander Gette"
+  },
+  {
+    "id": 489,
+    "title": "crown-defense",
+    "link": "https://db2.duckmath.org/2025/construct/337/crown-defense/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/crown-defense-online.webp",
+    "categories": "2d rpg fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 541,
+    "title": "super-mini-racing",
+    "link": "https://db2.duckmath.org/2022/unity4/super-mini-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Super-Mini-Racing.jpg",
+    "categories": "3d driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 172,
+    "title": "draw-the-bridge",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/draw_the_bridge/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/draw_bridge.webp",
+    "categories": "strategy casual puzzle brainrot",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "VOODOO"
+  },
+  {
+    "id": 354,
+    "title": "helix-jump",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/helix_jump/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/helix-jump.jpg",
+    "categories": "casual platformer multiplayer 3d puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Voodoo"
+  },
+  {
+    "id": 616,
+    "title": "classicube",
+    "link": "https://db2.duckmath.org/2024/cube/classicube/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/classicube.jpg",
+    "categories": "casual 3d minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 543,
+    "title": "crazy-moto-racing",
+    "link": "https://db2.duckmath.org/2022/unity3/crazy-moto-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/crazy-moto-racing.jpg",
+    "categories": "3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 539,
+    "title": "fall-boys",
+    "link": "https://db2.duckmath.org/2023/unity3/fall-boys/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Fall-Boys.jpg",
+    "categories": "driving 3d multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 406,
+    "title": "potty-racers-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pottyracers2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/potty-racers-2.jpg",
+    "categories": "idle flash casual driving 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Gonzo Games"
+  },
+  {
+    "id": 689,
+    "title": "run-1",
+    "link": "https://db2.duckmath.org/2024/flash/run-1/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/run-1-game.webp",
+    "categories": "flash 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 573,
+    "title": "crazy-stickman-physics",
+    "link": "https://db2.duckmath.org/2023/construct/185/crazy-stickman-physics/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Crazy-Stickman-Physics.jpg",
+    "categories": "stickman 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 416,
+    "title": "ducklingsio",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/ducklingsio/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/ducklingsio.jpg",
+    "categories": "io 2d multiplayer strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Pelican Party Studios"
+  },
+  {
+    "id": 179,
+    "title": "endless-lake",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/endless_lake/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/endlesslake.webp",
+    "categories": "platformer casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Vivid Games S.A."
+  },
+  {
+    "id": 599,
+    "title": "fun-party-makeup",
+    "link": "https://db2.duckmath.org/2021/4/fun-party-makeup/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Fun-Party-Makeup.jpg",
+    "categories": "girls 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 542,
+    "title": "xtreme-paintball-wars",
+    "link": "https://db2.duckmath.org/2023/unity2/xtreme-paintball-wars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Xtreme-Paintball-Wars.jpg",
+    "categories": "multiplayer 3d rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 624,
+    "title": "conquer-kingdoms",
+    "link": "https://db2.duckmath.org/2025/unity/conquer-kingdoms/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/conquer-kingdoms.webp",
+    "categories": "fighting rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 312,
+    "title": "raft-wars",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/raftwars/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/rw1.webp",
+    "categories": "multiplayer flash 2d strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Martijn Kunst"
+  },
+  {
+    "id": 284,
+    "title": "alien-hominid",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/alien_hominid/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/alien.webp",
+    "categories": "platformer fighting flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "The Behemoth"
+  },
+  {
+    "id": 752,
+    "title": "su-battle-royale-galatrix",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=su-battle-royale",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/su-battle-royale-galatrix.webp",
+    "categories": "2d multiplayer new io cloud",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 553,
+    "title": "2-player-crazy-racer",
+    "link": "https://db2.duckmath.org/2022/unity3/2-player-crazy-racer/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/2-Player-Crazy-Racer.jpg",
+    "categories": "driving 3d car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 213,
+    "title": "cat-miner-2",
+    "link": "https://scratch.mit.edu/projects/351793769/embed",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/cat-miner.webp",
+    "categories": "strategy casual minecraft 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Coltroc"
+  },
+  {
+    "id": 317,
+    "title": "storm-the-house",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/stormthehouse.webp",
+    "categories": "strategy stickman flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "IvoryDrive"
+  },
+  {
+    "id": 316,
+    "title": "storm-the-house-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/stormthehouse3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/storm-house-3.webp",
+    "categories": "strategy flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "IvoryDrive"
+  },
+  {
+    "id": 551,
+    "title": "kawaii-shooter",
+    "link": "https://db2.duckmath.org/2024/unity/kawaii-shooter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Kawaii-Shooter.jpg",
+    "categories": "fighting 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 319,
+    "title": "swords-and-sandals-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/swordsandsandals2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/sas2.webp",
+    "categories": "fighting strategy rpg flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Oliver Joyce"
+  },
+  {
+    "id": 759,
+    "title": "parkour-obby-galatrix",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=parkour-obby",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/parkour-obby.webp",
+    "categories": "multiplayer io minecraft 3d cloud roblox new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 656,
+    "title": "mini-cars-racing",
+    "link": "https://db2.duckmath.org/2021/unity/mini-cars-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Mini-Cars-Racing.jpg",
+    "categories": "driving car casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 528,
+    "title": "state-io-wars",
+    "link": "https://db2.duckmath.org/2024/construct/233/state-io-wars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/State-io-Wars.jpg",
+    "categories": "2d brain strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 621,
+    "title": "hexa-puzzle",
+    "link": "https://db2.duckmath.org/2024/unity2/hexa-puzzle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/hexa-puzzle-512.webp",
+    "categories": "casual puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 544,
+    "title": "hero-rush-tower-defense",
+    "link": "https://db2.duckmath.org/2023/unity/hero-rush-tower-defense/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Hero-Rush-Tower-Defense-Play.jpg",
+    "categories": "2d fighting rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 657,
+    "title": "squad-shooter",
+    "link": "https://db2.duckmath.org/2024/unity2/squad-shooter/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/squad-shooter-512.webp",
+    "categories": "fps 3d multiplayer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 702,
+    "title": "age-of-battle",
+    "link": "https://db2.duckmath.org/2026/unity/age-of-battle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/age-of-battle-game-lg.webp",
+    "categories": "casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 537,
+    "title": "supermarket-simulator",
+    "link": "https://db2.duckmath.org/2025/unity/supermarket-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Supermarket-Simulator-Online.jpg",
+    "categories": "casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 373,
+    "title": "vapor-trails",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/vapor_trails/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/vapor-trails.jpg",
+    "categories": "platformer rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "sevencrane"
+  },
+  {
+    "id": 620,
+    "title": "subway-idle-3d",
+    "link": "https://db2.duckmath.org/2022/unity4/subway-idle-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Subway-Idle.jpg",
+    "categories": "casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 643,
+    "title": "kingdom-attack",
+    "link": "https://db2.duckmath.org/2021/unity3/kingdom-attack/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io//img2/kingdom-battle-3d.webp",
+    "categories": "fighting rpg strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 696,
+    "title": "diggy",
+    "link": "https://db2.duckmath.org/2024/flash/diggy/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/diggy.webp",
+    "categories": "flash 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 694,
+    "title": "awesome-pirates",
+    "link": "https://db2.duckmath.org/2024/flash/awesome-pirates/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/awesome-pirates-512.webp",
+    "categories": "fighting flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 659,
+    "title": "stick-guys-defense",
+    "link": "https://db2.duckmath.org/2022/unity3/stick-guys-defense/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Stick-Guys-Defense.jpg",
+    "categories": "strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 584,
+    "title": "cobraz-io-classic",
+    "link": "https://db2.duckmath.org/2022/unity/cobraz-io-classic/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Cobraz.io-Classic.jpg",
+    "categories": "3d fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 407,
+    "title": "super-mario-defense",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/super_mario_defense/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/super-mario-defense.jpg",
+    "categories": "emulator strategy 2d platformer flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Sipihr"
+  },
+  {
+    "id": 578,
+    "title": "darkness-survivors",
+    "link": "https://db2.duckmath.org/2024/q2/darkness-survivors/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Darkness-Survivors.jpg",
+    "categories": "rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 525,
+    "title": "farming-island",
+    "link": "https://db2.duckmath.org/2025/unity/farming-island/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/farming-island.jpg",
+    "categories": "3d puzzle rpg casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 552,
+    "title": "doggo-clicker",
+    "link": "https://db2.duckmath.org/2024/gm/games4/doggo-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Doggo-Clicker.jpg",
+    "categories": "clicker 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 405,
+    "title": "kawai-run-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/kawai_run_2_offline/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/kawai-run-2.jpg",
+    "categories": "platformer girls multiplayer sports casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Mardukane"
+  },
+  {
+    "id": 287,
+    "title": "bloonstd",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bloonstd/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/bloons1.webp",
+    "categories": "strategy flash multiplayer 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ninja Kiwi"
+  },
+  {
+    "id": 558,
+    "title": "idle-restaurant",
+    "link": "https://db2.duckmath.org/2023/unity2/idle-restaurant/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Idle-Restaurant.jpg",
+    "categories": "food 2d idle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 362,
+    "title": "choppy-orc",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/choppy_orc/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/choppy-orc.jpg",
+    "categories": "puzzle platformer 2d strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Eddynardo"
+  },
+  {
+    "id": 335,
+    "title": "neighborhood-defense",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/neighborhood_defense/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Neighborhood-Defense.jpg",
+    "categories": "horror 2d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find information about an app or game titled \"Neighborhood-Defense.\" Could you please provide more details or verify the title?"
+  },
+  {
+    "id": 577,
+    "title": "war-simulator",
+    "link": "https://db2.duckmath.org/2021/unity2/war-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/War-Simulator.jpg",
+    "categories": "3d fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 593,
+    "title": "find-it",
+    "link": "https://db2.duckmath.org/2025/unity/find-it/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Find-It.jpg",
+    "categories": "rpg casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 555,
+    "title": "stunt-simulator-2",
+    "link": "https://db2.duckmath.org/2021/unity3/stunt-simulator-2/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Stunt-simulator-2.jpg",
+    "categories": "3d driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 564,
+    "title": "xmas-cookie-clicker",
+    "link": "https://db2.duckmath.org/2023/construct/288/xmas-cookie-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Xmas-Cookie-Clicker.jpg",
+    "categories": "casual clicker 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 685,
+    "title": "rogue-soul-2",
+    "link": "https://db2.duckmath.org/2024/flash/rogue-soul-2/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/rogue-soul-2-512.webp",
+    "categories": "casual 2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 169,
+    "title": "digital-museum",
+    "link": "https://noclip.website",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/digital.webp",
+    "categories": "casual minecraft emulator 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "I couldn't find a specific app named \"Digital-Museum\" in the available sources. However, there are several museum-related apps developed by various companies:\n\n- **ScopifyROM**: Developed by Kensington Communications for the Royal Ontario Museum in Toronto. \n\n- **GEED**: A digital platform for museums developed by LIVDEO SAS. \n\n- **Art Authority Museum**: Developed by Open Door Networks, Inc. \n\n- **The Augmented DuSable Museum**: Developed by BUNDLAR, LLC. \n\n- **Interactive Museum App**: Developed by Mohamed Khaled at Cordoba Studio. \n\nIf you can provide more details about the \"Digital-Museum\" app, such as its platform (iOS, Android, web), specific features, or the museum it is associated with, I can assist you further in identifying the developer."
+  },
+  {
+    "id": 288,
+    "title": "bloonstd-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bloonstd2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/bloons2.webp",
+    "categories": "strategy 2-player flash multiplayer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ninja Kiwi"
+  },
+  {
+    "id": 289,
+    "title": "bloonstd-3",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/bloonstd3/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/bloons3.webp",
+    "categories": "flash strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ninja Kiwi"
+  },
+  {
+    "id": 732,
+    "title": "idle-duck-breakout",
+    "link": "https://db2.duckmath.org/2026/more/idle-duck-breakout/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/idle-duck-breakout.webp",
+    "categories": "clicker 2d idle casual new",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "DuckMath"
+  },
+  {
+    "id": 226,
+    "title": "pizza-party",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/pizza_party/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/pizzaparty.webp",
+    "categories": "clicker strategy casual food",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "anypizza"
+  },
+  {
+    "id": 378,
+    "title": "volley-random",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/volley_random/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/volley-random.jpg",
+    "categories": "2d 2-player multiplayer sports casual",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "RHM Interactive"
+  },
+  {
+    "id": 395,
+    "title": "slime-rush-td",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/slime_rush_td/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/slime-rush-td.jpg",
+    "categories": "2d strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Kiz10.com"
+  },
+  {
+    "id": 538,
+    "title": "survival-island",
+    "link": "https://db2.duckmath.org/2024/unity2/survival-island/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Survival-Island.jpg",
+    "categories": "casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 582,
+    "title": "speedrun-parkour",
+    "link": "https://db2.duckmath.org/2022/construct/145/speedrun-parkour/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Speedrun-Parkour.jpg",
+    "categories": "2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 581,
+    "title": "mafia-getaway-cars",
+    "link": "https://db2.duckmath.org/2025/construct/298/mafia-getaway-cars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Mafia-Getaway-Cars.jpg",
+    "categories": "rpg 2d car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 587,
+    "title": "the-farmer",
+    "link": "https://db2.duckmath.org/2022/unity/the-farmer/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/The-Farmer.jpg",
+    "categories": "casual food 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 595,
+    "title": "run-3-space",
+    "link": "https://db2.duckmath.org/2023/construct/192/run-3-space/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Run-3-Space.jpg",
+    "categories": "casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 513,
+    "title": "monster-survivors",
+    "link": "https://db2.duckmath.org/2025/unity/monster-survivors/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Monster-survivors.jpg",
+    "categories": "2d rpg casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 580,
+    "title": "car-wash",
+    "link": "https://db2.duckmath.org/2023/unity2/car-wash/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Car-Wash-Online-Game.jpg",
+    "categories": "casual car 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 647,
+    "title": "kingdom-battle-3d",
+    "link": "https://db2.duckmath.org/2025/unity2/kingdom-battle-3d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/kingdom-battle-3d.webp",
+    "categories": "strategy 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 576,
+    "title": "tank-arena",
+    "link": "https://db2.duckmath.org/2025/construct/293/tank-arena/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Tank-Arena-Online.jpg",
+    "categories": "2d multiplayer fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 200,
+    "title": "grand-prix-multiplication",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/grand_prix_multiplication/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/grandprix.webp",
+    "categories": "puzzle multiplayer brain driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Arcademics"
+  },
+  {
+    "id": 204,
+    "title": "cool-game",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/heck_sucker/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/heck.png",
+    "categories": "2d casual rpg strategy puzzle driving",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Cool Games Studio"
+  },
+  {
+    "id": 548,
+    "title": "american-touchdown",
+    "link": "https://db2.duckmath.org/2021/unity3/american-touchdown/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/American-Touchdown-Game.jpg",
+    "categories": "2d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 690,
+    "title": "kingdom-rush-frontiers",
+    "link": "https://db2.duckmath.org/2024/flash/kingdom-rush-frontiers/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/kingdom-rush-frontiers-512.webp",
+    "categories": "2d flash fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 583,
+    "title": "train-racing",
+    "link": "https://db2.duckmath.org/2022/construct/120/train-racing/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Train-Racing-Game.jpg",
+    "categories": "2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 743,
+    "title": "duckcraft",
+    "link": "https://db2.duckmath.org/2026/more/duckcraft/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/duckcraft-game.webp",
+    "categories": "3d multiplayer minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": null
+  },
+  {
+    "id": 574,
+    "title": "war-of-ships-io",
+    "link": "https://db2.duckmath.org/2022/unity3/war-of-ships-io/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/War-of-Ships-io.jpg",
+    "categories": "3d multiplayer io",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 523,
+    "title": "nuts-and-bolts-puzzle",
+    "link": "https://db2.duckmath.org/2025/unity/nuts-and-bolts-puzzle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/nuts-and-bolts-puzzle.jpg",
+    "categories": "2d casual puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 572,
+    "title": "powerslide-kart-simulator",
+    "link": "https://db2.duckmath.org/2022/unity3/powerslide-kart-simulator/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Powerslide-Kart-Simulator.jpg",
+    "categories": "3d driving car",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 529,
+    "title": "paw-clicker",
+    "link": "https://db2.duckmath.org/2025/construct/331/paw-clicker/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Paw-Clicker.webp",
+    "categories": "2d clicker idle casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 187,
+    "title": "flappy-circle",
+    "link": "https://dives05.github.io/flappyCircle/",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/flappycircle.webp",
+    "categories": "clicker casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "NamelessNames"
+  },
+  {
+    "id": 630,
+    "title": "mini-zombie-shooters",
+    "link": "https://db2.duckmath.org/2022/construct/162/mini-zombie-shooters/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Mini-Zombie-Shooters.webp",
+    "categories": "2d fighting",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 622,
+    "title": "bubble-shooter-easy",
+    "link": "https://db2.duckmath.org/2024/koz/bubble-shooter-easy/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/bubble-shooter-ez-512.webp",
+    "categories": "clicker casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 559,
+    "title": "snake-wars",
+    "link": "https://db2.duckmath.org/2024/unity/snake-wars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Snake-Wars-Free-Game.jpg",
+    "categories": "casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 322,
+    "title": "tiny-castle",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/tinycastle/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/tinycastle.webp",
+    "categories": "rpg strategy platformer flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "TinyCo"
+  },
+  {
+    "id": 521,
+    "title": "tile-match",
+    "link": "https://db2.duckmath.org/2025/unity/tile-match/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/tile-match.jpg",
+    "categories": "casual brain clicker puzzle strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 755,
+    "title": "garden-tycoon",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=garden-tycoon",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/garden-tycoon.webp",
+    "categories": "multiplayer cloud io new minecraft roblox 3d",
+    "is_listed": true,
+    "alternative_name": "roblox",
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 594,
+    "title": "head-basketball",
+    "link": "https://db2.duckmath.org/2022/unity/head-basketball/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Head-Basketball.jpg",
+    "categories": "2d sports",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 640,
+    "title": "paper-planets",
+    "link": "https://db2.duckmath.org/2023/unity3/paper-planets/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/paper-planets.webp",
+    "categories": "io multiplayer strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 299,
+    "title": "freeway-fury-2",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/freewayfury2/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/freewayfury2.webp",
+    "categories": "flash driving casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Serius Games"
+  },
+  {
+    "id": 589,
+    "title": "hover-racer-pro",
+    "link": "https://db2.duckmath.org/2021/unity/hover-racer-pro/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Hover-Racer-Pro.jpg",
+    "categories": "driving 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 693,
+    "title": "cactus-mccoy-1",
+    "link": "https://db2.duckmath.org/2024/flash/cactus-mccoy-1/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cactus-mccoy-1.webp",
+    "categories": "casual flash platformer 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 377,
+    "title": "boxing-random",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/boxing_random/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Boxing-Random.jpg",
+    "categories": "casual sports 2d fighting multiplayer 2-player",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "RHM Interactive"
+  },
+  {
+    "id": 711,
+    "title": "cloud",
+    "link": "https://db2.duckmath.org/2001/cloud/index.html?cloud=1",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cloud-gaming.webp",
+    "categories": "roblox",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "R"
+  },
+  {
+    "id": 619,
+    "title": "cake-match-puzzle",
+    "link": "https://db2.duckmath.org/2024/unity3/cake-match-puzzle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cake-match-puzzle.webp",
+    "categories": "casual food puzzle",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 695,
+    "title": "doom-2d",
+    "link": "https://db2.duckmath.org/2024/flash/doom-2d/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/doom-2d.webp",
+    "categories": "2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 652,
+    "title": "dont-fall-io",
+    "link": "https://db2.duckmath.org/2021/unity/dont-fall-io/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Dont-Fall-io-2.jpg",
+    "categories": "io platformer casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 563,
+    "title": "survival-craft",
+    "link": "https://db2.duckmath.org/2022/unity/survival-craft/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Survival-Craft-Game.jpg",
+    "categories": "casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 585,
+    "title": "crazy-hill-climb",
+    "link": "https://db2.duckmath.org/2023/construct/209/crazy-hill-climb/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Crazy-Hill-Climb.jpg",
+    "categories": "2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 758,
+    "title": "splashpoint",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=splashpoint",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/splashpoint.webp",
+    "categories": "io 3d minecraft roblox new multiplayer cloud",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 276,
+    "title": "xx142-b2.exe",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/xx142-b2.exe/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/xx142-b2.webp",
+    "categories": "strategy puzzle platformer brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ben Clark and Salvatore Previti"
+  },
+  {
+    "id": 588,
+    "title": "galactic-driver",
+    "link": "https://db2.duckmath.org/2022/construct/65/galactic-driver/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Galactic-Driver.jpg",
+    "categories": "casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 570,
+    "title": "the-farmer-craft",
+    "link": "https://db2.duckmath.org/2022/unity4/the-farmer-craft/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/The-Farmer-Craft.jpg",
+    "categories": "casual 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 590,
+    "title": "storm-city-mafia",
+    "link": "https://db2.duckmath.org/2022/unity/storm-city-mafia/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Storm-City-Mafia.jpg",
+    "categories": "fighting 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 586,
+    "title": "hill-climb-cars",
+    "link": "https://db2.duckmath.org/2021/3/hill-climb-cars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Hill-Climb-Cars.jpg",
+    "categories": "car 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 650,
+    "title": "veggie-survivors",
+    "link": "https://db2.duckmath.org/2025/unity3/veggie-survivors/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/veggie-survivors-freezenova.webp",
+    "categories": "casual rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 565,
+    "title": "mahjong",
+    "link": "https://db2.duckmath.org/2025/unity/mahjong/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Mahjong.jpg",
+    "categories": "casual brain",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 699,
+    "title": "gold-miner",
+    "link": "https://db2.duckmath.org/2024/flash/gold-miner/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/gold-miner-512.webp",
+    "categories": "casual flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 547,
+    "title": "voxel-world",
+    "link": "https://db2.duckmath.org/2025/unity/voxel-world/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/voxel-world.jpg",
+    "categories": "3d minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 562,
+    "title": "soul-essence-adventure",
+    "link": "https://db2.duckmath.org/2022/unity2/soul-essence-adventure/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Soul-Essence-Adventure.jpg",
+    "categories": "rpg 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 215,
+    "title": "money-movers",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/money_movers/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/moneymovers1.webp",
+    "categories": "puzzle 2d multiplayer platformer",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Meow Beast"
+  },
+  {
+    "id": 598,
+    "title": "heist-escape",
+    "link": "https://db2.duckmath.org/2022/construct/119/heist-escape/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Heist-Escape.jpg",
+    "categories": "rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 697,
+    "title": "siegius",
+    "link": "https://db2.duckmath.org/2024/flash/siegius/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/siegius-512.jpg",
+    "categories": "flash 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 337,
+    "title": "fantasy-tower-defense",
+    "link": "https://db2.duckmath.org/2022/unity/fantasy-tower-defense/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Fantasy-Tower-Defense-2.jpg",
+    "categories": "strategy casual rpg 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Ktisis Games"
+  },
+  {
+    "id": 728,
+    "title": "library",
+    "link": "https://db2.duckmath.org/2026/library/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/library.webp",
+    "categories": "2d 3d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Library"
+  },
+  {
+    "id": 631,
+    "title": "arena-of-heroes",
+    "link": "https://db2.duckmath.org/2022/unity/arena-of-heroes/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/Arena-of-Heroes.webp",
+    "categories": "fighting casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 692,
+    "title": "bookworm",
+    "link": "https://db2.duckmath.org/2024/flash/bookworm/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/bookworm.webp",
+    "categories": "flash puzzle 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 591,
+    "title": "hook-wars",
+    "link": "https://db2.duckmath.org/2023/unity3/hook-wars/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Hook-Wars.jpg",
+    "categories": "casual 3d rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 597,
+    "title": "marco",
+    "link": "https://db2.duckmath.org/2023/unity/marco/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Marco-Online.jpg",
+    "categories": "rpg 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 633,
+    "title": "math-experta",
+    "link": "https://db2.duckmath.org/2024/unity2/math-experta/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/math-experta-512-2.webp",
+    "categories": "brain casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 756,
+    "title": "brainrot-heist",
+    "link": "https://db2.duckmath.org/2001/galatrix/index.html?class=brainrot-heist",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/brainrot-heist.webp",
+    "categories": "io cloud new multiplayer roblox minecraft 3d",
+    "is_listed": true,
+    "alternative_name": "roblox",
+    "developer_name": "Galatrix"
+  },
+  {
+    "id": 698,
+    "title": "cactus-mccoy-2",
+    "link": "https://db2.duckmath.org/2024/flash/cactus-mccoy-2/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/cactus-mccoy-2-game.webp",
+    "categories": "2d flash",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 404,
+    "title": "jewelanche",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/jewelanche/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/jewelanche.jpg",
+    "categories": "strategy puzzle casual 2d",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Vadym P."
+  },
+  {
+    "id": 560,
+    "title": "snake",
+    "link": "https://db2.duckmath.org/2024/phaser/snake/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/snake.jpg",
+    "categories": "2-player 2d casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 625,
+    "title": "solitaire-adventure",
+    "link": "https://db2.duckmath.org/2022/unity4/solitaire-adventure/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Solitaire-Adventure-Tripeaks.jpg",
+    "categories": "brain strategy casual",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 567,
+    "title": "nova-billiard",
+    "link": "https://db2.duckmath.org/2021/unity2/nova-billiard/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Nova-Billiard-Game.jpg",
+    "categories": "brain casual strategy",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 661,
+    "title": "diver-down",
+    "link": "https://db2.duckmath.org/2024/godot/diver-down/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img2/diver-down-512.webp",
+    "categories": "2d casual puzzle platformer rpg",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 267,
+    "title": "truck-loader-4",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/truck_loader_4/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/truckloader4.webp",
+    "categories": "2d driving brain strategy puzzle",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Flazm Interactive Entertainment UAB"
+  },
+  {
+    "id": 306,
+    "title": "orion-sandbox",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/orion_sandbox/index.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/orion-sandbox.jpg",
+    "categories": "strategy rpg flash minecraft 2d",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Ruslan Khuduev and Egor Blinov"
+  },
+  {
+    "id": 719,
+    "title": "maddoxcraft",
+    "link": "https://classroomlesson.github.io/basic-ruffle-player/html/minecraft/maddox/maddoxcraft.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img3/maddoxcraft.jpeg",
+    "categories": "minecraft",
+    "is_listed": true,
+    "alternative_name": null,
+    "developer_name": "Craft"
+  },
+  {
+    "id": 556,
+    "title": "sudoku",
+    "link": "https://db2.duckmath.org/2025/html/sudoku/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/Sudoku.jpg",
+    "categories": "brain 2d casual",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  },
+  {
+    "id": 536,
+    "title": "wordle",
+    "link": "https://db2.duckmath.org/2025/html/wordle/pre.html",
+    "icon": "https://cdn.jsdelivr.net/gh/mathlesson/mathlesson.github.io/img/wordle.jpg",
+    "categories": "casual puzzle brain",
+    "is_listed": false,
+    "alternative_name": null,
+    "developer_name": "Duck"
+  }
+]

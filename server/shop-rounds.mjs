@@ -3,9 +3,9 @@ import {settleWager} from './shop-games.mjs';
 import {recordWagerActivity} from './shop-activity.mjs';
 import {SHOP_SEASON} from './shop-season.mjs';
 const uuid=v=>/^[a-f0-9-]{36}$/.test(v||'');
-const safety={easy:.85,normal:.75,hard:.6};
+const safety={easy:.82,normal:.72,hard:.58};
 export const crashMultiplier=(round,now)=>Math.min(10,Math.max(1,Math.floor(Math.exp(Math.max(0,now-round.startedAt)/7000)*100)/100));
-export const chickenMultiplier=(difficulty,steps)=>steps?Math.min(10,Math.floor(.97/Math.pow(safety[difficulty],steps)*100)/100):1;
+export const chickenMultiplier=(difficulty,steps)=>steps?Math.min(10,Math.floor(.93/Math.pow(safety[difficulty],steps)*100)/100):1;
 function finish(root,uid,r,state,multiplier,now){if(r.state!=='active')return;r.state=state;r.multiplier=multiplier;r.payout=state==='collected'?Math.floor(r.stake*multiplier):0;if(!Number.isSafeInteger(r.payout)||root.progress[uid].coins+r.payout>1000000000)throw Error('Balance limit reached.');root.progress[uid].coins+=r.payout;const receipt={game:r.game,stake:'coins',coins:r.stake,payout:r.payout,won:r.payout>r.stake,at:now,balance:root.progress[uid].coins,outcome:{multiplier,number:r.steps||0,...(r.difficulty?{difficulty:r.difficulty}:{})},fingerprint:r.fingerprint};root.shopReceipts||={};root.shopReceipts[uid]||={};root.shopReceipts[uid][r.id]=receipt;recordWagerActivity(root,uid,r.id,receipt)}
 export function settleCrash(root,uid,round,now){if(round?.state!=='active')return;const crashedAt=round.startedAt+Math.log(round.crashAt)*7000,target=round.autoCashout;const targetAt=target?round.startedAt+Math.log(target)*7000:Infinity;if(targetAt<=crashedAt&&now>=targetAt)finish(root,uid,round,'collected',target,now);else if(now>=crashedAt)finish(root,uid,round,'lost',round.crashAt,now)}
 export function publicArcade(r,coins,now){if(!r)return {ok:true,coins,serverNow:now,round:null};const multiplier=r.state==='active'?(r.game==='crash'?crashMultiplier(r,now):chickenMultiplier(r.difficulty,r.steps)):r.multiplier||1;return {ok:true,coins,serverNow:now,round:{id:r.id,game:r.game,state:r.state,stake:r.stake,steps:r.steps||0,startedAt:r.startedAt,multiplier,nextMultiplier:r.game==='chicken'?chickenMultiplier(r.difficulty,(r.steps||0)+1):undefined,difficulty:r.difficulty,autoCashout:r.autoCashout||0,payout:r.payout||0,collect:Math.floor(r.stake*multiplier)}}}

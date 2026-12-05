@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseRobloxEngineIndex} from '../server/roblox-engine-index.mjs';
+test('current engine index expands byte-prefix paths and preserves sizes',()=>{const a='/ExtraContent/日本/a.png',b='/ExtraContent/日本/b.png',prefix=Buffer.byteLength('/ExtraContent/日本/');const text='rbxfsindex 1\n0\t'+a+'\t12\n'+prefix+'\tb.png\t18\n';assert.deepEqual(parseRobloxEngineIndex(text),[{path:a,size:12},{path:b,size:18}])});
+test('engine index rejects malformed and unsafe paths',()=>{for(const s of ['bad','rbxfsindex 1\n0\t/a\t1','rbxfsindex 1\n9\t/a\t1\n','rbxfsindex 1\n0\t/../key\t1\n','rbxfsindex 1\n0\t//host/path\t1\n','rbxfsindex 1\n0\t/a\t1\n0\t/a\t2\n'])assert.throws(()=>parseRobloxEngineIndex(s))});

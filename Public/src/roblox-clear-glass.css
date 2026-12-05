@@ -1,0 +1,79 @@
+/* Clear neutral glass across Nova Roblox; wallpaper stays visible through every surface. */
+:root{--rb-glass:rgba(255,255,255,.035);--rb-edge:#ffffff25;--muted:#dedee3}
+#bg{filter:blur(9px) saturate(.9) brightness(.96)!important}
+body:before{background:linear-gradient(120deg,#0000001c,#00000008 55%,#00000020)!important}
+.rb-ambient i{opacity:.1;filter:blur(80px)}
+.rb-top,.rb-side{background:#ffffff03!important;border-color:#ffffff25!important;backdrop-filter:blur(18px) saturate(1.08)!important;-webkit-backdrop-filter:blur(18px) saturate(1.08)!important;box-shadow:inset 0 1px #ffffff12!important}
+#rb-main{background:transparent!important;text-shadow:0 1px 5px #0009}
+.rb-top,.rb-side{color:#fff;text-shadow:0 1px 4px #0008}
+.rb-account-menu,section.rb-friend-menu,.rb-search-suggestions,dialog:not(.rb-official-dialog){background:#ffffff08!important;border:1px solid #ffffff35!important;backdrop-filter:blur(28px) saturate(1.08)!important;-webkit-backdrop-filter:blur(28px) saturate(1.08)!important;box-shadow:0 14px 45px #0002,inset 0 1px #ffffff25!important;border-radius:18px}
+.rb-account-menu,.rb-search-suggestions,section.rb-friend-menu{color:white;text-shadow:0 1px 4px #000a}
+.rb-wardrobe .rb-avatar-preview,.rb-settings-content,.rb-chat,.rb-game-facts,.rb-detail-stats>div,.rb-server-row,.rb-rich-card,.rb-profile-card,.rb-notification{background:#ffffff06!important;border:1px solid #ffffff20!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px #ffffff12!important;border-radius:15px}
+.rb-login-content,.rb-chat-sidebar,.rb-chat-messages,.rb-chat-header{background:transparent!important}
+.rb-login-visual:after{background:linear-gradient(transparent,#0005)!important}
+#rb-search,input,textarea,select,.rb-pills button,.rb-outline{background:#ffffff08!important;border-color:#ffffff30!important;color:#fff}
+input::placeholder,textarea::placeholder{color:#ddd9}
+.rb-pills button[aria-pressed=true],.rb-primary{background:#f5f5f5!important;color:#141414!important;text-shadow:none}
+.rb-game-picture,.rb-face,.rb-add-circle{background:#ffffff07!important;border-color:#ffffff28!important}
+.rb-side nav button[aria-current=page]{background:#ffffff16!important;border-color:#ffffff30;box-shadow:inset 0 1px #ffffff22}
+.rb-top svg,.rb-side nav svg,.rb-icon{width:21px;height:21px;flex:none;stroke-width:1.75;filter:drop-shadow(0 1px 2px #0007)}
+.rb-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.rb-side nav button>span:first-child{display:grid;place-items:center;width:24px;height:24px}
+.rb-side nav button,.rb-top>button,.rb-icon-button,.rb-pills button,.rb-person,.rb-community{transition:background .2s,border-color .2s,transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.rb-side nav button:hover{background:#ffffff14!important;transform:translateX(3px)}
+.rb-side nav button:hover svg{transform:scale(1.08)}
+.rb-icon{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.97)}
+.rb-game{border-radius:15px}
+.rb-game:hover{background:#ffffff0b!important;box-shadow:inset 0 0 0 1px #ffffff25,0 10px 22px #0002!important}
+.rb-game-picture img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.rb-game:hover .rb-game-picture img{transform:scale(1.045)}
+dialog::backdrop{background:#00000026;backdrop-filter:blur(7px)}
+.rb-low-effects :is(.rb-top,.rb-side,.rb-settings-content,.rb-chat,.rb-server-row,.rb-rich-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#ffffff08!important}
+.rb-low-effects #bg{filter:brightness(.95)!important}.rb-low-effects .rb-ambient{display:none}
+@media(prefers-reduced-motion:reduce){#rb-main *{animation:none!important;transition:none!important}}
+/* Sign-in follows the clear glass shell, with a distinct artwork and form column. */
+@font-face{font-family:RobloxNovaInter;src:url('/fonts/nova-inter-variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+#rb-login{font-family:RobloxNovaInter,Arial,sans-serif!important;width:min(920px,calc(100vw - 32px));border-radius:26px!important;background:rgba(255,255,255,.035)!important;border-color:#ffffff40!important;backdrop-filter:blur(26px) saturate(1.05)!important;box-shadow:0 22px 70px #0003,inset 0 1px #ffffff24!important}
+#rb-login[open]{animation:rb-login-enter .3s cubic-bezier(.2,.8,.2,1)}
+#rb-login::backdrop{background:#00000012!important;backdrop-filter:blur(9px)!important}
+#rb-login .rb-login-content{padding:36px 38px;background:linear-gradient(145deg,#ffffff06,transparent)!important;text-shadow:0 1px 5px #0008}
+#rb-login .rb-login-visual{background:transparent!important;min-height:620px;border-color:#ffffff25;padding:32px}
+#rb-login .rb-login-visual:after{background:linear-gradient(180deg,#00000005 25%,#00000055 68%,#00000070)!important}
+#rb-login-artwork{opacity:.85;gap:14px;filter:saturate(.9)}
+#rb-login-artwork img{box-shadow:0 5px 20px #0003;border:1px solid #ffffff18;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#rb-login .rb-login-visual:hover #rb-login-artwork img{transform:scale(1.025)}
+#rb-login .rb-login-visual-copy>span{color:#fff;font-size:10px;font-weight:600;letter-spacing:.18em}
+#rb-login .rb-login-visual-copy h2{font-size:44px;letter-spacing:-.055em;line-height:1.03;font-weight:700;text-shadow:0 2px 12px #0005}
+#rb-login .rb-login-visual-copy p{color:#eee;max-width:260px;font-size:12px}
+#rb-login .rb-login-heading>svg{width:27px;height:27px;margin-bottom:18px;filter:drop-shadow(0 1px 3px #0004)}
+#rb-login .rb-login-heading h1{font-size:29px;letter-spacing:-.045em;font-weight:700}
+#rb-login .rb-login-heading p{color:#e2e2e5;font-size:12px;margin-top:10px}
+#rb-login .rb-dialog-close{width:31px;height:31px;border:1px solid #ffffff30;border-radius:50%;display:grid;place-items:center;right:14px;top:14px;background:#ffffff10;font-size:20px;color:white;transition:background .2s,transform .2s}
+#rb-login .rb-dialog-close:hover{background:#ffffff26;transform:rotate(90deg)}
+#rb-login .rb-login-tabs{background:#ffffff06;padding:4px;border-radius:13px;border-color:#ffffff25;gap:4px}
+#rb-login .rb-login-tabs button{border-radius:9px;padding:10px;color:#e5e5e5;transition:background .2s,box-shadow .2s,transform .2s}
+#rb-login .rb-login-tabs button[aria-selected=true]{color:white;background:#ffffff1a;box-shadow:inset 0 1px #ffffff25,0 2px 7px #0001;font-weight:650}
+#rb-login input{border-radius:11px;background:#ffffff06!important;border:1px solid #ffffff35!important;min-height:43px;padding:12px;color:white;transition:background .2s,border-color .2s,box-shadow .2s}
+#rb-login input::placeholder{color:#ddd9}
+#rb-login input:focus{outline:none;border-color:#ffffffb0!important;background:#ffffff0b!important;box-shadow:0 0 0 3px #ffffff0d}
+#rb-login .rb-token-line{background:transparent;border-color:#ffffff35;border-radius:11px}
+#rb-login .rb-token-line input{border:0!important;background:transparent!important;min-width:0}
+#rb-login .rb-token-line:focus-within{border-color:#ffffffa0;box-shadow:0 0 0 3px #ffffff0d}
+#rb-login .rb-token-line input:focus{box-shadow:none}
+#rb-login label{font-size:11px;color:#eee;font-weight:550}
+#rb-login .rb-primary{background:#f5f5f5!important;color:#171717!important;min-height:44px;border-radius:11px;font-size:13px;font-weight:650;letter-spacing:-.01em;box-shadow:0 3px 12px #0001;text-shadow:none;transition:transform .2s,background .2s,box-shadow .2s}
+#rb-login .rb-primary:hover{background:white!important;box-shadow:0 5px 18px #0002;transform:translateY(-1px)}
+#rb-login :is(#rb-quick-login,#rb-token-toggle,#rb-official-login){min-height:43px;background:#ffffff06;border:1px solid #ffffff30;border-radius:11px;font-size:12px;font-weight:550;color:#fff;transition:background .2s,border-color .2s,transform .2s}
+#rb-login :is(#rb-quick-login,#rb-token-toggle,#rb-official-login):hover{background:#ffffff16;border-color:#ffffff60;transform:translateY(-1px)}
+#rb-login #rb-create-account{color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:#ffffff50;text-underline-offset:4px}
+#rb-login #rb-login-check{color:#ddd}
+#rb-login .rb-login-divider{color:#eee9;font-size:10px}
+#rb-login .rb-login-footnote,#rb-login .rb-help{color:#ddd;font-size:10px;line-height:1.65}
+#rb-login #rb-login-status:not(:empty){padding:10px 12px;border:1px solid #ffffff30;background:#ffffff08;border-radius:10px;color:#fff;font-size:11px}
+#rb-login button:active{transform:scale(.98)}
+@keyframes rb-login-enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:800px){#rb-login .rb-login-content{padding:32px 25px}#rb-login{max-width:440px}#rb-login .rb-login-heading{padding-right:20px}}
+@media(prefers-reduced-motion:reduce){#rb-login[open]{animation:none!important}#rb-login *{transition:none!important}}
+.rb-low-effects #rb-login[open]{animation:none!important}
+#rb-login .rb-login-content input:-webkit-autofill{-webkit-background-clip:text!important;-webkit-box-shadow:0 0 0 50px #ffffff06 inset!important;-webkit-text-fill-color:#fff!important;caret-color:white}

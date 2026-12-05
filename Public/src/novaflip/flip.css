@@ -569,3 +569,122 @@ html.nova-low-power .nf-sky{animation:none!important;background-attachment:scrol
 .nf-stack-card:hover:not(.lead){transform:translateY(-4px)}
 
 .nf-chip-btn.all-in{border-color:#ff4b6e88;background:#ff4b6e18;color:#ff9db0}
+
+/* =====================================================================
+   v13: smoother table, clearer seats, your-turn banner, chat, host popup, resume
+   ===================================================================== */
+/* Keep each frame cheap during a game: blur behind glass and never-ending animations are
+   repainted every frame on laptops. The look stays the same, just solid instead of frosted. */
+body.nf-in-game :is(.nf-pill,.nf-chip,.nf-icon-btn,.nf-seat-card,.nf-turn-label,.nf-log p){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.nf-in-game .nf-dir{animation:none}
+body.nf-in-game .nf-hand .nf-card.chaos::after,body.nf-in-game .nf-backs .nf-card::after{animation:none;opacity:0}
+body.nf-in-game .nf-hand.my-turn .nf-card.chaos.ok:hover::after{animation:nf-holo 3.2s linear infinite;opacity:1}
+body.nf-in-game .nf-sky::before,body.nf-in-game .nf-sky::after{animation:none}
+body.nf-in-game .nf-felt::before{filter:none}
+
+/* Table: a real felt that takes on the current color, with a solid rim. */
+.nf-felt{background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--cur,#fff) 16%,#151a22) 0%,#0e1117 58%,#08090c 80%);
+ box-shadow:0 0 0 12px #171a21,0 0 0 13px rgba(255,255,255,.09),0 0 0 26px #0b0c10,0 0 0 27px rgba(255,255,255,.05),0 60px 90px 10px rgba(0,0,0,.85),0 0 140px -30px var(--cur,#fff) inset;transition:background .5s}
+.nf-felt::after{inset:11%;border:1.5px solid color-mix(in srgb,var(--cur,#fff) 22%,transparent);opacity:.6}
+
+/* Seats: names always readable (bots had grey names that looked disabled). */
+.nf-seat-card.is-bot .nf-name{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff}
+.nf-seat-card .nf-name{color:#fff}
+/* Card backs: a small fan for every seat (side seats used to collapse into a single card). */
+.nf-backs{height:64px;align-items:flex-end}
+.nf-backs .nf-card{--card-w:38px;--card-h:56px;margin-left:-26px;transform:rotate(var(--fan,0deg));transform-origin:50% 120%}
+.nf-opp[data-pos=left] .nf-backs,.nf-opp[data-pos=right] .nf-backs{height:64px}
+/* 5 and 6 player tables: two or three seats share the top row. */
+.nf-opp[data-pos=top-left]{grid-area:top;justify-self:start;margin-left:6%}
+.nf-opp[data-pos=top-right]{grid-area:top;justify-self:end;margin-right:6%}
+.nf-table[data-seats="5"] .nf-opp[data-pos=left],.nf-table[data-seats="6"] .nf-opp[data-pos=left],
+.nf-table[data-seats="5"] .nf-opp[data-pos=right],.nf-table[data-seats="6"] .nf-opp[data-pos=right]{transform:translateY(18%)}
+
+/* Your hand: cards you cannot play are dimmed and sit lower, instead of turning grey-brown. */
+.nf-hand.my-turn .nf-card:not(.ok){filter:brightness(.58);--lift:8px}
+.nf-hand .nf-card.leaving{opacity:.25;--lift:-60px;--hs:.9;pointer-events:none}
+.nf-draw.busy{transform:scale(.96);transition:transform .15s}
+
+/* Big "Your turn" banner in the middle of the screen. */
+.nf-turn-banner{position:fixed;left:50%;top:44%;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);
+ padding:22px 46px;border-radius:26px;text-align:center;color:#08080b;background:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--cur,#fff) 55%,transparent),0 0 90px 10px color-mix(in srgb,var(--cur,#fff) 45%,transparent),0 30px 60px -20px #000;
+ animation:nf-turn-in 1.7s var(--ease) both}
+.nf-turn-banner b{font-size:clamp(30px,5vw,52px);font-weight:900;letter-spacing:-.02em;line-height:1}
+.nf-turn-banner small{font-size:15px;font-weight:700;color:#3a3a44}
+@keyframes nf-turn-in{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}24%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
+.nf-reduced .nf-turn-banner{animation:nf-fade-io 1.6s both}
+@keyframes nf-fade-io{0%,100%{opacity:0}12%,80%{opacity:1}}
+
+/* Chat (lobby panel + in-game drawer). */
+.nf-chat-btn{position:relative}
+.nf-chat-btn .badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--r);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg0)}
+.nf-chat{display:flex;flex-direction:column;min-height:0}
+.nf-chat-list{flex:1;min-height:120px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 10px;scrollbar-width:thin}
+.nf-chat-msg{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+.nf-chat-msg .who{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:2px}
+.nf-chat-msg .txt{padding:8px 12px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:14px;line-height:1.35;word-break:break-word}
+.nf-chat-msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.nf-chat-msg.mine .txt{border-radius:14px 14px 4px 14px;background:#fff;color:#08080b;border-color:#fff}
+.nf-chat-msg.mine .who{text-align:right}
+.nf-chat-msg .nf-avatar{flex:none}
+.nf-chat-form{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.nf-chat-form input{flex:1;min-width:0}
+.nf-chat-empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 8px}
+.nf-chat-drawer{position:fixed;right:16px;top:72px;bottom:16px;z-index:70;width:min(360px,calc(100vw - 32px));padding:14px;border-radius:22px;background:rgba(10,11,15,.97);border:1px solid var(--line-2);box-shadow:0 30px 80px -20px #000;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s;display:flex;flex-direction:column}
+.nf-chat-drawer.open{transform:none;visibility:visible;transition:transform .3s var(--ease)}
+.nf-chat-drawer header{display:flex;align-items:center;gap:8px;margin-bottom:10px}.nf-chat-drawer header b{flex:1;font-size:16px}
+.nf-chat-drawer .nf-chat-list{max-height:none}
+.nf-seat-card .nf-say{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:8;width:max-content;max-width:220px;padding:8px 12px;border-radius:14px;background:#fff;color:#08080b;font-size:13px;font-weight:700;line-height:1.3;white-space:normal;box-shadow:0 12px 30px -10px #000;animation:nf-say-in .25s var(--ease)}
+@keyframes nf-say-in{from{opacity:0;transform:translate(-50%,8px)}}
+.nf-seat-card .nf-say::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:7px solid transparent;border-top-color:#fff}
+.nf-opp[data-pos=top] .nf-seat-card .nf-say,.nf-opp[data-pos^=top-] .nf-seat-card .nf-say{bottom:auto;top:calc(100% + 10px)}
+.nf-opp[data-pos=top] .nf-seat-card .nf-say::after,.nf-opp[data-pos^=top-] .nf-seat-card .nf-say::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#fff}
+
+/* Host popup */
+.nf-host-dialog{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;text-align:left}
+.nf-host-dialog h2{margin-bottom:2px}
+.nf-host-grid{display:grid;gap:14px;margin:16px 0 6px}
+.nf-host-row{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:12px}
+.nf-host-row>span{font-weight:700;color:var(--muted);font-size:13.5px}
+.nf-host-seats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.nf-host-seats button{padding:9px 0;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:900;font-size:17px;transition:background .15s,border-color .15s}
+.nf-host-seats button small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
+.nf-host-seats button[aria-pressed=true]{background:#fff;color:#08080b;border-color:#fff}
+.nf-host-seats button[aria-pressed=true] small{color:#3a3a44}
+.nf-host-rules{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nf-host-rule{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);text-align:left}
+.nf-host-rule b{flex:1;font-size:13.5px;font-weight:700}
+.nf-host-rule small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.nf-host-foot{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.nf-host-foot .nf-note{flex:1;margin:0;min-width:180px}
+@media (max-width:560px){.nf-host-row{grid-template-columns:1fr}.nf-host-rules{grid-template-columns:1fr}}
+
+/* Resume a game you left */
+.nf-resume{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:linear-gradient(90deg,rgba(39,224,160,.16),rgba(63,140,255,.1));border:1px solid rgba(39,224,160,.45);box-shadow:0 0 40px -14px rgba(39,224,160,.6)}
+.nf-resume .dot{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 12px var(--g);animation:nf-pulse 1.6s ease-in-out infinite;flex:none}
+.nf-resume .grow{flex:1;min-width:0}.nf-resume b{display:block}.nf-resume small{color:var(--muted)}
+@keyframes nf-pulse{50%{opacity:.35}}
+.nf-brand .nf-resume{width:min(520px,100%)}
+
+/* Bets: what each player still needs to match */
+.nf-pot-row.short b{color:var(--y)}
+.nf-bet-floor{font-size:13px;font-weight:700;color:var(--y);margin:0}
+.nf-seats-pick{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+/* 5-6 seats: the top row spans the full width so its seats never overlap. */
+.nf-table[data-seats="5"],.nf-table[data-seats="6"]{grid-template-areas:"top top top" "left center right" "hand hand hand"}
+.nf-table[data-seats="6"] .nf-opp[data-pos=top-left]{margin-left:10%}
+.nf-table[data-seats="6"] .nf-opp[data-pos=top-right]{margin-right:10%}
+@media (max-width:700px){
+ .nf-backs .nf-card{--card-w:28px;--card-h:42px;margin-left:-21px}
+ .nf-backs{height:48px}
+ .nf-opp[data-pos=left] .nf-backs,.nf-opp[data-pos=right] .nf-backs{height:48px;max-width:100%;overflow:hidden}
+ .nf-table[data-seats="5"] .nf-opp[data-pos^=top],.nf-table[data-seats="6"] .nf-opp[data-pos^=top]{margin:0;gap:4px;padding:4px}
+ .nf-table[data-seats="6"] .nf-seat-card .nf-name,.nf-table[data-seats="5"] .nf-seat-card .nf-name{max-width:52px}
+ .nf-table[data-seats="5"] .nf-opp[data-pos^=top] .nf-backs,.nf-table[data-seats="6"] .nf-opp[data-pos^=top] .nf-backs{display:none}
+ .nf-chat-drawer{top:64px;right:8px;bottom:8px;width:calc(100vw - 16px)}
+}
+/* 5-6 seats: the top-left seat sits where the move log was, so the log moves to the bottom-left. */
+.nf-table[data-seats="5"] .nf-log,.nf-table[data-seats="6"] .nf-log{top:auto;bottom:14px;flex-direction:column-reverse}
+@media (max-width:700px){.nf-table[data-seats="5"] .nf-opp[data-pos^=top] .nf-seat-card,.nf-table[data-seats="6"] .nf-opp[data-pos^=top] .nf-seat-card{padding:4px 6px 4px 4px;gap:5px}.nf-table[data-seats="6"] .nf-seat-card .nf-name,.nf-table[data-seats="5"] .nf-seat-card .nf-name{max-width:40px;font-size:12.5px}.nf-table[data-seats="5"] .nf-opp[data-pos^=top] .nf-count,.nf-table[data-seats="6"] .nf-opp[data-pos^=top] .nf-count{min-width:22px;height:22px;padding:0 5px;font-size:12px}}
+.nf-table[data-seats="5"] .nf-log,.nf-table[data-seats="6"] .nf-log{z-index:1;width:min(240px,22vw)}
+.nf-table[data-seats="5"] .nf-log p:nth-last-child(n+3),.nf-table[data-seats="6"] .nf-log p:nth-last-child(n+3){display:none}

@@ -1,0 +1,28 @@
+// Adapt the installed engine host without modifying its downloaded engine files.
+export function prepareRobloxHost(source) {
+ if (!source.includes('async function robloxJson(') || !source.includes('boot().catch(')) throw Error('The installed Roblox host is incompatible with the Nova launcher.');
+ // Keep WebClient's identity on gamejoin. Modern join replies include transport
+ // capabilities, not just an address; requesting Darwin's configuration can
+ // select a transport the browser binary does not implement. Older native-only
+ // requests retain their existing fallback. Never invent server capabilities.
+ return `if(typeof window!=='undefined'&&new URL(location.href).searchParams.get('gameProxy')==='1'&&!new URL(import.meta.url).searchParams.has('library')){
+ try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ catch(error){
+  const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
+  const title=document.getElementById('loading-error-title');if(title)title.textContent='Game proxy unavailable';
+  const message=document.getElementById('loading-error-message');if(message)message.textContent=error.message;
+  for(const id of ['loading-error-leave','loading-cancel']){const button=document.getElementById(id);if(button)button.onclick=()=>location.assign('/roblox.html?gameProxy=1');}
+  throw error;
+ }
+}\n`+source.replace('out.set("rbx-user-agent", "Roblox/Darwin");',String.raw`if (!/Roblox\/Web\b/i.test(out.get("rbx-user-agent") || "")) out.set("rbx-user-agent", "Roblox/Darwin");`)
+  .replace('placeId: String(game.rootPlaceId),','universeId: game.universeId, placeId: String(game.rootPlaceId),').replace('size=150x150&format=Webp','size=512x512&format=Webp').replace('function showLauncher() {','function showLauncher() { location.replace("/roblox.html"); return;')
+  .replace('boot().catch(', 'if (!new URL(import.meta.url).searchParams.has("library")) boot().catch(')
+  + `\ndocument.getElementById('loading-cancel')?.addEventListener('click',()=>location.assign('/roblox.html'));\nexport {robloxJson,searchGames,upstream};
+export async function connectRobloxSession(){const saved=savedSession(),proxied=await proxySession(),manual=localStorage.getItem(MANUAL_KEY)==='1';for(const value of new Set((manual?[saved,proxied]:[proxied,saved]).filter(Boolean))){if(await trySession(value,value===saved&&manual))return true}return false}
+export async function connectRobloxToken(value){if(typeof value!=='string'||value.length<50||value.length>10000)throw Error('Enter a valid Roblox session token.');return trySession(value.trim(),true)}
+export async function prepareRobloxSignup(excludeUserId){const previous=await proxySession();return async()=>{const candidate=await proxySession();if(!candidate||candidate===previous)return false;const saved=savedSession(),manual=localStorage.getItem(MANUAL_KEY)==='1';let accepted=false;try{if(!await trySession(candidate,false))return false;const user=await robloxJson(SESSION_CHECK);if(excludeUserId&&String(user.id)===String(excludeUserId))return false;localStorage.removeItem(MANUAL_KEY);accepted=true;return true}finally{if(!accepted&&saved)storeSession(saved,manual)}}}
+export async function acceptRobloxLogin(){if(!await sessionAccepted())return false;localStorage.setItem(MANUAL_KEY,'1');return true}\nexport function disconnectRoblox(){forgetSession();localStorage.removeItem(MANUAL_KEY)}\n`;
+}
+export function prepareRobloxPlayer(source){
+ return source.replaceAll('window.close(),window.location.replace("about:blank")','window.location.replace("/roblox.html")');
+}

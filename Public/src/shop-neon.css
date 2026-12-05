@@ -1,0 +1,93 @@
+/* Nova Shop: NEON ARCADE theme. Pink / cyan / purple neon over a moving aurora and a synthwave grid.
+   Same shop, same layout and system; this file only changes the look. Loaded last. */
+@property --na{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--n-pink:#ff3ea5;--n-cyan:#22e4ff;--n-purple:#8b5cff;--n-lime:#b6ff3b;--n-ink:#07060f;
+ --n-grad:linear-gradient(90deg,var(--n-pink),var(--n-purple),var(--n-cyan));
+ --n-card:rgba(14,10,30,.62);--n-edge:rgba(255,255,255,.1)}
+
+/* ---------- background: aurora + grid floor ---------- */
+body.nova-shop-page::before{background:linear-gradient(180deg,rgba(7,6,15,.35),rgba(7,6,15,.55))!important}
+body.nova-shop-page::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+ background:radial-gradient(35% 30% at 20% 25%,rgba(255,62,165,.28),transparent 70%),radial-gradient(35% 32% at 80% 20%,rgba(34,228,255,.22),transparent 70%),radial-gradient(40% 35% at 55% 85%,rgba(139,92,255,.3),transparent 70%);
+ animation:n-aurora 18s ease-in-out infinite alternate;will-change:transform}
+@keyframes n-aurora{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-3%) rotate(6deg)}100%{transform:translate(-3%,4%) rotate(-5deg)}}
+#shop-wallpaper::after{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:45%;pointer-events:none;
+ background:linear-gradient(transparent 0,rgba(255,62,165,.0) 10%,rgba(255,62,165,.18) 100%),
+  repeating-linear-gradient(90deg,rgba(34,228,255,.22) 0 1px,transparent 1px 80px),repeating-linear-gradient(0deg,rgba(255,62,165,.22) 0 1px,transparent 1px 46px);
+ transform:perspective(500px) rotateX(62deg);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%)}
+
+/* ---------- top bar ---------- */
+body.nova-shop-page .shop-top{background:rgba(10,7,22,.6)!important;border:0!important;border-radius:18px!important;box-shadow:0 0 0 1px rgba(255,62,165,.35),0 0 24px -4px rgba(255,62,165,.45),0 0 60px -20px rgba(34,228,255,.5)!important}
+body.nova-shop-page .shop-wordmark{font-weight:900!important;letter-spacing:.14em!important;color:#fff!important;text-shadow:0 0 12px rgba(255,62,165,.8)}
+body.nova-shop-page .shop-wordmark span{color:var(--n-cyan)!important;text-shadow:0 0 12px rgba(34,228,255,.9)}
+body.nova-shop-page .shop-wallet{background:rgba(34,228,255,.1)!important;border:1px solid rgba(34,228,255,.6)!important;color:#c9f7ff!important;box-shadow:0 0 18px -2px rgba(34,228,255,.55),inset 0 0 12px rgba(34,228,255,.15)!important;text-shadow:0 0 8px rgba(34,228,255,.7)}
+body.nova-shop-page .shop-wallet::before{background:radial-gradient(circle at 32% 28%,#fff,#9ef5ff 35%,#22b8d9 75%,#0d6a85)!important;box-shadow:0 0 10px #22e4ff!important}
+
+/* ---------- side rail: game-style buttons ---------- */
+body.nova-shop-page .shop-sidebar{background:rgba(10,7,22,.66)!important;border:0!important;box-shadow:0 0 0 1px rgba(139,92,255,.4),0 0 30px -8px rgba(139,92,255,.6)!important}
+body.nova-shop-page .shop-sidebar button{color:rgba(255,255,255,.66)!important}
+body.nova-shop-page .shop-sidebar button svg{transition:filter .2s,transform .2s}
+body.nova-shop-page .shop-sidebar button:hover{color:#fff!important;background:rgba(255,255,255,.07)!important}
+body.nova-shop-page .shop-sidebar button:hover svg{filter:drop-shadow(0 0 6px var(--n-cyan));transform:scale(1.1)}
+body.nova-shop-page .shop-sidebar button.selected{color:#fff!important;background:linear-gradient(135deg,rgba(255,62,165,.85),rgba(139,92,255,.85))!important;box-shadow:0 0 18px -2px rgba(255,62,165,.8),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.nova-shop-page .shop-sidebar button.selected::before{background:var(--n-cyan)!important;box-shadow:0 0 12px var(--n-cyan)!important}
+
+/* ---------- headings: neon tube text ---------- */
+body.nova-shop-page .eyebrow,body.nova-shop-page .shop-section-heading .eyebrow,body.nova-shop-page .shop-games .eyebrow{color:var(--n-cyan)!important;text-shadow:0 0 10px rgba(34,228,255,.8)}
+body.nova-shop-page :is(.daily-heading h1,.shop-section-heading h2,.shop-games h2){font-weight:900!important;letter-spacing:-.02em;background:linear-gradient(90deg,#fff 0%,#ffd1ec 40%,#c9f7ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(255,62,165,.45))}
+body.nova-shop-page .daily-heading h1 span{-webkit-text-fill-color:var(--n-pink)}
+body.nova-shop-page .shop-liquid-title{background:linear-gradient(90deg,var(--n-pink),#fff 45%,var(--n-cyan))!important;background-size:200% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
+ filter:drop-shadow(0 0 18px rgba(255,62,165,.55)) drop-shadow(0 0 30px rgba(34,228,255,.3));animation:n-title 5s ease-in-out infinite alternate}
+@keyframes n-title{from{background-position:0 0}to{background-position:100% 0}}
+body.nova-shop-page .arc-more-title{color:#fff!important;text-shadow:0 0 12px rgba(139,92,255,.9)}
+body.nova-shop-page .arc-more-title::after{background:var(--n-grad)!important;height:2px!important;box-shadow:0 0 10px rgba(255,62,165,.6)}
+
+/* ---------- panels: dark violet glass with a neon edge ---------- */
+body.nova-shop-page :is(.shop-glass-hero,.gb,.shop-live-results,.shop-countdown,.arc-controls,.arc-stage){
+ background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),var(--n-card)!important;
+ border:1px solid rgba(139,92,255,.35)!important;box-shadow:0 0 0 1px rgba(255,62,165,.08),0 0 40px -18px rgba(139,92,255,.7),inset 0 1px 0 rgba(255,255,255,.06)!important}
+body.nova-shop-page .shop-glass-hero{border-color:rgba(255,62,165,.45)!important;box-shadow:0 0 60px -20px rgba(255,62,165,.6),0 0 80px -30px rgba(34,228,255,.5),inset 0 1px 0 rgba(255,255,255,.08)!important}
+body.nova-shop-page .shop-countdown strong{color:#fff!important;text-shadow:0 0 10px var(--n-pink),0 0 24px var(--n-pink)!important}
+body.nova-shop-page .shop-countdown span{color:var(--n-cyan)!important}
+
+/* ---------- cards: neon gradient frame, spins on hover ---------- */
+body.nova-shop-page :is(.daily-item,.nova-case,.arc-tab){border:2px solid transparent!important;
+ background:linear-gradient(var(--n-card),var(--n-card)) padding-box,conic-gradient(from var(--na),var(--n-pink),var(--n-purple),var(--n-cyan),var(--n-purple),var(--n-pink)) border-box!important;
+ box-shadow:0 10px 30px -18px rgba(0,0,0,.8)!important;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s!important}
+body.nova-shop-page :is(.daily-item,.nova-case,.arc-tab):hover{animation:n-spin 2.4s linear infinite;transform:translateY(-5px) scale(1.01);box-shadow:0 0 26px -4px rgba(255,62,165,.7),0 0 40px -10px rgba(34,228,255,.6)!important}
+@keyframes n-spin{to{--na:360deg}}
+body.nova-shop-page .arc-tab[aria-selected=true]{background:linear-gradient(135deg,rgba(255,62,165,.35),rgba(139,92,255,.35)) padding-box,conic-gradient(from var(--na),var(--n-pink),var(--n-purple),var(--n-cyan),var(--n-purple),var(--n-pink)) border-box!important;
+ box-shadow:0 0 24px -4px rgba(255,62,165,.8)!important;animation:n-spin 3s linear infinite}
+body.nova-shop-page .arc-tab>i{background:rgba(255,255,255,.1)!important;color:#fff!important}
+body.nova-shop-page .arc-tab[aria-selected=true]>i{background:#fff!important;color:#2a0a3a!important;box-shadow:0 0 14px rgba(255,255,255,.8)}
+body.nova-shop-page .daily-item.rarity-legendary,body.nova-shop-page .daily-item.rarity-mythic{box-shadow:0 0 22px -6px rgba(255,62,165,.6)!important}
+
+/* ---------- controls ---------- */
+body.nova-shop-page .arc-bet{color:var(--n-cyan)!important;background:rgba(0,0,0,.45)!important;border-color:rgba(34,228,255,.4)!important;text-shadow:0 0 10px rgba(34,228,255,.6)}
+body.nova-shop-page .arc-bet:focus{border-color:var(--n-cyan)!important;box-shadow:0 0 0 3px rgba(34,228,255,.2),0 0 18px rgba(34,228,255,.35)!important}
+body.nova-shop-page .arc-chips button{border-color:rgba(34,228,255,.35)!important;color:#c9f7ff!important}
+body.nova-shop-page .arc-chips button:hover{background:rgba(34,228,255,.18)!important;box-shadow:0 0 12px rgba(34,228,255,.45)}
+body.nova-shop-page .arc-seg{border-color:rgba(139,92,255,.4)!important}
+body.nova-shop-page .arc-seg button[aria-pressed=true]{background:var(--n-grad)!important;color:#fff!important;box-shadow:0 0 14px rgba(255,62,165,.6)!important}
+body.nova-shop-page .arc-play:not(:disabled):not(.cz-cash){background:linear-gradient(90deg,var(--n-pink),var(--n-purple))!important;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.25);
+ box-shadow:0 0 24px -4px rgba(255,62,165,.85),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.nova-shop-page .arc-play:not(:disabled):not(.cz-cash):hover{filter:brightness(1.12);box-shadow:0 0 34px -2px rgba(255,62,165,.95),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.nova-shop-page .cz-btn{border-color:rgba(34,228,255,.4)!important;background:rgba(34,228,255,.08)!important;color:#e9fbff!important}
+body.nova-shop-page .cz-btn:hover:not(:disabled){background:rgba(34,228,255,.2)!important;box-shadow:0 0 14px rgba(34,228,255,.5)}
+
+/* game boards keep their own scenes (felt, track, sky) but pick up the neon frame */
+body.nova-shop-page .arc-stage.cz-table{border-color:rgba(182,255,59,.35)!important;box-shadow:inset 0 0 0 6px rgba(0,0,0,.18),inset 0 0 80px rgba(0,0,0,.5),0 0 40px -14px rgba(182,255,59,.45)!important}
+body.nova-shop-page .rg-stat{border-color:rgba(139,92,255,.35)!important}
+body.nova-shop-page .rg-stat strong{color:#fff;text-shadow:0 0 10px rgba(34,228,255,.7)}
+
+/* ---------- loader in neon ---------- */
+#shop-loading.slx{background:radial-gradient(900px 600px at 50% 40%,#1b0b2e 0%,#0a0614 55%,#050309 100%)!important}
+#shop-loading.slx .slx-glow{background:radial-gradient(circle,rgba(255,62,165,.3),rgba(139,92,255,.12) 40%,transparent 70%)!important}
+#shop-loading.slx .slx-title{background:linear-gradient(100deg,#fff 0%,#fff 35%,var(--n-cyan) 50%,#fff 65%,#fff 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 0 12px rgba(255,62,165,.7))}
+#shop-loading.slx .slx-title span{-webkit-text-fill-color:var(--n-pink)!important}
+#shop-loading.slx .slx-sparks i{background:#fff!important;box-shadow:0 0 10px var(--n-cyan),0 0 18px var(--n-pink)!important}
+#shop-loading.slx .slx-bar i{background:linear-gradient(90deg,transparent,var(--n-pink),var(--n-cyan),transparent)!important}
+#shop-loading.slx .slx-tip{color:rgba(201,247,255,.8)!important}
+
+@media (prefers-reduced-motion:reduce){body.nova-shop-page::after,body.nova-shop-page .shop-liquid-title,body.nova-shop-page :is(.daily-item,.nova-case,.arc-tab),body.nova-shop-page .arc-tab[aria-selected=true]{animation:none!important}}
+html.reduce-motion body.nova-shop-page::after{animation:none!important}

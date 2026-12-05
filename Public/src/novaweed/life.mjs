@@ -1,8 +1,8 @@
 // Nova Weed street life: bank card + ATMs, money laundering fronts, the 9 PM curfew,
 // fists and NPCs that fight back, pickpocketing, and legit part-time careers.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {animatePerson} from './people.mjs?v=15';
-import {productValue,productName} from './economy.mjs?v=15';
+import {animatePerson,punchPose} from './people.mjs?v=39';
+import {productValue,productName} from './economy.mjs?v=39';
 export const CREW={rico:{name:'Rico',price:1500,rate:2,rank:1,desc:'Sells 2 bags an hour around the motel.'},tasha:{name:'Tasha',price:4000,rate:4,rank:2,desc:'Sells 4 bags an hour downtown.'},omar:{name:'Big Omar',price:9000,rate:7,rank:3,desc:'Moves 7 bags an hour across the island.'}};
 
 export const BUSINESSES={
@@ -76,7 +76,7 @@ export function createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,clos
  const fmtH=h=>((h+11)%12+1)+(h<12?' AM':' PM');
 
  // ---------- curfew ----------
- const atHome=()=>{const p=player.pos;return p.x<-10&&p.x>-36&&p.z<-8&&p.z>-28};
+ const atHome=()=>{const p=player.pos;return p.x<-10&&p.x>-36&&p.z<-8&&p.z>-28};G.atHome=atHome;
  let warned=-1,seenT=0;
  const curfewChip=h('div',{class:'nw-curfew',hidden:true},'CURFEW · get home');hud.append(curfewChip);
  G.arrest=(why)=>{
@@ -106,13 +106,20 @@ export function createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,clos
  function nearestInFront(range=2.1){let best=null,bd=range;fwd.copy(player.forward()).setY(0).normalize();
   for(const tg of G.action.targets()){const p=tg.g.position,dx=p.x-player.pos.x,dz=p.z-player.pos.z,d=Math.hypot(dx,dz);if(d>bd)continue;if((dx*fwd.x+dz*fwd.z)/Math.max(.01,d)<.55)continue;bd=d;best=tg}return best}
  G.punch=()=>{
-  const now=performance.now()/1000;if(now<punchCd||G.paused||G.driving)return;punchCd=now+.36;player.punch();sfx.punch?.();
+  const now=performance.now()/1000;if(now<punchCd||G.paused||G.driving)return;
+  const swing=player.punch();if(!swing)return;punchCd=now+(swing.hook?.44:.36);sfx.punch?.();
+  // Friends in a co-op session see the punch on your character.
+  G.coop?.emitEvent({k:'punch',s:swing.side,h:swing.hook?1:0});
   const tg=nearestInFront();if(!tg)return;
-  sfx.hit?.();G.action.damage(tg,20,{melee:true});
+  // Land the hit at the moment the fist reaches them, not when the button is pressed.
+  setTimeout(()=>{if(tg.dead)return;player.impact(swing.hook?1.5:1);landPunch(tg,swing)},swing.hook?120:90);
+ };
+ function landPunch(tg,swing){
+  sfx.hit?.();G.action.damage(tg,swing.hook?28:20,{melee:true});
   // knock them back a little
   const p=tg.g.position;p.x+=fwd.x*.35;p.z+=fwd.z*.35;
   if(!tg.dead&&G.npcs.includes(tg)&&!(G.coop&&!G.coop.isHost)){if(tg.brawl==null&&Math.random()<.6){tg.brawl={t:22,cd:.6};G.toast(tg.c.name.split(' ')[0]+' wants to fight!','bad')}else if(!tg.brawl)tg.w.goTo(new THREE.Vector3(p.x+fwd.x*30,0,p.z+fwd.z*30),'flee')}
- };
+ }
  function brawlers(dt,t){
   for(const n of G.npcs){const b=n.brawl;if(!b)continue;
    if(n.dead||b.t<=0){n.brawl=null;if(!n.dead)n.w.release();continue}
@@ -121,9 +128,10 @@ export function createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,clos
    n.g.rotation.y=Math.atan2(player.pos.x-p.x,player.pos.z-p.z);
    if(d>1.3){n.w.goTo(player.pos,'chase')}
    else{n.w.goTo(p,'hold');b.cd-=dt;
-    // wind up and swing: right arm punches forward
-    const r=n.g.userData.rig;const k=Math.max(0,Math.min(1,1-b.cd/.6));if(r){r.rArm.rotation.x=-1.5*Math.sin(k*Math.PI);r.lArm.rotation.x=-.9}
-    if(b.cd<=0){b.cd=.9+Math.random()*.5;if(Math.random()<.65){G.action.hurtPlayer(7+Math.round(Math.random()*5));sfx.hit?.()}}}
+    // wind up and swing (alternating hands); the hit lands when the fist is fully out
+    const p=Math.max(0,Math.min(1,1-b.cd/.6));b.side??=1;punchPose(n.g,p,b.side);
+    if(!b.landed&&p>=.45){b.landed=true;if(Math.random()<.65){G.action.hurtPlayer(7+Math.round(Math.random()*5));sfx.hit?.();player.impact(.8)}}
+    if(b.cd<=0){b.cd=.9+Math.random()*.5;b.landed=false;b.side=-b.side}}
   }
  }
 
@@ -136,14 +144,19 @@ export function createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,clos
   const bar=h('div',{class:'nw-pick'},h('small',{},'PICKPOCKET · press Space in the green'),h('div',{class:'track'},h('i',{class:'zone'}),h('i',{class:'mark'})),h('div',{class:'dots'}));
   document.body.append(bar);const z=bar.querySelector('.zone'),mk=bar.querySelector('.mark'),dots=bar.querySelector('.dots');
   const setZone=()=>{zone.a=.1+Math.random()*.7;zone.w=.18-round*.03;z.style.left=zone.a*100+'%';z.style.width=zone.w*100+'%';dots.replaceChildren(...[0,1,2].map(i=>h('span',{class:i<round?(i<hits?'ok':'bad'):''})))};setZone();
-  const end=ok=>{removeEventListener('keydown',key,true);bar.remove();picking=null;n.pickedAt=performance.now()/1000;
+  let ended=false;
+  const end=ok=>{if(ended)return;ended=true;removeEventListener('keydown',key,true);bar.remove();picking=null;n.pickedAt=performance.now()/1000;
+   // Whatever happens below, the person must never stay frozen in place.
+   try{reward(ok)}catch(e){console.error(e)}finally{if(ok&&n.w.mode==='hold')n.w.release()}};
+  const reward=ok=>{
    if(ok){const [what]=LOOT[Math.floor(Math.random()*LOOT.length)];const s=S();if(what==='cash'){const c=5+Math.floor(Math.random()*45);s.money+=c;G.toast('🤏 Lifted '+money(c),'good');sfx.cash()}else{const q=what==='ammo'?6:what==='baggie'?3:1;s.inv[what]=(s.inv[what]||0)+q;G.toast('🤏 Lifted '+(q>1?q+'× ':'')+what.replace(/_/g,' '),'good');sfx.bag();G.onInventory()}G.addXP(4);n.w.release();G.save()}
    else{sfx.deny();G.toast(n.c.name.split(' ')[0]+': "Hey! Get your hands off me!"','bad');if(G.police.some(o=>!o.dead&&o.g.visible&&o.g.position.distanceTo(player.pos)<25)&&G.wanted<1){G.wanted=1;G.toast('🚨 Wanted: ★ · theft','bad')}
     if(Math.random()<.5)n.brawl={t:18,cd:.4};else n.w.goTo(new THREE.Vector3(n.g.position.x*1.4,0,n.g.position.z*1.4),'flee')}};
-  const key=e=>{if(e.code!=='Space'&&e.code!=='KeyE')return;e.preventDefault();e.stopPropagation();const inZone=pos>=zone.a&&pos<=zone.a+zone.w;hits+=inZone?1:0;round++;
+  // Space only (E is the key that started it), and held-down key repeats don't count as presses.
+  const key=e=>{if(e.code!=='Space'||G.paused||document.querySelector('.nw-modal'))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;const inZone=pos>=zone.a&&pos<=zone.a+zone.w;hits+=inZone?1:0;round++;
    if(!inZone)return end(false);if(round>=3)return end(true);setZone()};
   addEventListener('keydown',key,true);
-  picking={tick(dt){pos+=dir*dt*(.9+round*.35);if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}mk.style.left=pos*100+'%';if(n.g.position.distanceTo(player.pos)>2.4)end(false)}};
+  picking={tick(dt){if(G.mode!=='play'||n.dead){end(false);return}pos+=dir*dt*(.9+round*.35);if(pos>1){pos=1;dir=-1}if(pos<0){pos=0;dir=1}mk.style.left=pos*100+'%';if(n.g.position.distanceTo(player.pos)>2.4)end(false)}};
  }
 
  // ---------- careers ----------
@@ -164,7 +177,9 @@ export function createLife(G,{scene,camera,player,sfx,h,hud,money,openModal,clos
  G.lifeInteract=P=>{const s=ensure();
   for(const a of ATMS)P(a.x+Math.sin(a.ry)*.9,a.z+Math.cos(a.ry)*.9,1.6,'Use ATM',openATM);
   // pickpocket: from behind, close
-  for(const n of G.npcs){if(n.dead||n.brawl||n.w.mode==='flee')continue;const p=n.g.position,dx=player.pos.x-p.x,dz=player.pos.z-p.z,d=Math.hypot(dx,dz);if(d>1.6)continue;
+  // Someone you just robbed (or are robbing) doesn't keep the prompt, so E works for everything else nearby.
+  const recent=performance.now()/1000-120;
+  if(!picking)for(const n of G.npcs){if(n.dead||n.brawl||n.w.mode==='flee'||n.pickedAt>recent)continue;const p=n.g.position,dx=player.pos.x-p.x,dz=player.pos.z-p.z,d=Math.hypot(dx,dz);if(d>1.6)continue;
    const behind=(dx*Math.sin(n.g.rotation.y)+dz*Math.cos(n.g.rotation.y))/Math.max(.01,d)<-.3;if(behind)P(p.x,p.z,1.7,'Pickpocket '+n.c.name.split(' ')[0],()=>startPick(n))}
   // clock in
   const c=s.career?.status==='hired'?CAREERS[s.career.id]:null;

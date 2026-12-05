@@ -1,6 +1,6 @@
 const clean=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(?:official audio|official video)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 export const normalizeMusicQuery=value=>String(value||'').trim().replace(/\bu\b/gi,'you').replace(/\s+/g,' ');
-const sourceName=id=>String(id).startsWith('reading:')?'Reading Music':String(id).startsWith('tb:')?'TB Music':String(id).startsWith('abs:')?'Abstract':String(id).startsWith('ach:')?'Achcroma':String(id).startsWith('void:')?'Void':String(id).startsWith('noah:')?'Noah':'SoundCloud';
+const sourceName=id=>String(id).startsWith('zenith:')?'Zenith':String(id).startsWith('reading:')?'Reading Music':String(id).startsWith('tb:')?'TB Music':String(id).startsWith('abs:')?'Abstract':String(id).startsWith('ach:')?'Achcroma':String(id).startsWith('void:')?'Void':String(id).startsWith('noah:')?'Noah':'SoundCloud';
 const sources=item=>item.sources?.length?item.sources:[{id:item.id,provider:item.provider||sourceName(item.id)}];
 const combinedSources=(a,b)=>[...new Map([...sources(a),...sources(b)].map(source=>[source.id,{...source}])).values()];
 const title=t=>{const name=clean(t.title),artist=clean(t.artist);return artist&&name.startsWith(artist+' ')?name.slice(artist.length+1):name};
@@ -13,7 +13,7 @@ function sameRecording(a,b){
 }
 const covers=(...items)=>[...new Set(items.flatMap(item=>[item.thumb,...(Array.isArray(item.thumbs)?item.thumbs:[])]).filter(value=>typeof value==='string'&&value))].slice(0,6);
 const knownDate=(...items)=>items.map(item=>item.releaseDate).find(value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))||'';
-const priority=t=>String(t.id).startsWith('void:')?3:String(t.id).startsWith('noah:')?2:1;
+const priority=t=>String(t.id).startsWith('zenith:')?3:String(t.id).startsWith('void:')?3:String(t.id).startsWith('noah:')?2:1;
 export function mergeMusicCatalog(primary={},extra={}){
  const tracks=[];
  for(const row of [...(primary.tracks||[]),...(extra.tracks||[])]){

@@ -1,6 +1,10 @@
 // Nova Weed plants and product props: serrated fan leaves, colas with orange hairs and frost,
 // a nursery pot, plus the baggie, joint and bud you hold in first person.
 import * as THREE from '/vendor/three/three.module.min.js';
+import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
+// Bake a group's child meshes into one mesh per material (hundreds of little bud pieces -> a few draw calls).
+function mergeByMaterial(g){g.updateMatrixWorld(true);const by=new Map();for(const m of g.children){if(!m.isMesh)continue;const geo=m.geometry.clone().applyMatrix4(m.matrix);if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(geo)}
+ const out=new THREE.Group();for(const [mat,geos]of by){const merged=mergeGeometries(geos,false);if(!merged)continue;const mesh=new THREE.Mesh(merged,mat);mesh.castShadow=true;out.add(mesh)}return out}
 
 // ---------- fan leaf texture (7 serrated leaflets) ----------
 let LEAF_TEX=null;
@@ -23,26 +27,39 @@ function leafTexture(){
  LEAF_TEX=new THREE.CanvasTexture(c);LEAF_TEX.colorSpace=THREE.SRGBColorSpace;LEAF_TEX.anisotropy=4;return LEAF_TEX;
 }
 // a leaf plane with its stalk at the origin, pointing up (+y)
-let LEAF_GEO=null;
-const leafGeo=()=>LEAF_GEO||(LEAF_GEO=new THREE.PlaneGeometry(1,1,2,2).translate(0,.5,0));
+let LEAF_GEO=null,LEAFLET_GEO=null;
+function leafletParts(L,W,ang,pos,col,idx,base,n=16){
+ const ca=Math.cos(ang),sa=Math.sin(ang),put=(x,y,z,c)=>{pos.push(x*ca-y*sa,x*sa+y*ca,z);col.push(c,c*1.02,c)};
+ const start=pos.length/3;
+ for(let i=0;i<=n;i++){const t=i/n,saw=i%2?1:.74;const w=W*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.04)),.85)*(1-t*.2)*saw;
+  const y=base+L*t,droop=-L*.16*t*t;
+  put(0,y,droop,.98);put(-w,y,droop+w*.32,.72);put(w,y,droop+w*.32,.72)}
+ for(let i=0;i<n;i++){const a=start+i*3,b=a+3;idx.push(a,a+1,b+1,a,b+1,b,a,b,b+2,a,b+2,a+2)}
+}
+function buildGeo(parts){const pos=[],col=[],idx=[];parts(pos,col,idx);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g}
+const leafGeo=()=>LEAF_GEO||(LEAF_GEO=buildGeo((p,c,i)=>{for(const [deg,len] of [[-80,.34],[-55,.6],[-27,.86],[0,1],[27,.86],[55,.6],[80,.34]])leafletParts(len*.9,len*.09,deg*Math.PI/180,p,c,i,.04)}));
+const leafletGeo=()=>LEAFLET_GEO||(LEAFLET_GEO=buildGeo((p,c,i)=>leafletParts(1,.12,0,p,c,i,0,10)));
 
 // ---------- cola (bud cluster) ----------
 const PISTIL=new THREE.MeshStandardMaterial({color:'#e07a2a',roughness:.6});
+const FROST=new THREE.MeshStandardMaterial({color:'#f4fbef',roughness:.25,emissive:'#ffffff',emissiveIntensity:.12});
+const SUGAR=new THREE.MeshStandardMaterial({color:'#4a9a48',vertexColors:true,side:THREE.DoubleSide,roughness:.6});
 function cola(budMat,len=.32,r=.07){
- const g=new THREE.Group();const n=Math.round(len/.045);
+ const g=new THREE.Group();const n=Math.round(len/.032);
+ for(let i=0;i<n*2;i++){const t=(i%n)/(n-1||1),a=i*2.39,rr=r*(1-t*.5);const fr=new THREE.Mesh(new THREE.IcosahedronGeometry(rr*.1,0),FROST);fr.position.set(Math.cos(a)*rr*.95,t*len+.01,Math.sin(a)*rr*.95);g.add(fr)}
+ for(let i=0;i<Math.max(2,n/2);i++){const t=i/(Math.max(2,n/2)),a=i*2.1+.5,sl=new THREE.Mesh(leafletGeo(),SUGAR);sl.scale.set(r*.9,r*1.4,r*.9);sl.position.set(Math.cos(a)*r*.6,t*len*.9,Math.sin(a)*r*.6);sl.rotation.set(Math.sin(a)*.9,-a+Math.PI/2,Math.cos(a)*.9);g.add(sl)}
  for(let i=0;i<n;i++){const t=i/(n-1||1),rr=r*(1-t*.55);
-  for(let k=0;k<3;k++){const a=k*2.1+i*1.3;const b=new THREE.Mesh(new THREE.IcosahedronGeometry(rr*(.75+((i*7+k)%3)*.12),1),budMat);b.position.set(Math.cos(a)*rr*.55,t*len,Math.sin(a)*rr*.55);b.scale.y=1.25;g.add(b)}
+  for(let k=0;k<4;k++){const a=k*1.6+i*1.3;const b=new THREE.Mesh(new THREE.IcosahedronGeometry(rr*(.62+((i*7+k)%3)*.1),1),budMat);b.position.set(Math.cos(a)*rr*.55,t*len,Math.sin(a)*rr*.55);b.scale.y=1.25;g.add(b)}
   if(i%2===0)for(let k=0;k<3;k++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.05,4),PISTIL);const a=k*2.3+i;p.position.set(Math.cos(a)*rr,t*len+.01,Math.sin(a)*rr);p.rotation.set(Math.cos(a)*1.1,0,-Math.sin(a)*1.1);g.add(p)}
  }
- // little sugar leaves poking out
- return g;
+ return mergeByMaterial(g);
 }
 
 // ---------- the plant ----------
 // Returns {plant,buds,leafMat,budMat}; scale plant by growth, show buds when flowering.
 export function makePlantModel(){
  const plant=new THREE.Group(),buds=new THREE.Group();
- const leafMat=new THREE.MeshStandardMaterial({map:leafTexture(),color:'#3fa34d',alphaTest:.45,side:THREE.DoubleSide,roughness:.75});
+ const leafMat=new THREE.MeshStandardMaterial({color:'#3fa34d',vertexColors:true,side:THREE.DoubleSide,roughness:.62,metalness:0});
  const stemMat=new THREE.MeshStandardMaterial({color:'#5d8f3c',roughness:.8});
  const budMat=new THREE.MeshStandardMaterial({color:'#9be06a',roughness:.55,emissive:'#2a5a10',emissiveIntensity:.2});
  const H=1.15;

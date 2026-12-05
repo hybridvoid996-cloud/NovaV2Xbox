@@ -14,6 +14,12 @@ test('every payout table has a 1–6% house edge',()=>{
  fair(.5*1.9,'flip');fair(18/37*2,'roulette color');fair(1/37*36,'roulette number');
 });
 
+test('russian roulette vs bots pays the last seat standing 3.88x, 1 time in 4',()=>{
+ let s=11;const rand=k=>{s=(s*16807)%2147483647;return s%k};let w=0,n=120000;
+ for(let i=0;i<n;i++){const r=playFast('rr',{},rand);const o=r.outcome;assert.equal(o.turns.filter(t=>t[1]).length,3);assert.ok(!o.turns.some(t=>t[0]===o.winner&&t[1]));w+=r.multiplier}
+ fair(w/n,'russian roulette');
+});
+
 test('limbo pays the target about 97/target percent of the time',()=>{
  let s=7;const rand=k=>{s=(s*16807)%2147483647;return s%k};
  for(const target of [1.5,2,10]){let w=0,n=150000;for(let i=0;i<n;i++)w+=playFast('limbo',{target},rand).multiplier;fair(w/n,'limbo '+target)}

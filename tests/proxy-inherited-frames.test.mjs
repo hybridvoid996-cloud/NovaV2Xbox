@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';
+import {patchProxyInheritedFrames} from '../scripts/patch-proxy-inherited-frames.mjs';
+const original='get url(){return new g.xP(this.unrewriteUrl(this.global.location.href))}';
+function client(href,parent){const symbol=Symbol.for('testClient');const context={g:{xP:URL},n:{p:symbol}};const C=vm.runInNewContext('(class {'+patchProxyInheritedFrames(original)+'})',context);const value=new C();value.global={location:{href},parent:{window:{[symbol]:parent}}};value.unrewriteUrl=s=>s;return value;}
+test('blank and srcdoc frames inherit their proxied parent URL',()=>{const parent={url:new URL('https://www.roblox.com/login')};for(const url of ['about:blank','about:srcdoc','about:blank#frame'])assert.equal(client(url,parent).url.href,parent.url.href);});
+test('normal network and opaque data URLs retain their own origin',()=>{const parent={url:new URL('https://www.roblox.com/login')};assert.equal(client('https://example.com/frame',parent).url.origin,'https://example.com');assert.equal(client('data:text/html,test',parent).url.origin,'null');assert.equal(client('about:blank').url.href,'about:blank');});
+test('the patch is repeatable and fails clearly on unexpected dependencies',()=>{const once=patchProxyInheritedFrames(original);assert.equal(patchProxyInheritedFrames(once),once);assert.throws(()=>patchProxyInheritedFrames('unknown'));});

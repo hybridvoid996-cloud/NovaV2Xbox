@@ -1,0 +1,114 @@
+import asyncio
+import hashlib
+import importlib.util
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from aiohttp import web, ClientSession
+from aioquic.asyncio import serve
+from aioquic.asyncio.protocol import QuicConnectionProtocol
+from aioquic.h3.connection import H3Connection, H3_ALPN
+from aioquic.h3.events import HeadersReceived, DatagramReceived, WebTransportStreamDataReceived
+from aioquic.quic.configuration import QuicConfiguration
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('nova_game_bridge', ROOT/'server/game-tunnel/bridge.py')
+bridge=importlib.util.module_from_spec(spec)
+import sys
+sys.modules[spec.name]=bridge
+spec.loader.exec_module(bridge)
+
+
+class Echo(QuicConnectionProtocol):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.http=H3Connection(self._quic,enable_webtransport=True)
+        self.replies={}
+
+    def quic_event_received(self,event):
+        for item in self.http.handle_event(event):
+            if isinstance(item,HeadersReceived):
+                self.http.send_headers(item.stream_id,[(b':status',b'200')])
+            elif isinstance(item,DatagramReceived):
+                self.http.send_datagram(item.stream_id,item.data)
+            elif isinstance(item,WebTransportStreamDataReceived):
+                sid=item.stream_id
+                if sid&2:
+                    if sid not in self.replies:
+                        self.replies[sid]=self.http.create_webtransport_stream(item.session_id,is_unidirectional=True)
+                    sid=self.replies[sid]
+                self._quic.send_stream_data(sid,item.data,end_stream=item.stream_ended)
+        self.transmit()
+
+
+class RelayTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        key=ec.generate_private_key(ec.SECP256R1())
+        name=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,'relay-test')])
+        now=datetime.now(timezone.utc)
+        self.cert=(x509.CertificateBuilder().subject_name(name).issuer_name(name)
+                   .public_key(key.public_key()).serial_number(x509.random_serial_number())
+                   .not_valid_before(now-timedelta(minutes=1)).not_valid_after(now+timedelta(days=2))
+                   .sign(key,hashes.SHA256()))
+        pem=Path(self.temp.name)/'cert.pem';private=Path(self.temp.name)/'key.pem'
+        pem.write_bytes(self.cert.public_bytes(serialization.Encoding.PEM))
+        private.write_bytes(key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
+        config=QuicConfiguration(is_client=False,alpn_protocols=H3_ALPN,max_datagram_frame_size=65536)
+        config.load_cert_chain(str(pem),str(private))
+        self.quic=await serve('127.0.0.1',0,configuration=config,create_protocol=Echo)
+        port=self.quic._transport.get_extra_info('sockname')[1]
+        async def test_target(url,options):
+            # Dependency injection exists only in this test, never as a public runtime option.
+            return bridge.Target('relay-test.qdmux.roblox.com','127.0.0.1',port,'/game',bridge.certificate_pins(options))
+        self.runner=web.AppRunner(bridge.create_app(target_policy=test_target))
+        await self.runner.setup();site=web.TCPSite(self.runner,'127.0.0.1',0);await site.start()
+        self.url='ws://127.0.0.1:'+str(site._server.sockets[0].getsockname()[1])+'/game'
+        self.pin=hashlib.sha256(self.cert.public_bytes(serialization.Encoding.DER)).hexdigest()
+
+    async def asyncTearDown(self):
+        await self.runner.cleanup();self.quic.close();await asyncio.sleep(0.1);self.temp.cleanup()
+
+    async def node(self,pin,mode):
+        process=await asyncio.create_subprocess_exec('node',str(ROOT/'tests/roblox-game-tunnel-client.mjs'),self.url,pin,mode,
+                                                   stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE,cwd=ROOT)
+        capture=asyncio.create_task(process.communicate())
+        try:
+            out,err=await asyncio.wait_for(asyncio.shield(capture),25)
+        except asyncio.TimeoutError:
+            process.kill();out,err=await capture
+            self.fail('Relay round trip stalled: '+(out+err).decode())
+        self.assertEqual(process.returncode,0,(out+err).decode())
+        print(out.decode().strip())
+
+    async def test_real_quic_round_trip(self):
+        await self.node(self.pin,'echo')
+
+    async def test_wrong_certificate_is_rejected(self):
+        await self.node('00'*32,'bad-pin')
+
+    async def test_unrelated_websites_cannot_use_bridge(self):
+        async with ClientSession() as client:
+            response=await client.get(self.url.replace('ws:','http:'),headers={'Origin':'https://unrelated.example'})
+            self.assertEqual(response.status,403)
+
+    async def test_arbitrary_destinations_rejected_before_dns(self):
+        for url in ['https://example.com/','https://127.0.0.1/','http://abc.qdmux.roblox.com/',
+                    'https://abc.qdmux.roblox.com:22/','https://user@abc.qdmux.roblox.com/',
+                    'https://abc.qdmux.roblox.com.evil.test/']:
+            with self.assertRaises(ValueError):await bridge.validate_target(url)
+
+    async def test_pinned_certificate_lifetime_and_digest(self):
+        bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),))
+        with self.assertRaises(ValueError):bridge.validate_pinned_certificate(self.cert,(b'\0'*32,))
+        with self.assertRaises(ValueError):bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),),datetime.now(timezone.utc)+timedelta(days=3))
+
+
+if __name__=='__main__':unittest.main(verbosity=2)

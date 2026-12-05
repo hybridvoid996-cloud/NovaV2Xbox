@@ -1,12 +1,12 @@
 // Nova Weed UI panels. Everything talks to the game through the context object G.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {GUNS,ITEMS,MIXERS,VAPES,EFFECTS,STRAINS,SHIRTS,HATS,RANKS,rankOf,productName,productValue,parseKey,mix,offerChance,clockText,POT_STAGES} from './economy.mjs?v=15';
-import {makePerson} from './people.mjs?v=15';
-import {PLACES,ROADS} from './world.mjs?v=15';
-import {sfx} from './audio.mjs?v=15';
-import {iconEl} from './icons.mjs?v=15';
-import {openStore} from './shops.mjs?v=15';
-import {APP_ICONS,APP_COLORS,statusIcons,messagesView,contactsView,mapView} from './phone.mjs?v=15';
+import {GUNS,ITEMS,MIXERS,VAPES,EFFECTS,STRAINS,SHIRTS,HATS,RANKS,rankOf,productName,productValue,parseKey,mix,offerChance,clockText,POT_STAGES} from './economy.mjs?v=39';
+import {makePerson} from './people.mjs?v=39';
+import {PLACES,ROADS} from './world.mjs?v=39';
+import {sfx} from './audio.mjs?v=39';
+import {iconEl} from './icons.mjs?v=39';
+import {openStore} from './shops.mjs?v=39';
+import {APP_ICONS,APP_COLORS,statusIcons,messagesView,contactsView,mapView} from './phone.mjs?v=39';
 
 export function h(tag,props={},...kids){
  const el=document.createElement(tag);
@@ -166,7 +166,7 @@ export function openPhone(G,app='home'){
 }
 function progressPct(xp){const r=rankOf(xp);const cur=RANKS[r].xp,next=RANKS[r+1]?.xp;return next?(xp-cur)/(next-cur)*100:100}
 function drawMap(G,cv){
- const x=cv.getContext('2d'),W=cv.width,s=W/240,P=v=>(v+120)*s;
+ const x=cv.getContext('2d'),W=cv.width,s=W/400,P=v=>(v+200)*s;
  x.fillStyle='#1d2b20';x.fillRect(0,0,W,W);x.fillStyle='#2f3a33';
  for(const r of ROADS){x.fillRect(P(r-5),0,10*s,W);x.fillRect(0,P(r-5),W,10*s)}
  x.fillStyle='#2f5e33';x.fillRect(P(-51),P(69),42*s,42*s);
@@ -191,7 +191,7 @@ export function settingsList(G){
  const toggle=(label,sub,key)=>{const b=h('button',{class:'nw-toggle',role:'switch','aria-checked':String(!!s[key]),'aria-label':label,onclick:()=>{s[key]=!s[key];b.setAttribute('aria-checked',String(!!s[key]));G.applySettings()}});return h('div',{class:'nw-setting'},h('span',{},label,h('small',{},sub)),b)};
  const range=(label,key,min,max,step,fmt=v=>v)=>{const out=h('b',{},fmt(s[key]));const inp=h('input',{type:'range',class:'nw-range',min,max,step,value:String(s[key]),oninput:e=>{s[key]=Number(e.target.value);out.textContent=fmt(s[key]);G.applySettings()}});return h('div',{},h('div',{class:'nw-setting',style:{borderBottom:0,paddingBottom:0}},h('span',{},label),out),inp)};
  const keys=[['W A S D','Move'],['Shift','Sprint'],['Space','Jump'],['E','Interact'],['Tab','Phone'],['1–9 / wheel','Pick item'],['Click / F','Use item'],['R','Reload'],['Q','Punch'],['B','Skateboard'],['T','Chat (online)'],['Esc','Pause']];
- const tabs={Display:()=>[range('Field of view','fov',60,105,1,v=>v+'°'),range('Render quality','renderScale',.5,1,.05,v=>Math.round(v*100)+'%'),toggle('Camera bob','Camera sway when walking','viewBob'),toggle('Show FPS','','showFps')],
+ const tabs={Display:()=>[range('Field of view','fov',60,105,1,v=>v+'°'),range('Render quality','renderScale',.5,1,.05,v=>Math.round(v*100)+'%'),toggle('Auto performance','Lowers detail by itself when the game starts to lag','autoQuality'),toggle('Camera bob','Camera sway when walking','viewBob'),toggle('Show FPS','','showFps')],
   Graphics:()=>[toggle('Glow & color','Bloom, warm color grading and vignette','post'),toggle('Shadows','Turn off for more FPS on laptops','shadows'),toggle('Screen effects','Smoke haze and product effects','effects')],
   Audio:()=>[range('Volume','volume',0,1,.05,v=>Math.round(v*100)+'%')],
   Controls:()=>[range('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),toggle('Invert mouse Y','','invertY'),h('div',{class:'nw-keylist'},...keys.map(([k,v])=>h('div',{},h('kbd',{},k),h('span',{},v))))]};

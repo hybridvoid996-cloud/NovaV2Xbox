@@ -1,0 +1,24 @@
+/* The loading indicator is indeterminate; no simulated percentage or artificial wait. */
+body #loading,body.movie-watch-open #loading{background:radial-gradient(ellipse at 50% 42%,#ffffff06,transparent 52%),#080809fa!important;backdrop-filter:blur(22px)!important;color:#eee!important}
+body #loading .movie-simple-loading{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;width:min(420px,100%)!important;box-sizing:border-box!important;padding:32px 22px!important;animation:nova-loading-arrive .35s ease-out!important;font-family:Inter,'Segoe UI',Arial,sans-serif!important;background:none!important;border:0!important;box-shadow:none!important}
+body #loading .nova-loading-label{font-size:10px;font-weight:650;letter-spacing:3.4px;color:#87878d;margin-bottom:30px}
+body #loading .movie-simple-spinner{display:grid!important;place-items:center!important;width:68px!important;height:68px!important;min-height:68px!important;margin:0 0 30px!important;border:1px solid #ffffff12!important;border-radius:20px!important;background:linear-gradient(145deg,#ffffff0d,#ffffff02)!important;transform:none!important;animation:nova-loading-glow 2.8s ease-in-out infinite!important;box-shadow:inset 0 1px 0 #ffffff0d,0 10px 35px #0005!important;overflow:visible!important;opacity:1!important}
+body #loading .movie-simple-spinner:before,body #loading .movie-simple-spinner:after{display:none!important;content:none!important;animation:none!important}
+body #loading .movie-simple-spinner img{display:block!important;width:37px!important;height:37px!important;object-fit:contain!important;opacity:.95!important;transform:none!important;animation:none!important;filter:grayscale(1) brightness(1.3)!important}
+body #loading .nova-loading-track{position:relative;width:160px;height:2px;background:#ffffff10;border-radius:4px;overflow:hidden;margin-bottom:25px}
+body #loading .nova-loading-track i{position:absolute;inset:0 auto 0 0;width:45%;border-radius:4px;background:linear-gradient(90deg,transparent,#eeeeef,transparent);animation:nova-loading-sweep 1.65s cubic-bezier(.45,0,.55,1) infinite}
+body #loading #movie-loading-title{display:block!important;visibility:visible!important;opacity:1!important;font-size:20px!important;font-weight:600!important;letter-spacing:-.55px!important;line-height:1.3!important;color:#efeff2!important;margin:0 0 9px!important;max-width:330px!important}
+body #loading #status{display:block!important;visibility:visible!important;font-size:13px!important;font-weight:400!important;line-height:1.6!important;letter-spacing:0!important;color:#909096!important;max-width:310px!important;margin:0!important;min-height:42px;text-align:center!important}
+body #loading .movie-loading-actions{margin-top:22px!important;display:flex;justify-content:center;gap:10px}
+body #loading .movie-loading-actions button{font-family:inherit!important;display:inline-flex;align-items:center;justify-content:center;min-height:36px!important;padding:8px 17px!important;border:1px solid #ffffff16!important;border-radius:30px!important;background:#ffffff04!important;color:#a9a9b1!important;font-size:12px!important;font-weight:500!important;transition:background .2s,color .2s,border-color .2s,transform .2s!important}
+body #loading .movie-loading-actions button:hover{background:#ffffff0c!important;border-color:#ffffff35!important;color:#fff!important;transform:translateY(-1px)}
+body #loading .movie-loading-actions button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+body #loading .movie-loading-actions button[hidden]{display:none!important}
+body #loading #retry{background:#ededf0!important;color:#131316!important;border-color:transparent!important}
+body #loading[data-state=error] .nova-loading-track{display:none}
+body #loading[data-state=error] .movie-simple-spinner{animation:none!important}
+@keyframes nova-loading-sweep{from{transform:translateX(-110%)}to{transform:translateX(340%)}}
+@keyframes nova-loading-glow{50%{box-shadow:inset 0 1px 0 #ffffff14,0 0 35px #ffffff07}}
+@keyframes nova-loading-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){body #loading .movie-simple-loading,body #loading .movie-simple-spinner,body #loading .nova-loading-track i{animation:none!important}body #loading .nova-loading-track i{left:28%;opacity:.65}}
+html.reduce-motion body #loading .movie-simple-loading,html.reduce-motion body #loading .movie-simple-spinner,html.reduce-motion body #loading .nova-loading-track i{animation:none!important}

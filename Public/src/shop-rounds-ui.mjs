@@ -6,8 +6,8 @@ const short=n=>n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const quiet=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const minesMult=(mines,picks)=>{let p=1;for(let i=0;i<picks;i++)p*=(25-mines-i)/(25-i);return picks?Math.min(3,Math.floor((1+Math.max(0,.97/p-1)*.35)*100)/100):1};
-export const SAFE={easy:.85,normal:.75,hard:.6};
-export const chickenMult=(d,s)=>s?Math.min(10,Math.floor(.97/Math.pow(SAFE[d]||.75,s)*100)/100):1;
+export const SAFE={easy:.82,normal:.72,hard:.58};
+export const chickenMult=(d,s)=>s?Math.min(10,Math.floor(.93/Math.pow(SAFE[d]||.72,s)*100)/100):1;
 export const crashMult=ms=>Math.min(10,Math.max(1,Math.floor(Math.exp(Math.max(0,ms)/7000)*100)/100));
 const LANES=12;
 

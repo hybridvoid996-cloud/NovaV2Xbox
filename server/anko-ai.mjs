@@ -12,6 +12,7 @@ function retryDelay(ms,signal){return new Promise((resolve,reject)=>{
  if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
 })}
 async function readAnswer(response,entry,signal){
+ if(!response.ok&&response.headers?.get?.('content-type')?.includes('application/json')){const body=await response.json().catch(()=>({}));if(body.code==='AI_DISABLED')throw providerError('Anko has temporarily turned off AI generation. Choose an available Nova model; your saved chats are unaffected.',false)}
  if(!response.ok)throw providerError(response.status===429?'The AI model is busy. Please try again shortly.':'The selected AI model could not answer right now.',[408,429,500,502,503,504].includes(response.status));
  if(!response.body)throw providerError('The AI returned an empty response.',true);
  const reader=response.body.getReader(),decoder=new TextDecoder();let pending='',text='',size=0,finished=false;

@@ -1,11 +1,11 @@
-import {connect,nova,identity,surface,refreshCoins,watchFriends,control,profileOf} from './nova.mjs?v=10';
-import {createWagerNotice} from './wager-notice.mjs';
-import {createGame,canPlay,needsTarget,isWild,COLOR_NAMES,LABELS,cleanSettings,DEFAULT_SETTINGS,COLORS} from './engine.mjs?v=9';
-import {HostedGame} from './session.mjs?v=9';
-import {botNames} from './bot.mjs?v=9';
-import {cardEl,colorHex} from './cards.mjs?v=9';
-import {sfx,setSound} from './sound.mjs?v=9';
-import {Room,watchLobbies,sendInvite,watchInvites,clearInvite,cleanCode,MAX_PLAYERS} from './online.mjs?v=10';
+import {connect,nova,identity,surface,refreshCoins,watchFriends,control,profileOf} from './nova.mjs?v=11';
+import {createWagerNotice} from './wager-notice.mjs?v=2';
+import {createGame,canPlay,needsTarget,isWild,COLOR_NAMES,LABELS,cleanSettings,DEFAULT_SETTINGS,COLORS} from './engine.mjs?v=10';
+import {HostedGame} from './session.mjs?v=10';
+import {botNames} from './bot.mjs?v=10';
+import {cardEl,colorHex} from './cards.mjs?v=10';
+import {sfx,setSound} from './sound.mjs?v=10';
+import {Room,watchLobbies,sendInvite,watchInvites,clearInvite,cleanCode,activeGame,forgetGame} from './online.mjs?v=11';
 
 // ---------- tiny DOM helper ----------
 function h(tag,props={},...kids){
@@ -41,7 +41,11 @@ const ICON={
  swap:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
  draw:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 8v8M8 12h8"/>',
  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
- motion:'<path d="M3 12h4l3-8 4 16 3-8h4"/>'
+ motion:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ seats:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ coins:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2 3-2s3 .6 3 2-1.3 2-3 2-3 .6-3 2 1.3 2 3 2 3-.6 3-2"/>'
 };
 const icon=n=>svg(ICON[n]);
 const app=document.getElementById('app'),sky=document.querySelector('.nf-sky');
@@ -133,7 +137,7 @@ function profileCard(){
   h('div',{class:'nf-stats'},h('div',{class:'nf-stat'},h('b',{},fmt(wins)),h('small',{},'Wins')),h('div',{class:'nf-stat'},h('b',{},fmt(games)),h('small',{},'Games')),h('div',{class:'nf-stat'},h('b',{},fmt(points)),h('small',{},'Points'))));
  if(nova.signedIn){
   const limit=s.dailyLimit||15,today=s.dayWins||0;
-  body.append(h('div',{},h('p',{class:'nf-note'},'Every win pays 1,000+ Nova Coins · '+today+'/'+limit+' coin wins today'),h('div',{class:'nf-progress',style:{marginTop:'8px'}},h('i',{style:{width:Math.min(100,today/limit*100)+'%'}}))));
+  body.append(h('div',{},h('p',{class:'nf-note'},'Every win pays its points as Nova Coins (1,000+) · '+today+'/'+limit+' coin wins today'),h('div',{class:'nf-progress',style:{marginTop:'8px'}},h('i',{style:{width:Math.min(100,today/limit*100)+'%'}}))));
  }else body.append(h('p',{class:'nf-note'},'Playing as a guest. Sign in to Nova to use your username, earn Nova Coins and play online with friends.'));
  card.append(body);surface(card,nova.profile);
  return card;
@@ -142,19 +146,34 @@ function showMenu(){
  fresh();
  screen(topBar(),h('main',{class:'nf-menu'},
   h('div',{class:'nf-brand'},logo(),h('p',{class:'nf-tagline'},'Match colors, stack draws, swap hands and call UNO! before anyone catches you.'),
+   resumeSlot(),
    h('nav',{class:'nf-buttons','aria-label':'Main menu'},
-    bigButton('Single Player','2–4 players vs Nova bots','solo','#ff4b6e',showSingle),
+    bigButton('Single Player','2–6 players vs Nova bots','solo','#ff4b6e',showSingle),
     bigButton('Online','Rooms, codes & friends','online','#3f8cff',()=>nova.signedIn?showOnline():toast('Sign in to Nova to play online.',{error:true})),
     bigButton('Settings','House rules, sound & motion','gear','#f5a70f',showSettings),
     bigButton('Credits','Who made Nova Flip','star','#16c58a',showCredits))),
   profileCard()));
 }
 
+// "Your game is still going": shown when you left an online game that a bot is now playing for you.
+function resumeSlot(){
+ const slot=h('div',{hidden:true});
+ if(!nova.signedIn)return slot;
+ activeGame().then(g=>{
+  if(!g||!slot.isConnected)return;slot.hidden=false;
+  const go=h('button',{class:'nf-btn go',onclick:async()=>{go.disabled=true;go.textContent='Joining…';try{showLobby(await Room.resume(g.code))}catch(err){forgetGame(g.code);slot.remove();fail(err)}}},'Resume',icon('arrow'));
+  slot.replaceChildren(h('div',{class:'nf-resume',role:'status'},h('span',{class:'dot','aria-hidden':'true'}),
+   h('div',{class:'grow'},h('b',{},'Your game is still going'),h('small',{},g.name+' · '+g.cards+' card'+(g.cards===1?'':'s')+' in your hand · '+(g.botPlaying?'a bot is playing for you':'waiting for you'))),
+   go,h('button',{class:'nf-btn sm','aria-label':'Forget this game',title:'Forget this game',onclick:()=>{forgetGame(g.code);slot.remove()}},'×')));
+ }).catch(()=>{});
+ return slot;
+}
+
 // =====================================================================
 // SINGLE PLAYER
 // =====================================================================
 // Seat layouts for the mini 3D table previews (you are always the bottom seat).
-const MINI_SEATS={2:[[50,96],[50,4]],3:[[50,96],[6,40],[94,40]],4:[[50,96],[4,50],[50,4],[96,50]]};
+const MINI_SEATS={2:[[50,96],[50,4]],3:[[50,96],[6,40],[94,40]],4:[[50,96],[4,50],[50,4],[96,50]],5:[[50,96],[4,58],[24,6],[76,6],[96,58]],6:[[50,96],[4,62],[12,14],[50,4],[88,14],[96,62]]};
 const SEAT_COLORS=['#ff4b6e','#3f8cff','#ffc23d'];
 function miniTable(n){const t=h('div',{class:'nf-mini','aria-hidden':'true'},h('div',{class:'felt'}));MINI_SEATS[n].forEach(([x,y],i)=>t.append(h('span',{class:'seat'+(i?'':' you'),style:{left:x+'%',top:y+'%','--sc':SEAT_COLORS[(i-1)%3]}})));return t}
 function ruleChips(s){
@@ -165,7 +184,7 @@ function showSingle(){
  fresh();
  let count=prefs.players||4;
  const opts=h('div',{class:'nf-seats-pick',role:'radiogroup','aria-label':'Number of players'});
- const paintSeats=()=>opts.replaceChildren(...[2,3,4].map(n=>tilt(h('button',{class:'nf-seat-opt',role:'radio','aria-pressed':String(n===count),'aria-checked':String(n===count),onclick:()=>{count=n;prefs.players=n;savePrefs();sfx.click();paintSeats()}},miniTable(n),h('b',{},n+' players'),h('small',{},'You + '+(n-1)+' bot'+(n>2?'s':''))),8)));
+ const paintSeats=()=>opts.replaceChildren(...[2,3,4,5,6].map(n=>tilt(h('button',{class:'nf-seat-opt',role:'radio','aria-pressed':String(n===count),'aria-checked':String(n===count),onclick:()=>{count=n;prefs.players=n;savePrefs();sfx.click();paintSeats()}},miniTable(n),h('b',{},n+' players'),h('small',{},'You + '+(n-1)+' bot'+(n>2?'s':''))),8)));
  paintSeats();
  const diff=h('div',{class:'nf-diff',role:'radiogroup','aria-label':'Bot difficulty'});
  const LEVELS=[['easy','Easy','Relaxed bots that make mistakes','#16c58a'],['normal','Normal','Solid play, the odd slip','#3f8cff'],['hard','Hard','Ruthless stackers, never forget','#ff4b6e']];
@@ -273,17 +292,60 @@ function showOnline(){
  const invites=h('div',{class:'nf-list'});
  const offInv=watchInvites(list=>invites.replaceChildren(...list.map(inv=>h('div',{class:'nf-invite'},identity({name:inv.name,photo:inv.photo},{size:'sm'}),h('div',{class:'grow',style:{flex:'1'}},h('b',{},inv.name+' invited you'),h('small',{style:{display:'block',color:'var(--muted)'}},'Room '+inv.code)),h('button',{class:'nf-btn sm go',onclick:async()=>{clearInvite(inv.from);try{showLobby(await Room.join(inv.code))}catch(e){fail(e)}}},'Join'),h('button',{class:'nf-btn sm',onclick:()=>clearInvite(inv.from)},'Decline')))));
  onCleanup(offInv);
- let visibility='public';
- const name=h('input',{class:'nf-input',maxlength:'40',value:(nova.profile.name||'My')+'’s room','aria-label':'Room name'});
  screen(topBar({back:showMenu,title:'Online'}),h('main',{class:'nf-screen'},
   h('header',{},h('div',{},h('h1',{},'Play Online'),h('p',{},'Host a room, share the code, or jump into an open table.'))),
-  h('div',{class:'nf-wrap',style:{display:'grid',gap:'18px'}},invites,
+  h('div',{class:'nf-wrap',style:{display:'grid',gap:'18px'}},resumeSlot(),invites,
    h('div',{class:'nf-grid-2'},
     h('div',{style:{display:'grid',gap:'18px'}},
-     h('section',{class:'nf-panel'},h('h2',{},'Host a room'),h('div',{style:{display:'grid',gap:'12px'}},h('label',{class:'nf-field'},h('span',{},'Room name'),name),h('div',{class:'nf-row'},segmented([['public','Public'],['private','Invite only']],visibility,v=>visibility=v),h('div',{style:{flex:'1'}}),h('button',{class:'nf-btn primary',onclick:async e=>{e.currentTarget.disabled=true;try{showLobby(await Room.create({name:name.value,visibility,settings:prefs.settings}))}catch(err){e.currentTarget.disabled=false;fail(err.code==='PERMISSION_DENIED'?Error('Online rooms need the updated Firebase rules to be published.'):err)}}},icon('plus'),'Create room')))),
+     h('section',{class:'nf-panel nf-host-cta'},h('h2',{},'Host a room'),h('p',{class:'nf-note',style:{margin:'0 0 12px'}},'Pick up to 6 seats, house rules and betting. You can change it all later.'),h('button',{class:'nf-btn go',style:{width:'100%',justifyContent:'center',padding:'14px'},onclick:openHostDialog},icon('plus'),'Host a room')),
      h('section',{class:'nf-panel'},h('h2',{},'Join with a code'),h('div',{class:'nf-row',style:{flexWrap:'nowrap'}},code,h('button',{class:'nf-btn go',onclick:joinCode},'Join'))),
      h('section',{class:'nf-panel'},h('h2',{},'Open rooms'),rooms)),
     h('section',{class:'nf-panel'},h('h2',{},'Friends'),friendList())))));
+}
+
+// Hosting opens a popup: everything about the room in one place. All of it can be changed later in the lobby.
+function openHostDialog(){
+ const cfg={name:(nova.profile.name||'My')+'’s room',visibility:'public',settings:cleanSettings({...prefs.settings,maxPlayers:prefs.settings.maxPlayers||4})};
+ const name=h('input',{class:'nf-input',maxlength:'40',value:cfg.name,'aria-label':'Room name',oninput:e=>{cfg.name=e.target.value}});
+ const seats=h('div',{class:'nf-host-seats',role:'radiogroup','aria-label':'Seats'});
+ const paintSeats=()=>seats.replaceChildren(...[2,3,4,5,6].map(n=>h('button',{type:'button',role:'radio','aria-checked':String(cfg.settings.maxPlayers===n),'aria-pressed':String(cfg.settings.maxPlayers===n),onclick:()=>{cfg.settings.maxPlayers=n;sfx.click();paintSeats()}},String(n),h('small',{},n===2?'head to head':'players'))));
+ paintSeats();
+ const rule=(label,sub,key)=>{const sw=h('span',{class:'nf-switch','aria-hidden':'true','aria-checked':String(!!cfg.settings[key])});
+  const b=h('button',{type:'button',class:'nf-host-rule',role:'switch','aria-checked':String(!!cfg.settings[key]),onclick:()=>{cfg.settings[key]=!cfg.settings[key];const on=String(!!cfg.settings[key]);sw.setAttribute('aria-checked',on);b.setAttribute('aria-checked',on);sfx.click()}},h('b',{},label,h('small',{},sub)),sw);return b};
+ const row=(label,control)=>h('div',{class:'nf-host-row'},h('span',{},label),control);
+ const create=h('button',{class:'nf-btn go',type:'button',onclick:async()=>{create.disabled=true;create.textContent='Creating…';
+  try{prefs.settings=cleanSettings({...prefs.settings,...cfg.settings});savePrefs();const room=await Room.create({name:cfg.name,visibility:cfg.visibility,settings:cfg.settings});closeModal();showLobby(room)}
+  catch(err){create.disabled=false;create.textContent='Create room';fail(err.code==='PERMISSION_DENIED'?Error('Online rooms need the updated Firebase rules to be published.'):err)}}},icon('plus'),'Create room');
+ openModal(h('div',{class:'nf-dialog nf-host-dialog'},
+  h('h2',{},'Host a room'),h('p',{},'Set up your table. Friends join with the room code or an invite.'),
+  h('div',{class:'nf-host-grid'},
+   row('Room name',name),
+   row('Who can join',segmented([['public','Anyone'],['private','Invite only']],cfg.visibility,v=>{cfg.visibility=v})),
+   row('Seats',seats),
+   row('Cards each',segmented([[5,'5'],[7,'7'],[10,'10']],cfg.settings.handSize,v=>{cfg.settings.handSize=v})),
+   row('Turn timer',segmented([[15,'15s'],[30,'30s'],[60,'60s']],cfg.settings.turnTimer||30,v=>{cfg.settings.turnTimer=v})),
+   row('Bots',segmented([['easy','Easy'],['normal','Normal'],['hard','Hard']],cfg.settings.botLevel,v=>{cfg.settings.botLevel=v})),
+   h('div',{class:'nf-host-rules'},
+    rule('Betting','Winner takes the pot','wagers'),
+    rule('Stacking','+2 on +2, +4 on +4','stacking'),
+    rule('Chaos cards','Swap, Skip All, +6, +10','chaos'),
+    rule('7-0 rule','7 swaps, 0 rotates hands','sevenZero'))),
+  h('div',{class:'nf-host-foot'},h('p',{class:'nf-note'},'You can change all of this later in the room.'),h('button',{class:'nf-btn',type:'button',onclick:closeModal},'Cancel'),create)));
+ requestAnimationFrame(()=>name.select());
+}
+
+// Room chat: used in the lobby and in a drawer during the game.
+function chatBox(room){
+ const list=h('div',{class:'nf-chat-list','aria-live':'polite'});
+ const input=h('input',{class:'nf-input',maxlength:'200',placeholder:'Message the room…','aria-label':'Chat message',autocomplete:'off',spellcheck:'true'});
+ const send=h('button',{class:'nf-btn primary',type:'submit','aria-label':'Send message'},icon('send'));
+ const form=h('form',{class:'nf-chat-form',onsubmit:async e=>{e.preventDefault();const text=input.value.trim();if(!text)return;input.value='';send.disabled=true;try{await room.sendChat(text)}catch(err){input.value=text;fail(err)}finally{send.disabled=false;input.focus()}}},input,send);
+ let shown='';
+ const paint=()=>{const msgs=room.chat||[],key=msgs.length+':'+(msgs.at(-1)?.id||'');if(key===shown)return;shown=key;
+  list.replaceChildren(...(msgs.length?msgs.map(m=>{const mine=m.uid===nova.user?.uid;return h('div',{class:'nf-chat-msg'+(mine?' mine':'')},h('div',{},h('div',{class:'who'},mine?'You':m.name),h('div',{class:'txt'},m.text)))}):[h('div',{class:'nf-chat-empty'},'No messages yet. Say hi!')]));
+  list.scrollTop=list.scrollHeight};
+ paint();const off=room.on(e=>{if(e.type==='chat')paint()});onCleanup(off);
+ return {el:h('div',{class:'nf-chat'},list,form),input,paint};
 }
 
 // =====================================================================
@@ -308,21 +370,23 @@ function showLobby(room){
  function paintPot(s,players,stakes){
   potPanel.hidden=!s.wagers;if(!s.wagers)return;
   const humans=players.filter(p=>!p.bot),total=Object.values(stakes).reduce((a,w)=>a+(Number(w.amount)||0),0),mine=stakes[nova.user.uid]?.amount||0;
-  const input=h('input',{class:'nf-input nf-bet-input',type:'number',min:'5000',step:'1000',inputmode:'numeric',value:String(mine||5000),'aria-label':'Your bet in Nova Coins'});
-  const quick=h('div',{class:'nf-bet-quick'},...[5000,25000,100000,500000,1000000].map(n=>h('button',{class:'nf-chip-btn',onclick:()=>{input.value=n}},fmt(n))),h('button',{class:'nf-chip-btn all-in',onclick:()=>{input.value=Math.max(5000,(Number(nova.coins)||0)+mine)}},'All in'));
-  const place=()=>{const n=Math.floor(Number(input.value));if(!(n>=5000))return fail(Error('The minimum bet is 5,000 Nova Coins.'));bet('wager',n)};
+  const myFloor=betFloor(stakes,nova.user.uid);
+  const input=h('input',{class:'nf-input nf-bet-input',type:'number',min:String(myFloor),step:'1000',inputmode:'numeric',value:String(Math.max(mine,myFloor)),'aria-label':'Your bet in Nova Coins'});
+  const quick=h('div',{class:'nf-bet-quick'},...(myFloor>5000?[h('button',{class:'nf-chip-btn',onclick:()=>{input.value=myFloor}},'Match '+fmt(myFloor))]:[]),...[5000,25000,100000,500000,1000000].filter(n=>n>myFloor).map(n=>h('button',{class:'nf-chip-btn',onclick:()=>{input.value=n}},fmt(n))),h('button',{class:'nf-chip-btn all-in',onclick:()=>{input.value=Math.max(myFloor,(Number(nova.coins)||0)+mine)}},'All in'));
+  const place=()=>{const n=Math.floor(Number(input.value));if(!(n>=myFloor))return fail(Error(myFloor>5000?'Match the table: bet at least '+fmt(myFloor)+' (half the biggest bet).':'The minimum bet is 5,000 Nova Coins.'));bet('wager',n)};
   potPanel.replaceChildren(
    h('div',{class:'nf-pot-head'},h('div',{},h('small',{},'TOTAL POT'),h('b',{class:'nf-pot-total'},fmt(total)),h('span',{},'Nova Coins · winner takes all')),h('div',{class:'nf-pot-coins','aria-hidden':'true'},...Array.from({length:Math.min(6,Math.max(1,Object.keys(stakes).length*2))},(_,i)=>h('i',{style:{'--i':i}})))),
-   h('div',{class:'nf-pot-list'},...humans.map(p=>{const w=stakes[p.id];return h('div',{class:'nf-pot-row'+(w?' paid':'')},identity(p,{size:'sm'}),h('b',{},w?fmt(w.amount):'No bet yet'))}),...(players.some(p=>p.bot)?[h('p',{class:'nf-note'},'Bots do not bet. If a bot wins, every bet is refunded.')]:[])),
+   h('div',{class:'nf-pot-list'},...humans.map(p=>{const w=stakes[p.id],floor=betFloor(stakes,p.id),short=(Number(w?.amount)||0)<floor;return h('div',{class:'nf-pot-row'+(w?' paid':'')+(w&&short?' short':'')},identity(p,{size:'sm'}),h('b',{},!w?'No bet yet':short?fmt(w.amount)+' · needs '+fmt(floor):fmt(w.amount)))}),...(players.some(p=>p.bot)?[h('p',{class:'nf-note'},'Bots do not bet. If a bot wins, every bet is refunded.')]:[])),
    h('div',{class:'nf-bet'},input,h('button',{class:'nf-btn go',onclick:place},mine?'Update bet':'Place bet'),mine?h('button',{class:'nf-btn',onclick:()=>bet('unwager')},'Withdraw'):null),
-   quick,h('p',{class:'nf-note'},'Minimum bet 5,000, no maximum. Bets lock when the game starts. If the room closes before a winner, everyone is refunded.'));
+   myFloor>5000?h('p',{class:'nf-bet-floor'},'Match the table: bet at least '+fmt(myFloor)+' (half of the biggest bet).'):null,
+   quick,h('p',{class:'nf-note'},'Everyone bets at least half of the biggest bet (never under 5,000). Bets lock when the game starts. If the room closes, the game crashes or a bot wins, everyone is refunded.'));
  }
  // The server deals the cards and locks the bets when it starts the game.
  const startRoom=async()=>{try{await room.start()}catch(e){fail(e)}};
  const paint=()=>{
   if(!room.data)return;
   const players=room.players;
-  seats.replaceChildren(...Array.from({length:MAX_PLAYERS},(_,i)=>{
+  seats.replaceChildren(...Array.from({length:Math.max(room.maxPlayers,players.length)},(_,i)=>{
    const p=players[i];
    if(!p)return h('div',{class:'nf-seat empty'},room.isHost?h('button',{class:'nf-btn sm',onclick:()=>room.addBot().catch(fail)},icon('bot'),'Add bot'):'Open seat');
    const isHost=p.id===room.data.host,isMe=p.id===nova.user.uid;
@@ -332,7 +396,7 @@ function showLobby(room){
    if(!p.bot)surface(seat,p);
    return seat;
   }));
-  const s=room.settings,stakes=room.data.wagers||{},unpaid=s.wagers?players.filter(p=>!p.bot&&!stakes[p.id]):[];
+  const s=room.settings,stakes=room.data.wagers||{},unpaid=s.wagers?players.filter(p=>!p.bot&&(Number(stakes[p.id]?.amount)||0)<betFloor(stakes,p.id)):[];
   wagerNotice(s.wagers,!!stakes[nova.user.uid]);
   paintPot(s,players,stakes);
   status.textContent=room.data.status==='playing'?'Game in progress…':room.isHost?(players.length<2?'Add a bot or invite a friend to start.':'Ready when you are.'):'Waiting for the host to start…';
@@ -340,6 +404,7 @@ function showLobby(room){
   if(room.isHost){
    controls.append(
     h('div',{class:'nf-row'},segmented([['public','Public'],['private','Invite only']],room.data.visibility,v=>room.setMeta({visibility:v}).catch(fail))),
+    h('div',{class:'nf-row'},h('span',{class:'nf-note',style:{flex:'1'}},'Seats'),segmented([2,3,4,5,6].map(n=>[n,String(n)]),room.maxPlayers,v=>{if(v<players.length){fail(Error('There are '+players.length+' players here. Remove someone first.'));paint();return}room.updateSettings({maxPlayers:v}).catch(fail)})),
     hostToggle('Stacking (+2 on +2, +4 on +4)',s.stacking,v=>room.updateSettings({stacking:v})),
     hostToggle('Wagering · winner takes the pot',s.wagers,v=>room.updateSettings({wagers:v})),
     hostToggle('Chaos cards',s.chaos,v=>room.updateSettings({chaos:v})),
@@ -347,8 +412,8 @@ function showLobby(room){
     h('div',{class:'nf-row'},h('span',{class:'nf-note',style:{flex:'1'}},'Hand size'),segmented([[5,'5'],[7,'7'],[10,'10']],s.handSize,v=>room.updateSettings({handSize:v}).catch(fail))),
     h('div',{class:'nf-row'},h('span',{class:'nf-note',style:{flex:'1'}},'Turn timer'),segmented([[15,'15s'],[30,'30s'],[60,'60s']],s.turnTimer||30,v=>room.updateSettings({turnTimer:v}).catch(fail))),
     h('div',{class:'nf-row'},h('span',{class:'nf-note',style:{flex:'1'}},'Bots'),segmented([['easy','Easy'],['normal','Normal'],['hard','Hard']],s.botLevel,v=>room.updateSettings({botLevel:v}).catch(fail))),
-    h('button',{class:'nf-btn go',style:{fontSize:'17px',padding:'14px'},disabled:players.length<2||room.data.status==='playing'||unpaid.length>0||undefined,onclick:startRoom},unpaid.length?'Waiting for '+unpaid.map(p=>p.name).join(', ')+' to bet':'Start game  →'));
-  }else controls.append(h('p',{class:'nf-note'},[s.handSize+' cards',s.wagers?'wagering on':'',s.stacking?'stacking':'no stacking',s.chaos?'chaos cards':'classic deck',s.sevenZero?'7-0 rule':'',(s.turnTimer||30)+'s turns'].filter(Boolean).join(' · ')));
+    h('button',{class:'nf-btn go',style:{fontSize:'17px',padding:'14px'},disabled:players.length<2||room.data.status==='playing'||unpaid.length>0||undefined,onclick:startRoom},unpaid.length?'Waiting for '+unpaid.map(p=>p.name).join(', ')+' to match the bet':'Start game  →'));
+  }else controls.append(h('p',{class:'nf-note'},[room.maxPlayers+' seats',s.handSize+' cards',s.wagers?'wagering on':'',s.stacking?'stacking':'no stacking',s.chaos?'chaos cards':'classic deck',s.sevenZero?'7-0 rule':'',(s.turnTimer||30)+'s turns'].filter(Boolean).join(' · ')));
   const last=room.data.lastResult,lastPot=room.data.lastPot;
   if(lastPot&&Date.now()-lastPot.at<120000)controls.prepend(h('div',{class:'nf-invite nf-pot-won'},h('b',{},'💰 '+(room.players.find(p=>p.id===lastPot.winner)?.name||'The winner')+' took the '+fmt(lastPot.amount)+' coin pot')));
   if(last&&Date.now()-last.at<120000)controls.prepend(h('div',{class:'nf-invite'},h('b',{},'🏆 '+last.winnerName+' won the last round · '+fmt(last.points)+' pts')));
@@ -358,18 +423,23 @@ function showLobby(room){
   h('header',{},h('div',{class:'nf-lobby-code'},h('div',{},h('p',{style:{margin:'0',color:'var(--muted)',fontWeight:'700',letterSpacing:'.14em',fontSize:'12px'}},'ROOM CODE'),h('span',{class:'code'},room.code)),h('button',{class:'nf-btn',onclick:copy},icon('copy'),'Copy'),h('div',{style:{flex:'1'}}),h('button',{class:'nf-btn danger',onclick:leave},icon('door'),room.isHost?'Close room':'Leave'))),
   h('div',{class:'nf-wrap nf-grid-2'},
    h('div',{style:{display:'grid',gap:'18px'}},h('section',{class:'nf-panel'},h('h2',{},room.data?.name||'Players'),seats,status)),
-   h('div',{style:{display:'grid',gap:'18px'}},potPanel,h('section',{class:'nf-panel'},h('h2',{},room.isHost?'Room settings':'Rules'),controls),h('section',{class:'nf-panel'},h('h2',{},'Invite friends'),friendList({room})))))) ;
+   h('div',{style:{display:'grid',gap:'18px'}},potPanel,h('section',{class:'nf-panel'},h('h2',{},room.isHost?'Room settings':'Rules'),controls),h('section',{class:'nf-panel'},h('h2',{},'Room chat'),chatBox(room).el),h('section',{class:'nf-panel'},h('h2',{},'Invite friends'),friendList({room})))))) ;
  paint();
  const off=room.on(e=>{
   if(e.type==='update')paint();
   else if(e.type==='game')playOnline(room,e.game);
   else if(e.type==='kicked'){toast('The host removed you from the room.',{error:true});showOnline()}
-  else if(e.type==='closed'){toast('The host closed the room.');showOnline()}
+  else if(e.type==='closed'){toast('The host closed the room.');settleLeftBets(room);showOnline()}
   else if(e.type==='removed'){showOnline()}
   else if(e.type==='error'){fail(Error('Lost access to the room. Make sure the latest Firebase rules are published.'))}
  });
  onCleanup(off);
+ // Resuming: the game may already be running by the time this screen is ready.
+ if(room.game&&room.data?.status==='playing')queueMicrotask(()=>{if(app.querySelector('.nf-lobby-code'))playOnline(room,room.game)});
 }
+// Same rule as the server: at least half of the biggest bet anyone else placed, never under 5,000.
+function betFloor(stakes,uid){let high=0;for(const [id,w]of Object.entries(stakes||{}))if(id!==uid&&w)high=Math.max(high,Number(w.amount)||0);return Math.max(5000,Math.ceil(high/2))}
+function settleLeftBets(room){if(room.settings?.wagers)control('novaFlip',{op:'wagerSettle',room:room.code}).then(()=>refreshCoins()).then(()=>dispatchEvent(new Event('nf-wallet'))).catch(()=>{})}
 function hostToggle(label,value,onchange){const sw=h('button',{class:'nf-switch',role:'switch','aria-checked':String(value),'aria-label':label,onclick:()=>{onchange(!value).catch?.(fail)}});return h('div',{class:'nf-row'},h('span',{class:'nf-note',style:{flex:'1'}},label),sw)}
 
 function playOnline(room,game){
@@ -380,7 +450,7 @@ function playOnline(room,game){
 // =====================================================================
 // GAME TABLE
 // =====================================================================
-const POSITIONS={2:['top'],3:['left','right'],4:['left','top','right']};
+const POSITIONS={2:['top'],3:['left','right'],4:['left','top','right'],5:['left','top-left','top-right','right'],6:['left','top-left','top','top-right','right']};
 function playTable(session,{mode,room,profiles,onExit,again}){
  fresh();screen();document.body.classList.add('nf-in-game');
  const profileFor=id=>(typeof profiles==='function'?profiles():profiles)[id]||{name:'Player'};
@@ -397,11 +467,24 @@ function playTable(session,{mode,room,profiles,onExit,again}){
  bar.append(myCard,turnLabel,passBtn,flipBtn);me.append(hand,bar);
  const opps=new Map();
  const leave=()=>{
-  const go=async()=>{closeModal();session.close?.();if(mode==='online'){await room.leave();showOnline()}else onExit()};
+  const go=async()=>{closeModal();session.close?.();if(mode==='online'){await room.leave();showMenu();toast('A bot is playing your seat. Resume any time from the menu.')}else onExit()};
   if(session.view?.phase==='over')return go();
-  openModal(h('div',{class:'nf-dialog'},h('h2',{},'Leave this game?'),h('p',{},mode==='online'?(room.isHost?'You are the host. Leaving closes the room for everyone.':'A bot will take your seat.'):'Your progress in this round will be lost.'),h('div',{class:'nf-row',style:{justifyContent:'flex-end'}},h('button',{class:'nf-btn',onclick:closeModal},'Keep playing'),h('button',{class:'nf-btn danger',onclick:go},'Leave'))));
+  openModal(h('div',{class:'nf-dialog'},h('h2',{},'Leave this game?'),h('p',{},mode==='online'?'A bot plays your cards while you are gone. Open Nova Flip again and press Resume to take your seat back.':'Your progress in this round will be lost.'),h('div',{class:'nf-row',style:{justifyContent:'flex-end'}},h('button',{class:'nf-btn',onclick:closeModal},'Keep playing'),h('button',{class:'nf-btn danger',onclick:go},'Leave'))));
  };
  const extra=room?[h('span',{class:'nf-pill'},'Room ',h('span',{class:'nf-room-code'},room.code))]:[];
+ // In-game chat drawer (online): new messages also pop up over the sender's seat.
+ let chatDrawer=null,chatBadge=null,unread=0;
+ if(mode==='online'){
+  const box=chatBox(room);chatBadge=h('span',{class:'badge',hidden:true});
+  const toggleChat=(open=!chatDrawer.classList.contains('open'))=>{chatDrawer.classList.toggle('open',open);if(open){unread=0;chatBadge.hidden=true;box.paint();setTimeout(()=>box.input.focus(),60)}};
+  chatDrawer=h('aside',{class:'nf-chat-drawer','aria-label':'Room chat'},h('header',{},icon('chat'),h('b',{},'Room chat'),h('button',{class:'nf-icon-btn','aria-label':'Close chat',onclick:()=>toggleChat(false)},'×')),box.el);
+  document.body.append(chatDrawer);onCleanup(()=>chatDrawer.remove());
+  extra.unshift(h('button',{class:'nf-icon-btn nf-chat-btn','aria-label':'Room chat',title:'Room chat',onclick:()=>toggleChat()},icon('chat'),chatBadge));
+  let lastChat=room.chat?.at(-1)?.id||'';
+  const offChat=room.on(e=>{if(e.type!=='chat')return;const fresh=[];for(const m of room.chat||[])if(m.id>lastChat)fresh.push(m);lastChat=room.chat?.at(-1)?.id||lastChat;
+   for(const m of fresh){if(m.uid===nova.user?.uid)continue;const seat=session.view?.players?.findIndex(p=>p.id===m.uid);if(seat>=0)say(seat,m.text);sfx.click();if(!chatDrawer.classList.contains('open')){unread++;chatBadge.textContent=unread>9?'9+':String(unread);chatBadge.hidden=false}}});
+  onCleanup(offChat);
+ }
  app.append(topBar({back:leave,extra}),table);
  table.append(felt,log,center,me);
 
@@ -411,9 +494,10 @@ function playTable(session,{mode,room,profiles,onExit,again}){
  function buildOpps(v){
   if(opps.size)return;
   const n=v.players.length,order=[];for(let i=1;i<n;i++)order.push((session.mySeat+i)%n);
+  table.dataset.seats=n;
   order.forEach((seat,i)=>{
    const p=v.players[seat],prof=profileFor(p.id),pos=POSITIONS[n][i];
-   const card=h('div',{class:'nf-seat-card'}),count=h('span',{class:'nf-count'}),timer=h('div',{class:'nf-timer'},h('i'));
+   const card=h('div',{class:'nf-seat-card'+(prof.bot||p.bot?' is-bot':'')}),count=h('span',{class:'nf-count'}),timer=h('div',{class:'nf-timer'},h('i'));
    card.append(identity({...prof,name:prof.name||p.name},{size:'sm'}),count,timer);if(!prof.bot)surface(card,prof,{compact:true});
    const backs=h('div',{class:'nf-backs'}),wrap=h('div',{class:'nf-opp','data-pos':pos},pos==='top'?[card,backs]:[card,backs]);
    table.append(wrap);opps.set(seat,{card,count,timer,backs,wrap});
@@ -421,13 +505,16 @@ function playTable(session,{mode,room,profiles,onExit,again}){
  }
  function setTimer(el,v,seat){
   const bar=el.firstChild;const total=(v.settings.turnTimer||0)*1000;
-  if(!total||v.turn!==seat||!v.deadline||v.phase!=='play'){bar.style.transition='none';bar.style.width='0';return}
+  // Restarting the countdown forces a layout, so only do it when the turn or deadline actually changed.
+  const key=(total&&v.turn===seat&&v.deadline&&v.phase==='play')?v.deadline+':'+seat:'off';if(el.dataset.k===key)return;el.dataset.k=key;
+  if(key==='off'){bar.style.transition='none';bar.style.width='0';return}
   const left=Math.max(0,v.deadline-Date.now());
   bar.style.transition='none';bar.style.width=(left/total*100)+'%';bar.offsetWidth;bar.style.transition='width '+left+'ms linear';bar.style.width='0';
  }
  let flipCooling=false;
  let lastHandKey='',autoDrawSeq=-1,autoDrawTimer=0;onCleanup(()=>clearTimeout(autoDrawTimer));
- let resizeFrame=0;const onResize=()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{lastHandKey='';render()})};addEventListener('resize',onResize,{passive:true});onCleanup(()=>removeEventListener('resize',onResize));
+ let cardWidth=0,lastLogKey='';
+ let resizeFrame=0;const onResize=()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{lastHandKey='';cardWidth=0;render()})};addEventListener('resize',onResize,{passive:true});onCleanup(()=>removeEventListener('resize',onResize));
  function render(event={}){
   const v=session.view;if(!v||!v.players)return;
   buildOpps(v);
@@ -438,7 +525,8 @@ function playTable(session,{mode,room,profiles,onExit,again}){
   for(const [seat,o]of opps){
    const p=v.players[seat];o.count.textContent=p.count;o.card.classList.toggle('turn',v.turn===seat&&v.phase==='play');o.card.style.setProperty('--turn',cur);
    const show=Math.min(p.count,o.wrap.dataset.pos==='top'?12:8);
-   if(o.backs.childElementCount!==show){o.backs.replaceChildren(...Array.from({length:show},()=>cardEl(null,{back:true,small:true})));if(o.wrap.dataset.pos!=='top'){o.backs.style.flexDirection='column';[...o.backs.children].forEach((c,i)=>{c.style.marginLeft='0';c.style.marginTop=i?'-48px':'0'})}}
+   o.card.classList.toggle('is-bot',!!p.bot);
+   if(o.backs.childElementCount!==show){const mid=(show-1)/2;o.backs.replaceChildren(...Array.from({length:show},(_,i)=>{const c=cardEl(null,{back:true,small:true});c.style.setProperty('--fan',((i-mid)*Math.min(6,40/Math.max(1,show)))+'deg');return c}))}
    setTimer(o.timer,v,seat);
   }
   // center piles
@@ -457,7 +545,8 @@ function playTable(session,{mode,room,profiles,onExit,again}){
   // my hand
   hand.classList.toggle('my-turn',myTurn);
   // Spread cards across the available width: a clear gap when they fit, overlap only when they must.
-  const n=handCards.length,cardW=parseFloat(getComputedStyle(hand).getPropertyValue('--card-w'))||96,room=Math.max(cardW,(hand.clientWidth||innerWidth)-24);
+  if(!cardWidth)cardWidth=parseFloat(getComputedStyle(hand).getPropertyValue('--card-w'))||96;
+  const n=handCards.length,cardW=cardWidth,room=Math.max(cardW,(hand.clientWidth||innerWidth)-24);
   const step=n>1?Math.min(cardW+12,(room-cardW)/(n-1)):cardW,overlap=Math.round(step-cardW);hand.style.setProperty('--overlap',overlap+'px');hand.classList.toggle('spread',overlap>=0);
   const oks=handCards.map(c=>myTurn&&canPlayView(v,c,mine)),handKey=handCards.map((c,i)=>c.id+(oks[i]?'+':'')).join(',')+'|'+overlap;
   const fresh=new Set();for(const c of handCards)if(prevHand.size&&!prevHand.has(c.id))fresh.add(c.id);
@@ -484,10 +573,20 @@ function playTable(session,{mode,room,profiles,onExit,again}){
   const lastCall=v.oneCard&&v.oneCard.player===mine&&!v.oneCard.called&&n===1;
   flipBtn.disabled=flipCooling||!(lastCall||(myTurn&&n===2&&v.preCalled!==mine));flipBtn.classList.toggle('urgent',!!lastCall);
   // log
-  log.replaceChildren(...(v.log||[]).slice(-5).map(l=>h('p',{},l.text)));
-  if(myTurn&&!lastTurnMine)sfx.turn();lastTurnMine=myTurn;
+  const logs=(v.log||[]).slice(-5),logKey=logs.map(l=>l.text).join('|');
+  if(logKey!==lastLogKey){lastLogKey=logKey;log.replaceChildren(...logs.map(l=>h('p',{},l.text)))}
+  if(myTurn&&!lastTurnMine){sfx.turn();turnBanner(v,oks)}lastTurnMine=myTurn;
   if(v.phase==='over'&&!shownResult){shownResult=true;setTimeout(()=>showResult(v),700)}
  }
+ // A big "Your turn" card in the middle of the screen when your turn starts.
+ function turnBanner(v,oks){
+  document.querySelector('.nf-turn-banner')?.remove();
+  const sub=v.pending?(v.settings.stacking&&oks.some(Boolean)?'Stack a card or take +'+v.pending.amount:'You take +'+v.pending.amount):oks.some(Boolean)?'Play a card or draw':'No match · drawing for you';
+  const b=h('div',{class:'nf-turn-banner',role:'status',style:{'--cur':colorHex[v.color]||'#ffffff'}},h('b',{},'Your turn'),h('small',{},sub));
+  document.body.append(b);setTimeout(()=>b.remove(),1800);onCleanup(()=>b.remove());
+ }
+ // A chat message shown as a speech bubble over the sender's seat.
+ function say(seat,text){const el=seatEl(seat);if(!el)return;el.querySelector('.nf-say')?.remove();const b=h('span',{class:'nf-say'},text.length>90?text.slice(0,88)+'…':text);el.append(b);setTimeout(()=>b.remove(),4500)}
  function canPlayView(v,card,seat){
   // mirrors engine.canPlay using only public data
   if(v.phase!=='play'||v.turn!==seat)return false;
@@ -515,11 +614,13 @@ function playTable(session,{mode,room,profiles,onExit,again}){
    if(isWild(card)){color=await pickColor();if(!color)return}
    if(needsTarget({settings:v.settings},card)&&session.myHand.length>1){target=await pickTarget(v);if(target==null)return}
    pendingFrom=el.getBoundingClientRect();
+   // Show the play straight away; the server confirms a moment later (online).
+   if(mode==='online')el.classList.add('leaving');
    await session.act({type:'play',cardId:card.id,color,target,extra});sfx.play();
-  }catch(e){fail(e)}
+  }catch(e){el.classList.remove('leaving');fail(e)}
  }
  let pendingFrom=null;
- drawPile.onclick=async()=>{const v=session.view;if(!(v.turn===session.mySeat&&v.phase==='play'&&!v.drawn))return;try{await session.act({type:'draw'});sfx.draw()}catch(e){fail(e)}};
+ drawPile.onclick=async()=>{const v=session.view;if(!(v.turn===session.mySeat&&v.phase==='play'&&!v.drawn)||drawPile.classList.contains('busy'))return;drawPile.classList.add('busy');try{await session.act({type:'draw'});sfx.draw()}catch(e){fail(e)}finally{drawPile.classList.remove('busy')}};
  passBtn.onclick=async()=>{try{await session.act({type:'pass'})}catch(e){fail(e)}};
  flipBtn.onclick=async()=>{if(flipCooling||flipBtn.disabled)return;flipCooling=true;flipBtn.disabled=true;const cool=setTimeout(()=>{flipCooling=false;render()},800);onCleanup(()=>clearTimeout(cool));
   try{await session.act({type:'flip'});sfx.flip();bubble(session.mySeat)}catch(e){fail(e)}};
@@ -544,6 +645,7 @@ function playTable(session,{mode,room,profiles,onExit,again}){
   const winner=v.players[v.winner],prof=profileFor(winner.id),iWon=v.winner===session.mySeat;
   if(iWon){sfx.win();confetti()}else sfx.bad();
   if(!nova.signedIn||mode==='solo'){localStats.games++;if(iWon){localStats.wins++;localStats.points+=v.points}saveLocal()}
+  if(mode==='online')forgetGame(room.code);
   const top=h('div',{class:'nf-result-top'},identity(prof,{size:'lg'}),h('h2',{},iWon?'You win!':winner.name+' wins'));if(!prof.bot)surface(top,prof);
   const coinsBox=h('div',{class:'nf-reward coins'},h('b',{},iWon&&nova.signedIn?'…':'0'),h('small',{},'Nova Coins'));
   const note=h('p',{class:'claim-note'});
@@ -563,14 +665,14 @@ function playTable(session,{mode,room,profiles,onExit,again}){
     }catch(e){potBox.firstChild.textContent='—';potBox.lastChild.textContent='Pot: '+e.message}};
    settle();
   }
-  if(!iWon){note.textContent='Win a round to earn 5,000 Nova Coins.';return}
+  if(!iWon){note.textContent='Win a round and its points are paid to you as Nova Coins.';return}
   if(!nova.signedIn){coinsBox.firstChild.textContent='0';note.textContent='Sign in to Nova to turn wins into Nova Coins.';return}
   try{
    const {token}=await reward;
    const res=await control('novaFlip',{op:'claim',token,points:v.points});
    countUp(coinsBox.firstChild,res.coinsWon);
    nova.coins=res.coins;nova.stats=res.stats;dispatchEvent(new Event('nf-wallet'));
-   note.textContent=res.limited?'Daily coin limit reached: points still count, coins reset tomorrow.':'+5,000 Nova Coins for the win.';
+   note.textContent=res.limited?'Daily coin limit reached: points still count, coins reset tomorrow.':'Your '+fmt(res.points)+' points were added to your Nova Coins.';
   }catch(e){coinsBox.firstChild.textContent='0';note.textContent='Coins could not be added: '+(e.message||e)}
  }
 }
@@ -623,3 +725,5 @@ addEventListener('nova-server-progress',e=>{if(Number.isSafeInteger(e.detail?.co
   if(code)joinFromInvite(cleanCode(code),q.get('from'));
  }
 })();
+// Local testing only: lets design checks open screens without a Nova sign-in.
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__nf={openHostDialog,showMenu,showSingle,startSolo};

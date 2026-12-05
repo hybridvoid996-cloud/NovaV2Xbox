@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {once} from 'node:events';
+import WebSocket,{WebSocketServer} from 'ws';
+import {createGameGateway,gameTicket,verifyGameTicket,gameOriginAllowed} from '../server/roblox-game-gateway.mjs';
+import {proxyPlayerSource,gameTunnelPrelude} from '../server/roblox-proxy-player.mjs';
+import {readFile} from 'node:fs/promises';
+const key='test-only-game-ticket-key-'.repeat(3),origin='https://nova.example';
+test('game tickets reject changed signatures, wrong keys and expired grants',()=>{
+ const token=gameTicket('owner',key,1000000);
+ assert.equal(verifyGameTicket(token,key,1000010).uid,'owner');
+ for(const [value,secret,time]of [[token+'x',key,1000010],[token,'other-key'.repeat(8),1000010],[token,key,1600000]])
+  assert.throws(()=>verifyGameTicket(value,secret,time));
+ assert.equal(gameOriginAllowed('https://nova.example.evil',{NOVA_ALLOWED_ORIGINS:origin}),false);
+ assert.equal(gameOriginAllowed(origin,{NOVA_ALLOWED_ORIGINS:origin}),true);
+});
+test('gateway requires Nova authorization and strips its ticket before contacting QUIC',async()=>{
+ const upstream=new WebSocketServer({port:0,host:'127.0.0.1'});await once(upstream,'listening');
+ let connections=0,received;
+ upstream.on('connection',ws=>{connections++;ws.once('message',data=>{received=JSON.parse(data);ws.send(JSON.stringify({type:'ready',maxDatagramSize:1024}))})});
+ const gateway=createGameGateway({env:{NOVA_GAME_TUNNEL_KEY:key,NOVA_ALLOWED_ORIGINS:origin},
+  authorizeUser:async req=>{if(req.headers.authorization!=='Bearer approved')throw Error();return 'owner'},
+  upstreamURL:`ws://127.0.0.1:${upstream.address().port}/game`,request:async()=>({ok:true})});
+ const server=http.createServer(gateway.http);server.on('upgrade',gateway.upgrade);server.listen(0,'127.0.0.1');await once(server,'listening');
+ const base=`http://127.0.0.1:${server.address().port}`;
+ try{
+  assert.equal((await fetch(base,{method:'POST',headers:{Origin:origin}})).status,401);
+  assert.equal((await fetch(base,{headers:{Origin:'https://other.example'}})).status,403);
+  const response=await fetch(base,{method:'POST',headers:{Origin:origin,Authorization:'Bearer approved'}});
+  assert.equal(response.status,200);const {ticket}=await response.json();
+  const denied=new WebSocket(base.replace('http:','ws:'),{origin});await once(denied,'open');
+  denied.send(JSON.stringify({type:'connect',auth:'invalid'}));const [code]=await once(denied,'close');assert.equal(code,1008);assert.equal(connections,0);
+  const allowed=new WebSocket(base.replace('http:','ws:'),{origin});await once(allowed,'open');
+  const ready=once(allowed,'message');allowed.send(JSON.stringify({type:'connect',auth:ticket,url:'https://test.qdmux.roblox.com/game',options:{}}));
+  assert.equal(JSON.parse((await ready)[0]).type,'ready');assert.equal(connections,1);
+  assert.equal(received.auth,undefined);assert.equal(received.url,'https://test.qdmux.roblox.com/game');
+  allowed.close();await once(allowed,'close');
+ }finally{gateway.close();server.closeAllConnections();await new Promise(r=>server.close(r));for(const ws of upstream.clients)ws.terminate();await new Promise(r=>upstream.close(r));}
+});
+test('proxy player keeps the direct engine unless proxy mode is explicitly requested',async()=>{
+ const source='var Me=`${H}/WebClient.js`;';const patched=proxyPlayerSource(source);
+ const evaluate=new Function('H','globalThis',patched+';return Me');
+ assert.equal(evaluate('/engine',{location:{search:''}}),'/engine/WebClient.js');
+ assert.equal(evaluate('/engine',{location:{search:'?gameProxy=1'}}),'/engine/WebClient-proxy.js');
+ assert.throws(()=>proxyPlayerSource('changed engine'));
+ const prelude=gameTunnelPrelude(await readFile(new URL('../Public/src/roblox-game-tunnel.mjs',import.meta.url),'utf8'));
+ assert.doesNotThrow(()=>new Function(prelude));
+});

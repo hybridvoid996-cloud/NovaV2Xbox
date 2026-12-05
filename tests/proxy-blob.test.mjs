@@ -8,7 +8,7 @@ test('only locally created blobs bypass the proxy when read as bytes',()=>{
  create(e,{call:()=> 'blob:https://nova.test/own-id',return:v=>{returned=v}},{IP:()=> 'blob:https://game.test/own-id'});
  assert.equal(returned,'blob:https://game.test/own-id');
  // Execute the patched fetch byte-read path, excluding its Request-instance check.
- const body=extract('e.Proxy("fetch",{apply(t){','}}),e.Proxy("Request"');const fetchHook=new Function('e','t','n','s',body);e.box={instanceof:()=>false};
+ const body=extract('e.Proxy("fetch",{apply(t){','}}),e.Proxy("Request"');const fetchHook=new Function('e','t','n','o',body);e.box={instanceof:()=>false};
  const run=url=>{const t={args:[url]};fetchHook(e,t,{Qf:x=>x},()=>({}));return t.args[0]};
  assert.equal(run(returned),'blob:https://nova.test/own-id');assert.equal(run('blob:https://game.test/other-id'),'proxy:blob:https://game.test/other-id');assert.equal(run('https://game.test/data.wasm'),'proxy:https://game.test/data.wasm');
  const other={...e,novaLocalBlobs:new Map};const t={args:[returned]};fetchHook(other,t,{Qf:x=>x},()=>({}));assert.equal(t.args[0],'proxy:'+returned);

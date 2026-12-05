@@ -6,10 +6,13 @@ import {shopProfilePreview,setupShopShowroom} from './shop-showroom.mjs?v=202611
 import {control} from './control-client.js';
 import {auth,db} from './account-firebase.js';
 import {get,ref} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
-import {showStore,preview,equip,load} from './shop-revamp.js?v=20261112-paused1';
-import {openGiftDialog} from './shop-gift-ui.mjs?v=20261112-gifts1';
+import {showStore,preview,equip,load} from './shop-revamp.js?v=20261127-app5';
+import {openGiftDialog} from './shop-gift-ui.mjs?v=20261127-fx1';
 import {dailyShop} from './daily-shop.mjs?v=20261112-gifts1';
-document.documentElement.classList.toggle('shop-embedded',parent!==window);if(parent===window)try{mountMovieWallpaper();document.getElementById('movie-wallpaper').id='shop-wallpaper'}catch{}
+document.documentElement.classList.toggle('shop-embedded',parent!==window);import('./shop-layout.mjs?v=6').then(m=>m.mountShopLayout()).catch(()=>{});import('./shop-app.mjs?v=3').then(m=>m.mountShopApp()).catch(e=>console.error(e));
+if(parent===window)try{mountMovieWallpaper();document.getElementById('movie-wallpaper').id='shop-wallpaper'}catch{}
+// Let the wallpaper video play (muted, looping) so the background is alive like on the home page; pause when hidden or when motion is reduced.
+if(parent===window){const wall=document.getElementById('shop-wallpaper'),calm=()=>document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;const run=()=>{const v=wall?.querySelector('video');if(!v)return;v.loop=true;v.muted=true;if(document.hidden||calm())v.pause();else v.play().catch(()=>{})};if(wall){new MutationObserver(()=>setTimeout(run,0)).observe(wall,{childList:true});wall.addEventListener('loadeddata',()=>setTimeout(run,0),true);run()}document.addEventListener('visibilitychange',run)}
 const $=s=>document.querySelector(s),node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n},labels={decoration:'Avatar decorations',effect:'Profile effects',banner:'Chat banners',halloween:'Halloween collection'},kindLabel={decoration:'Avatar decoration',effect:'Profile effect',banner:'Chat banner'},host=$('#legacy-shop');let rotation,liveDaily=false,refreshing=false,toastTimer;
 const reduced=()=>localStorage.getItem('nova_reduce_motion')==='true';
 function toast(text){$('#shop-toast').textContent=text;$('#shop-toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#shop-toast').classList.remove('visible'),3500)}

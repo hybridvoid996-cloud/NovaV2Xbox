@@ -1,5 +1,5 @@
 import {mountLiquidGlass} from './liquid-glass.mjs?v=20261103-glass476';
-import {mountHomeTasks} from './home-tasks.mjs?v=20261103-glass476';
+import {mountHomeTasks} from './home-tasks.mjs?v=20261103-glass476-down1';
 import {NOVA_VERSION} from './nova-release.mjs';
 export function mountHomeStatus({openUpdates,openActive,win=window,doc=document}={}){
  const bar=doc.createElement('div');bar.className='main-home-status';bar.setAttribute('aria-label','Nova version and community');

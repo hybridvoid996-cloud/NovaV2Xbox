@@ -13,7 +13,7 @@ function deliver(metadata){
  context.client=metadata;
  vm.runInContext('globalThis.sender=client;globalThis.payload={novaAction:"novaMovieVolume",volume:.5}',context);
  let hook,received;
- Object.assign(context,{i:{iswindow:true},n:{p:'sender'},o:{POLLUTANT:'pollutant'},e:{Proxy(name,handler){hook=handler}}});
+ Object.assign(context,{i:{iswindow:true},n:{p:'sender'},s:{POLLUTANT:'pollutant'},e:{Proxy(name,handler){hook=handler}}});
  vm.runInContext(source.slice(start,end),context);
  hook.apply({args:[context.payload,'*'],fn:message=>{received=message},return(){}});
  return received;

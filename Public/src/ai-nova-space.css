@@ -1,0 +1,128 @@
+@font-face{font-family:NovaSpace;src:url('/fonts/nova-inter-variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+html:has(body.xbox-ai){background:#040608!important}
+body.xbox-ai[data-ai-ui=nova]{background:transparent!important;color:#f4f4f6!important;font-family:NovaSpace,Arial,sans-serif!important;--ai-accent:#fff;--ai-bg:transparent;--ai-sidebar:transparent;--ai-text:#f1f1f3;isolation:isolate;overflow:hidden}
+.nova-ai-space{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 25% 60%,#333b4f38,transparent 55%),radial-gradient(ellipse at 85% 20%,#75655922,transparent 45%),#050609}
+.nova-ai-space:before,.nova-ai-space:after{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#ffffffa0 95%,transparent),radial-gradient(1px 1px at 100px 160px,#ffffff80 95%,transparent),radial-gradient(1px 1px at 170px 70px,#ffffff55 95%,transparent);background-size:227px 213px;opacity:.6}
+.nova-ai-space:after{transform:rotate(15deg) scale(1.1);background-size:367px 331px;opacity:.3}
+body.xbox-ai[data-ai-ui=nova]>aside{position:fixed!important;inset:88px 24px 100px auto!important;width:238px!important;height:auto!important;max-height:none!important;border:1px solid #ffffff20!important;border-radius:20px!important;background:#ffffff04!important;backdrop-filter:blur(18px)!important;padding:18px 13px!important;box-shadow:inset 0 1px #ffffff12!important;display:flex!important;flex-direction:column;z-index:15}
+body.xbox-ai[data-ai-ui=nova] main{margin:0 285px 0 0!important;width:calc(100% - 285px)!important;height:100dvh!important;max-height:none!important;min-width:0;background:transparent!important;display:flex;flex-direction:column}
+body.xbox-ai[data-ai-ui=nova] main>header{position:absolute!important;top:24px!important;left:28px!important;right:285px!important;width:auto!important;padding:0!important;border:0!important;background:transparent!important;min-height:40px!important;z-index:12}
+body.xbox-ai[data-ai-ui=nova] .header-name{font-size:12px;letter-spacing:.12em;color:#d8d8df}
+body.xbox-ai[data-ai-ui=nova] .header-name>svg{display:none}
+body.xbox-ai[data-ai-ui=nova] .ai-mode-bar{position:absolute!important;left:calc((100% - 285px)/2)!important;right:auto!important;top:22px!important;transform:translateX(-50%);width:max-content!important;z-index:20;border:0!important;padding:0!important;background:transparent!important}
+body.xbox-ai[data-ai-ui=nova] .mode-segment{background:#ffffff06!important;border:1px solid #ffffff22!important;border-radius:14px!important;padding:4px;gap:4px}
+body.xbox-ai[data-ai-ui=nova] .mode-segment button{border-radius:10px!important;padding:8px 16px!important;font-size:12px!important;background:transparent!important;color:#b8b8c2!important;transition:background .2s,color .2s,transform .2s}
+body.xbox-ai[data-ai-ui=nova] .mode-segment button.selected{background:#ffffff14!important;color:white!important;box-shadow:inset 0 1px #ffffff25}
+body.xbox-ai[data-ai-ui=nova] .workspace-actions{position:fixed;top:55px;right:0}
+body.xbox-ai[data-ai-ui=nova] .workspace-actions #layout-switch{display:none!important}
+body.xbox-ai[data-ai-ui=nova] .ai-brand{gap:10px;padding:4px 5px 20px;color:#fff!important}
+body.xbox-ai[data-ai-ui=nova] .ai-brand>img{width:27px!important;height:27px!important;filter:none!important}
+body.xbox-ai[data-ai-ui=nova] .ai-brand span{font-size:15px!important;letter-spacing:-.03em}
+body.xbox-ai[data-ai-ui=nova] .ai-brand small{display:block!important;margin-top:4px;font-size:10px!important;letter-spacing:0;color:#858590}
+body.xbox-ai[data-ai-ui=nova] #new{border-radius:11px!important;border:1px solid #ffffff2b!important;background:#ffffff0b!important;padding:11px!important;margin-bottom:12px!important;display:flex;gap:9px;align-items:center;font-size:12px!important}
+body.xbox-ai[data-ai-ui=nova] .ai-side-navigation button{padding:9px 10px!important;border-radius:10px!important;color:#bebec8!important;font-size:11px!important}
+body.xbox-ai[data-ai-ui=nova] .history-label{font-size:9px!important;letter-spacing:.12em;color:#777783!important;margin:22px 7px 10px}
+body.xbox-ai[data-ai-ui=nova] #history{flex:1;overflow:auto;min-height:60px}
+body.xbox-ai[data-ai-ui=nova] .history-row{border-radius:10px;transition:background .2s}
+body.xbox-ai[data-ai-ui=nova] .history-row>button:first-child{font-size:11px!important;padding:10px!important;color:#c7c7d1!important}
+body.xbox-ai[data-ai-ui=nova] .history-row:has(.selected),body.xbox-ai[data-ai-ui=nova] .history-row:hover{background:#ffffff0c!important}
+body.xbox-ai[data-ai-ui=nova] .history-empty{font-size:11px;line-height:1.7;color:#777783!important;padding:4px 8px}
+body.xbox-ai[data-ai-ui=nova] #conversation{flex:1;overflow:auto;padding:105px 5% 25px!important;width:100%!important;max-width:950px!important;margin:auto!important;scrollbar-width:thin}
+body.xbox-ai[data-ai-ui=nova].empty #conversation{display:flex!important;align-items:center;justify-content:center;padding-top:115px!important;flex:0 1 auto!important;min-height:0!important;margin:auto auto 0!important}
+body.xbox-ai[data-ai-ui=nova] #welcome{padding:0!important;margin:0!important;text-align:center!important;background:transparent!important;max-width:730px}
+body.xbox-ai[data-ai-ui=nova] .welcome-orbit{display:none!important}
+body.xbox-ai[data-ai-ui=nova] #welcome h1{color:#f1f1f7!important;font-size:clamp(27px,3.2vw,43px)!important;font-weight:500!important;letter-spacing:-.05em!important;margin:0 0 14px!important;line-height:1.2!important}
+body.xbox-ai[data-ai-ui=nova] #welcome p{font-size:12px!important;color:#858593!important;margin:0!important}
+body.xbox-ai[data-ai-ui=nova] .welcome-eyebrow{font-size:9px!important;letter-spacing:.2em;color:#9c9ca9!important;display:block!important;margin-bottom:18px}
+body.xbox-ai[data-ai-ui=nova] .ai-suggestions{display:none!important}
+body.xbox-ai[data-ai-ui=nova] #composer{position:relative!important;inset:auto!important;transform:none!important;flex:none;width:calc(100% - 80px)!important;max-width:800px!important;margin:12px auto 12px!important;padding:16px 18px 12px!important;border:1px solid #ffffff2b!important;border-radius:22px!important;background:linear-gradient(135deg,#ffffff09,#ffffff03)!important;backdrop-filter:blur(16px)!important;box-shadow:inset 0 1px #ffffff16,0 12px 45px #0002!important}
+body.xbox-ai[data-ai-ui=nova].empty #composer{margin:30px auto auto!important}
+body.xbox-ai[data-ai-ui=nova] #prompt{background:transparent!important;color:#eee!important;font-family:inherit!important;font-size:14px!important;line-height:1.7;min-height:70px!important;box-shadow:none!important;border:0!important;padding:5px 0!important}
+body.xbox-ai[data-ai-ui=nova] #prompt::placeholder{color:#898995!important}
+body.xbox-ai[data-ai-ui=nova] .composer-identity,.composer-hint{display:none!important}
+body.xbox-ai[data-ai-ui=nova] #composer .tools{display:flex;align-items:center;gap:9px}
+body.xbox-ai[data-ai-ui=nova] .upload,body.xbox-ai[data-ai-ui=nova] .composer-plus{display:none!important}
+body.xbox-ai[data-ai-ui=nova] .nova-photo-action,body.xbox-ai[data-ai-ui=nova] #share-screen{display:inline-flex!important;align-items:center;justify-content:center;width:33px!important;height:33px!important;border:1px solid #ffffff13!important;background:#ffffff04!important;color:#cfcfd8!important;border-radius:10px!important;padding:8px!important}
+body.xbox-ai[data-ai-ui=nova] #share-screen>span{display:none}
+body.xbox-ai[data-ai-ui=nova] .nova-photo-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6}
+body.xbox-ai[data-ai-ui=nova] .composer-model-controls{display:flex;gap:6px;align-items:center;margin-left:auto}
+body.xbox-ai[data-ai-ui=nova] .model-trigger,body.xbox-ai[data-ai-ui=nova] .answer-style-trigger{background:transparent!important;border:1px solid #ffffff16!important;border-radius:10px!important;padding:8px 10px!important;min-height:33px!important;color:#c8c8d3!important;font-family:inherit!important;font-size:10px!important;max-width:210px}
+body.xbox-ai[data-ai-ui=nova] #send{width:34px!important;height:34px!important;background:#f1f1f5!important;color:#111!important;border-radius:11px!important}
+body.xbox-ai[data-ai-ui=nova] :is(.model-menu,.answer-style-menu,.composer-add-menu,dialog){background:#14161cbb!important;backdrop-filter:blur(28px)!important;border:1px solid #ffffff2a!important;border-radius:16px!important;color:#eee;box-shadow:0 15px 40px #0005}
+body.xbox-ai[data-ai-ui=nova] .model-menu{max-height:430px!important;width:min(380px,90vw)!important}
+body.xbox-ai[data-ai-ui=nova] .model-menu input{background:#ffffff06!important;color:white!important;border-radius:10px;border:1px solid #ffffff20}
+body.xbox-ai[data-ai-ui=nova] .model-options button{border-radius:11px!important;padding:10px!important;background:transparent!important;color:#ccc!important;transition:background .15s,transform .2s}
+body.xbox-ai[data-ai-ui=nova] .model-options button:hover,body.xbox-ai[data-ai-ui=nova] .model-options button[aria-selected=true]{background:#ffffff0d!important;color:#fff!important}
+body.xbox-ai[data-ai-ui=nova] .ai-side-account{position:fixed!important;right:24px!important;bottom:22px!important;width:238px!important;border:1px solid #ffffff22!important;background:#ffffff06!important;backdrop-filter:blur(20px);border-radius:16px!important;padding:14px!important;display:grid!important;grid-template-columns:32px 1fr;gap:2px 11px}
+body.xbox-ai[data-ai-ui=nova] .side-account-icon{grid-row:1/3}
+body.xbox-ai[data-ai-ui=nova] .ai-side-account strong{font-size:12px}
+body.xbox-ai[data-ai-ui=nova] .ai-side-account small:not(.chat-token-count){display:none}
+body.xbox-ai[data-ai-ui=nova] .nova-profile-tokens{grid-column:2;font-size:10px!important;color:#a6a6b5;margin:2px 0 0!important}
+body.xbox-ai[data-ai-ui=nova] .sidebar-foot{position:fixed!important;bottom:23px!important;left:24px!important;width:190px!important;padding:14px!important;border:1px solid #ffffff18!important;border-radius:15px!important;background:#ffffff04!important;backdrop-filter:blur(14px)}
+body.xbox-ai[data-ai-ui=nova] .sidebar-foot>strong{display:block;font-size:10px;color:#a7a7b5;font-weight:500;margin-bottom:9px}
+body.xbox-ai[data-ai-ui=nova] .sidebar-foot>small:not(.ai-token-policy){display:none}
+body.xbox-ai[data-ai-ui=nova] .sidebar-foot>button{border:1px solid #ffffff22!important;background:#ffffff0b!important;color:#fff!important;padding:9px 12px!important;border-radius:9px!important;width:100%;font-size:11px}
+body.xbox-ai[data-ai-ui=nova] .ai-token-policy{font-size:9px!important;line-height:1.5;color:#71717d!important;display:block;margin-top:7px}
+body.xbox-ai[data-ai-ui=nova] .ai-disclaimer{font-size:9px;color:#62626f!important;text-align:center;margin:0 0 18px!important}
+body.xbox-ai[data-ai-ui=nova] .message{max-width:780px;margin:22px auto!important;animation:nova-message-in .28s ease-out}
+body.xbox-ai[data-ai-ui=nova] .message.user .message-content{background:#ffffff08!important;border:1px solid #ffffff12;border-radius:17px!important;padding:14px 18px!important}
+body.xbox-ai[data-ai-ui=nova] .message.assistant{background:transparent!important}
+body.xbox-ai[data-ai-ui=nova] .message-attachment{border-radius:15px;max-height:450px;object-fit:contain;border:1px solid #ffffff20}
+body.xbox-ai[data-ai-ui=nova] button:hover:not(:disabled){filter:brightness(1.12)}
+body.xbox-ai[data-ai-ui=nova] button:active:not(:disabled){transform:scale(.97)}
+body.xbox-ai[data-ai-ui=nova] button:focus-visible,body.xbox-ai[data-ai-ui=nova] input:focus-visible{outline:2px solid #ffffff9c!important;outline-offset:3px}
+body.xbox-ai #ai-initial-load{display:grid!important;background:#040608!important;overflow:hidden;gap:22px;transition:transform .65s cubic-bezier(.7,0,.2,1),opacity .5s!important}
+body.xbox-ai #ai-initial-load:before{display:none!important}
+#ai-initial-load strong{font-size:clamp(38px,6vw,72px);font-weight:400;letter-spacing:-.06em;overflow:hidden;white-space:nowrap;width:0;animation:nova-type 1s steps(8,end) forwards}
+#ai-initial-load small{font-size:9px;letter-spacing:.25em;color:#888a97}.nova-boot-line{height:1px;background:linear-gradient(90deg,transparent,#fff9,transparent);width:180px;justify-self:center}
+#ai-initial-load.nova-boot-exit{transform:translateY(-100%);opacity:0;pointer-events:none}
+.nova-token-dialog{width:min(510px,92vw);padding:28px;font-family:NovaSpace,Arial,sans-serif;color:white}.nova-token-dialog h2{font-size:27px;letter-spacing:-.04em}.nova-token-dialog p{font-size:12px;line-height:1.7;color:#aaa}.nova-token-packs{display:flex;gap:9px;margin:24px 0}.nova-token-packs button{flex:1;background:#ffffff06;border:1px solid #ffffff20;color:white;border-radius:12px;padding:16px 8px;font:600 12px inherit}.nova-token-packs button[aria-pressed=true]{background:#ffffff15;border-color:#fff8}.nova-token-packs small{display:block;font-size:10px;margin-top:8px;color:#aaa}.nova-token-dialog>div:last-child{display:flex;justify-content:flex-end;gap:10px}.nova-token-dialog>div:last-child button{padding:10px 16px;border-radius:10px;background:#ffffff10;color:#fff;border:1px solid #ffffff20}.nova-token-dialog>div:last-child button:last-child{background:#eee;color:#111}
+@keyframes nova-type{to{width:8ch}}@keyframes nova-message-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* Editor-first Code mode, with the assistant in the right-hand chat column. */
+body.xbox-ai[data-ai-ui=nova].code-mode>aside{display:none!important}
+body.xbox-ai[data-ai-ui=nova].code-mode main{margin:0!important;width:100%!important;display:grid!important;grid-template-columns:minmax(450px,1fr) 345px;grid-template-rows:80px minmax(0,1fr) auto 20px;gap:0}
+body.xbox-ai[data-ai-ui=nova].code-mode main>header{right:auto!important;width:200px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .ai-mode-bar{left:50%!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-work{position:relative!important;inset:auto!important;grid-column:1;grid-row:2/5;width:auto!important;height:auto!important;min-width:0;border:1px solid #ffffff20!important;background:#111319b3!important;border-radius:12px 0 0 0!important;margin:0 0 0 14px!important;overflow:hidden;display:flex;flex-direction:column}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-work[hidden]{display:none!important}
+body.xbox-ai[data-ai-ui=nova].code-mode #conversation{grid-column:2;grid-row:2;width:100%!important;padding:18px 16px!important;border-top:1px solid #ffffff20;background:#ffffff04!important;max-height:none!important;overflow:auto;margin:0!important;display:block!important}
+body.xbox-ai[data-ai-ui=nova].code-mode #composer{grid-column:2;grid-row:3;width:calc(100% - 24px)!important;margin:10px 12px!important;padding:12px!important;border-radius:14px!important;max-width:none!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .ai-disclaimer{grid-column:2;grid-row:4;margin:0!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro h2{font-size:24px!important;line-height:1.2!important;letter-spacing:-.04em}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-body{display:grid!important;grid-template-columns:170px minmax(0,1fr);flex:1;min-height:0}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-main{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-work-heading{padding:10px 13px!important;background:#ffffff04!important;border-bottom:1px solid #ffffff12;font-size:10px;flex-wrap:wrap;gap:8px}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-work-heading button{font-size:10px;padding:5px 7px!important;border-radius:5px!important;background:transparent!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-explorer{width:auto!important;background:#ffffff03!important;border-right:1px solid #ffffff13;padding:16px 10px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-editor{flex:1;min-height:200px!important;height:auto!important;display:flex!important;background:#0c0e14b3!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-source{flex:1;min-width:0;position:relative}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-tabs{background:#ffffff03!important;border-bottom:1px solid #ffffff12!important;overflow:auto;min-height:37px}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-tabs button{font-size:11px!important;border-radius:0!important;background:transparent!important;border-right:1px solid #ffffff13!important;padding:10px 14px!important;white-space:nowrap}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-tabs button.selected{background:#ffffff08!important;box-shadow:inset 0 2px #c9c9db!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-bottom{background:#ffffff06!important;font-size:10px;color:#aaa;padding:6px 12px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .model-trigger{max-width:155px!important;font-size:9px!important;padding:6px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .answer-style-trigger{max-width:105px!important;font-size:9px!important;padding:6px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .sidebar-foot{display:none!important}
+@media(max-width:950px){body.xbox-ai[data-ai-ui=nova]>aside{right:14px!important;width:205px!important}body.xbox-ai[data-ai-ui=nova] main{margin-right:235px!important;width:calc(100% - 235px)!important}body.xbox-ai[data-ai-ui=nova] main>header{right:235px!important}body.xbox-ai[data-ai-ui=nova] .ai-mode-bar{left:calc((100% - 235px)/2)!important}body.xbox-ai[data-ai-ui=nova] .ai-side-account{right:14px!important;width:205px!important}body.xbox-ai[data-ai-ui=nova].code-mode main{grid-template-columns:minmax(350px,1fr) 310px}body.xbox-ai[data-ai-ui=nova].code-mode .studio-body{grid-template-columns:130px minmax(0,1fr)}}
+@media(max-width:700px){body.xbox-ai[data-ai-ui=nova]>aside{display:none!important;inset:75px 12px 90px!important;width:250px!important;background:#11131be8!important}body.xbox-ai[data-ai-ui=nova].show-sidebar>aside{display:flex!important}body.xbox-ai[data-ai-ui=nova] main{margin:0!important;width:100%!important}body.xbox-ai[data-ai-ui=nova] main>header{right:12px!important;left:12px!important}body.xbox-ai[data-ai-ui=nova] .ai-mode-bar{left:58%!important}body.xbox-ai[data-ai-ui=nova] .header-name{display:none}body.xbox-ai[data-ai-ui=nova] #composer{width:calc(100% - 28px)!important}body.xbox-ai[data-ai-ui=nova] .sidebar-foot{left:14px!important;bottom:14px!important;width:145px!important;padding:10px!important}body.xbox-ai[data-ai-ui=nova] .sidebar-foot>strong,.ai-token-policy{display:none!important}body.xbox-ai[data-ai-ui=nova] .ai-side-account{width:170px!important;right:14px!important;bottom:14px!important}body.xbox-ai[data-ai-ui=nova] #welcome h1{font-size:29px!important}body.xbox-ai[data-ai-ui=nova].code-mode main{display:flex!important;padding-top:80px;overflow:auto}body.xbox-ai[data-ai-ui=nova].code-mode .code-work{height:58vh!important;min-height:400px;margin:0 12px!important}body.xbox-ai[data-ai-ui=nova].code-mode #conversation{min-height:200px;padding-top:20px!important}body.xbox-ai[data-ai-ui=nova].code-mode .studio-explorer{display:none}body.xbox-ai[data-ai-ui=nova].code-mode .studio-body{grid-template-columns:1fr}body.xbox-ai[data-ai-ui=nova].code-mode .ai-mode-bar{left:50%!important}}
+@media(prefers-reduced-motion:reduce){.nova-ai-space:after{transform:none}#ai-initial-load strong{animation:none;width:auto}#ai-initial-load{transition:none!important}body.xbox-ai[data-ai-ui=nova] *{animation:none!important;transition:none!important}}
+html.reduce-motion body.xbox-ai[data-ai-ui=nova] *{animation:none!important;transition:none!important}
+body.xbox-ai[data-ai-ui=nova] .ai-mode-bar{position:fixed!important}
+body.xbox-ai[data-ai-ui=nova] #welcome>p{display:block!important;margin-top:12px!important}
+body.xbox-ai[data-ai-ui=nova] .model-options button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;text-align:left!important}
+body.xbox-ai[data-ai-ui=nova] .model-options button>.model-mark{flex:0 0 24px!important;width:24px!important;height:24px!important}
+body.xbox-ai[data-ai-ui=nova] .model-options button>span:not(.model-mark){flex:1!important;text-align:left!important}
+body.xbox-ai[data-ai-ui=nova].code-mode #welcome{display:none!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro{padding:6px 0!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro h2{font-size:21px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro>p{font-size:11px!important;line-height:1.7!important}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro small{font-size:9px!important;letter-spacing:.16em;color:#999}
+body.xbox-ai[data-ai-ui=nova].code-mode .studio-chat-intro button{font-size:10px!important;padding:10px!important;border-radius:9px!important}
+body.xbox-ai[data-ai-ui=nova].code-mode #conversation:before{content:'NOVA AI · PROJECT CHAT';display:block;font-size:9px;color:#999aa9;letter-spacing:.13em;padding:0 0 22px;border-bottom:1px solid #ffffff14;margin-bottom:20px}
+body.xbox-ai[data-ai-ui=nova].code-mode #composer .tools{flex-wrap:wrap}
+body.xbox-ai[data-ai-ui=nova].code-mode .code-work-heading{min-height:43px}
+body.xbox-ai[data-ai-ui=nova].code-mode #studio-expand{display:none}
+body.xbox-ai[data-ai-ui=nova].code-mode .workspace-actions{top:48px;right:0}
+body.xbox-ai[data-ai-ui=nova].code-mode>.ai-side-account{display:none!important}
+body.xbox-ai[data-ai-ui=nova] .nova-token-dialog::backdrop{background:#0003;backdrop-filter:blur(5px)}
+body.xbox-ai[data-ai-ui=nova] .history-empty{line-height:1.7!important}

@@ -100,7 +100,7 @@ export function createComposer({host,api,path,placeholder,locked,lockedText,ctx,
  fileVideo.onchange=task(async()=>{const f=fileVideo.files[0];fileVideo.value='';if(!f)return;
   if(f.size>MAX_VIDEO_BYTES)throw Error('Videos can be up to 100 MB.');const secs=await videoDuration(f);if(secs>MAX_VIDEO_SECONDS)throw Error('Videos can be up to 5 minutes long.');
   if(ctx.preview){media={type:'video',name:f.name.slice(0,100),url:URL.createObjectURL(f)};paintAttach();return}
-  const {uploadChatVideo,checkVideo}=await import('../chat-video-upload.js');checkVideo(f);uploading=true;paintAttach(0);
+  const {uploadChatVideo,checkVideo}=await import('../chat-video-upload.js?v=20261122-up1');checkVideo(f);uploading=true;paintAttach(0);
   try{media=await uploadChatVideo(f,p=>paintAttach(p))}finally{uploading=false;paintAttach()}});
  plus.onclick=()=>{const menu=el('div','nc-menu');for(const [ic,label,fn]of [['image','Upload image or GIF',()=>fileImage.click()],['film','Upload video (up to 5 min)',()=>fileVideo.click()],['poll','Create a poll',()=>openPollBuilder()]]){const b=h('button',{type:'button'},icon(ic),el('span','',label));b.onclick=()=>{p.remove();fn()};menu.append(b)}const p=popover(plus,menu,{side:'top'})};
 

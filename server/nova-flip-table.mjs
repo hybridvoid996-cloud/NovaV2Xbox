@@ -15,8 +15,10 @@ import {chooseMove,botCallsFlip,botCatchDelay} from '../Public/src/novaflip/bot.
 
 export const FLIP_TABLES='novaServer/flipTables';
 export const FLIP_CALL_WINDOW=3000;   // ms a human has to call their last card before it can be caught
-export const BOT_STEP_MS=650;         // minimum gap between bot moves, so play stays readable
-const MAX_PLAYERS=4;
+export const BOT_STEP_MS=550;         // minimum gap between bot moves, so play stays readable
+const MAX_PLAYERS=6;
+export const TABLE_STALE_MS=10*60000;  // a running game with no move for this long counts as abandoned (bets refunded)
+export const CHAT_KEEP=40,CHAT_MAX_LEN=200,CHAT_GAP_MS=600;
 const code=s=>typeof s==='string'&&/^[A-Z0-9]{5}$/.test(s);
 const uuid=s=>typeof s==='string'&&/^[0-9a-f-]{36}$/i.test(s);
 
@@ -72,7 +74,7 @@ export function applyTick(table,room,{now}){
  if(s.phase!=='play')return null;
  // Players who left the room are replaced by bots so the match can finish.
  let changed=false;
- for(const p of s.players)if(!p.bot&&!room?.players?.[p.id]){p.bot=true;p.name=String(p.name).slice(0,26)+' (bot)';changed=true}
+ for(const p of s.players)if(!p.bot&&!room?.players?.[p.id]){p.bot=true;p.left=true;p.name=String(p.name).slice(0,26)+' (bot)';s.log.push({text:botless(p.name)+' left · a bot is playing for them',at:now});changed=true}
  // A last card that was not called gets caught after the window.
  const o=s.oneCard;
  if(o&&!o.called&&s.players[o.player]?.hand.length===1){
@@ -96,30 +98,50 @@ export function applyTick(table,room,{now}){
  return changed?commit(table,s,now):null;
 }
 
+const botless=name=>String(name||'').replace(/ \(bot\)$/,'');
+/** A player who left comes back: their seat stops being a bot. Throws when there is nothing to resume. */
+export function applyResume(table,uid,{now}){
+ if(!table||table.result)throw Error('That game has already ended.');
+ const s=load(table);
+ if(s.phase!=='play')throw Error('That game has already ended.');
+ const p=s.players.find(p=>p.id===uid);
+ if(!p)throw Error('You were not playing in that game.');
+ if(!p.bot&&!p.left)return null;          // already back in
+ p.bot=false;delete p.left;p.name=botless(p.name);
+ s.log.push({text:p.name+' is back',at:now});
+ return commit(table,s,now);
+}
+
 /** Public data for clients, written after each change. */
-export function publishPatch(code,table){
+export function publishPatch(code,table,room){
  const s=load(table),view={...publicView(s),gameId:table.gameId,deadline:table.deadline||0,rev:table.rev,serverAt:table.lastAt||Date.now()};
  const patch={['novaFlip/rooms/'+code+'/game']:JSON.parse(JSON.stringify(view))};
  for(const p of s.players)if(!p.bot)patch['novaFlip/hands/'+code+'/'+p.id]=s.phase==='play'&&p.hand.length?p.hand:null;
- if(table.result){patch['novaFlip/rooms/'+code+'/lastResult']=table.result;patch['novaFlip/rooms/'+code+'/status']='lobby'}
+ if(table.result){patch['novaFlip/rooms/'+code+'/lastResult']=table.result;patch['novaFlip/rooms/'+code+'/status']='lobby';
+  // The host left during the game: the longest-seated human still here runs the room now.
+  if(room&&!room.players?.[room.host]){const next=seatsOf(room).find(p=>!p.bot);if(next)patch['novaFlip/rooms/'+code+'/host']=next.id;else patch['novaFlip/rooms/'+code+'/status']='closed'}}
  return patch;
 }
 
-async function publish(db,room,table){
+async function publish(db,room,table,roomData){
  // Only move the public view forward: a slower, older write must not replace a newer one.
  // The whole new view is written inside the guard. (Writing just the new rev onto the old
  // view first made clients accept stale turns and then ignore the real update.)
- const path='novaFlip/rooms/'+room+'/game',patch=publishPatch(room,table),view=patch[path];delete patch[path];
+ const path='novaFlip/rooms/'+room+'/game',patch=publishPatch(room,table,roomData),view=patch[path];delete patch[path];
  const res=await db.ref(path).transaction(v=>v&&v.gameId===table.gameId&&(v.rev||0)>=table.rev?undefined:view);
  if(!res.committed)return false;
  if(Object.keys(patch).length)await db.ref().update(patch);
  return true;
 }
 
-export async function tableAction({db,uid,b,now,lockWagers}){
+export async function tableAction({db,uid,account,b,now,lockWagers,onResult}){
  if(!code(b.room))throw Error('Invalid room.');
  const roomRef=db.ref('novaFlip/rooms/'+b.room),tableRef=db.ref(FLIP_TABLES+'/'+b.room);
- const room=(await roomRef.get()).val();
+ // A card play only needs the table (applyMove checks the seat itself), so the room is read at the
+ // same time as the move instead of before it: one less database round trip on every online move.
+ const roomRead=roomRef.get().then(s=>s.val());
+ if(b.op==='tableMove'){if(!uuid(b.gameId))throw Error('Invalid game.');return runTable(null)}
+ const room=await roomRead;
  if(!room||room.status==='closed')throw Error('That room has closed.');
 
  if(b.op==='tableStart'){
@@ -128,34 +150,72 @@ export async function tableAction({db,uid,b,now,lockWagers}){
   const table=newTable(room,{now});
   await tableRef.set(table);
   await db.ref().update({['novaFlip/rooms/'+b.room+'/status']:'playing',['novaFlip/rooms/'+b.room+'/gameId']:table.gameId,['novaFlip/rooms/'+b.room+'/startedAt']:now,['novaFlip/rooms/'+b.room+'/lastResult']:null,['novaFlip/rooms/'+b.room+'/game']:null});
-  await db.ref().update(publishPatch(b.room,table));
+  await db.ref().update(publishPatch(b.room,table,room));
   if(lockWagers)await lockWagers(b.room,table.gameId,room);
   return {ok:true,gameId:table.gameId};
  }
- if(!['tableMove','tableTick'].includes(b.op))throw Error('Unknown table request.');
- if(b.op==='tableMove'&&!uuid(b.gameId))throw Error('Invalid game.');
- const member=room.host===uid||!!room.players?.[uid];
- if(!member)throw Error('You are not in this room.');
+ if(b.op==='chat'){
+  // In-room chat. Members only; the server writes it so nobody can post as someone else.
+  const t0=room.status==='playing'?(await db.ref(FLIP_TABLES+'/'+b.room+'/state').get()).val():null;
+  const seated=t0&&room.status==='playing'&&JSON.parse(t0).players.some(p=>p.id===uid);
+  if(room.host!==uid&&!room.players?.[uid]&&!seated)throw Error('Join the room to chat.');
+  const text=String(b.text||'').replace(/\s+/g,' ').trim().slice(0,CHAT_MAX_LEN);
+  if(!text)throw Error('Type a message first.');
+  let tooFast=false;
+  await db.ref('novaServer/flipChatAt/'+uid).transaction(at=>{tooFast=now-Number(at||0)<CHAT_GAP_MS;return tooFast?undefined:now});
+  if(tooFast)throw Error('Slow down a little.');
+  const chatPath='novaFlip/rooms/'+b.room+'/chat';
+  const name=String(account?.name||room.players?.[uid]?.name||'Player').slice(0,32),photo=typeof account?.photo==='string'&&account.photo.length<500?account.photo:'';
+  // Keys sort by time, so the oldest messages are first.
+  const key=now.toString(36).padStart(10,'0')+'-'+randomUUID().slice(0,6);
+  await db.ref(chatPath+'/'+key).set({uid,name,photo,text,at:now});
+  // Keep only the newest messages.
+  try{const keys=Object.keys((await db.ref(chatPath).get()).val()||{}).sort();if(keys.length>CHAT_KEEP)await db.ref(chatPath).update(Object.fromEntries(keys.slice(0,keys.length-CHAT_KEEP).map(k=>[k,null])))}catch{}
+  return {ok:true};
+ }
+ if(b.op==='tableResume'){
+  if(room.status!=='playing')throw Error('That game has already ended.');
+  let failure=null,next=null;
+  const tx=await tableRef.transaction(t=>{failure=null;next=null;if(!t)return t;try{next=applyResume(t,uid,{now})}catch(e){failure=e.message;return t}return next||t});
+  if(failure)throw Error(failure);
+  const table=tx.snapshot.val();
+  // Back in the room (the server can do this mid-game; players can only join lobbies themselves).
+  const seat=JSON.parse(table.state).players.find(p=>p.id===uid);
+  await db.ref('novaFlip/rooms/'+b.room+'/players/'+uid).set({name:String(seat?.name||account?.name||'Player').slice(0,32),photo:typeof account?.photo==='string'&&account.photo.length<500?account.photo:'',joinedAt:Number(room.startedAt||now)-1,back:now});
+  const fresh=(await roomRef.get()).val();
+  if(next)await publish(db,b.room,table,fresh);
+  return {ok:true,gameId:table.gameId,host:fresh?.host===uid};
+ }
+ if(b.op!=='tableTick')throw Error('Unknown table request.');
+ if(room.host!==uid&&!room.players?.[uid])throw Error('You are not in this room.');
+ return runTable(room);
+
+ // Applies a move (tableMove) or whatever is due (tableTick), then publishes the new view.
+ async function runTable(known){
  let failure=null,next=null;
  const tx=await tableRef.transaction(t=>{failure=null;next=null;if(!t)return t;
   try{
    if(b.op==='tableMove'){if(t.gameId!==b.gameId)throw Error('That game has ended.');next=applyMove(t,uid,b.move,{now})}
-   else next=applyTick(t,room,{now});
+   else next=applyTick(t,known,{now});
   }catch(e){failure=e.message;return t}
   // Nothing due (an early tick or a repeat call): hand back the same value instead of aborting.
   // Aborting would trust a possibly stale cached copy; an unchanged value makes Firebase check
   // it against the server and rerun with the real table when it differs.
   return next||t});
+ const room=known||await roomRead;
+ if(!room||room.status==='closed')throw Error(failure||'That room has closed.');
  if(failure)throw Error(failure);
  if(!next){
   // Nothing new to do, but heal a public view that fell behind the table (e.g. a publish
   // that lost a race), so clients stop waiting on a turn that already moved on.
   const t=tx.snapshot?.val();
-  if(t&&!t.result&&(room.game?.gameId!==t.gameId||(room.game?.rev||0)<(t.rev||0)))await publish(db,b.room,t);
+  if(t&&!t.result&&(room.game?.gameId!==t.gameId||(room.game?.rev||0)<(t.rev||0)))await publish(db,b.room,t,room);
   return {ok:true,changed:false,rev:t?.rev||0};
  }
  if(!tx.committed)throw Error('The move could not be saved. Try again.');
  const table=tx.snapshot.val();
- if(next&&table)await publish(db,b.room,table);
+ if(next&&table)await publish(db,b.room,table,room);
+ if(next&&table?.result&&onResult)await onResult(b.room);
  return {ok:true,changed:!!next,rev:table?.rev||0};
+ }
 }

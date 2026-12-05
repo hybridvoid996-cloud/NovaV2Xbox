@@ -1,0 +1,89 @@
+/* Nova Shop effects: confetti, light rays, gift unwrap + "gift sent", crate card glow, reel polish.
+   Loaded on the Shop and on Home (gifts are unwrapped on Home). */
+
+/* ---------- confetti ---------- */
+.fx-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.fx-confetti i{position:absolute;left:var(--ox);top:var(--oy);width:8px;height:12px;margin:-6px -4px;border-radius:2px;background:var(--c);opacity:0;
+ animation:fx-confetti var(--t) cubic-bezier(.15,.65,.35,1) forwards}
+.fx-confetti i.dot{width:7px;height:7px;border-radius:50%}
+@keyframes fx-confetti{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 320px)) rotate(var(--rot)) scale(1)}}
+
+/* ---------- light rays (behind the gift box and the best reward) ---------- */
+.fx-rays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;z-index:0;opacity:.55;
+ background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0 7deg,transparent 7deg 22deg);
+ -webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 30%,transparent 68%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 30%,transparent 68%);animation:fx-spin 22s linear infinite}
+@keyframes fx-spin{to{transform:rotate(360deg)}}
+
+/* ---------- receiving a gift (Home) ---------- */
+.nova-gift{overflow:hidden!important;background:radial-gradient(80% 90% at 22% 50%,rgba(255,77,109,.18),transparent 60%),linear-gradient(180deg,rgba(24,20,30,.94),rgba(10,11,15,.96))!important;
+ border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 40px 100px -30px rgba(0,0,0,.9)!important}
+.nova-gift[open]{animation:fx-gift-in .5s cubic-bezier(.2,1.25,.3,1)}
+@keyframes fx-gift-in{from{opacity:0;transform:translateY(24px) scale(.92)}to{opacity:1;transform:none}}
+.nova-gift .gift-stage{position:relative;display:grid;place-items:center;min-height:260px}
+.nova-gift .gift-stage .gift-box{position:relative;z-index:2;animation:fx-gift-float 3s ease-in-out infinite}
+.nova-gift .gift-stage .gift-box.is-shaking{animation:fx-gift-shake .45s ease-in-out infinite}
+.nova-gift .gift-stage .gift-box.is-open{animation:fx-gift-pop .75s cubic-bezier(.2,1.4,.3,1) forwards}
+@keyframes fx-gift-float{50%{transform:translateY(-10px) rotate(-2deg)}}
+@keyframes fx-gift-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) translateY(-3px)}40%{transform:rotate(6deg)}60%{transform:rotate(-5deg) translateY(-2px)}80%{transform:rotate(4deg)}}
+@keyframes fx-gift-pop{0%{transform:scale(1)}35%{transform:scale(1.18) translateY(-12px)}100%{transform:scale(.6) translateY(-30px);opacity:0;filter:brightness(2.2)}}
+.nova-gift .gift-spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;opacity:0;z-index:1;
+ transform:rotate(calc(var(--i) * 36deg)) translateX(120px);animation:fx-twinkle 2.6s ease-in-out infinite;animation-delay:calc(var(--i) * .26s)}
+@keyframes fx-twinkle{0%,100%{opacity:0;scale:.3}50%{opacity:.9;scale:1}}
+.nova-gift.is-unwrapping .gift-stage::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,255,255,0) 70%);z-index:3;animation:fx-flash .7s ease-out forwards}
+@keyframes fx-flash{from{transform:scale(.2);opacity:1}to{transform:scale(14);opacity:0}}
+.nova-gift .gift-open{background:linear-gradient(180deg,#ff6b86,#e23a5c)!important;color:#fff!important;border:0!important;box-shadow:0 14px 30px -12px rgba(255,77,109,.8)!important;font-weight:800!important}
+.nova-gift .gift-note{position:relative;padding:14px 16px!important;border-radius:14px;background:repeating-linear-gradient(180deg,transparent 0 23px,rgba(255,255,255,.07) 23px 24px),rgba(255,255,255,.06)!important;border:0!important;font-style:italic;line-height:24px}
+
+/* ---------- sending a gift (Shop) ---------- */
+.shop-gift-modal{position:relative}
+.shop-gift-modal.is-sending .gift-box{animation:fx-gift-fly 1s cubic-bezier(.5,-0.3,.6,1) forwards!important}
+@keyframes fx-gift-fly{0%{transform:none}25%{transform:translateY(8px) scale(.95) rotate(-4deg)}100%{transform:translate(260px,-320px) scale(.35) rotate(28deg);opacity:0}}
+.shop-gift-modal.is-sending .gift-box::after{content:"";position:absolute;left:50%;bottom:-10px;width:6px;height:140px;margin-left:-3px;border-radius:6px;background:linear-gradient(180deg,#ff4d6d,transparent);transform-origin:top;transform:rotate(-30deg);opacity:.7}
+.shop-gift-modal.is-sending>:not(.gift-hero):not(.shop-dialog-head):not(.gift-sent):not(.fx-confetti){opacity:.18;filter:blur(1px);transition:opacity .35s,filter .35s;pointer-events:none}
+.gift-sent{position:absolute;left:50%;top:58%;z-index:40;display:grid;justify-items:center;gap:6px;padding:22px 30px;border-radius:20px;transform:translate(-50%,-50%);
+ background:rgba(14,15,20,.9);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px -20px rgba(0,0,0,.9);animation:fx-sent-in .45s cubic-bezier(.2,1.4,.3,1) both;text-align:center}
+.gift-sent b{font:800 22px/1.1 system-ui;color:#fff}.gift-sent small{color:rgba(255,255,255,.65);font-size:13px}
+.gift-sent-tick{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#5ef0a0,#1fbf6a);color:#04210f;box-shadow:0 10px 26px -8px rgba(56,224,140,.8);animation:fx-tick .5s .15s cubic-bezier(.2,1.6,.3,1) both}
+.gift-sent-tick svg{width:28px;height:28px;stroke-dasharray:30;stroke-dashoffset:30;animation:fx-draw .4s .45s ease-out forwards}
+@keyframes fx-sent-in{from{opacity:0;transform:translate(-50%,-40%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes fx-tick{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes fx-draw{to{stroke-dashoffset:0}}
+
+/* ---------- crate opening: reel + reveal polish ---------- */
+.nova-unbox{overflow:hidden!important}
+.nova-unbox[open]{animation:fx-gift-in .45s cubic-bezier(.2,1.2,.3,1)}
+.nova-unbox .unbox-reel{position:relative;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 0 60px rgba(0,0,0,.6)}
+.nova-unbox .unbox-reel::before,.nova-unbox .unbox-reel::after{content:"";position:absolute;top:0;bottom:0;width:18%;z-index:2;pointer-events:none}
+.nova-unbox .unbox-reel::before{left:0;background:linear-gradient(90deg,rgba(10,11,15,.95),transparent)}
+.nova-unbox .unbox-reel::after{right:0;background:linear-gradient(270deg,rgba(10,11,15,.95),transparent)}
+.nova-unbox .unbox-marker{z-index:3;box-shadow:0 0 18px rgba(255,255,255,.9),0 0 40px rgba(255,255,255,.4)}
+.nova-unbox .unbox-tile.is-winner{animation:fx-winner .7s cubic-bezier(.2,1.5,.3,1) both;z-index:1}
+@keyframes fx-winner{0%{transform:scale(1)}50%{transform:scale(1.14)}100%{transform:scale(1.08)}}
+.nova-unbox .unbox-feature{position:relative;display:grid;place-items:center;padding:10px 0}
+.nova-unbox .unbox-feature>.unbox-card{position:relative;z-index:1;animation:fx-feature .6s cubic-bezier(.2,1.3,.3,1) both}
+@keyframes fx-feature{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
+.nova-unbox .unbox-grid .unbox-card{animation:fx-feature .45s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(.25s + var(--i,0) * 50ms)}
+
+/* ---------- crate cards: each crate glows in its own colour ---------- */
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case{--cc:120,170,255;position:relative;isolation:isolate}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case.case-effect{--cc:255,160,80}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case.case-banner{--cc:175,120,255}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case.case-decoration2{--cc:90,210,255}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case.case-effect2{--cc:255,120,90}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case.case-banner2{--cc:200,120,255}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case .case-box{background:radial-gradient(55% 60% at 50% 40%,rgba(var(--cc),.32),rgba(var(--cc),.06) 60%,transparent 76%)!important;overflow:hidden}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case .case-box::before{content:"";position:absolute;left:50%;top:44%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;z-index:-1;opacity:0;
+ background:repeating-conic-gradient(from 0deg,rgba(var(--cc),.35) 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);transition:opacity .4s;animation:fx-spin 18s linear infinite}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case:hover .case-box::before{opacity:1}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+ background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.12) 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;transition:background-position .9s ease}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case:hover::after{background-position:-40% 0}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case:hover{border-color:rgba(var(--cc),.55)!important;box-shadow:0 26px 60px -26px rgba(var(--cc),.75)!important;transform:translateY(-4px)}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s!important}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case>.shop-crate-tag{color:rgba(var(--cc),.95)!important}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .case-offers>button:hover:not(:disabled){background:rgba(var(--cc),.22)!important}
+html body.nova-shop-page #legacy-shop .shop-crate-grid .case-offers>button:first-child{background:rgba(var(--cc),.16)!important}
+
+@media (prefers-reduced-motion:reduce){.fx-rays,.fx-confetti,.nova-gift .gift-stage .gift-box,.nova-gift .gift-spark,.shop-gift-modal.is-sending .gift-box,html body.nova-shop-page #legacy-shop .shop-crate-grid .nova-case .case-box::before{animation:none!important}}
+html.reduce-motion .fx-rays,html.reduce-motion .fx-confetti{display:none!important}
+.nova-gift .gift-note{color:rgba(255,255,255,.9)!important;font-size:14px}.nova-gift .gift-note cite{display:block;margin-top:2px;color:rgba(255,255,255,.55);font-style:normal;font-size:12px}

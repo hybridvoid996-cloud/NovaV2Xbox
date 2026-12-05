@@ -22,7 +22,7 @@
  const label=(sel,name,text)=>{const n=document.querySelector(sel);if(n)n.innerHTML=svg(name)+'<span>'+text+'</span>'};
  function apply(){
   set('#tube-menu',svg('menu'));
-  set('#tube-home',  '<span class="tube-mark" aria-hidden="true">'+svg('play')+'</span><b>Nova<i>Tube</i></b>');
+  set('#tube-home',  '<span class="tube-mark" aria-hidden="true">'+svg('play')+'</span><b>YouTube</b>');
   set('#tube-search button',svg('search'));
   set('#tube-refresh',svg('refresh'));
   for(const [page,name]of [['home','home'],['shorts','shorts'],['profile','profile'],['history','history'],['saved','saved'],['liked','liked']]){const s=document.querySelector('[data-tube-page="'+page+'"] > span');if(s)s.innerHTML=svg(name)}

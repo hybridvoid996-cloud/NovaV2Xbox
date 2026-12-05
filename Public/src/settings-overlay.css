@@ -1,0 +1,105 @@
+/* Settings overlay on top of Nova: blurred wallpaper, a 3D gear intro, then the panel sweeps up into place. */
+.nso{position:fixed;inset:0;z-index:2147483400;display:grid;place-items:center;perspective:1200px}
+.nso-back{position:absolute;inset:0;background:rgba(6,8,12,.38);backdrop-filter:blur(18px) saturate(1.2) brightness(.82);-webkit-backdrop-filter:blur(18px) saturate(1.2) brightness(.82);opacity:0;transition:opacity .35s ease}
+.nso.is-in .nso-back{opacity:1}
+/* intro: the gear flies in from deep space while spinning, then settles */
+.nso-intro{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;pointer-events:none;transform-style:preserve-3d}
+.nso-gear{position:relative;width:118px;height:118px;transform-style:preserve-3d;will-change:transform;opacity:0}
+.nso-layer{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(calc(var(--z) * -3.2px));filter:brightness(.42) sepia(.2) hue-rotate(180deg) saturate(2.2)}
+.nso-layer[style*="--z: 0"],.nso-layer[style*="--z:0"]{filter:none}
+.nso-halo{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(170,200,255,.35),rgba(120,160,255,.1) 45%,transparent 70%);opacity:0;will-change:transform,opacity}
+.nso-word{font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.6em;margin-right:-.6em;color:#eef3ff;opacity:0}
+.nso.is-in .nso-gear{animation:nso-gear-in 1s cubic-bezier(.16,1,.3,1) forwards,nso-gear-spin 6s linear 1s infinite}
+.nso.is-in .nso-halo{animation:nso-halo .9s ease .15s forwards}
+.nso.is-in .nso-word{animation:nso-word .7s cubic-bezier(.2,.8,.2,1) .45s forwards}
+@keyframes nso-gear-in{0%{opacity:0;transform:translateZ(-700px) rotateX(55deg) rotateY(-120deg) rotateZ(-200deg)}55%{opacity:1}100%{opacity:1;transform:rotateX(14deg) rotateY(-18deg) rotateZ(0)}}
+@keyframes nso-gear-spin{from{transform:rotateX(14deg) rotateY(-18deg) rotateZ(0)}to{transform:rotateX(14deg) rotateY(-18deg) rotateZ(360deg)}}
+@keyframes nso-halo{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes nso-word{from{opacity:0;letter-spacing:1.2em;margin-right:-1.2em}to{opacity:1}}
+/* the camera dives through the gear as the panel arrives */
+.nso.is-ready .nso-gear{animation:nso-dive .55s cubic-bezier(.5,0,.75,.2) forwards}
+.nso.is-ready .nso-halo,.nso.is-ready .nso-word{animation:nso-fade .35s ease forwards}
+@keyframes nso-dive{from{opacity:1;transform:rotateX(14deg) rotateY(-18deg)}to{opacity:0;transform:translateZ(600px) rotateZ(90deg)}}
+@keyframes nso-fade{to{opacity:0}}
+/* the settings panel: glass sheet that tilts up from below into place */
+.nso-panel{position:relative;width:min(1280px,calc(100vw - 48px));height:min(860px,calc(100vh - 48px));border-radius:22px;overflow:hidden;
+ background:rgba(14,16,22,.34);border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 120px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);
+ opacity:0;transform:translateY(60px) rotateX(18deg) scale(.94);transform-origin:50% 100%;pointer-events:none}
+.nso-panel iframe{display:block;width:100%;height:100%;border:0;background:transparent;color-scheme:dark}
+.nso.is-ready .nso-panel{pointer-events:auto;animation:nso-panel-in .65s cubic-bezier(.16,1,.3,1) .12s forwards}
+@keyframes nso-panel-in{to{opacity:1;transform:none}}
+/* closing: the panel tips back and fades, then the blur clears */
+.nso.is-out .nso-panel{animation:nso-panel-out .38s cubic-bezier(.5,0,.75,0) forwards}
+.nso.is-out .nso-back{opacity:0;transition:opacity .38s ease .05s}
+.nso.is-out .nso-intro{display:none}
+@keyframes nso-panel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(40px) rotateX(-12deg) scale(.95)}}
+/* reduced motion: just fade */
+.nso.nso-calm .nso-intro{display:none}
+.nso.nso-calm.is-ready .nso-panel{animation:nso-fade-in .2s ease forwards}
+.nso.nso-calm .nso-panel{transform:none}
+@keyframes nso-fade-in{to{opacity:1}}
+@media (max-width:700px){.nso-panel{width:100vw;height:100vh;border-radius:0;border:0}}
+/* full screen, like the old settings page (still on top of Nova, with the blurred wallpaper behind) */
+.nso-panel{width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:rgba(10,12,18,.22)!important;transform:translateY(40px) scale(.985);transform-origin:50% 50%}
+
+/* ---------- intro v2: two meshing metal gears on a tilted stage ---------- */
+.nso-intro{gap:30px!important}
+.nso-rig{position:relative;width:250px;height:210px;transform-style:preserve-3d;opacity:0;will-change:transform,opacity}
+.nso.is-in .nso-rig{animation:nso-rig-in 1.05s cubic-bezier(.16,1,.3,1) forwards,nso-rig-float 5s ease-in-out 1.05s infinite}
+@keyframes nso-rig-in{0%{opacity:0;transform:translateZ(-760px) rotateX(55deg) rotateY(-90deg)}50%{opacity:1}100%{opacity:1;transform:rotateX(16deg) rotateY(-20deg)}}
+@keyframes nso-rig-float{0%,100%{transform:rotateX(16deg) rotateY(-20deg) translateY(0)}50%{transform:rotateX(10deg) rotateY(-8deg) translateY(-8px)}}
+.nso-rig .nso-gear{position:absolute;opacity:1!important;animation:none;transform-style:preserve-3d;will-change:transform}
+.nso-rig .nso-gear.big{width:138px;height:138px;left:24px;top:14px}
+.nso-rig .nso-gear.small{width:82px;height:82px;left:146px;top:110px}
+.nso.is-in .nso-rig .nso-gear.big{animation:nso-turn 8s linear infinite!important}
+.nso.is-in .nso-rig .nso-gear.small{animation:nso-turn-back 5.33s linear infinite!important}
+@keyframes nso-turn{to{transform:rotate(360deg)}}
+@keyframes nso-turn-back{from{transform:rotate(15deg)}to{transform:rotate(-345deg)}}
+/* metal: dark steel body layers, a bright face on top */
+.nso-rig .nso-layer{transform:translateZ(calc(var(--z) * -3.4px));filter:brightness(.34) sepia(.35) hue-rotate(185deg) saturate(1.8)}
+.nso-rig .nso-layer[style*="--z: 0"],.nso-rig .nso-layer[style*="--z:0"]{filter:brightness(1) drop-shadow(0 0 0 transparent)}
+.nso-rig .nso-layer[style*="--z: 1"],.nso-rig .nso-layer[style*="--z:1"]{filter:brightness(.62) sepia(.3) hue-rotate(185deg) saturate(1.6)}
+/* light sweep that only lands on the gear's face */
+.nso-sheen{position:absolute;inset:0;transform:translateZ(.6px);pointer-events:none;
+ background:linear-gradient(115deg,transparent 38%,rgba(150,190,255,.0) 40%,rgba(255,255,255,.9) 50%,rgba(150,190,255,0) 60%,transparent 62%);background-size:300% 100%;
+ -webkit-mask:var(--mask) center/contain no-repeat;mask:var(--mask) center/contain no-repeat;animation:nso-sheen 2.6s cubic-bezier(.45,0,.2,1) .7s infinite}
+@keyframes nso-sheen{0%{background-position:120% 0}60%,100%{background-position:-40% 0}}
+.nso-rig .nso-halo{left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;transform:translateZ(-60px)}
+.nso-orbit{position:absolute;left:50%;top:50%;width:286px;height:286px;margin:-143px 0 0 -143px;border-radius:50%;border:1px dashed rgba(190,212,255,.28);transform:translateZ(-30px);animation:nso-turn 24s linear infinite}
+/* title, subtitle and a loading line */
+.nso-foot{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0}
+.nso.is-in .nso-foot{animation:nso-foot-in .7s cubic-bezier(.2,.8,.2,1) .45s forwards}
+@keyframes nso-foot-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nso-foot .nso-word{opacity:1!important;animation:none!important;font:800 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.55em;margin-right:-.55em;color:#f1f5ff}
+.nso-sub{font:500 12.5px "Segoe UI",system-ui,sans-serif;color:rgba(225,233,255,.62);letter-spacing:.02em}
+.nso-bar{position:relative;width:140px;height:2px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.nso-bar i{position:absolute;top:0;bottom:0;left:0;width:42%;border-radius:2px;background:linear-gradient(90deg,transparent,#dfe9ff,transparent);animation:nso-bar 1.3s cubic-bezier(.45,.05,.35,1) infinite}
+@keyframes nso-bar{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+/* exit: the camera dives through the gears */
+.nso.is-ready .nso-rig{animation:nso-rig-out .6s cubic-bezier(.5,0,.75,.2) forwards!important}
+.nso.is-ready .nso-foot{animation:nso-fade .3s ease forwards!important}
+@keyframes nso-rig-out{from{opacity:1;transform:rotateX(16deg) rotateY(-20deg)}to{opacity:0;transform:translateZ(620px) rotateX(0) rotateY(0)}}
+
+/* ---------- intro v3: quiet and quick ---------- */
+.nso-card{display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:translateY(6px)}
+.nso.is-in .nso-card{animation:nso-card-in .4s cubic-bezier(.2,.8,.2,1) .05s forwards}
+@keyframes nso-card-in{to{opacity:1;transform:none}}
+.nso-icon{width:44px;height:44px;fill:none;stroke:#f2f3f6;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+
+
+.nso.is-in .nso-icon{animation:nso-turn-in .9s cubic-bezier(.2,.8,.2,1) .05s both}
+@keyframes nso-draw{to{stroke-dashoffset:0}}
+@keyframes nso-turn-in{from{transform:rotate(-90deg)}to{transform:rotate(0)}}
+.nso-label{font:600 15px/1 "Segoe UI",system-ui,sans-serif;color:#f2f3f6;letter-spacing:.01em}
+.nso-line{position:relative;width:96px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.nso-line i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:2px;background:#f2f3f6;animation:nso-bar 1.1s cubic-bezier(.45,.05,.35,1) infinite}
+/* leaving: the card simply fades as the settings screen slides in */
+.nso.is-ready .nso-card{animation:nso-fade .2s ease forwards!important}
+
+.nso-icon{opacity:0}
+.nso.is-in .nso-icon{animation:nso-icon-in .7s cubic-bezier(.2,.8,.2,1) .05s forwards!important}
+@keyframes nso-icon-in{from{opacity:0;transform:rotate(-120deg) scale(.85)}to{opacity:1;transform:none}}
+/* Clear overlay: one soft blur, no stacked dark or tinted sheets. */
+.nso .nso-back{background:#ffffff02!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+.nso .nso-panel{background:transparent!important;background-image:none!important;border-color:#ffffff30!important;box-shadow:0 20px 65px #0002,inset 0 1px #ffffff10!important}
+.nso .nso-panel iframe{background:transparent!important}

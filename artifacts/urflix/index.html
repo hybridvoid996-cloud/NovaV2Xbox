@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=8" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=8" />
+    <link rel="shortcut icon" href="/favicon.ico?v=8" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png?v=8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="UrFlix" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Every page needs both of these before it can paint anything: the API for
+         the data and the CDN for the hero image. Opening the connections during
+         HTML parse saves the TLS handshake later, which Lighthouse measured at
+         roughly 300ms each. crossorigin only on the API — that is fetched with
+         CORS, while images are not, and a mismatch opens a second connection
+         instead of reusing the warmed one. -->
+    <link rel="preconnect" href="https://image.tmdb.org" />
+    <link rel="preconnect" href="https://api.themoviedb.org" crossorigin />
+    <meta name="theme-color" content="#141414" />
+
+    <!-- SEO -->
+    <!-- The title element MUST live inside these markers. worker.ts replaces
+         only what is between them when injecting per-route meta for crawlers, so
+         a title placed above them survives as a second title element: invalid
+         HTML, and crawlers honour the first, which silently discarded every
+         route-specific title the worker produced. -->
+    <title>UrFlix — Watch Free Movies &amp; TV Shows Online | Free Streaming</title>
+    <meta
+      name="description"
+      content="Watch free movies, TV shows and anime online on UrFlix (urflix.fun). No signup, no downloads: your own movie night, from new releases to the Top 10."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://urflix.fun/" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="UrFlix" />
+    <meta
+      property="og:title"
+      content="UrFlix — Watch Free Movies &amp; TV Shows Online | Free Streaming"
+    />
+    <meta
+      property="og:description"
+      content="Watch free movies, TV shows and anime online on UrFlix (urflix.fun). No signup, no downloads: your own movie night, from new releases to the Top 10."
+    />
+    <meta property="og:image" content="https://urflix.fun/meta_tag.png?v=8" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="UrFlix — Free Movies & TV Shows Online" />
+    <meta property="og:url" content="https://urflix.fun/" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="UrFlix — Watch Free Movies &amp; TV Shows Online" />
+    <meta
+      name="twitter:description"
+      content="Watch free movies, TV shows and anime online on UrFlix (urflix.fun). No signup, no downloads: your own movie night, from new releases to the Top 10."
+    />
+    <meta name="twitter:image" content="https://urflix.fun/meta_tag.png?v=8" />
+    <!-- /SEO -->
+
+    <!-- Structured data: tells Google the site name is "UrFlix" -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "UrFlix",
+            "alternateName": ["urflix", "urflix.fun"],
+            "url": "https://urflix.fun/",
+            "description": "Watch free movies and TV shows online without signup. The best free movie streaming site for trending titles, popular series, and new releases.",
+            "image": "https://urflix.fun/meta_tag.png?v=8",
+            "publisher": { "@id": "https://urflix.fun/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://urflix.fun/search?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://urflix.fun/#organization",
+            "name": "UrFlix",
+            "url": "https://urflix.fun/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://urflix.fun/urflix-logo.png",
+              "width": 1024,
+              "height": 1024
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://urflix.fun/#webpage",
+            "name": "UrFlix - Free Movies & TV Shows Online",
+            "description": "The best free movie website to watch movies and TV shows online without signup.",
+            "url": "https://urflix.fun/",
+            "about": {
+              "@type": "Thing",
+              "name": "Free Movie Streaming"
+            }
+          }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-CUGyNL-5.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B9QoftZJ.css">
+  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:inline-sw">if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/sw.js', { scope: '/' })})}</script></head>
+  <body class="bg-background text-foreground">
+    <div id="root"></div>
+
+    <!--
+      Ad network popunder — one site code per domain.
+
+      Kept as a hostname map rather than one inline tag because the same static
+      index.html is served to every host the worker answers on — the hostname is
+      only known in the browser.
+
+      Two placements are in play here and they are not the same thing. The
+      injector below sits at the end of <body>; the script element it creates is
+      parented to <head>, which is where the network's snippet says a popunder
+      belongs.
+
+      Keeping the injector in <body> is deliberate. The tag is ~68 KB, and a
+      literal tag in <head> is parsed during head parse, competing with the CSS
+      and the hero image for bandwidth on first paint. This site lives on
+      organic search, so that cost is real. An async script does not block
+      whatever it is parented to, so putting the element in <head> satisfies the
+      network without giving that back, and the tag is still active within
+      milliseconds — well before any click, which is all a popunder needs.
+
+      Unlisted hosts — localhost, previews — get no ad tag at all. Delete a
+      domain's line to ship that domain ad-free. There is no in-app toggle;
+      /ads is an analytics dashboard, not an ad switch.
+    -->
+    <!-- ADS -->
+    <script>
+      (function () {
+        // One code per hostname the site answers on: a network scopes a code
+        // to one registered site, and the hostname is only known in the
+        // browser, which is why this is a map rather than an inline tag. An
+        // unlisted host — localhost, previews — gets no tag at all, so delete
+        // a line to ship that domain ad-free.
+        var AD_TAGS = {
+          // Popunder_1, placement 31179101. Same placement as before, moved at
+          // the network's request to their new serving infrastructure: the unit
+          // hash is unchanged, only the host and path shape. The old URL is in
+          // git history rather than here, so a dead address is not shipped in
+          // the markup of every page.
+          "urflix.fun": "https://aarems.org/1/230cc5f0f80713fa5f37a056a66083e6",
+        };
+        var src = AD_TAGS[location.hostname];
+        if (!src) return;
+
+        // A popunder opens a tab, which the network counts as an impression.
+        // From something that will never click, that is invalid traffic, and
+        // enough of it suspends the account — so crawlers and automated
+        // sessions get no tag at all. Repeated from lib/is-bot.ts because this
+        // runs before the bundle exists; keep the two lists in step.
+        if (navigator.webdriver) return;
+        if (
+          /bot|crawl|spider|slurp|headless|phantom|puppeteer|playwright|selenium|lighthouse|preview|scrape|curl|wget|python-requests|axios|http-client|monitor|uptime|pingdom|archiver|facebookexternalhit|whatsapp|telegram|discord/i.test(
+            navigator.userAgent || "",
+          )
+        )
+          return;
+
+        var s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        // Carried over from the network's own snippet. Rocket Loader rewrites
+        // scripts the parser inserts, not ones added this way, so it changes
+        // nothing today — it is here so the tag still behaves if Rocket Loader
+        // is ever switched on for the zone.
+        s.setAttribute("data-cfasync", "false");
+        // Appended to <head>, which is where the network's own snippet says
+        // to put a popunder ("right before the closing </head> tag"). The
+        // injector itself stays at the end of <body>: the tag is ~68 KB, and
+        // running it during head parse would have it competing with the CSS
+        // and the hero image for bandwidth on first paint, which is what this
+        // placement was chosen to avoid. A dynamically inserted async script
+        // behaves the same wherever it is parented, so this satisfies the
+        // network's requirement without giving back the page-speed decision.
+        document.head.appendChild(s);
+      })();
+    </script>
+    <!-- /ADS -->
+  </body>
+</html>
