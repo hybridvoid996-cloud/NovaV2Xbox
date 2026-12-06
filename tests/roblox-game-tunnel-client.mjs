@@ -30,6 +30,14 @@ if(mode==='bad-pin'){
  let reply='';for(;;){const item=await biReader.read();if(item.done)break;reply+=decoder.decode(item.value)}
  assert.equal(reply,'bidirectional echo');
  console.log('stage: bidirectional stream echoed');
+ const large=new Uint8Array(200000);
+ for(let offset=0;offset<large.length;offset+=65536)crypto.getRandomValues(large.subarray(offset,Math.min(offset+65536,large.length)));
+ const largeStream=await transport.createBidirectionalStream(),largeWriter=largeStream.writable.getWriter(),largeReader=largeStream.readable.getReader();
+ await largeWriter.write(large);await largeWriter.close();
+ const chunks=[];let length=0;for(;;){const item=await largeReader.read();if(item.done)break;chunks.push(item.value);length+=item.value.length}
+ const receivedLarge=new Uint8Array(length);let position=0;for(const chunk of chunks){receivedLarge.set(chunk,position);position+=chunk.length}
+ assert.deepEqual(receivedLarge,large);
+ console.log('stage: full-sized incompressible frames echoed');
  const cancelWriter=(await transport.createUnidirectionalStream()).getWriter();
  await cancelWriter.write(encoder.encode('cancel inbound stream'));
  const cancelReader=(await incoming.read()).value.getReader();await cancelReader.read();await cancelReader.cancel();await cancelWriter.abort();

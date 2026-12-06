@@ -26,14 +26,14 @@ export function verifyGameTicket(value,key,now=Date.now()){
 }
 const pausedSources=new WeakMap();
 export function forwardGameFrame(source,target,packet,binary,onFailure){
- if(target.readyState!==WebSocket.OPEN)return onFailure();
+ if(target.readyState!==WebSocket.OPEN)return onFailure('downstream-closed');
  target.send(packet,{binary});
  if(target.bufferedAmount<=1048576||pausedSources.has(source))return;
  source.pause();let timer;const started=Date.now();
  const resume=()=>{clearInterval(timer);pausedSources.delete(source);source.removeListener('close',resume);if(source.readyState===WebSocket.OPEN)source.resume()};
  pausedSources.set(source,resume);
  source.once('close',resume);
- timer=setInterval(()=>{if(target.readyState!==WebSocket.OPEN||Date.now()-started>10000){resume();onFailure();}else if(target.bufferedAmount<262144)resume()},10);
+ timer=setInterval(()=>{if(target.readyState!==WebSocket.OPEN||Date.now()-started>10000){resume();onFailure('buffer-stalled');}else if(target.bufferedAmount<262144)resume()},10);
  timer.unref?.();
 }
 async function authorize(req){
@@ -76,7 +76,7 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
   if(!key()||!gameOriginAllowed(req.headers.origin,env)||total>=15){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,client=>{
    total++;let uid,upstream,finished=false,attached=false;
-   const finish=()=>{if(finished)return;finished=true;clearTimeout(firstTimer);clearTimeout(lifetime);total--;if(uid){const count=(users.get(uid)||1)-1;count?users.set(uid,count):users.delete(uid);}try{client.close()}catch{}try{upstream?.close()}catch{}};
+   const finish=(cause='forward-closed')=>{if(finished)return;finished=true;console.info('Nova game gateway closed: '+cause);clearTimeout(firstTimer);clearTimeout(lifetime);total--;if(uid){const count=(users.get(uid)||1)-1;count?users.set(uid,count):users.delete(uid);}try{client.close(1011,String(cause).slice(0,100))}catch{}try{upstream?.close()}catch{}};
    const firstTimer=setTimeout(()=>{client.close(1008,'Game authorization required');finish()},5000);
    const lifetime=setTimeout(()=>{client.close(1000,'Reconnect game relay');finish()},3600000);
    client.once('message',(data,binary)=>{
@@ -88,7 +88,7 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
      const ticket=verifyGameTicket(message.auth,key());
      if((users.get(ticket.uid)||0)>=2)throw Error();
      uid=ticket.uid;users.set(uid,(users.get(uid)||0)+1);
-     upstream=new WebSocket(upstreamURL,{origin:req.headers.origin,handshakeTimeout:5000,maxPayload:65536});
+     upstream=new WebSocket(upstreamURL,{origin:req.headers.origin,handshakeTimeout:5000,maxPayload:65536,perMessageDeflate:false});
      upstream.once('open',()=>{
       if(finished)return upstream.close();
       attached=true;upstream.send(JSON.stringify({type:'connect',url:message.url,options:message.options||{}}));
@@ -96,14 +96,14 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
      upstream.on('message',(packet,isBinary)=>{
       forwardGameFrame(upstream,client,packet,isBinary,finish);
      });
-     upstream.on('close',finish);upstream.on('error',finish);
+     upstream.on('close',code=>finish('bridge-closed-'+code));upstream.on('error',()=>finish('bridge-error'));
      client.on('message',(packet,isBinary)=>{
       if(!attached)return finish();
       forwardGameFrame(client,upstream,packet,isBinary,finish);
      });
     }catch{client.close(1008,'Invalid game authorization');finish();}
    });
-   client.on('error',finish);client.on('close',finish);
+   client.on('error',()=>finish('browser-error'));client.on('close',code=>finish('browser-closed-'+code));
   });
  }
  return {http,upgrade,close:()=>{for(const client of wss.clients)client.terminate();wss.close()}};

@@ -79,7 +79,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
       }else if(message.type==='incoming'){
        const stream=this.#stream(message.streamId,message.unidirectional,true);
        (message.unidirectional?this.#incomingUni:this.#incomingBi).enqueue(stream);
-      }else if(message.type==='closed')this.#finish({closeCode:message.closeCode||0,reason:''});
+      }else if(message.type==='closed'){report('Game server closed transport ('+(message.closeCode||0)+')');this.#finish({closeCode:message.closeCode||0,reason:''});}
       else if(message.type==='error'&&['request','resolve','handshake','connected'].includes(message.stage)&&/^[A-Za-z]{1,30}$/.test(message.code))throw failure('Game relay '+message.stage+' failed ('+message.code+')');
       else throw failure('The game relay could not establish a verified connection');
      }else this.#binary(bytes(event.data));

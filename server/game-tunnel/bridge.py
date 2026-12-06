@@ -248,7 +248,9 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
     async def bridge(request):
         if request.headers.get("Origin") not in allowed or len(active) >= 8:
             raise web.HTTPForbidden()
-        ws = web.WebSocketResponse(max_msg_size=MAX_FRAME, heartbeat=20)
+        # aiohttp's uncompressed-frame check rejects equality. Keep the
+        # application limit exact while allowing a full-sized wire frame.
+        ws = web.WebSocketResponse(max_msg_size=MAX_FRAME + 1, heartbeat=20, compress=False)
         await ws.prepare(request)
         active.add(ws)
         # Tiny QUIC chunks can arrive in a single game-state burst. Bound memory
@@ -322,6 +324,7 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
                 with contextlib.suppress(Exception):
                     await ws.send_json({"type": "error", "code": code, "stage": stage})
         finally:
+            print('Nova game tunnel closed at ' + stage + ' / websocket ' + str(ws.close_code), flush=True)
             send_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await send_task

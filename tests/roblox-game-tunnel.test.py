@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch, AsyncMock
 from types import SimpleNamespace
 import struct
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from aiohttp import web, ClientSession
@@ -125,6 +126,23 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls,[('stop',3,0),('reset',2,0)])
         with self.assertRaises(ValueError):bridge.GameConnection.binary(protocol,b'\x04'+struct.pack('<II',3,0))
         with self.assertRaises(ValueError):bridge.GameConnection.binary(protocol,b'\x05'+struct.pack('<II',2,0))
+
+    async def test_small_packet_burst_does_not_close_the_websocket(self):
+        async def target(url,options):return bridge.Target('test.qdmux.roblox.com','127.0.0.1',443,'/game')
+        @asynccontextmanager
+        async def session(target,emit):
+            yield SimpleNamespace(start_forwarding=lambda:[emit(b'\x01game') for _ in range(300)])
+        runner=web.AppRunner(bridge.create_app(target_policy=target,session_factory=session))
+        await runner.setup();site=web.TCPSite(runner,'127.0.0.1',0);await site.start()
+        try:
+            async with ClientSession() as client:
+                async with client.ws_connect('http://127.0.0.1:'+str(site._server.sockets[0].getsockname()[1])+'/game',headers={'Origin':'http://localhost:8780'}) as socket:
+                    await socket.send_json({'type':'connect','url':'https://test.qdmux.roblox.com/game'})
+                    self.assertEqual((await socket.receive_json(timeout=3))['type'],'ready')
+                    for _ in range(300):self.assertEqual((await socket.receive(timeout=3)).data,b'\x01game')
+                    self.assertFalse(socket.closed)
+                    await socket.send_json({'type':'close'})
+        finally:await runner.cleanup()
 
     async def test_pinned_certificate_lifetime_and_digest(self):
         bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),))
