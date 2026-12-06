@@ -1,0 +1,15 @@
+/* One small blur per surface; avoid repeatedly filtering the same moving wallpaper. */
+html:not(.nova-low-power) body.nova-main:not(#nova-perf)>header,
+html:not(.nova-low-power) body.nova-main:not(#nova-perf) :is(nav.main-dock,#home-continue,.main-home-status,.home-more-controls){
+ backdrop-filter:blur(6px)!important;
+ -webkit-backdrop-filter:blur(6px)!important;
+}
+html body.nova-main:not(#nova-perf)>header :is(nav,.main-profile,button),
+html body.nova-main:not(#nova-perf) :is(nav.main-dock,#home-continue) button{
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+/* Keep covered decoration asleep while leaving loaders and application content alone. */
+body.nova-content-active :is(.nova-ambient i,.main-mond-clock *,#home-continue .fx-layer){
+ animation-play-state:paused!important;
+}
