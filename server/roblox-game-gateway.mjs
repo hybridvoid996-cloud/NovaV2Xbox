@@ -24,6 +24,18 @@ export function verifyGameTicket(value,key,now=Date.now()){
     data.exp<=now||data.exp-data.iat>600000)throw Error('Expired game ticket');
  return data;
 }
+const pausedSources=new WeakMap();
+export function forwardGameFrame(source,target,packet,binary,onFailure){
+ if(target.readyState!==WebSocket.OPEN)return onFailure();
+ target.send(packet,{binary});
+ if(target.bufferedAmount<=1048576||pausedSources.has(source))return;
+ source.pause();let timer;const started=Date.now();
+ const resume=()=>{clearInterval(timer);pausedSources.delete(source);source.removeListener('close',resume);if(source.readyState===WebSocket.OPEN)source.resume()};
+ pausedSources.set(source,resume);
+ source.once('close',resume);
+ timer=setInterval(()=>{if(target.readyState!==WebSocket.OPEN||Date.now()-started>10000){resume();onFailure();}else if(target.bufferedAmount<262144)resume()},10);
+ timer.unref?.();
+}
 async function authorize(req){
  const {auth}=await services(false);
  const who=await auth.verifyIdToken(String(req.headers.authorization||'').replace(/^Bearer /,''),true);
@@ -82,13 +94,12 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
       attached=true;upstream.send(JSON.stringify({type:'connect',url:message.url,options:message.options||{}}));
      });
      upstream.on('message',(packet,isBinary)=>{
-      if(client.readyState!==WebSocket.OPEN||client.bufferedAmount>1048576)return finish();
-      client.send(packet,{binary:isBinary});
+      forwardGameFrame(upstream,client,packet,isBinary,finish);
      });
      upstream.on('close',finish);upstream.on('error',finish);
      client.on('message',(packet,isBinary)=>{
-      if(!attached||upstream.readyState!==WebSocket.OPEN||upstream.bufferedAmount>1048576)return finish();
-      upstream.send(packet,{binary:isBinary});
+      if(!attached)return finish();
+      forwardGameFrame(client,upstream,packet,isBinary,finish);
      });
     }catch{client.close(1008,'Invalid game authorization');finish();}
    });

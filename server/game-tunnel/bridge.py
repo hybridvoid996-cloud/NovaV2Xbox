@@ -251,7 +251,9 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
         ws = web.WebSocketResponse(max_msg_size=MAX_FRAME, heartbeat=20)
         await ws.prepare(request)
         active.add(ws)
-        outgoing = asyncio.Queue(maxsize=128)
+        # Tiny QUIC chunks can arrive in a single game-state burst. Bound memory
+        # by bytes without treating a modest number of small chunks as overflow.
+        outgoing = asyncio.Queue(maxsize=4096)
         queued_bytes = 0
         overflowing = False
 
@@ -262,6 +264,7 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
             size = len(item) if isinstance(item, bytes) else 512
             if queued_bytes + size > MAX_QUEUE or outgoing.full():
                 overflowing = True
+                print('Nova game tunnel receive buffer exhausted', flush=True)
                 asyncio.create_task(ws.close(code=1011, message=b"Game receive limit"))
                 return
             queued_bytes += size

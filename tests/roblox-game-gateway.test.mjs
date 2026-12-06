@@ -3,10 +3,21 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {once} from 'node:events';
 import WebSocket,{WebSocketServer} from 'ws';
-import {createGameGateway,gameTicket,verifyGameTicket,gameOriginAllowed} from '../server/roblox-game-gateway.mjs';
+import {createGameGateway,gameTicket,verifyGameTicket,gameOriginAllowed,forwardGameFrame} from '../server/roblox-game-gateway.mjs';
 import {proxyPlayerSource,gameTunnelPrelude} from '../server/roblox-proxy-player.mjs';
 import {readFile} from 'node:fs/promises';
 const key='test-only-game-ticket-key-'.repeat(3),origin='https://nova.example';
+
+test('a game-data burst pauses the source and resumes without disconnecting',async()=>{
+ const {EventEmitter}=await import('node:events');const source=new EventEmitter();let paused=0,resumed=0,failed=0,sent=0;
+ Object.assign(source,{readyState:WebSocket.OPEN,pause(){paused++},resume(){resumed++}});
+ const target={readyState:WebSocket.OPEN,bufferedAmount:1200000,send(){sent++}};
+ forwardGameFrame(source,target,Buffer.from('game'),true,()=>failed++);
+ forwardGameFrame(source,target,Buffer.from('queued'),true,()=>failed++);
+ assert.equal(sent,2);assert.equal(paused,1);assert.equal(failed,0);
+ target.bufferedAmount=0;await new Promise(resolve=>setTimeout(resolve,30));
+ assert.equal(resumed,1);assert.equal(failed,0);assert.equal(source.listenerCount('close'),0);
+});
 test('game tickets reject changed signatures, wrong keys and expired grants',()=>{
  const token=gameTicket('owner',key,1000000);
  assert.equal(verifyGameTicket(token,key,1000010).uid,'owner');
