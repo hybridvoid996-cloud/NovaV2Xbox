@@ -18,6 +18,9 @@ if(mode==='bad-pin'){
  await writer.write(encoder.encode('datagram echo'));
  assert.equal(decoder.decode((await reader.read()).value),'datagram echo');
  console.log('stage: datagram echoed');
+ await writer.write(encoder.encode('larger incoming datagram'));
+ assert.equal((await reader.read()).value.length,1100);
+ console.log('stage: incoming datagrams preserve the peer payload size');
  const incoming=transport.incomingUnidirectionalStreams.getReader();
  const uni=await transport.createUnidirectionalStream(),uniWriter=uni.getWriter();
  await uniWriter.write(encoder.encode('unidirectional echo'));await uniWriter.close();

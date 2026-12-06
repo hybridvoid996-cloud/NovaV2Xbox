@@ -122,7 +122,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   }
   #binary(data){
    if(!this.#isReady||data.length>FRAME||!data.length)throw failure('Invalid game frame');
-   if(data[0]===1){if(data.length-1>this.datagrams.maxDatagramSize)throw failure('Invalid datagram');this.#datagramRead.push(data.slice(1));return;}
+   if(data[0]===1){this.#datagramRead.push(data.slice(1));return;}
    if(data.length<5)throw failure('Invalid stream frame');
    const id=new DataView(data.buffer,data.byteOffset,data.byteLength).getUint32(1,true),stream=this.#streams.get(id);
    if(!stream)throw failure('Unknown incoming game stream');

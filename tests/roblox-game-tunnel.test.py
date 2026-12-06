@@ -41,7 +41,7 @@ class Echo(QuicConnectionProtocol):
             if isinstance(item,HeadersReceived):
                 self.http.send_headers(item.stream_id,[(b':status',b'200')])
             elif isinstance(item,DatagramReceived):
-                self.http.send_datagram(item.stream_id,item.data)
+                self.http.send_datagram(item.stream_id,b'x'*1100 if item.data==b'larger incoming datagram' else item.data)
             elif isinstance(item,WebTransportStreamDataReceived):
                 sid=item.stream_id
                 if sid&2:

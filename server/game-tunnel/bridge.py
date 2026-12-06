@@ -141,7 +141,7 @@ class GameConnection(QuicConnectionProtocol):
                     else:
                         self.accepted.set_exception(ConnectionError("Game server rejected WebTransport status " + status.decode('ascii', errors='replace')[:3]))
             elif isinstance(item, DatagramReceived) and item.stream_id == self.session:
-                if len(item.data) <= MAX_DATAGRAM:
+                if len(item.data) <= MAX_FRAME - 1:
                     self.deliver(b"\x01" + item.data)
             elif isinstance(item, WebTransportStreamDataReceived) and item.session_id == self.session:
                 if item.stream_id not in self.streams:
