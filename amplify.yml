@@ -1,3 +1,4 @@
+# main is mirrored to the AWS deployment branch by .github/workflows/publish-main.yml.
 version: 1
 frontend:
   phases:
