@@ -249,7 +249,7 @@ async function upstream({ url, method, headers, body }) {
   const gameJoin = roblox && target.hostname === "gamejoin.roblox.com" && method === "POST";
   out.set("origin", roblox ? "https://www.roblox.com" : target.origin);
   out.set("referer", roblox ? "https://www.roblox.com/" : `${target.origin}/`);
-  if (gameJoin) {
+  if (gameJoin) { window.NovaRobloxDiagnostics?.record("join-start","Requesting a Roblox game server");
     if (!/Roblox\/Web\b/i.test(out.get("rbx-user-agent") || "")) out.set("rbx-user-agent", "Roblox/Darwin");
     body = joinNamedServer(target, body);
   } else if (roblox && out.has("rbx-user-agent")) {
@@ -269,7 +269,7 @@ async function upstream({ url, method, headers, body }) {
       );
     }),
   ]).finally(() => clearTimeout(timer));
-  let data = await new Response(response.body).arrayBuffer();
+  let data = await new Response(response.body).arrayBuffer();window.NovaRobloxDiagnostics?.resourceResponse(target,response.status);if(gameJoin)window.NovaRobloxDiagnostics?.joinResponse(response.status,data);
 
   let jar = null;
   const kept = [];
@@ -297,7 +297,7 @@ navigator.serviceWorker.addEventListener("message", async (event) => {
     const result = await upstream(message);
     port.postMessage({ ok: true, ...result }, [result.body]);
   } catch (error) {
-    console.error("[blox] relay failed:", message.method, message.url, error);
+    window.NovaRobloxDiagnostics?.fail(error);console.error("[blox] A Roblox resource relay failed.");
     port.postMessage({ ok: false, error: String(error?.message || error) });
   }
 });

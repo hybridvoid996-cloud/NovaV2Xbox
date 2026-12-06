@@ -19,6 +19,9 @@ export function prepareRobloxHost(source) {
   .replace('await epoxy.init();','await Promise.race([epoxy.init(),new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox web connection timed out. This network may block the connection server.")),20000))]);window.NovaRobloxDiagnostics?.record("web-ready","Roblox web connection ready");')
   .replace('await navigator.serviceWorker.ready;','await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox connection worker timed out. Reload the page.")),15000))]);')
   .replace('say(error.message || String(error));','window.NovaRobloxDiagnostics?.fail(error);say(error.message || String(error));')
+  .replace('if (gameJoin) {','if (gameJoin) { window.NovaRobloxDiagnostics?.record("join-start","Requesting a Roblox game server");')
+  .replace('let data = await new Response(response.body).arrayBuffer();','let data = await new Response(response.body).arrayBuffer();window.NovaRobloxDiagnostics?.resourceResponse(target,response.status);if(gameJoin)window.NovaRobloxDiagnostics?.joinResponse(response.status,data);')
+  .replace('console.error("[blox] relay failed:", message.method, message.url, error);','window.NovaRobloxDiagnostics?.fail(error);console.error("[blox] A Roblox resource relay failed.");')
   .replace('placeId: String(game.rootPlaceId),','universeId: game.universeId, placeId: String(game.rootPlaceId),').replace('size=150x150&format=Webp','size=512x512&format=Webp').replace('function showLauncher() {','function showLauncher() { location.replace("/roblox.html"); return;')
   .replace('boot().catch(', 'if (!new URL(import.meta.url).searchParams.has("library")) boot().catch(')
   + `\ndocument.getElementById('loading-cancel')?.addEventListener('click',()=>location.assign('/roblox.html'));\nexport {robloxJson,searchGames,upstream};

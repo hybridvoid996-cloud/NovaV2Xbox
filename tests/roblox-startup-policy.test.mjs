@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {browserRequirements,selectGameRenderer,startupFailure,engineMilestone} from '../Public/src/roblox-startup-policy.mjs';
+import {browserRequirements,selectGameRenderer,startupFailure,engineMilestone,engineWarning,joinResponseSummary,startupWaitReason} from '../Public/src/roblox-startup-policy.mjs';
 const supported=()=>({isSecureContext:true,crossOriginIsolated:true,SharedArrayBuffer:class{},BroadcastChannel:class{},WebAssembly:{Suspending(){},promising(){}},navigator:{serviceWorker:{}}});
 test('an older managed browser gets a clear JSPI error before downloading the engine',()=>{
  const scope=supported();assert.equal(browserRequirements(scope),'');scope.WebAssembly={};assert.match(browserRequirements(scope),/JSPI/);
@@ -37,4 +37,20 @@ test('only named engine milestones enter the console-derived log',()=>{
  assert.equal(engineMilestone('cookie=private token=private'),null);
  assert.deepEqual(engineMilestone('[WASM-TIMING] onRuntimeInitialized: +1234ms'),['runtime','Engine runtime initialized']);
  assert.deepEqual(engineMilestone('[WasmPlayer] Selected WebGL'),['renderer','Graphics: WebGL']);
+});
+test('engine readiness is distinct from joining a Roblox server',()=>{
+ assert.match(engineMilestone('[WASM-TIMING] createWebClient resolved: +15000ms')[1],/waiting for the game connection/);
+ assert.match(startupWaitReason(new Set(['runtime-ready'])),/no game join request/);
+ assert.match(startupWaitReason(new Set(['runtime-ready','join-start'])),/join request started/);
+ assert.match(startupWaitReason(new Set(['tunnel-connected'])),/scene has not opened/);
+});
+test('join response logging retains status and configuration presence but never the join credentials',()=>{
+ const body=new TextEncoder().encode(JSON.stringify({status:2,joinScript:{token:'SECRET',gameFqdn:'private.roblox.com'}}));
+ const summary=joinResponseSummary(200,body);assert.match(summary,/HTTP 200; Roblox status 2; game configuration received/);assert(!summary.includes('SECRET'));assert(!summary.includes('private.roblox.com'));
+ assert.match(joinResponseSummary(403,new TextEncoder().encode('blocked')),/HTTP 403/);
+});
+test('worker and asset failures can be reported without raw console text',()=>{
+ assert.match(engineWarning('pthread initialization failed token=SECRET')[1],/runtime thread/);
+ assert.equal(engineWarning('session-token=SECRET'),null);
+ assert(!engineWarning('Failed to load https://private.example/?token=SECRET')[1].includes('SECRET'));
 });

@@ -22,8 +22,28 @@ export function engineMilestone(text){
  if(/\[WASM-TIMING\] preInit/.test(text))return ['preinit','Engine initializing'];
  if(/\[WASM-TIMING\] onRuntimeInitialized/.test(text))return ['runtime','Engine runtime initialized'];
  if(/\[WASM-TIMING\] preRun/.test(text))return ['prerun','Starting the game runtime'];
- if(/\[WASM-TIMING\] createWebClient resolved/.test(text))return ['runtime-ready','Engine startup completed'];
+ if(/\[WASM-TIMING\] createWebClient resolved/.test(text))return ['runtime-ready','Engine initialized; waiting for the game connection'];
  return null;
+}
+export function engineWarning(text){
+ if(/no startup place id/i.test(text))return ['launch-missing','LAUNCH: The engine did not receive a startup place ID.'];
+ if(/authentication failed|not authenticated|not authorized|invalid authentication/i.test(text))return ['engine-auth','AUTH: The engine reported a Roblox authentication failure.'];
+ if(/(?:worker|pthread|thread)[\s\S]{0,70}(?:failed|exception|crashed)/i.test(text))return ['engine-worker','WORKER: A game runtime thread reported a startup failure.'];
+ if(/(?:failed to (?:load|open)|could not load|download failed)/i.test(text))return ['engine-resource','RESOURCE: The engine could not load a required startup resource.'];
+ if(/(?:WebGL|WebGPU|shader|framebuffer)[\s\S]{0,70}(?:failed|unsupported|lost|incomplete)/i.test(text))return ['engine-graphics','GRAPHICS: The engine reported a rendering initialization failure.'];
+ if(/\[LoadingScreen\] Engine failure/i.test(text))return ['engine-join-failed','JOIN: Roblox reported a game startup failure.'];
+ return null;
+}
+export function joinResponseSummary(status,body){
+ let info='';try{if(body?.byteLength<524288){const data=JSON.parse(new TextDecoder().decode(body));if(Number.isInteger(data.status)&&data.status>=0&&data.status<=999)info+='; Roblox status '+data.status;info+=data.joinScript?'; game configuration received':'; no game configuration in this reply';}}catch{}
+ return 'Game join response: HTTP '+(Number.isInteger(status)?status:0)+info;
+}
+export function startupWaitReason(seen){
+ if(seen.has('tunnel-connected'))return 'The game tunnel connected, but the scene has not opened. Game assets or rendering are still pending.';
+ if(seen.has('tunnel-opening'))return 'The engine is waiting for the game tunnel handshake. The relay or game server has not completed the connection.';
+ if(seen.has('join-start'))return 'The game join request started, but the game transport has not opened. Check the join response and resource errors in this log.';
+ if(seen.has('runtime-ready'))return 'The engine initialized, but no game join request was observed. The runtime or its startup assets may be stuck before joining.';
+ return 'The engine has not completed startup. Check the most recent browser, download, or graphics stage above.';
 }
 export async function selectGameRenderer({requested='',gpu,webgl,timeout=4000}){
  if(requested==='webgl'){if(!webgl())throw Error('WebGL 2 is unavailable on this device.');return {renderer:'webgl',fallback:false};}
