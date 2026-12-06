@@ -19,7 +19,7 @@ export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const a
   const live=animeProviders.catalog({fresh});
   // If the first response must use a snapshot, a slower live result still refreshes the cache.
   live.then(result=>{cache.set(key,{data:result,until:now()+60000})},()=>{});
-  const result=await bounded(live,2800)||await bounded(original,200)||old?.data||await animeSnapshot();
+  const result=await bounded(live,2800)||old?.data||await animeSnapshot()||await bounded(original,200);
   if(!result)return reply(502,{error:'Anime updates could not connect. Please retry.'});
   if(!result.cached)cache.set(key,{data:result,until:now()+60000});
   return reply(200,result);
@@ -30,6 +30,7 @@ export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const a
   const data=live?{...(base||{}),...live,episodeItems:(live.episodeItems||[]).map(e=>{const fallback=(base?.episodeItems||[]).find(v=>v.number===e.number)||{};return {...fallback,...e,still:e.still||fallback.still||'',name:/^Episode \d+$/.test(e.name||'')?fallback.name||e.name:e.name}})}:base||old?.data||await animeSnapshot(id);
   if(!data)return reply(502,{error:'This anime could not connect. Please retry.'});
   const mapped=await bounded(resolveAnimeBackup(data,backup),1200);let result=mapped?{...data,playbackBackup:mapped}:data;
+  if(!result.animePlayers?.length){const saved=await animeSnapshot(id);if(saved?.animePlayers?.length)result={...result,animePlayers:saved.animePlayers};}
   if(mapped?.type==='tv'){const segment=mapped.segments?.[0];if(segment){const seasonData=await bounded(backup('season',new URLSearchParams({id:String(mapped.id),type:'tv',season:String(segment.season)})),1600);if(seasonData?.episodes){result={...result,episodeItems:Array.from({length:data.episodes},(_,i)=>{const original=(data.episodeItems||[]).find(e=>e.number===i+1)||{number:i+1},extra=seasonData.episodes.find(e=>(e.number||e.episode)===i+1)||{};return {...original,name:extra.name||extra.title||original.name,overview:original.overview||extra.overview||'',still:original.still||extra.still||extra.still_path||'',runtime:original.runtime||extra.runtime}})}}}}
 
   cache.set(key,{data:result,until:now()+(result.cached?15000:60000)});

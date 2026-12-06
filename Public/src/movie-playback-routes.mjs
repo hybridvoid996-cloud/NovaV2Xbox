@@ -1,11 +1,11 @@
 import {movieEmbedPath} from './movie-title-view.mjs?v=20261114-movies1';
 export function moviePlaybackRoutes(item){
  const embed=movieEmbedPath(item);
- if(item.type==='anime')return [...animeProviderRoutes(item),'https://framextv.xyz'+embed,...(item.playbackBackup?.audio===item.audio?mappedAnimeRoutes(item):[])];
+ if(item.type==='anime')return animeProviderRoutes(item);
  if(!['movie','tv'].includes(item.type))throw Error('Unsupported title type');
  const first=item.type==='tv'?'/watch/show/'+embed.split('/').slice(3).join('/'):'/watch/'+item.id;
  const cinejoy='https://cinejoy.pk'+(item.type==='tv'?'/watch/tv/'+embed.split('/').slice(3).join('/'):'/watch/movie/'+item.id);
- const primary=item.playbackSource==='cinejoy'?[cinejoy,'https://cno.to'+first,'https://framextv.xyz'+embed]:['https://cno.to'+first,'https://framextv.xyz'+embed,cinejoy];
+ const primary=[cinejoy,'https://cno.to'+first,'https://framextv.xyz'+embed];
  return [...(item.playbackSource==='youshows'?youshowsPlaybackRoutes(item):[]),...primary,...urflixPlaybackRoutes(item),...cinevaPlaybackRoutes(item),...achcromaBackupRoutes(item),...abstractMovieRoutes(item),...movyPlaybackRoutes(item),...shuttlePlaybackRoutes(item)];
 }
 export function cinevaPlaybackRoutes(item) {

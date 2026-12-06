@@ -22,3 +22,10 @@ body #loading[data-state=error] .movie-simple-spinner{animation:none!important}
 @keyframes nova-loading-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){body #loading .movie-simple-loading,body #loading .movie-simple-spinner,body #loading .nova-loading-track i{animation:none!important}body #loading .nova-loading-track i{left:28%;opacity:.65}}
 html.reduce-motion body #loading .movie-simple-loading,html.reduce-motion body #loading .movie-simple-spinner,html.reduce-motion body #loading .nova-loading-track i{animation:none!important}
+
+/* A plain video buffer indicator, with no logo or simulated progress. */
+body #loading .movie-simple-spinner{display:block!important;width:36px!important;height:36px!important;min-height:36px!important;border:3px solid #ffffff24!important;border-top-color:#fff!important;border-radius:50%!important;background:none!important;box-shadow:none!important;margin:0 0 20px!important;animation:movie-buffer-spin .8s linear infinite!important}
+body #loading .movie-simple-spinner img,body #loading .nova-loading-label,body #loading .nova-loading-track{display:none!important}
+body #loading #movie-loading-title{font-size:17px!important;letter-spacing:0!important}
+@keyframes movie-buffer-spin{to{rotate:360deg}}
+html.reduce-motion body #loading .movie-simple-spinner{animation:none!important;border-color:#ffffff65!important}
