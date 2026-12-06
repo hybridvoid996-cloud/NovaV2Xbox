@@ -8,7 +8,8 @@ export function prepareGameProxy(){
   const diagnostics=new BroadcastChannel('nova-roblox-game-diagnostics');
   const line=document.createElement('small');line.id='nova-game-tunnel-status';line.textContent='Checking Nova game authorization…';line.style.cssText='display:block;margin-top:12px;max-width:32em;color:#bbb;font:12px system-ui';
   document.querySelector('.loading-card')?.append(line);
-  diagnostics.onmessage=({data})=>{if(typeof data==='string')line.textContent=data.slice(0,160)};
+  const stages=[];
+  diagnostics.onmessage=({data})=>{if(typeof data==='string'){stages.push(data.slice(0,160));if(stages.length>8)stages.shift();line.textContent=stages.join(' · ')}};
   line.textContent='Updating game connection…';
   await (await import('./roblox-worker-ready.mjs')).refreshRobloxWorker();
   line.textContent='Checking Nova game authorization…';

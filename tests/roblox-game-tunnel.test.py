@@ -6,6 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch, AsyncMock
+from types import SimpleNamespace
+import struct
 from datetime import datetime, timedelta, timezone
 
 from aiohttp import web, ClientSession
@@ -113,6 +115,16 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(target.port,64292)
         self.assertEqual(target.path,'/game?session=test')
         resolver.assert_awaited_once_with('abc.qdmux.roblox.com',64292,type=bridge.socket.SOCK_DGRAM)
+
+    async def test_incoming_stream_cancel_stops_reading_instead_of_resetting_write(self):
+        calls=[]
+        quic=SimpleNamespace(_streams={},stop_stream=lambda sid,code:calls.append(('stop',sid,code)),reset_stream=lambda sid,code:calls.append(('reset',sid,code)))
+        protocol=SimpleNamespace(streams={2,3},_quic=quic,transmit=lambda:None)
+        bridge.GameConnection.binary(protocol,b'\x05'+struct.pack('<II',3,0))
+        bridge.GameConnection.binary(protocol,b'\x04'+struct.pack('<II',2,0))
+        self.assertEqual(calls,[('stop',3,0),('reset',2,0)])
+        with self.assertRaises(ValueError):bridge.GameConnection.binary(protocol,b'\x04'+struct.pack('<II',3,0))
+        with self.assertRaises(ValueError):bridge.GameConnection.binary(protocol,b'\x05'+struct.pack('<II',2,0))
 
     async def test_pinned_certificate_lifetime_and_digest(self):
         bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),))

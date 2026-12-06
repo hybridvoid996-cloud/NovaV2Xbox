@@ -30,6 +30,13 @@ if(mode==='bad-pin'){
  let reply='';for(;;){const item=await biReader.read();if(item.done)break;reply+=decoder.decode(item.value)}
  assert.equal(reply,'bidirectional echo');
  console.log('stage: bidirectional stream echoed');
+ const cancelWriter=(await transport.createUnidirectionalStream()).getWriter();
+ await cancelWriter.write(encoder.encode('cancel inbound stream'));
+ const cancelReader=(await incoming.read()).value.getReader();await cancelReader.read();await cancelReader.cancel();await cancelWriter.abort();
+ await new Promise(resolve=>setTimeout(resolve,50));
+ await writer.write(encoder.encode('still connected after cancel'));
+ assert.equal(decoder.decode((await reader.read()).value),'still connected after cancel');
+ console.log('stage: stream cancellation preserved the game connection');
  await assert.rejects(writer.write(new Uint8Array(transport.datagrams.maxDatagramSize+1)),RangeError);
  transport.close();await transport.closed;
  console.log('Real QUIC datagrams, both stream directions, orderly close and datagram limits passed.');

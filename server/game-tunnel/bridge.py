@@ -25,7 +25,7 @@ from aioquic.asyncio.protocol import QuicConnectionProtocol
 from aioquic.h3.connection import H3Connection, H3_ALPN, H3Stream, FrameType
 from aioquic.h3.events import HeadersReceived, DatagramReceived, WebTransportStreamDataReceived
 from aioquic.quic.configuration import QuicConfiguration
-from aioquic.quic.events import HandshakeCompleted, ConnectionTerminated, StreamReset
+from aioquic.quic.events import HandshakeCompleted, ConnectionTerminated, StreamReset, StopSendingReceived
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -139,7 +139,7 @@ class GameConnection(QuicConnectionProtocol):
                     if status == b"200":
                         self.accepted.set_result(True)
                     else:
-                        self.accepted.set_exception(ConnectionError("Game server rejected WebTransport"))
+                        self.accepted.set_exception(ConnectionError("Game server rejected WebTransport status " + status.decode('ascii', errors='replace')[:3]))
             elif isinstance(item, DatagramReceived) and item.stream_id == self.session:
                 if len(item.data) <= MAX_DATAGRAM:
                     self.deliver(b"\x01" + item.data)
@@ -158,6 +158,8 @@ class GameConnection(QuicConnectionProtocol):
                     self.deliver(b"\x03" + struct.pack("<I", item.stream_id))
         if isinstance(event, StreamReset) and event.stream_id in self.streams:
             self.deliver(b"\x04" + struct.pack("<II", event.stream_id, event.error_code & 0xFFFFFFFF))
+        if isinstance(event, StopSendingReceived) and event.stream_id in self.streams:
+            self.deliver(b"\x05" + struct.pack("<II", event.stream_id, event.error_code & 0xFFFFFFFF))
         if isinstance(event, ConnectionTerminated) and not self.ended:
             self.ended = True
             if not self.accepted.done():
@@ -200,9 +202,9 @@ class GameConnection(QuicConnectionProtocol):
             if len(data) - 1 > MAX_DATAGRAM:
                 raise ValueError("Game datagram too large")
             self.http.send_datagram(self.session, data[1:])
-        elif data[0] in (2, 3, 4) and len(data) >= 5:
+        elif data[0] in (2, 3, 4, 5) and len(data) >= 5:
             sid = struct.unpack_from("<I", data, 1)[0]
-            if sid not in self.streams or sid & 2 and sid & 1:
+            if sid not in self.streams or (sid & 2 and ((sid & 1 and data[0] != 5) or (not sid & 1 and data[0] == 5))):
                 raise ValueError("Invalid outbound game stream")
             if data[0] == 2:
                 pending = sum(len(s.sender._buffer) for s in self._quic._streams.values())
@@ -213,6 +215,8 @@ class GameConnection(QuicConnectionProtocol):
                 self._quic.send_stream_data(sid, b"", end_stream=True)
             elif data[0] == 4 and len(data) == 9:
                 self._quic.reset_stream(sid, struct.unpack_from("<I", data, 5)[0])
+            elif data[0] == 5 and len(data) == 9:
+                self._quic.stop_stream(sid, struct.unpack_from("<I", data, 5)[0])
             else:
                 raise ValueError("Invalid stream frame")
         else:
@@ -276,12 +280,16 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
                     queued_bytes -= size
 
         send_task = asyncio.create_task(sender())
+        stage = 'request'
         try:
             first = await asyncio.wait_for(ws.receive_json(), 5)
             if first.get("type") != "connect":
                 raise ValueError("Expected game connection")
+            stage = 'resolve'
             target = await target_policy(first.get("url"), first.get("options") or {})
+            stage = 'handshake'
             async with session_factory(target, emit) as protocol:
+                stage = 'connected'
                 emit({"type": "ready", "maxDatagramSize": MAX_DATAGRAM})
                 protocol.start_forwarding()
                 async for message in ws:
@@ -304,10 +312,12 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
                         break
                     if send_task.done():
                         await send_task
-        except (ValueError, ConnectionError, OSError, asyncio.TimeoutError):
+        except (ValueError, ConnectionError, OSError, asyncio.TimeoutError) as error:
+            code = type(error).__name__
+            print('Nova game tunnel failure: ' + stage + ' / ' + code, flush=True)
             if not ws.closed:
                 with contextlib.suppress(Exception):
-                    await ws.send_json({"type": "error", "message": "The game relay could not establish a verified connection."})
+                    await ws.send_json({"type": "error", "code": code, "stage": stage})
         finally:
             send_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):

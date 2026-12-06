@@ -6,9 +6,9 @@ import {prepareRobloxServiceWorker} from '../server/roblox-service-worker.mjs';
 import {refreshRobloxWorker} from '../Public/src/roblox-worker-ready.mjs';
 
 test('Roblox worker leaves Nova and Firebase requests outside the game relay',async()=>{
- const source=await readFile('.codex-research/webblox-built/webblox/sw.js','utf8');
+ const source=await readFile(new URL('../Public/blox/sw.js',import.meta.url),'utf8');
  let listener;const context={URL,Set,Headers,Response,self:{registration:{scope:'http://localhost:8780/blox/'},location:{origin:'http://localhost:8780'},addEventListener:(type,fn)=>{if(type==='fetch')listener=fn},clients:{get:async()=>null,matchAll:async()=>[]}},setTimeout,clearTimeout};
- vm.runInNewContext(prepareRobloxServiceWorker(source),context);
+ vm.runInNewContext(source,context);
  for(const url of ['https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js','https://securetoken.googleapis.com/v1/token','https://identitytoolkit.googleapis.com/v1/accounts:lookup','https://nova-relay.gafch90b3s1qp.us-east-2.cs.amazonlightsail.com/api/roblox-game','http://localhost:8780/src/account-firebase.js','https://roblox.com.attacker.example/file']){
   let relayed=false;listener({request:new Request(url),respondWith(){relayed=true}});assert.equal(relayed,false,url);
  }

@@ -80,12 +80,13 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
        const stream=this.#stream(message.streamId,message.unidirectional,true);
        (message.unidirectional?this.#incomingUni:this.#incomingBi).enqueue(stream);
       }else if(message.type==='closed')this.#finish({closeCode:message.closeCode||0,reason:''});
+      else if(message.type==='error'&&['request','resolve','handshake','connected'].includes(message.stage)&&/^[A-Za-z]{1,30}$/.test(message.code))throw failure('Game relay '+message.stage+' failed ('+message.code+')');
       else throw failure('The game relay could not establish a verified connection');
      }else this.#binary(bytes(event.data));
     }catch(error){this.#abort(error);}
    });
    this.#ws.addEventListener('error',()=>{clearTimeout(timer);this.#abort(failure('Game relay connection failed'));});
-   this.#ws.addEventListener('close',()=>{clearTimeout(timer);if(!this.#done)this.#abort(failure('Game relay disconnected'));});
+   this.#ws.addEventListener('close',event=>{clearTimeout(timer);if(!this.#done)this.#abort(failure('Game relay disconnected (WebSocket '+event.code+(event.reason?': '+String(event.reason).slice(0,100):'')+')'));});
   }
   #reader(cancel,datagram=false){
    let controller,waiting=false,ended=false,stopped=false;const queue=[];
@@ -96,7 +97,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    };
    const discard=()=>{for(const data of queue)this.#incomingBytes-=data.byteLength;queue.length=0};
    const state={readable:new ReadableStream({start:c=>controller=c,pull:()=>{waiting=true;flush()},
-    cancel:()=>{stopped=true;discard();this.#readers.delete(state);cancel()}},{highWaterMark:0}),
+    cancel:()=>{stopped=true;discard();this.#readers.delete(state);if(!ended)cancel()}},{highWaterMark:0}),
     push:data=>{
      if(stopped||ended)return;
      if(datagram&&queue.length>=128){this.#incomingBytes-=queue.shift().byteLength;}
@@ -108,7 +109,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   #stream(id,unidirectional,incoming=false){
    if(!Number.isInteger(id)||id<0||id>0xffffffff||this.#streams.has(id)||this.#streams.size>=128)
     throw failure('Invalid game stream');
-   const reader=(!unidirectional||incoming)?this.#reader(()=>{this.#send(frame(4,id,new Uint8Array(4))).catch(()=>{})}):null;
+   const reader=(!unidirectional||incoming)?this.#reader(()=>{this.#send(frame(5,id,new Uint8Array(4))).catch(()=>{})}):null;
    let writerController;
    const writable=(!unidirectional||!incoming)?new WritableStream({
     start:controller=>writerController=controller,
@@ -125,7 +126,8 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    if(data.length<5)throw failure('Invalid stream frame');
    const id=new DataView(data.buffer,data.byteOffset,data.byteLength).getUint32(1,true),stream=this.#streams.get(id);
    if(!stream)throw failure('Unknown incoming game stream');
-   if(data[0]===4&&data.length===9){const error=failure('Game stream reset');stream.reader?.fail(error);stream.writerController?.error(error);return;}
+   if(data[0]===4&&data.length===9){stream.reader?.fail(failure('Game stream reset'));return;}
+   if(data[0]===5&&data.length===9){stream.writerController?.error(failure('Game stream reset'));return;}
    if(!stream.reader)throw failure('Data received on a send-only game stream');
    if(data[0]===2)stream.reader.push(data.slice(5));
    else if(data[0]===3&&data.length===5)stream.reader.finish();
