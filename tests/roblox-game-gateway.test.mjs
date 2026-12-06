@@ -49,10 +49,10 @@ test('gateway requires Nova authorization and strips its ticket before contactin
   allowed.close();await once(allowed,'close');
  }finally{gateway.close();server.closeAllConnections();await new Promise(r=>server.close(r));for(const ws of upstream.clients)ws.terminate();await new Promise(r=>upstream.close(r));}
 });
-test('proxy player keeps the direct engine unless proxy mode is explicitly requested',async()=>{
+test('proxy player uses the relayed engine by default',async()=>{
  const source='var Me=`${H}/WebClient.js`;';const patched=proxyPlayerSource(source);
  const evaluate=new Function('H','globalThis',patched+';return Me');
- assert.equal(evaluate('/engine',{location:{search:''}}),'/engine/WebClient.js');
+ assert.equal(evaluate('/engine',{location:{search:''}}),'/engine/WebClient-proxy.js');
  assert.equal(evaluate('/engine',{location:{search:'?gameProxy=1'}}),'/engine/WebClient-proxy.js');
  assert.throws(()=>proxyPlayerSource('changed engine'));
  const prelude=gameTunnelPrelude(await readFile(new URL('../Public/src/roblox-game-tunnel.mjs',import.meta.url),'utf8'));

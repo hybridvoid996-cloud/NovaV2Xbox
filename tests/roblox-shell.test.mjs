@@ -15,7 +15,7 @@ test('game join preserves browser transport negotiation instead of requesting de
 test('only real Roblox HTTPS game links and safe numeric IDs can launch',()=>{
  assert.equal(robloxPlace('189707'),'189707');assert.equal(robloxPlace('https://www.roblox.com/games/189707/Survival'),'189707');
  for(const value of ['https://roblox.com.evil.test/games/123','javascript:alert(1)','http://roblox.com/games/123','-12','https://example.com/123'])assert.equal(robloxPlace(value),null);
- assert.equal(robloxGameURL('189707'),'/blox/?placeId=189707');assert.throws(()=>robloxGameURL('invalid'));
+ assert.equal(robloxGameURL('189707'),'/blox/?placeId=189707&gameProxy=1');assert.throws(()=>robloxGameURL('invalid'));
 });
 test('profile artwork accepts Roblox CDNs and rejects unsafe URLs',()=>{
  assert.equal(robloxImage('https://tr.rbxcdn.com/abc'),'https://tr.rbxcdn.com/abc');assert.equal(robloxImage('data:text/html,abc'),'');assert.equal(robloxImage('https://rbxcdn.com.evil.test/a'),'');

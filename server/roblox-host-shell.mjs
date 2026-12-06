@@ -5,7 +5,8 @@ export function prepareRobloxHost(source) {
  // capabilities, not just an address; requesting Darwin's configuration can
  // select a transport the browser binary does not implement. Older native-only
  // requests retain their existing fallback. Never invent server capabilities.
- return `if(typeof window!=='undefined'&&new URL(location.href).searchParams.get('gameProxy')==='1'&&!new URL(import.meta.url).searchParams.has('library')){
+ return `if(typeof window!=='undefined'&&!new URL(import.meta.url).searchParams.has('library')){
+ if(new URL(location.href).searchParams.get('gameProxy')!=='1'){const destination=new URL(location.href);destination.searchParams.set('gameProxy','1');location.replace(destination);await new Promise(()=>{});}
  try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
  catch(error){
   const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
