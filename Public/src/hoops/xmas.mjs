@@ -2,6 +2,7 @@
 // kept shovelled), a giant decorated tree with presents in Nova Square, coloured lights strung along every court
 // fence, wreaths on the lamp posts, candy canes at the walkway entrances and snowmen on the lawns.
 import * as THREE from '/vendor/three/three.module.min.js';
+import {tier} from './perf.mjs?v=10';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const BULB=[0xff2a2a,0x22e05a,0xffc23a,0x3a7bff,0xffffff,0xff4fb0];
@@ -50,7 +51,7 @@ export function buildXmas(scene,{courts=[],lamps=[],addCircle=()=>{},square=[0,-
    const star=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:2}),std(0xffd04a,{metalness:.6,roughness:.25,emissive:0xffb020,emissiveIntensity:1.4}));
    star.geometry.center();star.scale.setScalar(.9);star.position.y=12.6;g.add(star);
    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffd27a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.75}));glow.scale.set(5,5,1);glow.position.y=12.6;g.add(glow);
-   const light=new THREE.PointLight(0xffc880,0,30,1.5);light.position.y=6;g.add(light);
+   const light=tier()==='high'?new THREE.PointLight(0xffc880,0,30,1.5):{intensity:0};if(light.isLight){light.position.y=6;g.add(light)}
    anim.push((t)=>{star.rotation.y=t*.6;glow.material.opacity=.55+.2*Math.sin(t*2)+.3*night;star.material.emissiveIntensity=1.2+.6*Math.sin(t*2)+night;light.intensity=night*40})}
   // presents under it
   {const wrap=[0xc8102e,0x1f7a3a,0x2448b8,0xe8e8f0,0x7a2bb8,0xd4a017],ribbon=[0xf6d36b,0xffffff,0xd81e2c];

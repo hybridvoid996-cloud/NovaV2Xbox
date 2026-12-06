@@ -1,7 +1,7 @@
 // Game winners ("point shots"). When your shot wins the game and you have one equipped, it plays instead of your make
 // effect. Everyone playing on that court gets the cinematic: the camera takes over (letterbox, colour grade, title
 // card); everyone else in the park only sees the effect. 50 of them, built from the camera shots and set pieces below.
-import {FINISHERS} from './fx-list2.mjs?v=10';
+import {FINISHERS} from './fx-list2.mjs?v=12';
 export {FINISHERS};
 export function finishMakers(K,renderer,sfx){
  const {THREE,V,rand,particles,sky,flash,add,remove,rimOf,nearPlayers,body,bolt,pl,freeL,scene,camera,tex}=K;

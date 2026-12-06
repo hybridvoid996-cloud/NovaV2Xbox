@@ -3,10 +3,10 @@
 // coordinates match the game engine (midcourt line at x=0, the hoop you attack at +X), so matches run inside it.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,hoop} from './arena.mjs?v=5';
-import {createNature,groundTex,upgradeGround} from './nature.mjs?v=13';
-import {buildDecor} from './decor.mjs?v=3';
-import {buildXmas,createSnowfall,snowify} from './xmas.mjs?v=4';
-import {tierScale} from './perf.mjs?v=5';
+import {createNature,groundTex,upgradeGround} from './nature.mjs?v=18';
+import {buildDecor} from './decor.mjs?v=8';
+import {buildXmas,createSnowfall,snowify} from './xmas.mjs?v=7';
+import {tier,tierScale} from './perf.mjs?v=10';
 // the whole park is laid out this much wider than it first was (more room between everything)
 export const SPREAD=1.35;
 let NAT=null;
@@ -329,7 +329,9 @@ export function buildPark(renderer,scene){NAT=createNature(scene);
  const xm=buildXmas(scene,{courts:[...courts,practice,arena],lamps:LAMP_POS,addCircle:(x,z,r)=>COLLIDE.circles.push([x,z,r]),square:[0,-14]});
  scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m||!m.isMeshStandardMaterial||FLOORS.includes(m)&&m!==grass.material||m.transparent&&!m.alphaTest||m.userData.snow)continue;snowify(m,m===grass.material?.94:.85)}});
  const snowfall=createSnowfall(scene,Math.round(6000*Math.max(.4,tierScale())));
- const nightLights=[...courts.map(c=>c.group.localToWorld(new THREE.Vector3(c.def.full?0:7.2,10,0))),new THREE.Vector3(0,10,0)].map(p=>{const l=new THREE.PointLight(0xffe6c0,0,42,1.4);l.position.copy(p);scene.add(l);return l});
+ // every point light is part of every lit pixel's shader, even at zero brightness, so laptops skip the night
+ // lamps' real lights (the glowing lamp heads and a brighter fill stand in for them after dark)
+ const nightLights=tier()!=='high'?[]:[...courts.map(c=>c.group.localToWorld(new THREE.Vector3(c.def.full?0:7.2,10,0))),new THREE.Vector3(0,10,0)].map(p=>{const l=new THREE.PointLight(0xffe6c0,0,42,1.4);l.position.copy(p);scene.add(l);return l});
  const W8={
   sunset:{zen:[.2,.32,.62],hor:[.98,.74,.66],grd:[.5,.48,.52],sunAmt:.85,cloud:.35,cloudCol:[1,.86,.84],fog:0xe6c8c4,near:60,far:240,sun:2.1,sunCol:0xffd2b0,hemi:.55,exp:.95,wet:0,lamps:.5,night:.25,rain:false,snow:.45},
   day:{zen:[.34,.5,.78],hor:[.82,.88,.95],grd:[.6,.62,.66],sunAmt:.6,cloud:.55,cloudCol:[.96,.97,1],fog:0xd6dee8,near:55,far:260,sun:2.2,sunCol:0xfff4ea,hemi:.7,exp:.92,wet:0,lamps:.15,night:0,rain:false,snow:.55},
@@ -338,7 +340,7 @@ export function buildPark(renderer,scene){NAT=createNature(scene);
  W8.rain=W8.snow;
  let weather='sunset',flash=0,onThunder=null;
  function setWeather(name){const w=W8[name]||W8.sunset;weather=name;const u=dome.material.uniforms;u.uZen.value.set(...w.zen);u.uHor.value.set(...w.hor);u.uGrd.value.set(...w.grd);u.uSun.value=w.sunAmt;u.uCloud.value=w.cloud;u.uCloudCol.value.set(...w.cloudCol);
-  scene.fog.color.setHex(w.fog);scene.fog.near=w.near;scene.fog.far=w.far;scene.background.setHex(w.fog);sun.intensity=w.sun;sun.color.setHex(w.sunCol);hemi.intensity=w.hemi;renderer.toneMappingExposure=w.exp;
+  scene.fog.color.setHex(w.fog);scene.fog.near=w.near;scene.fog.far=w.far;scene.background.setHex(w.fog);sun.intensity=w.sun;sun.color.setHex(w.sunCol);hemi.intensity=w.hemi+(nightLights.length?0:w.night*.28);renderer.toneMappingExposure=w.exp;
   for(const m of FLOORS){m.roughness=w.wet?.32:m===grass.material?.95:.8;m.envMapIntensity=w.wet?1.6:1}for(const m of LAMPS)m.emissiveIntensity=w.lamps;for(const l of nightLights)l.intensity=w.night*26;rain.visible=w.rain;snowfall.set(w.snow||0);xm.setNight(w.night)}
  setWeather('sunset');
  let t0=0;

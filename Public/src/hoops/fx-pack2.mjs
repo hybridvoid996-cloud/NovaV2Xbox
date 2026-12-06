@@ -1,7 +1,7 @@
 // Effect pack 2: ~100 new make effects, dunk effects and dance sparkles. Animals and dinosaurs (beasts.mjs),
 // original anime-style powers, and some fun extras. Built on the same engine helpers as fx-pack.mjs
 // (fx.mjs passes them in as K, together with fx-pack's building pieces).
-import {PACK2,DUNK_PACK2,DANCES} from './fx-list2.mjs?v=10';
+import {PACK2,DUNK_PACK2,DANCES} from './fx-list2.mjs?v=12';
 import {makeBeasts} from './beasts.mjs?v=1';
 export {PACK2,DUNK_PACK2,DANCES};
 

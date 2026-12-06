@@ -1,9 +1,10 @@
 // Nova Park front menu: Play · Character · Settings · Credits, plus the in-game pause menu.
 // Character looks and settings are saved in this browser.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {wallet,fmt} from './wallet.mjs?v=92';
-import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=91';
-import {CRATES} from './fx-list2.mjs?v=10';
+import {wallet,fmt} from './wallet.mjs?v=105';
+import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=104';
+import {CRATES} from './fx-list2.mjs?v=12';
+import {BEARDS,XMAS_JERSEY,BUNDLES,bundleCost,dailyPicks,msToReset} from './xmas-shop.mjs?v=2';
 // the aura I wear (one at a time); '' = none
 export function getAura(){try{return localStorage.getItem('nova_hoops_aura')||''}catch{return ''}}
 export function setAura(id){try{localStorage.setItem('nova_hoops_aura',id||'')}catch{}}
@@ -26,10 +27,12 @@ export function getFxMode(){try{return localStorage.getItem('nova_hoops_fx_mode'
 export function setFxMode(m){try{localStorage.setItem('nova_hoops_fx_mode',m)}catch{}}
 export const SHOP=[['pinstripe','Pinstripe',15000,'Thin white pinstripes'],['city','City Edition',25000,'Black with orange trim'],['retro','Retro 96',35000,'Chest band, old-school'],['camo','Camo',40000,'Street camo print'],['neon','Neon Night',50000,'Glowing trim and number'],['flames','Flames',60000,'Fire up from the hem'],['galaxy','Galaxy',75000,'Deep space and stars'],['gold','Gold Rush',100000,'Black and gold']];
 
+SHOP.push(XMAS_JERSEY);
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?{...d,...v}:d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',hints:true,cam3:true});
 // graphics used to default to High, which is too much for school laptops: move everyone to Auto once
+SETTINGS.perfHud=!!SETTINGS.perfHud;
 if(SETTINGS.qv!==2){SETTINGS.quality='auto';SETTINGS.qv=2;save('nova_hoops_settings',SETTINGS)}
 export function getLook(){return load('nova_hoops_look',null)}
 
@@ -59,7 +62,7 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
  function paint(){C.replaceChildren();
   row('Skin tone',swatches(SKINS,look.skin,c=>look.skin=c));
   row('Hair',chips(HAIRS,look.hair,v=>look.hair=v));
-  row('Facial hair',chips([[false,'Clean'],[true,'Beard']],!!look.beard,v=>look.beard=v));
+  row('Facial hair',chips([[false,'Clean'],[true,'Beard'],...BEARDS.filter(([id])=>wallet.owned.includes(id)).map(([id,n])=>[id.slice(6),n])],look.beard||false,v=>look.beard=v));
   {const s=el('input','hm-range');s.type='range';s.min=94;s.max=108;s.value=Math.round((look.build||1)*100);s.oninput=()=>{look.build=s.value/100;commit()};row('Build',s)}
   row('Jersey',swatches(JERSEYS,look.jersey,c=>look.jersey=c));
   row('Design',chips([['classic','Classic'],...SHOP.filter(([id])=>wallet.owned.includes(id)).map(([id,n])=>[id,n])],look.jerseyStyle||'classic',v=>look.jerseyStyle=v));
@@ -74,23 +77,65 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
  // ---- shop: jerseys bought with Nova Coins on Nova's server ----
  const SH=document.getElementById('hm-shop'),SB=document.getElementById('hm-shop-bal');
  // Shop: Jerseys · Make effects · Dunk effects, with rarity filters and a featured top-tier item.
- let shopTab='crates',tierFilter='All';
+ let shopTab='today',tierFilter='All';
  const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff7a2f"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#0a0b0f" stroke-width="2"/><path d="M10 8.5v7l4-7v7" fill="none" stroke="#0a0b0f" stroke-width="1.8" stroke-linejoin="round"/></svg>';
  const price=(n,cls='hm-price')=>{const p=el('span',cls);p.innerHTML=COIN;p.append(fmt(n));return p};
- const TIERS=['Common','Rare','Epic','Legendary','Mythic','Secret','Bundle'];
+ const TIERS=['Common','Rare','Epic','Legendary','Mythic','Secret','Bundle','Holiday'];
+ // ---- every item in the shop, whatever kind it is (for the daily shop and bundles) ----
+ const KIND_NAME={jersey:'Jersey',beard:'Beard',fx:'Make effect',dunk:'Dunk effect',aura:'Aura',cel:'Dance',fin:'Game winner'};
+ const kindOf=id=>SHOP.some(r=>r[0]===id)?'jersey':BEARDS.some(r=>r[0]===id)?'beard':DUNKS.some(r=>r[0]===id)?'dunk':AURAS.some(r=>r[0]===id)?'aura':DANCES.some(r=>r[0]===id)?'cel':FINISHERS.some(r=>r[0]===id)?'fin':'fx';
+ const rowOf=id=>[...SHOP,...BEARDS].find(r=>r[0]===id)||[...EFFECTS,...DUNKS,...AURAS,...DANCES,...FINISHERS].find(r=>r[0]===id);
+ const priceOf=id=>rowOf(id)?.[2]||0;
+ function isOn(id){const k=kindOf(id);return k==='jersey'?look.jerseyStyle===id:k==='beard'?look.beard===id.slice(6):k==='aura'?getAura()===id:k==='cel'?look.cel===id.slice(4):k==='dunk'?getDunkFx().includes(id):k==='fin'?getFin().includes(id):getFx().includes(id)}
+ function equip(id,on=true){const k=kindOf(id);if(k==='jersey'){look.jerseyStyle=on?id:'classic';commit()}else if(k==='beard'){look.beard=on?id.slice(6):false;commit()}else if(k==='aura')setAura(on?id:'');else if(k==='cel'){look.cel=on?id.slice(4):'off';commit()}
+  else{const [get,set]=k==='dunk'?[getDunkFx,setDunkFx]:k==='fin'?[getFin,setFin]:[getFx,setFx];set(on?[...get(),id]:get().filter(x=>x!==id))}}
+ // art for any item: jersey shirt, beard face or the effect's art
+ function itemArt(id){const k=kindOf(id);if(k==='jersey'){const a=el('div','hm-item-art s-'+id);a.append(el('b','',String(look.number??23)));return a}
+  if(k==='beard'){const a=el('div','hm-beard-art b-'+id.slice(6)),f=el('i','face');f.append(el('i','eye l'),el('i','eye r'),el('i','beard'),el('i','stache'));a.append(f);return a}return fxArt(id)}
+ function buyBtn(id,after){const own=wallet.owned.includes(id),on=own&&isOn(id),b=el('button',own?'hm-chip':'hm-buy');b.type='button';if(own){b.textContent=on?'Equipped':'Equip';if(on)b.setAttribute('aria-pressed','true')}else b.append(price(priceOf(id),'hm-price in'));
+  b.onclick=async()=>{if(own){equip(id,!on);paintShop();return}b.disabled=true;b.textContent='Buying…';try{await wallet.buy(id);equip(id,true)}catch(e){b.textContent=e.message.slice(0,40);setTimeout(paintShop,2200);return}after?.();paintShop()};return b}
+ const fmtT=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+'h '+String(m).padStart(2,'0')+'m '+String(s%60).padStart(2,'0')+'s'};
+ let clockT=0;function clock(node){clearInterval(clockT);const tick=()=>{if(!node.isConnected){clearInterval(clockT);return}const ms=msToReset();node.textContent='New items in '+fmtT(ms);if(ms<1200)setTimeout(paintShop,1500)};tick();clockT=setInterval(tick,1000)}
+ // the daily shop: 8 items picked for everyone each day (UTC); no Secrets or bundle-only pieces
+ function dailyPool(){const ok=r=>!['Secret','Bundle','Holiday','Owner'].includes(r[3]);return [...SHOP.filter(r=>r[0]!==XMAS_JERSEY[0]),...BEARDS.filter(r=>r[0]!=='beard_santa'),...EFFECTS.filter(ok),...DUNKS.filter(ok),...AURAS.filter(ok),...DANCES,...FINISHERS].map(r=>({id:r[0]}))}
+ function dailyCard(id,big){const r=rowOf(id),k=kindOf(id),tier=['jersey','beard'].includes(k)?'':r[3],own=wallet.owned.includes(id),c=el('div','hm-item hm-daily'+(big?' hm-daily-big':'')+(own?' is-owned':''));if(tier)c.style.setProperty('--tier',TIER_COLOR[tier]);
+  const top=el('div','hm-daily-top');top.append(el('span','hm-kind',KIND_NAME[k]));if(tier)top.append(el('span','hm-tier',tier));
+  const foot=el('div','hm-foot2');if(['fx','dunk','aura','fin'].includes(k)){const pv=el('button','hm-chip','Preview');pv.type='button';pv.onclick=()=>onPreviewFx?.(id);foot.append(pv)}else foot.append(el('span',own?'hm-owned':'',own?'Owned':''));foot.append(buyBtn(id));
+  c.append(itemArt(id),top,el('b','',r[1]),el('small','',r[k==='jersey'||k==='beard'?3:4]||''),foot);return c}
+ // a bundle banner: every piece, what it would cost alone, and the bundle price for what you're missing
+ function bundleCard(b){const cost=bundleCost(b,priceOf,id=>wallet.owned.includes(id)),c=el('div','hm-bundlecard b-'+b.id),save=Math.round((1-b.price/cost.full)*100);
+  const head=el('div','hm-bc-head');head.append(el('span','hm-bc-tag',b.tag),el('b','',b.name),el('small','',b.desc));
+  const items=el('div','hm-bc-items');for(const id of b.items){const r=rowOf(id),it=el('div','hm-bc-item'+(wallet.owned.includes(id)?' own':''));it.append(itemArt(id),el('b','',r?.[1]||id),el('small','',KIND_NAME[kindOf(id)]));items.append(it)}
+  const foot=el('div','hm-bc-foot'),btn=el(cost.missing.length?'button':'span',cost.missing.length?'hm-buy':'hm-chip');
+  if(cost.missing.length){const was=el('s','hm-bc-was');was.append(fmt(cost.missing.reduce((s,i)=>s+priceOf(i),0)));foot.append(el('span','hm-bc-save','Save '+save+'%'),was);btn.type='button';btn.append(cost.missing.length===b.items.length?'Get the bundle ':'Get the last '+cost.missing.length+' ',price(cost.price,'hm-price in'));
+   btn.onclick=async()=>{btn.disabled=true;btn.textContent='Buying…';try{await wallet.bundle(b.id);for(const id of b.items)if(!['jersey','beard'].includes(kindOf(id))||cost.missing.includes(id))equip(id,true)}catch(e){btn.textContent=e.message.slice(0,40);setTimeout(paintShop,2200);return}paintShop()}}
+  else btn.textContent='All owned';foot.append(btn);
+  if(b.id==='xmas'){const snow=el('div','hm-bc-snow');for(let i=0;i<18;i++){const f=el('i');f.style.left=(i*5.7+Math.random()*4)%100+'%';f.style.animationDelay=(-Math.random()*6)+'s';f.style.animationDuration=(4+Math.random()*4)+'s';snow.append(f)}c.append(snow)}
+  c.append(head,items,foot);return c}
+ // the Warrior Bundle (bought piece by piece at full price, as before)
+ function warriorCard(set){const B=EFFECTS.filter(x=>x[3]==='Bundle');if(!B.length)return null;const miss=B.filter(([id])=>!wallet.owned.includes(id)),cost=miss.reduce((s,x)=>s+x[2],0),c=el('div','hm-item hm-fx hm-feature hm-bundle');c.style.setProperty('--tier',TIER_COLOR.Bundle);
+  const info=el('div','hm-info');info.append(el('span','hm-tier','Bundle'),el('b','','Warrior Bundle'),el('small','',B.map(x=>x[1]).join(' · ')+'. Pick a colour for each one.'));const foot=el('div','hm-foot2'),b=el(miss.length?'button':'span',miss.length?'hm-buy':'hm-chip');
+  if(miss.length){b.type='button';b.append(price(cost,'hm-price in'));b.prepend(miss.length===B.length?'Get all '+B.length+' ':'Get the last '+miss.length+' ');b.onclick=async()=>{b.disabled=true;b.textContent='Buying…';try{for(const [id] of miss)await wallet.buy(id);setFx([...new Set([...getFx(),...miss.map(x=>x[0])])])}catch(e){b.textContent=e.message.slice(0,40);setTimeout(paintShop,2200);return}paintShop()}}else b.textContent='All owned';
+  foot.append(b);c.append(fxArt(B[0][0]),info,foot);return c}
+ function paintToday(){const head=el('div','hm-daily-head'),t=el('span','hm-daily-clock');head.append(el('b','','Daily Shop'),t);SH.append(head);clock(t);
+  for(const b of BUNDLES)SH.append(bundleCard(b));
+  const picks=dailyPicks(dailyPool(),8),grid=el('div','hm-grid hm-dailygrid');picks.forEach((p,i)=>grid.append(dailyCard(p.id,i===0)));SH.append(grid);
+  SH.append(el('p','hm-sub','Crates'));paintCrates(true)}
+ function paintBundles(){SH.append(el('p','hm-fxnote','Bundles give you a whole set at once for less. Already own a piece? The price drops to match.'));for(const b of BUNDLES)SH.append(bundleCard(b));const w=warriorCard();if(w)SH.append(w)}
+ function paintStyle(){paintJerseys();SH.append(el('p','hm-sub','Beards'));const grid=el('div','hm-grid');for(const [id,name,,desc] of BEARDS){const own=wallet.owned.includes(id),c=el('div','hm-item'+(own&&isOn(id)?' is-on':''));const foot=el('div','hm-foot2');foot.append(own?el('span','hm-owned','Owned'):el('span','',''),buyBtn(id));c.append(itemArt(id),el('b','',name),el('small','',desc),foot);grid.append(c)}SH.append(grid)}
  // colour picker: a swatch per theme (top-left half one colour, bottom-right the other)
  function fxSwatches(id){const L=PALETTES[id];if(!L)return null;const cur=getFxColor(id)||L[0][0],w=el('div','hm-swatches');w.append(el('span','hm-swlabel',(L.find(p=>p[0]===cur)||L[0])[1]));
   for(const [key,label,,sw] of L){const [c1,c2]=sw.split(','),b=el('button','hm-swatch');b.type='button';b.title=label;b.setAttribute('aria-label',label+' colours');b.setAttribute('aria-pressed',String(key===cur));b.style.background=key==='rainbow'?'conic-gradient(#ff3d5a,#ffb020,#38ff7a,#3c9dff,#a66bff,#ff3d5a)':'linear-gradient(135deg,'+c1+' 50%,'+c2+' 50%)';b.onclick=e=>{e.stopPropagation();setFxColor(id,key);paintShop()};w.append(b)}return w}
  function fxArt(id){const row=[...EFFECTS,...DUNKS,...AURAS,...FINISHERS].find(x=>x[0]===id),a=el('div','hm-fx-art fx-'+id+(row?.[5]?' fx-pack art-'+row[5]+(id.startsWith('aura_')?' art-aura':''):''));if(row?.[6])row[6].forEach((c,i)=>a.style.setProperty('--c'+(i+1),c));for(let i=0;i<(row?.[5]?6:3);i++)a.append(el('i'));return a}
  function paintShop(){if(!SH)return;SB.replaceChildren();if(wallet.coins==null)SB.append(wallet.owner?'Owner · everything is free':wallet.signedIn===false?'Sign in to Nova to use Nova Coins':'Nova Coins unavailable right now');else{SB.innerHTML=COIN;SB.append(fmt(wallet.coins),el('small','',' Nova Coins'))}
   if(wallet.testOwner&&!wallet.realOwner)SB.append(el('em','hm-testtag','Owner test · everything unlocked'));
-  SH.replaceChildren();const tabs=[['crates','Crates',null],['jerseys','Jerseys',SHOP],['fx','Make effects',EFFECTS],['dunk','Dunk effects',DUNKS],['cel','Dances',DANCES],['aura','Auras',AURAS],['fin','Game winners',FINISHERS]];
-  {const nav=el('div','hm-shoptabs');for(const [id,l,list] of tabs){const b=el('button');b.type='button';b.append(el('b','',l),el('small','',list?list.filter(x=>wallet.owned.includes(x[0])).length+' / '+list.length:CRATES.length+' crates'));b.setAttribute('aria-pressed',String(shopTab===id));b.onclick=()=>{shopTab=id;tierFilter='All';paintShop()};nav.append(b)}SH.append(nav)}
-  if(shopTab==='crates')return paintCrates();if(shopTab==='jerseys')return paintJerseys();paintFx(shopTab)}
+  SH.replaceChildren();const tabs=[['today','Daily Shop',null],['bundles','Bundles',null],['crates','Crates',null],['style','Jerseys & beards',[...SHOP,...BEARDS]],['fx','Make effects',EFFECTS],['dunk','Dunk effects',DUNKS],['cel','Dances',DANCES],['aura','Auras',AURAS],['fin','Game winners',FINISHERS]];
+  {const nav=el('div','hm-shoptabs');for(const [id,l,list] of tabs){const b=el('button');b.type='button';b.append(el('b','',l),el('small','',list?list.filter(x=>wallet.owned.includes(x[0])).length+' / '+list.length:id==='today'?'New every day':id==='bundles'?(BUNDLES.length+1)+' bundles':CRATES.length+' crates'));b.setAttribute('aria-pressed',String(shopTab===id));b.onclick=()=>{shopTab=id;tierFilter='All';paintShop()};nav.append(b)}SH.append(nav)}
+  if(shopTab==='today')return paintToday();if(shopTab==='bundles')return paintBundles();if(shopTab==='crates')return paintCrates();if(shopTab==='style')return paintStyle();paintFx(shopTab)}
  // crates: the big picture here; opening happens in the crate screen (also at the Nova Shop stall in the park)
- function paintCrates(){SH.append(el('p','hm-fxnote','Open a crate to get a random effect, dunk, dance or aura you do not have yet. Find the Nova Shop next to the Nova Locker in the park, or open one right here.'));
-  const grid=el('div','hm-crates');for(const [id,name,cost,,odds,cols,tag] of CRATES){const c=el('button','hm-crate');c.type='button';cols.forEach((x,i)=>c.style.setProperty('--c'+(i+1),x));const cube=el('span','hm-crate-art');for(let i=0;i<3;i++)cube.append(el('i'));
-   const best=['Mythic','Legendary','Epic','Rare','Common'].find(t=>odds[t]>0);const bt=el('span','hm-tier',(odds.Mythic?odds.Mythic+'% Mythic':'Up to '+best));bt.style.setProperty('--tier',TIER_COLOR[best]);c.append(cube,bt,el('b','',name),el('small','',tag),price(cost,'hm-price in'));c.onclick=()=>dispatchEvent(new CustomEvent('nova-open-crates',{detail:{crate:id}}));grid.append(c)}SH.append(grid)}
+ function paintCrates(compact){if(!compact)SH.append(el('p','hm-fxnote','Open a crate to get a random effect, dunk, dance or aura you do not have yet. Find the Nova Shop next to the Nova Locker in the park, or open one right here.'));
+  const grid=el('div','hm-crates');for(const [id,name,cost,,odds,cols,tag] of CRATES){const c=el('button','hm-crate'+(id==='vault'?' hm-crate-secret':''));c.type='button';cols.forEach((x,i)=>c.style.setProperty('--c'+(i+1),x));const cube=el('span','hm-crate-art');for(let i=0;i<3;i++)cube.append(el('i'));
+   const best=['Secret','Mythic','Legendary','Epic','Rare','Common'].find(t=>odds[t]>0);const bt=el('span','hm-tier',odds.Secret?odds.Secret+'% Secret':odds.Mythic?odds.Mythic+'% Mythic':'Up to '+best);bt.style.setProperty('--tier',TIER_COLOR[best]);c.append(cube,bt,el('b','',name),el('small','',tag),price(cost,'hm-price in'));c.onclick=()=>dispatchEvent(new CustomEvent('nova-open-crates',{detail:{crate:id}}));grid.append(c)}SH.append(grid)}
  function paintJerseys(){const grid=el('div','hm-grid');
   for(const [id,name,cost,desc] of SHOP){const own=wallet.owned.includes(id),on=look.jerseyStyle===id,card=el('div','hm-item s-'+id+(on?' is-on':''));const art=el('div','hm-item-art');art.append(el('b','',String(look.number??23)));
    const foot=el('div','hm-foot2'),btn=el('button',own?'hm-chip':'hm-buy');btn.type='button';if(own){btn.textContent=on?'Equipped':'Equip';if(on)btn.setAttribute('aria-pressed','true')}else btn.append(price(cost,'hm-price in'));
@@ -131,6 +176,7 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   srow('Volume',slider('volume',0,1,.05));
   srow('Weather',seg('weather',[['auto','Auto'],['sunset','Sunset'],['day','Day'],['snow','Snow'],['night','Night']]),'Auto: the park weather everyone sees. Others change only your screen');
   srow('Graphics',seg('quality',[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]));
+  srow('Performance info',seg('perfHud',[[false,'Off'],[true,'On']]),'FPS and graphics check · F3');
   srow('Control hints',seg('hints',[[true,'Show'],[false,'Hide']]));
   srow('3-pointer camera',seg('cam3',[[true,'On'],[false,'Off']]))}
  function applySettings(){save('nova_hoops_settings',SETTINGS);onSettings?.(SETTINGS)}

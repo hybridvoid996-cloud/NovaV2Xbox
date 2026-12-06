@@ -2,7 +2,7 @@
 // on the counter that bobs and turns, and a stand-here ring. Opening a crate (crates-ui.mjs) makes the
 // counter crate rattle and burst. Station kind 'shop'.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {CRATES} from './fx-list2.mjs?v=10';
+import {CRATES} from './fx-list2.mjs?v=12';
 
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.15,...o});
 const glow=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});

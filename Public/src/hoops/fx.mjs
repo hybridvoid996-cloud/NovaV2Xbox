@@ -3,16 +3,20 @@
 // Body effects are applied after each frame's animation, so they sit on top of whatever the player is doing.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X} from './arena.mjs?v=5';
+import {tier} from './perf.mjs?v=10';
+import {XMAS_FX} from './xmas-shop.mjs?v=2';
+import {xmasMakers} from './fx-xmas.mjs?v=7';
+import {xmasMakers2} from './fx-xmas2.mjs?v=8';
 import {makeBell,prewarmBells,starTex,bellIce,bellGem} from './bells.mjs?v=6';
-import {PACK,DUNK_PACK,AURAS,packMakers} from './fx-pack.mjs?v=9';
-import {PACK2,DUNK_PACK2,DANCES,packMakers2} from './fx-pack2.mjs?v=9';
-import {SECRETS,secretMakers} from './fx-secret.mjs?v=43';
+import {PACK,DUNK_PACK,AURAS,packMakers} from './fx-pack.mjs?v=11';
+import {PACK2,DUNK_PACK2,DANCES,packMakers2} from './fx-pack2.mjs?v=11';
+import {SECRETS,secretMakers} from './fx-secret.mjs?v=50';
 import {warriorMakers,WARRIOR_IDS,WARRIOR_PAL,DESTROYER_PAL} from './fx-warrior.mjs?v=8';
 import {secretMakers2} from './fx-secret2.mjs?v=5';
-import {secretMakers3} from './fx-secret3.mjs?v=11';
+import {secretMakers3} from './fx-secret3.mjs?v=16';
 export {SECRETS};
 export {DANCES};
-import {FINISHERS,finishMakers} from './fx-finish.mjs?v=10';
+import {FINISHERS,finishMakers} from './fx-finish.mjs?v=12';
 export {FINISHERS};
 export {AURAS};
 
@@ -63,6 +67,8 @@ export const DUNKS=[
 const css=n=>'#'+n.toString(16).padStart(6,'0');
 // the effect pack adds 50 make effects and 10 dunk effects; lists stay in price order
 EFFECTS.push(...PACK,...PACK2,...SECRETS);EFFECTS.sort((a,b)=>a[2]-b[2]);DUNKS.push(...DUNK_PACK,...DUNK_PACK2);DUNKS.sort((a,b)=>a[2]-b[2]);
+// the Christmas drop (xmas-shop.mjs): make effects, a dunk and an aura
+for(const r of XMAS_FX)(r[7]==='dunk'?DUNKS:r[7]==='aura'?AURAS:EFFECTS).push(r.slice(0,7));
 export const PALETTES={
  energyclash:[['classic','Blue vs Gold',{a1:0x3cc8ff,a2:0x1a5cff,b1:0xffb020,b2:0xff5a10}],['crimson','Red vs Violet',{a1:0xff3d5a,a2:0xb0001a,b1:0xa66bff,b2:0x5a1aff}],['toxic','Green vs Pink',{a1:0x38ff7a,a2:0x0a9a3a,b1:0xff5cd0,b2:0xc0108a}],['void','Violet vs Cyan',{a1:0xb06bff,a2:0x5a10d0,b1:0x3ce0ff,b2:0x0a8ab0}],['inferno','Orange vs Ice',{a1:0xff7a1a,a2:0xc02a00,b1:0x9fe6ff,b2:0x3c8cff}]],
  owner_bells:[['emerald','Emerald',{gem:0x2bff88,mid:0x7dffb6,light:0xc8ffe0,sky:0x06c45e,dark:0x010f07}],['sapphire','Sapphire',{gem:0x3c9dff,mid:0x8cc4ff,light:0xd4e8ff,sky:0x0b5ed4,dark:0x01071a}],['ruby','Ruby',{gem:0xff3d5a,mid:0xff8a9a,light:0xffd0d6,sky:0xc40e2a,dark:0x140106}],
@@ -74,7 +80,7 @@ for(const L of Object.values(PALETTES))for(const p of L){const c=p[2];p[3]=css(c
 function pal(id,opts){const L=PALETTES[id];const p=(L.find(x=>x[0]===opts?.color)||L[0])[2];const o={...p};for(const k in p)if(typeof p[k]==='number')o[k+'Css']=css(p[k]);return o}
 // owner-only: plays on a made 3 instead of the usual make effect
 export const OWNER_FX=[['owner_bells','Iced Out Bells',0,'Owner','Two iced-out diamond bells dance over the court, clash, and turn the whole sky green. Plays on 3-pointers.']];
-export const TIER_COLOR={Common:'#9aa3b5',Rare:'#3c9dff',Epic:'#a66bff',Legendary:'#ff7a2f',Mythic:'#ff3d5a',Secret:'#3dff4a',Bundle:'#ff5a1f',Owner:'#2bff88'};
+export const TIER_COLOR={Common:'#9aa3b5',Rare:'#3c9dff',Epic:'#a66bff',Legendary:'#ff7a2f',Mythic:'#ff3d5a',Secret:'#3dff4a',Bundle:'#ff5a1f',Holiday:'#e8363f',Owner:'#2bff88'};
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
@@ -110,7 +116,8 @@ function textSprite(text,color){const c=document.createElement('canvas');c.width
 export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,knock=null}){
  SOFT||=spriteTex('soft');SQUARE||=spriteTex('square');HEART||=heartTex();BILL||=billTex();PETAL||=petalTex();
  const live=new Set(),bodies=new Map();
- const POOL=[];for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffffff,0,10,1.6);l.userData.busy=0;scene.add(l);POOL.push(l)}
+ // effect flash lights: fewer on laptops (each one costs every lit pixel, even when it's off)
+ const POOL=[];for(let i=0,n=tier()==='high'?4:tier()==='medium'?2:1;i<n;i++){const l=new THREE.PointLight(0xffffff,0,10,1.6);l.userData.busy=0;scene.add(l);POOL.push(l)}
  function pl(color,intensity,dist,at){const l=POOL.find(x=>!x.userData.busy)||POOL.reduce((a,b)=>a.userData.busy<b.userData.busy?a:b);l.userData.busy=performance.now();l.color.set(color);l.intensity=intensity;l.distance=dist;if(at)l.position.copy(at);return l}
  const freeL=(...ls)=>{for(const l of ls)if(l){l.intensity=0;l.userData.busy=0}};
  // full-screen flash (lightning, implosions)
@@ -740,7 +747,8 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  const PKS3=secretMakers3({THREE,V,rand,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx,PKS2);
  const PKW=warriorMakers({THREE,V,rand,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer);
  const PKF=finishMakers({THREE,V,rand,sph,ease,particles,sky,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex(),petal:PETAL,bill:BILL,heart:HEART}},renderer,sfx);
- function make(id,court,opts){try{(MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
+ const PKX=xmasMakers({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});const PKX2=xmasMakers2({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});
+ function make(id,court,opts){try{(PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
  const SKY_FX=new Set(['aurora','galaxysky','supernova','rainbow','thunder','meteors','quake','blackhole','tornado']);
 
  // ---- fireworks (owner) ----

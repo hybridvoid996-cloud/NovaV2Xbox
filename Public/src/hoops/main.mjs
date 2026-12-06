@@ -2,28 +2,29 @@
 // In 1v1 the host's game owns the ball, scoring and rules; each player moves their own player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
-import {buildPark} from './park.mjs?v=35';
-import {joinPark} from './net-park.mjs?v=35';
+import {buildPark} from './park.mjs?v=41';
+import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=24';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=104';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=91';
-import {buildLocker} from './locker.mjs?v=7';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=84';
-import {buildShop} from './shop3d.mjs?v=9';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=69';
-import {createOwner} from './owner.mjs?v=77';
+import {createTeamGame} from './team.mjs?v=30';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=118';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=104';
+import {buildLocker} from './locker.mjs?v=12';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=98';
+import {buildShop} from './shop3d.mjs?v=11';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=83';
+import {createOwner} from './owner.mjs?v=90';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=92';
-import {buildCasino} from './casino3d.mjs?v=15';
-import {openCasino,casinoView} from './casino-ui.mjs?v=97';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=105';
+import {buildCasino} from './casino3d.mjs?v=16';
+import {openCasino,casinoView} from './casino-ui.mjs?v=111';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
-import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=17';
+import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=23';
 import * as sfx from './audio.mjs?v=16';
-import {tier,tierScale,bakeStatic,autoQuality,warmShaders} from './perf.mjs?v=5';
+import {tier,tierScale,bakeStatic,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=10';
+import {startPerfHud} from './perf-hud.mjs?v=3';
 
 const $=id=>document.getElementById(id);
 const debug=/[?&]debug/.test(location.search);
@@ -37,10 +38,12 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1,.1,700);
 const park=buildPark(renderer,scene);
 // the park never moves: merge its static pieces (fence posts, bleachers, benches, buildings, decorations...) into a
 // few big meshes. Anything that moved while the park ran a few test ticks (the star, signs, searchlights) is left alone.
-{const objs=[];scene.traverse(o=>objs.push(o));const hoops=[...park.courts,park.practice,park.arena].map(c=>c?.hoop?.group);
+{const objs=[];scene.traverse(o=>objs.push(o));const hoops=[...park.courts,park.practice,park.arena].flatMap(c=>c?.hoop?[c.hoop.rim,c.hoop.net]:[]); // only the rim (it flexes on dunks) and the net (it swishes) move; poles and boards get merged
  const r=bakeStatic(scene,objs,{exclude:hoops,probe:()=>{let t=0;for(const f of [[0,0],[30,10],[-20,-5],[60,40]]){t+=1.37;park.tick(t,1/60,new THREE.Vector3(f[0],0,f[1]))}}});
  if(debug)console.log('baked',r);if(TIER!=='high')park.sun.shadow.mapSize.set(1024,1024)}
-const ball=createBall(scene);let fxBusy=false;setTimeout(()=>{try{warmShaders(renderer,scene,camera)}catch(e){console.warn('warm',e)}},2500);const casino=buildCasino(scene,park,{createPlayer,lookFor});// the locker sits by the practice hoop on the way to the casino; previews play on that hoop
+const ball=createBall(scene);let fxBusy=false;const culler=detailCuller(scene,camera);
+// the ball and every hoop (rim, net, backboard) are always drawn, however far
+ball.mesh.userData.noCull=1;if(ball.shadow)ball.shadow.userData.noCull=1;for(const c of [...park.courts,park.practice,park.arena])if(c?.hoop)for(const p of [c.hoop.group,c.hoop.rim,c.hoop.net])p.userData.noCull=1;setTimeout(()=>{try{warmShaders(renderer,scene,camera)}catch(e){console.warn('warm',e)}},2500);const casino=buildCasino(scene,park,{createPlayer,lookFor});// the locker sits by the practice hoop on the way to the casino; previews play on that hoop
 const locker=buildLocker(scene,park,{promos:shopPromos(),pos:[-59.4,12.2],rot:Math.PI/2,view:{pos:new THREE.Vector3(-50.5,5.5,-1.5),look:new THREE.Vector3(-74.5,2.6,12.9)}});ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);
 const shop=buildShop(scene,park,{pos:[-67.6,12.2],rot:Math.PI/2});
 // the court a match is being played on (its group is the game's coordinate space)
@@ -284,6 +287,7 @@ function auraList(dt){const mine=getAura(),list=[];const own=mine&&wallet.owned.
 function draw(dt){try{ownerTags()}catch(e){console.warn('owner tag',e)}try{fx.setAuras(auraList(dt))}catch(e){console.warn('auras',e)}fx.tick(dt);owner.tick(dt);
  // effects playing: on weaker computers drop the resolution a little and update shadows less often until they end
  {const busy=fx.load()>0;if(busy!==fxBusy){fxBusy=busy;if(SETTINGS.quality==='auto')AQ.boost(busy)}}
+ try{culler.tick(dt)}catch(e){}
  const shEvery=fxBusy&&TIER!=='high'?Math.max(4,SHADOW_EVERY):SHADOW_EVERY;
  if(!bgRun){if(shEvery>1){renderer.shadowMap.autoUpdate=false;if(shadowN++%shEvery===0)renderer.shadowMap.needsUpdate=true}else renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}}
 // front screen coins (top right)
@@ -292,7 +296,7 @@ wallet.on(w=>{const c=document.querySelector('#hm-coins b');if(c)c.textContent=w
 const MENU_SHOTS=[[[-6.5,3.8,-20.5],[6.5,3.8,-20.5],[0,2.4,6]],[[-34,13,8],[34,13,8],[0,1,44]],[[-30,4,-3.5],[-74,4.6,3.5],[-125,4.5,0]],[[29,7,-34],[29,7.5,30],[58,1,8]],[[30,9,-62],[-12,9,-62],[8,1,-40]]];
 const MENU_NAMES=[['Nova Square','The middle of the park'],['Center Court','4v4 and 5v5 · north'],['Nova Strip','Shop, Locker, Shootaround, casino · west'],['Street Row','1v1, 2v2, 3v3 · east'],['South Courts','1v1 and 3v3 · south']];let menuShot=-1;
 function menuCam(t){const D=11,i=Math.floor(t/D)%MENU_SHOTS.length;if(i!==menuShot){menuShot=i;const L=document.getElementById('hm-loc');if(L){L.classList.add('swap');setTimeout(()=>{L.querySelector('b').textContent=MENU_NAMES[i][0];L.querySelector('span').textContent=MENU_NAMES[i][1];L.classList.remove('swap')},300)}}const k=(t%D)/D,e=k*k*(3-2*k)*.6+k*.4,[a,b,l]=MENU_SHOTS[i];camera.position.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e);camera.lookAt(l[0],l[1],l[2])}
-function update(dt){const t=clock.elapsedTime;{const v=G.mode==='team'?TG?.me?.vel:G.mode?me?.vel:R.vel,sp=v?Math.hypot(v.x,v.z):0,fv=sp>5.2?61:55;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}casino.tick(t,dt);shop.tick(t,dt);locker.tick(t,dt,camera.position,camera);
+function update(dt){const t=clock.elapsedTime;{const v=G.mode==='team'?TG?.me?.vel:G.mode?me?.vel:R.vel,sp=v?Math.hypot(v.x,v.z):0,fv=sp>5.2?61:55;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}casino.tick(t,dt,camera.position);shop.tick(t,dt);locker.tick(t,dt,camera.position,camera);
  if(!G.mode){updateRoam(dt);syncOthers(dt);park.tick(t,dt,R.model?R.pos:new THREE.Vector3(0,0,0));if(!R.model){if(S.preview&&t<S.preview.until){const g=S.preview.court.group;const hi=S.preview.high;camera.position.copy(g.localToWorld(hi?new THREE.Vector3(RIM_X-15,4.2,11):new THREE.Vector3(RIM_X-9,4.6,7)));camera.lookAt(g.localToWorld(hi?new THREE.Vector3(RIM_X-4.5,5.6,0):new THREE.Vector3(RIM_X,2.2,0)));camera.rotateY(hi?.3:.34);if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.3;camera.position.y+=(Math.random()-.5)*S.shake*.3}}else if(!menu.tick(t,dt)){menuCam(t)}}draw(dt);return}
  if(G.mode==='team'&&TG){TG.update(dt);syncOthers(dt);tickNet(court.hoop.net,dt);const w=court.group.localToWorld((TG.me||TG.actors[0]).pos.clone());park.tick(t,dt,w);R.net?.update({...gameView(),x:+w.x.toFixed(2),z:+w.z.toFixed(2),vx:null,vz:null,f:+((TG.me?.facing||0)+court.def.rot).toFixed(2),a:TG.me?.anim||'idle',jy:+(TG.me?.jumpY||0).toFixed(2),st:TG.me&&TG.me.jumpT>=0?+TG.me.jumpT.toFixed(2):-1,ra:TG.me?.releasedAt??null,court:court.id});draw(dt);return}
  syncOthers(dt);{const w=court?court.group.localToWorld(me.pos.clone()):me.pos;park.tick(t,dt,w);R.net?.update({...gameView(),jy:+me.jumpY.toFixed(2),st:me.jumpT>=0?+me.jumpT.toFixed(2):-1,ra:me.releasedAt??null,x:+w.x.toFixed(2),z:+w.z.toFixed(2),vx:null,vz:null,f:+(me.facing+(court?court.def.rot:0)).toFixed(2),a:me.anim,court:court?.id||null})}
@@ -666,7 +670,8 @@ function applyWeather(){if(R.net&&!R.offline&&R.net.isHost)R.net.setWeather(shar
 // Auto graphics: when frames get slow, first the resolution drops, then shadows update less often, then grass hides
 const grassOn=v=>scene.traverse(o=>{if(o.userData.grass)o.visible=v});
 const AQ=autoQuality({renderer,resize,steps:[{on:()=>{SHADOW_EVERY=Math.max(3,shadowBase)},off:()=>{SHADOW_EVERY=shadowBase}},{on:()=>{SHADOW_EVERY=15},off:()=>{}},{on:()=>grassOn(false),off:()=>grassOn(true)}]});
-function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const q=SETTINGS.quality,dpr=devicePixelRatio||1;
+startPerfHud({renderer,settings:SETTINGS});
+function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const q=softwareGL()?'auto':SETTINGS.quality,dpr=devicePixelRatio||1;
  if(q==='auto'){AQ.enable(true);renderer.shadowMap.enabled=TIER!=='low'}else{AQ.enable(false);SHADOW_EVERY=shadowBase;grassOn(q!=='low');renderer.setPixelRatio(q==='high'?Math.min(1.5,dpr):q==='medium'?Math.min(1,dpr):Math.min(.75,dpr));renderer.shadowMap.enabled=q!=='low'}resize();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
 park.onThunder=()=>sfx.thunder();setInterval(applyWeather,5000);
 const menu=initMenu({scene,camera,createPlayer,lookFor,onSettings:applySettings,onPreviewFx:id=>previewFx(id),onLookChange:rebuildMe});

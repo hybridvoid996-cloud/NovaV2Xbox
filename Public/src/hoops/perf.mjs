@@ -21,9 +21,22 @@ export function guessTier(r=gpuName()){
  if(/intel|iris|apple|radeon(\(tm\))? graphics|vega|radeon(\(tm\))? \d{3}m|\bmx ?\d{3}/i.test(r))return 'medium';
  return 'high'}
 
+// Is the browser drawing without the graphics chip? (hardware acceleration off, or the school blocked the driver.)
+// Then Chrome draws the 3D on the processor, many times slower. Two checks: the chip's name, and asking for a context
+// that refuses to start when it would be slow.
+let SOFT=null;
+export function softwareGL(){if(SOFT!==null)return SOFT;SOFT=false;
+ // ?softgl pretends the chip is off, to test this path on a fast computer
+ if(/[?&]softgl\b/.test(location.search))return SOFT=true;
+ try{if(/swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(gpuName()))return SOFT=true;
+  const a=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});
+  if(a)a.getExtension('WEBGL_lose_context')?.loseContext();
+  else{const b=document.createElement('canvas').getContext('webgl');if(b){SOFT=true;b.getExtension('WEBGL_lose_context')?.loseContext()}}}catch{}
+ return SOFT}
+
 let TIER=null;
 // the tier the park is built and drawn at: the player's choice, or (Auto) what this computer is known to manage
-export function tier(){if(TIER)return TIER;const q=read(SKEY)?.quality;if(q==='high'||q==='medium'||q==='low')return TIER=q;
+export function tier(){if(TIER)return TIER;if(softwareGL())return TIER='low';const q=read(SKEY)?.quality;if(q==='high'||q==='medium'||q==='low')return TIER=q;
  const saved=localStorage.getItem(TKEY);if(saved==='high'||saved==='medium'||saved==='low')return TIER=saved;
  TIER=guessTier();try{localStorage.setItem(TKEY,TIER)}catch{}
  // a laptop on battery slows its graphics down to save power: if this one is, start at medium from the next visit
@@ -56,7 +69,7 @@ export function bakeStatic(scene,candidates,{exclude=[],probe=()=>{},cell=48}={}
 
 // ---- Auto: watch the real frame time and trade resolution (then shadows, then grass) for smoothness ----
 export function autoQuality({renderer,resize,steps}){
- const dpr=devicePixelRatio||1,t=tier(),max=Math.min(dpr,t==='high'?1.5:t==='medium'?1:.85),min=Math.min(max,.55);
+ const dpr=devicePixelRatio||1,t=tier(),soft=softwareGL(),max=Math.min(dpr,soft?.6:t==='high'?1.5:t==='medium'?1:.85),min=Math.min(max,soft?.4:.55);
  let pr=max,acc=0,n=0,last=0,good=0,stage=0,on=false,quietUntil=0,mul=1;
  const set=v=>{pr=Math.max(min,Math.min(max,v));renderer.setPixelRatio(pr*mul);resize()};
  return {get stage(){return stage},get pr(){return pr},
@@ -85,3 +98,16 @@ export function warmShaders(renderer,scene,camera){
  const next=async()=>{if(i>=objs.length)return;const g=new THREE.Group();for(let k=0;k<6&&i<objs.length;k++,i++){const o=objs[i];o.frustumCulled=false;g.add(o)}keep.push(g);
   try{await renderer.compileAsync(g,camera,scene)}catch(e){try{renderer.compile(g,camera,scene)}catch{}}idle(next)};
  idle(next);return keep}
+
+// ---- distance detail: small pieces far from the camera (other players' fingers, eyes and shoes on far courts,
+//      bolts, small decorations) take a draw call each but are only a few pixels. They're moved to an unseen
+//      layer while far and back when close. Uses layers, not .visible, so it never fights the game's own hiding. ----
+export function detailCuller(scene,camera){const t=tier(),D1=t==='high'?55:t==='medium'?40:30,D2=t==='high'?130:t==='medium'?90:70,DP=t==='high'?45:t==='medium'?32:24,FAR_MASK=1<<30;
+ const S=new THREE.Vector3(),sc=new THREE.Vector3();let acc=1;
+ const radius=o=>{const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();sc.setFromMatrixScale(o.matrixWorld);return g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)};
+ // players: only the tiniest bits (eyes, fingers, laces, small accessories) go, never the body
+ function walk(o,cp,inPlayer){if(o.userData.noCull)return;if(o.userData.player)inPlayer=true;
+  if((o.isMesh||o.isLine||o.isSprite)&&!o.isInstancedMesh&&o.geometry){const m=o.layers.mask;if(m===1||m===FAR_MASK){const r=radius(o);S.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);const d=S.distanceTo(cp);
+   const far=inPlayer?(r<.13&&d>DP):r>=1?false:r<.3?d>D1:d>D2;o.layers.mask=far?FAR_MASK:1}}
+  for(const c of o.children)walk(c,cp,inPlayer)}
+ return {tick(dt){if((acc+=dt)<.25)return;acc=0;walk(scene,camera.position,false)}}}
