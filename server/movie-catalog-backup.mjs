@@ -12,6 +12,7 @@ export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const a
  const reply=(code,data)=>{res.statusCode=code;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify(data))};
  const fresh=p.get('fresh')==='1';const stable=new URLSearchParams(p);stable.delete('fresh');const key=stable.toString(),old=cache.get(key);if(!fresh&&old&&old.until>now())return reply(200,old.data);
  if(op==='achcromaList'){try{const data=await backup(op,p);return reply(200,data)}catch(e){return reply(400,{error:e.message})}}
+ const snapshot=(op==='search'||op==='details'&&type==='tv'?animeSnapshot():Promise.resolve(null)).then(d=>Object.values(d?.rails||{}).flatMap(r=>r.results||[])).catch(()=>[]);
  const animeSearch=op==='search'?bounded(animeProviders.search(q),3800):Promise.resolve(null);
  const original=(async()=>{let status=200,body;await primary(req,{set statusCode(v){status=v},get statusCode(){return status},setHeader(){},end(v){body=v}});if(status!==200)throw Error('Primary catalog unavailable');const data=JSON.parse(body);return data})();
  original.catch(()=>{});
@@ -46,7 +47,11 @@ export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const a
  if(!data&&op==='search')data=await animeSearch;
  if(!data)return reply(502,{error:'The movie catalogs could not connect. Please retry shortly.'});
  if(op==='details'&&type==='anime'){const mapped=await bounded(resolveAnimeBackup(data,backup),2500);if(mapped)data={...data,playbackBackup:mapped}}
- if(op==='search'){const anime=await animeSearch;if(anime?.results?.length){const merged=new Map();for(const item of [...(data.results||[]),...anime.results])merged.set((item.type||'movie')+':'+item.id,item);data={...data,results:[...merged.values()]}}}
+ if(op==='details'&&type==='tv'){const match=verifiedAnimeMatch(data,await snapshot);if(match)data={...data,animeAlternative:match};}
+ if(op==='search'){const saved=(await snapshot).filter(v=>v.title?.toLowerCase().includes(q.toLowerCase()));const live=await animeSearch;const anime={results:[...saved,...(live?.results||[])]};if(anime?.results?.length){const merged=new Map();for(const item of [...(data.results||[]),...anime.results])merged.set((item.type||'movie')+':'+item.id,item);data={...data,results:[...merged.values()]}}}
+ if(op==='search')data={...data,results:data.results.map(v=>verifiedAnimeMatch(v,data.results)||v).filter((v,i,a)=>a.findIndex(x=>x.type===v.type&&String(x.id)===String(v.id))===i)};
  cache.set(key,{data,until:now()+(op==='search'?30000:120000)});if(cache.size>100)cache.delete(cache.keys().next().value);return reply(200,data);
  };
 }
+
+export function verifiedAnimeMatch(item,candidates){if(item?.type!=='tv'||!(item.genres||[]).some(g=>(typeof g==='string'?g:g.name)==='Animation'))return null;const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');if(!normalize(item.title)||!Number(item.year))return null;const matches=candidates.filter(v=>v.type==='anime'&&v.animePlayers?.length&&normalize(v.title)===normalize(item.title)&&Number(v.year)===Number(item.year));const ids=new Set(matches.map(v=>String(v.id)));return ids.size===1?matches[0]:null}
