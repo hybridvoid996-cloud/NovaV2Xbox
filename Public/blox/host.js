@@ -1,9 +1,9 @@
 if(typeof window!=='undefined'&&!new URL(import.meta.url).searchParams.has('library')){
  if(new URL(location.href).searchParams.get('gameProxy')!=='1'){const destination=new URL(location.href);destination.searchParams.set('gameProxy','1');location.replace(destination);await new Promise(()=>{});}
- try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ try{await (await import('/src/roblox-diagnostics.mjs')).startRobloxDiagnostics();await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
  catch(error){
   const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
-  const title=document.getElementById('loading-error-title');if(title)title.textContent='Game proxy unavailable';
+  const title=document.getElementById('loading-error-title');if(title)title.textContent='Roblox could not start';
   const message=document.getElementById('loading-error-message');if(message)message.textContent=error.message;
   for(const id of ['loading-error-leave','loading-cancel']){const button=document.getElementById(id);if(button)button.onclick=()=>location.assign('/roblox.html?gameProxy=1');}
   throw error;
@@ -84,7 +84,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const transport = (async () => {
   const { default: EpoxyTransport } = await import(new URL("epoxy.mjs", ROOT).href);
   const epoxy = new EpoxyTransport({ wisp: WISP });
-  await epoxy.init();
+  await Promise.race([epoxy.init(),new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox web connection timed out. This network may block the connection server.")),20000))]);window.NovaRobloxDiagnostics?.record("web-ready","Roblox web connection ready");
   return epoxy;
 })();
 
@@ -496,7 +496,7 @@ function showLauncher() { location.replace("/roblox.html"); return;
 async function controlled() {
   if (!("serviceWorker" in navigator)) throw new Error("This browser has no service worker support.");
   await navigator.serviceWorker.register(new URL("sw.js", ROOT), { scope: ROOT.pathname });
-  await navigator.serviceWorker.ready;
+  await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox connection worker timed out. Reload the page.")),15000))]);
   if (navigator.serviceWorker.controller) return;
   // First visit: the worker claims this page once it activates.
   await new Promise((resolve) => {
@@ -538,7 +538,7 @@ async function boot() {
 
 if (!new URL(import.meta.url).searchParams.has("library")) boot().catch((error) => {
   console.error("[blox]", error);
-  say(error.message || String(error));
+  window.NovaRobloxDiagnostics?.fail(error);say(error.message || String(error));
 });
 
 document.getElementById('loading-cancel')?.addEventListener('click',()=>location.assign('/roblox.html'));
