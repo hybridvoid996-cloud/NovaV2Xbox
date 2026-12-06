@@ -1,7 +1,8 @@
 // Nova Coins inside Nova Hoops. Everything that moves coins goes through Nova's server (signed-in account):
 // win rewards and jersey purchases (hoopsReward), blackjack (storeCasino), slots and coin flip (arcadeFast).
-import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=91';
-import {CRATES} from './fx-list2.mjs?v=10';
+import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=104';
+import {CRATES} from './fx-list2.mjs?v=12';
+import {BEARDS,XMAS_JERSEY,BUNDLES} from './xmas-shop.mjs?v=2';
 import {unlockOwner,hasOwnerKey,forgetOwner,signOwner} from './trust.mjs?v=8';
 let controlP=null;
 const control=async(action,data)=>{const c=await (controlP||=import('/src/control-client.js').then(m=>m.control));return Promise.race([c(action,data),new Promise((_,no)=>setTimeout(()=>no(Error('Nova is not answering right now')),8000))])};
@@ -9,11 +10,11 @@ const listeners=new Set();
 // Owner code: unlocks the owner menu and every shop item. It also gives this browser the owner signing key, so owner
 // commands and effects work for EVERYONE in the park (they all check the signature). The code itself is not stored
 // anywhere in the game, only its hash (trust.mjs). Change it with: node tools/set-hoops-owner-code.mjs "NEW CODE"
-const JERSEY_IDS=['pinstripe','city','retro','camo','neon','flames','galaxy','gold'],EFFECT_IDS=[...EFFECTS,...DUNKS,...AURAS,...OWNER_FX,...DANCES,...FINISHERS].map(e=>e[0]);
+const JERSEY_IDS=['pinstripe','city','retro','camo','neon','flames','galaxy','gold',XMAS_JERSEY[0],...BEARDS.map(b=>b[0])],EFFECT_IDS=[...EFFECTS,...DUNKS,...AURAS,...OWNER_FX,...DANCES,...FINISHERS].map(e=>e[0]);
 // every crate item with its tier (owner test mode rolls crates here instead of on the server)
 const TIERED=[...EFFECTS,...DUNKS,...AURAS,...DANCES].map(r=>[r[0],r[3]]);
-function rollLocal(crate,skip=()=>false){const pool=TIERED.filter(([i])=>(crate[3]==='all'||i.includes(crate[3]))&&!skip(i));if(!pool.length)return null;const by={};for(const [i,t] of pool)(by[t]||=[]).push(i);
- const list=Object.keys(by).filter(t=>(crate[4][t]||0)>0),use=list.length?list:Object.keys(by),total=use.reduce((a,t)=>a+(crate[4][t]||1),0);let r=Math.random()*total,tier=use[use.length-1];for(const t of use){r-=crate[4][t]||1;if(r<=0){tier=t;break}}
+function rollLocal(crate,skip=()=>false){const pool=TIERED.filter(([i,t])=>(t!=='Secret'||crate[4].Secret>0)&&(crate[3]==='all'||crate[3]==='vault'||i.includes(crate[3]))&&!skip(i));if(!pool.length)return null;const by={};for(const [i,t] of pool)(by[t]||=[]).push(i);
+ const list=Object.keys(by).filter(t=>(crate[4][t]||0)>0),use=list.length?list:Object.keys(by).filter(t=>t in crate[4]);if(!use.length)return null;const total=use.reduce((a,t)=>a+(crate[4][t]||1),0);let r=Math.random()*total,tier=use[use.length-1];for(const t of use){r-=crate[4][t]||1;if(r<=0){tier=t;break}}
  const items=by[tier];return {won:items[(Math.random()*items.length)|0],tier}}
 let testOn=false;try{testOn=localStorage.getItem('nova_hoops_owner_test')==='1'&&hasOwnerKey()}catch{}
 export const wallet={coins:null,owned:[],wins:0,today:0,daily:12,signedIn:null,error:'',owner:false,realOwner:false,pass:null,peer:null,get testOwner(){return testOn},
@@ -27,6 +28,9 @@ export const wallet={coins:null,owned:[],wins:0,today:0,daily:12,signedIn:null,e
  // open a crate: Nova takes the coins and picks something you don't own yet; returns {won, tier}
  async crate(id){const c=CRATES.find(x=>x[0]===id);if(!c)throw Error('That crate is not in the shop.');if(testOn&&!this.realOwner){await new Promise(r=>setTimeout(r,250));return rollLocal(c)}
   const r=await control('hoopsReward',{op:'crate',crate:id});this.set(r);if(this.peer)this.refresh();if(!r.won)throw Error('Nothing left to win in this crate.');return {won:r.won,tier:r.tier}},
+ // a bundle: Nova charges the bundle's share for the pieces you don't own yet and gives you all of them
+ async bundle(id){const b=BUNDLES.find(x=>x.id===id);if(!b)throw Error('That bundle is not in the shop.');if(testOn&&!this.realOwner){this.owned=[...new Set([...this.owned,...b.items])];this.emit();return {owned:this.owned}}
+  const r=await control('hoopsReward',{op:'bundle',bundle:id});this.set(r);if(this.peer)this.refresh();return r},
  async buy(item){if(testOn&&this.owned.includes(item))return {owned:this.owned};const r=await control('hoopsReward',{op:'buy',item});this.set(r);if(this.peer)this.refresh();return r},
  // owner tools: Nova signs the command so every player in the park can trust it (test mode signs locally)
  async ownerCmd(cmd,target,arg){if(testOn&&!this.realOwner)return signOwner({k:'own',cmd,target,arg:arg??null,by:'The Owner',exp:Date.now()+30000,n:crypto.randomUUID()});const r=await control('hoopsReward',{op:'owner',cmd,target,arg});return r.token},

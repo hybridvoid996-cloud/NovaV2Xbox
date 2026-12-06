@@ -1,6 +1,10 @@
 // Nova liquid glass: a transparent lens over the backdrop, never over its text.
 let sequence=0;
 export function mountLiquidGlass(element,{radius=24,frost=.12,strength=110}={}){
+ // Default glass uses ordinary blur. Displacement lenses require explicit Full effects.
+ element.classList.add('nova-liquid-glass');element.style.setProperty('--liquid-frost',frost);
+ let full=false;try{full=element.ownerDocument.defaultView.localStorage.getItem('nova_performance_mode')==='false'}catch{}
+ if(!full)return {refresh(){},dispose(){element.classList.remove('nova-liquid-glass')}};
  const doc=element.ownerDocument,win=doc.defaultView,id='nova-liquid-'+(++sequence),ns='http://www.w3.org/2000/svg';const svg=doc.createElementNS(ns,'svg');svg.setAttribute('aria-hidden','true');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.cssText='position:fixed;width:0;height:0;pointer-events:none;overflow:hidden';
  const filter=doc.createElementNS(ns,'filter');filter.id=id;filter.setAttribute('color-interpolation-filters','sRGB');for(const [k,v]of Object.entries({x:'0%',y:'0%',width:'100%',height:'100%'}))filter.setAttribute(k,v);svg.append(filter);
  const make=(name,attrs)=>{const n=doc.createElementNS(ns,name);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));filter.append(n);return n};const map=make('feImage',{x:0,y:0,width:'100%',height:'100%',preserveAspectRatio:'none',result:'lens'});

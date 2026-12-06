@@ -619,14 +619,14 @@ export function packMakers(K){
 
 // one particle cloud per player, kept in the world so it trails behind a moving player
 function createAuras(K){const {THREE,V,rand,scene,quality,tex}=K;const live=new Map();const DEF=Object.fromEntries(AURAS.map(a=>[a[0],a]));const wp=new THREE.Vector3();
- function build(id){const [,,,,,style,cols]=DEF[id];const N=Math.round((style==='god'?150:style==='smoke'?70:style==='rise'||style==='rainbow'?130:95)*Math.max(.4,quality()));const pos=new Float32Array(N*3),col=new Float32Array(N*3),base=new Float32Array(N*3),vel=new Float32Array(N*3),age=new Float32Array(N),life=new Float32Array(N),ang=new Float32Array(N);
+ function build(id){let [,,,,,style,cols]=DEF[id];if(id==='aura_xmas')style='xmas';/* Christmas Glow: a spiral string of twinkling bulbs + snow */const N=Math.round((style==='god'?150:style==='smoke'?70:style==='rise'||style==='rainbow'?130:95)*Math.max(.4,quality()));const pos=new Float32Array(N*3),col=new Float32Array(N*3),base=new Float32Array(N*3),vel=new Float32Array(N*3),age=new Float32Array(N),life=new Float32Array(N),ang=new Float32Array(N);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
   const t=style==='hearts'?tex.heart:style==='petals'?tex.petal:(style==='orbit'||style==='god')?tex.star:tex.soft,smoke=style==='smoke';
-  const mat=new THREE.PointsMaterial({size:smoke?.55:style==='orbit'?.16:style==='hearts'||style==='petals'?.22:style==='rise'||style==='rainbow'?.3:.2,map:t,vertexColors:true,transparent:true,depthWrite:false,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending,opacity:smoke?.55:1});
+  const mat=new THREE.PointsMaterial({size:smoke?.55:style==='xmas'?.24:style==='orbit'?.16:style==='hearts'||style==='petals'?.22:style==='rise'||style==='rainbow'?.3:.2,map:t,vertexColors:true,transparent:true,depthWrite:false,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending,opacity:smoke?.55:1});
   const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);const C=cols.map(c=>new THREE.Color(c));
   for(let i=0;i<N;i++){age[i]=-Math.random()*1.4;life[i]=1;ang[i]=Math.random()*Math.PI*2}
   const extra=[];let ring=null,halo=null;
-  if(['orbit','god','halo','spark','rainbow'].includes(style)||id==='aura_diamond'||id==='aura_demon'){ring=new THREE.Mesh(new THREE.RingGeometry(.55,.75,48),new THREE.MeshBasicMaterial({color:C[0],map:tex.soft,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;scene.add(ring);extra.push(ring)}
+  if(['orbit','god','halo','spark','rainbow','xmas'].includes(style)||id==='aura_diamond'||id==='aura_demon'){ring=new THREE.Mesh(new THREE.RingGeometry(.55,.75,48),new THREE.MeshBasicMaterial({color:C[0],map:tex.soft,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;scene.add(ring);extra.push(ring)}
   if(style==='halo'||style==='god'){halo=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,32),new THREE.MeshBasicMaterial({color:style==='god'?0xffd9a8:C[0],transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));halo.rotation.x=Math.PI/2;scene.add(halo);extra.push(halo)}
   return {id,style,N,pos,col,base,vel,age,life,ang,geo,pts,C,ring,halo,extra,t:0,arc:0}}
  function spawn(s,i,x,z){const j=i*3,c=s.C[(Math.random()*s.C.length)|0],st=s.style;s.age[i]=0;
@@ -641,11 +641,13 @@ function createAuras(K){const {THREE,V,rand,scene,quality,tex}=K;const live=new 
  function step(s,g,dt){s.t+=dt;g.getWorldPosition(wp);const x=wp.x,z=wp.z,y0=wp.y,vis=visible(g);s.pts.visible=vis;for(const e of s.extra)e.visible=vis;if(!vis)return;
   const st=s.style;
   for(let i=0;i<s.N;i++){const j=i*3;s.age[i]+=dt;if(s.age[i]<0){s.col[j]=s.col[j+1]=s.col[j+2]=0;continue}if(s.age[i]>s.life[i])spawn(s,i,x,z);const k=s.age[i]/s.life[i];
+   if(st==='xmas'){const u=i/s.N;if(i%5===0){const h=2.4-((u*7.3+s.t*.35)%1)*2.4,a=s.ang[i],r=.3+u*.5;s.pos[j]=x+Math.cos(a)*r;s.pos[j+1]=y0+h;s.pos[j+2]=z+Math.sin(a)*r;s.col[j]=s.col[j+1]=s.col[j+2]=.75;continue}
+    const h=(u+s.t*.08)%1,an=u*Math.PI*10+s.t*.9,r=.7-h*.34;s.pos[j]=x+Math.cos(an)*r;s.pos[j+1]=y0+.1+h*2.05;s.pos[j+2]=z+Math.sin(an)*r;const f=Math.sin(s.t*5+i*2.3)>.2?1.3:.35;s.col[j]=s.base[j]*f;s.col[j+1]=s.base[j+1]*f;s.col[j+2]=s.base[j+2]*f;continue}
    if(st==='orbit'||st==='halo'||st==='god'&&i%2){const a=s.ang[i]+s.t*(st==='halo'?1:2.2)*(i%3?1:-1),rr=st==='halo'?.5:.75+.1*Math.sin(s.t*2+i);s.pos[j]=x+Math.cos(a)*rr;s.pos[j+1]=y0+s.vel[j+1]+Math.sin(s.t*1.5+i)*.08;s.pos[j+2]=z+Math.sin(a)*rr}
    else{s.pos[j]+=s.vel[j]*dt;s.pos[j+1]+=s.vel[j+1]*dt;s.pos[j+2]+=s.vel[j+2]*dt;if(st==='rise'||st==='rainbow'){s.pos[j]+=(x-s.pos[j])*dt*1.5;s.pos[j+2]+=(z-s.pos[j+2])*dt*1.5}if(st==='petals'){s.pos[j]+=Math.sin(s.t*2+i)*dt*.5}}
    const f=st==='smoke'?1:Math.sin(Math.PI*Math.min(1,k))*(st==='spark'?(Math.random()<.5?1.4:.3):1.1);s.col[j]=s.base[j]*f;s.col[j+1]=s.base[j+1]*f;s.col[j+2]=s.base[j+2]*f}
   s.geo.attributes.position.needsUpdate=s.geo.attributes.color.needsUpdate=true;
-  if(s.ring){s.ring.position.set(x,y0+.04,z);s.ring.material.opacity=.35+.2*Math.sin(s.t*4);s.ring.scale.setScalar(1+.08*Math.sin(s.t*3));if(st==='rainbow')s.ring.material.color.setHSL(s.t*.25%1,1,.6)}
+  if(s.ring){s.ring.position.set(x,y0+.04,z);s.ring.material.opacity=.35+.2*Math.sin(s.t*4);s.ring.scale.setScalar(1+.08*Math.sin(s.t*3));if(st==='rainbow')s.ring.material.color.setHSL(s.t*.25%1,1,.6);if(st==='xmas')s.ring.material.color.copy(s.C[Math.floor(s.t*1.5)%2])}
   if(s.halo){s.halo.position.set(x,y0+2.15,z);s.halo.scale.setScalar(1+.05*Math.sin(s.t*3))}
   // lightning auras: now and then a crackle of sparks bursts off you
   if((st==='spark'||st==='god')&&(s.arc-=dt)<0){s.arc=rand(.6,1.6);K.particles({count:22,life:.25,size:.12,gravity:0,make:(i,p,v,c)=>{p.set(x,y0+rand(.3,1.8),z);v.set(rand(-6,6),rand(-3,6),rand(-6,6));c.set(s.C[0])}})}}

@@ -3,16 +3,18 @@
 const LIMIT=4*1024*1024, FRAME=65536;
 const failure=message=>Object.assign(new DOMException(message,'NetworkError'),{source:'session'});
 const pending=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+const report=message=>{try{const channel=new BroadcastChannel('nova-roblox-game-diagnostics');channel.postMessage(String(message).slice(0,160));channel.close()}catch{}};
+report('Game proxy engine loaded');
 export async function gameTunnelCredentials(){
- if(typeof SharedWorker!=='function')throw failure('This browser cannot authorize the game relay');
- const worker=new SharedWorker('/src/roblox-tunnel-auth-worker.js',{name:'Nova Roblox game authorization'});
- worker.port.start();
+ if(typeof BroadcastChannel!=='function')throw failure('This browser cannot authorize the game relay');
+ const channel=new BroadcastChannel('nova-roblox-game-authorization');
+ const id=crypto.randomUUID();
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{worker.port.close();reject(failure('Nova game authorization timed out'))},6000);
-  worker.port.onmessage=({data})=>{clearTimeout(timer);worker.port.close();
+  const timer=setTimeout(()=>{channel.close();reject(failure('Nova game authorization timed out'))},6000);
+  channel.onmessage=({data})=>{if(data?.id!==id||data?.type!=='credential')return;clearTimeout(timer);channel.close();
    if(typeof data?.ticket==='string')resolve(data.ticket);else reject(failure('Sign in to Nova before using the game relay'));
   };
-  worker.port.postMessage({type:'get'});
+  channel.postMessage({type:'get',id});
  });
 }
 const bytes=value=>value instanceof Uint8Array?value:new Uint8Array(value);
@@ -32,10 +34,13 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   #requests=new Map();#streams=new Map();#readers=new Set();#incomingBytes=0;
   #incomingUni;#incomingBi;#datagramRead;
   constructor(url,options={}){
+   console.info('[Nova game proxy] Opening relayed game transport');
+   report('Connecting game tunnel…');
    const target=new URL(url);
+   report('Game endpoint port '+(target.port||'443'));
    if(target.protocol!=='https:'||target.username||target.password||target.hash||
       !/^(?:[a-z0-9-]{1,63}\.)+qdmux\.roblox\.com$/i.test(target.hostname)||
-      target.port&&target.port!=='443')throw new TypeError('Only Roblox game-server HTTPS connections are allowed');
+      target.port&&target.port!=='443'&&!(Number(target.port)>=1024&&Number(target.port)<=65535))throw new TypeError('Only Roblox game-server HTTPS connections are allowed');
    const pins=(options.serverCertificateHashes||[]).map(pin=>{
     const value=bytes(pin.value);
     if(pin.algorithm!=='sha-256'||value.byteLength!==32)throw new TypeError('Invalid server certificate hash');
@@ -66,20 +71,22 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
       if(message.type==='ready'){
        if(this.#isReady||!Number.isInteger(message.maxDatagramSize)||message.maxDatagramSize<1||message.maxDatagramSize>65535)
         throw failure('Invalid relay handshake');
-       clearTimeout(timer);this.#isReady=true;this.datagrams.maxDatagramSize=message.maxDatagramSize;this.#ready.resolve();
+       clearTimeout(timer);this.#isReady=true;this.datagrams.maxDatagramSize=message.maxDatagramSize;console.info('[Nova game proxy] Game transport ready');report('Game tunnel connected');this.#ready.resolve();
       }else if(message.type==='opened'){
        const request=this.#requests.get(message.id);if(!request)throw failure('Unknown stream response');
        this.#requests.delete(message.id);request.resolve(this.#stream(message.streamId,message.unidirectional));
+       report('Game data channel opened');
       }else if(message.type==='incoming'){
        const stream=this.#stream(message.streamId,message.unidirectional,true);
        (message.unidirectional?this.#incomingUni:this.#incomingBi).enqueue(stream);
-      }else if(message.type==='closed')this.#finish({closeCode:message.closeCode||0,reason:''});
+      }else if(message.type==='closed'){report('Game server closed transport ('+(message.closeCode||0)+')');this.#finish({closeCode:message.closeCode||0,reason:''});}
+      else if(message.type==='error'&&['request','resolve','handshake','connected'].includes(message.stage)&&/^[A-Za-z]{1,30}$/.test(message.code))throw failure('Game relay '+message.stage+' failed ('+message.code+')');
       else throw failure('The game relay could not establish a verified connection');
      }else this.#binary(bytes(event.data));
     }catch(error){this.#abort(error);}
    });
    this.#ws.addEventListener('error',()=>{clearTimeout(timer);this.#abort(failure('Game relay connection failed'));});
-   this.#ws.addEventListener('close',()=>{clearTimeout(timer);if(!this.#done)this.#abort(failure('Game relay disconnected'));});
+   this.#ws.addEventListener('close',event=>{clearTimeout(timer);if(!this.#done)this.#abort(failure('Game relay disconnected (WebSocket '+event.code+(event.reason?': '+String(event.reason).slice(0,100):'')+')'));});
   }
   #reader(cancel,datagram=false){
    let controller,waiting=false,ended=false,stopped=false;const queue=[];
@@ -90,7 +97,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    };
    const discard=()=>{for(const data of queue)this.#incomingBytes-=data.byteLength;queue.length=0};
    const state={readable:new ReadableStream({start:c=>controller=c,pull:()=>{waiting=true;flush()},
-    cancel:()=>{stopped=true;discard();this.#readers.delete(state);cancel()}},{highWaterMark:0}),
+    cancel:()=>{stopped=true;discard();this.#readers.delete(state);if(!ended)cancel()}},{highWaterMark:0}),
     push:data=>{
      if(stopped||ended)return;
      if(datagram&&queue.length>=128){this.#incomingBytes-=queue.shift().byteLength;}
@@ -102,24 +109,28 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   #stream(id,unidirectional,incoming=false){
    if(!Number.isInteger(id)||id<0||id>0xffffffff||this.#streams.has(id)||this.#streams.size>=128)
     throw failure('Invalid game stream');
-   const reader=(!unidirectional||incoming)?this.#reader(()=>{this.#send(frame(4,id,new Uint8Array(4))).catch(()=>{})}):null;
+   const reader=(!unidirectional||incoming)?this.#reader(()=>{this.#send(frame(5,id,new Uint8Array(4))).catch(()=>{})}):null;
+   let writerController;
    const writable=(!unidirectional||!incoming)?new WritableStream({
+    start:controller=>writerController=controller,
     write:async value=>{const data=bytes(value);for(let offset=0;offset<data.length;offset+=FRAME-5)
      await this.#send(frame(2,id,data.subarray(offset,offset+FRAME-5)));},
     close:()=>this.#send(frame(3,id)),abort:()=>this.#send(frame(4,id,new Uint8Array(4)))
    }):null;
-   this.#streams.set(id,{reader,writable});
+   this.#streams.set(id,{reader,writable,writerController});
    return unidirectional?(incoming?reader.readable:writable):{readable:reader.readable,writable};
   }
   #binary(data){
    if(!this.#isReady||data.length>FRAME||!data.length)throw failure('Invalid game frame');
-   if(data[0]===1){if(data.length-1>this.datagrams.maxDatagramSize)throw failure('Invalid datagram');this.#datagramRead.push(data.slice(1));return;}
+   if(data[0]===1){this.#datagramRead.push(data.slice(1));return;}
    if(data.length<5)throw failure('Invalid stream frame');
    const id=new DataView(data.buffer,data.byteOffset,data.byteLength).getUint32(1,true),stream=this.#streams.get(id);
-   if(!stream?.reader)throw failure('Unknown incoming game stream');
+   if(!stream)throw failure('Unknown incoming game stream');
+   if(data[0]===4&&data.length===9){stream.reader?.fail(failure('Game stream reset'));return;}
+   if(data[0]===5&&data.length===9){stream.writerController?.error(failure('Game stream reset'));return;}
+   if(!stream.reader)throw failure('Data received on a send-only game stream');
    if(data[0]===2)stream.reader.push(data.slice(5));
    else if(data[0]===3&&data.length===5)stream.reader.finish();
-   else if(data[0]===4&&data.length===9)stream.reader.fail(failure('Game stream reset'));
    else throw failure('Invalid stream frame');
   }
   async #send(data){
@@ -150,7 +161,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    error?this.#closed.reject(reason):this.#closed.resolve(info);
    this.#ws.close();
   }
-  #abort(error){this.#finish(null,error)}
+  #abort(error){report(error.message);console.warn('[Nova game proxy] '+error.message);this.#finish(null,error)}
   close({closeCode=0,reason=''}={}){
    if(this.#done)return;
    if(this.#ws.readyState===1)this.#ws.send(JSON.stringify({type:'close',closeCode,reason:String(reason).slice(0,128)}));

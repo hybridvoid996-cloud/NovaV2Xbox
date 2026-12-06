@@ -1,17 +1,19 @@
 // Keep Roblox outside Nova's iframe so its shared-memory engine stays isolated.
 import {findRobloxBrowser} from './roblox-browser-launch.mjs?v=20261122-launch2';
+import {watchRobloxAccess} from './roblox-access-watch.mjs';
 const nav=document.querySelector('header nav');
 if(nav){
- const button=document.createElement('button');button.type='button';button.hidden=false;
+ const button=document.createElement('button');button.type='button';button.hidden=true;button.style.display='none';let allowed=false;
  button.dataset.robloxBrowser='true';button.setAttribute('aria-label','Roblox');button.title='Roblox · opens in a new tab';
  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M5.1.7 23.3 5.1 18.9 23.3.7 18.9ZM9.7 8.1l-1.6 6.2 6.2 1.6 1.6-6.2Z"/></svg><span>Roblox</span>';
  {const apps=nav.querySelector('[data-page="apps"]');if(apps)apps.after(button);else nav.append(button)}   // Games, Apps, then Roblox;
- let playerURL=new URL('/roblox.html',location.href).href;
+ let playerURL=new URL('/roblox.html?gameProxy=1',location.href).href;
  
- const sync=()=>{button.hidden=false;button.style.removeProperty('display')};
+ const sync=()=>{button.hidden=!allowed;button.style.display=allowed?'':'none'};
+ watchRobloxAccess(value=>{allowed=value;window.NovaRobloxAccess=value;sync();dispatchEvent(new Event('nova-roblox-access-changed'))}).then(stop=>addEventListener('pagehide',stop,{once:true})).catch(()=>sync());
  sync();
  button.onclick=()=>{
-  if(!playerURL)return;
+  if(!playerURL||!allowed)return;
   let opened;try{opened=window.open(playerURL,'_blank')}catch{}
   if(opened){try{opened.opener=null}catch{}button.title='Roblox · opens in a new tab'}
   else{
@@ -24,6 +26,7 @@ if(nav){
    dialog.append(title,copy,link,close);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
   }
  };
+ window.NovaOpenRoblox=()=>{if(allowed)button.click()};
  addEventListener('nova-profile-changed',sync);
- findRobloxBrowser(location.href).then(url=>{if(url)playerURL=new URL('/roblox.html',url).href;sync()});
+ findRobloxBrowser(location.href).then(url=>{if(url)playerURL=new URL('/roblox.html?gameProxy=1',url).href;sync()});
 }

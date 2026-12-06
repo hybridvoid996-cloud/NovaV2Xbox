@@ -1,13 +1,13 @@
 // Nova Shop: crates. Pick a crate, pay Nova Coins, and watch it open: it drops in, rattles while its glow climbs
 // through the tiers, the lid blows off and the item you won rises out. Every crate gives something you don't
 // own yet (Nova picks it on the server, see wallet.crate). Opens from the Nova Shop stall in the park (E) or the menu.
-import {EFFECTS,DUNKS,AURAS,DANCES,TIER_COLOR} from './fx.mjs?v=91';
-import {CRATES,crateHas} from './fx-list2.mjs?v=10';
-import {wallet,fmt} from './wallet.mjs?v=92';
-import {getFx,setFx,getDunkFx,setDunkFx,setAura} from './menu.mjs?v=104';
+import {EFFECTS,DUNKS,AURAS,DANCES,TIER_COLOR} from './fx.mjs?v=104';
+import {CRATES,crateHas} from './fx-list2.mjs?v=12';
+import {wallet,fmt} from './wallet.mjs?v=105';
+import {getFx,setFx,getDunkFx,setDunkFx,setAura} from './menu.mjs?v=118';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
-const TIERS=['Common','Rare','Epic','Legendary','Mythic'];
+const TIERS=['Common','Rare','Epic','Legendary','Mythic','Secret'];
 const ROWS=()=>[...EFFECTS,...DUNKS,...AURAS,...DANCES];
 const rowOf=id=>ROWS().find(r=>r[0]===id);
 const kindOf=id=>id.startsWith('cel_')?'cel':DUNKS.some(r=>r[0]===id)?'dunk':AURAS.some(r=>r[0]===id)?'aura':'fx';
@@ -28,7 +28,7 @@ function crateArt(c,big=false){const [id,,,, ,cols]=c,box=el('div','cr-box'+(big
  const cube=el('div','cr-cube');for(const f of ['front','back','left','right','bottom'])cube.append(el('i','cr-f '+f));
  const lid=el('div','cr-lid');lid.append(el('i','cr-f top'),el('i','cr-f lid-front'),el('i','cr-f lid-back'),el('i','cr-f lid-left'),el('i','cr-f lid-right'));cube.append(lid);box.append(el('div','cr-shadow'),cube);return box}
 function oddsBar(c){const bar=el('div','cr-odds');const odds=c[4],tot=Object.values(odds).reduce((a,b)=>a+b,0);for(const t of TIERS){if(!odds[t])continue;const s=el('i');s.style.flex=String(odds[t]);s.style.background=TIER_COLOR[t];s.title=t+' '+(odds[t]/tot*100).toFixed(odds[t]<1?1:0)+'%';bar.append(s)}return bar}
-function left(c){const pool=ROWS().filter(r=>crateHas(c[3],r[0]));return {all:pool.length,mine:pool.filter(r=>wallet.owned.includes(r[0])).length}}
+function left(c){const pool=ROWS().filter(r=>crateHas(c[3],r[0])&&r[3] in c[4]);return {all:pool.length,mine:pool.filter(r=>wallet.owned.includes(r[0])).length}}
 
 function paint(){root.replaceChildren();
  const head=el('header','lk-head');const t=el('div','lk-title');t.append(el('b','','NOVA SHOP'),el('small','',wallet.coins==null?(wallet.owner?'Owner · crates are free':wallet.signedIn===false?'Sign in to Nova to open crates':'Coins unavailable'):fmt(wallet.coins)+' Nova Coins'));

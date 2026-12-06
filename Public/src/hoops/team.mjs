@@ -6,7 +6,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet} from './arena.mjs?v=5';
 import {stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createPlayer,lookFor,pickAnim,localVel} from './player.mjs?v=17';
+import {createPlayer,lookFor,pickAnim,localVel} from './player.mjs?v=23';
 
 const TO=15,GREEN=[.8,.92],FILL_S=.6;
 const COLORS=[0x6d4cff,0xff7a2f];

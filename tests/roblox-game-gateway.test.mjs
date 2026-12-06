@@ -3,10 +3,21 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {once} from 'node:events';
 import WebSocket,{WebSocketServer} from 'ws';
-import {createGameGateway,gameTicket,verifyGameTicket,gameOriginAllowed} from '../server/roblox-game-gateway.mjs';
+import {createGameGateway,gameTicket,verifyGameTicket,gameOriginAllowed,forwardGameFrame} from '../server/roblox-game-gateway.mjs';
 import {proxyPlayerSource,gameTunnelPrelude} from '../server/roblox-proxy-player.mjs';
 import {readFile} from 'node:fs/promises';
 const key='test-only-game-ticket-key-'.repeat(3),origin='https://nova.example';
+
+test('a game-data burst pauses the source and resumes without disconnecting',async()=>{
+ const {EventEmitter}=await import('node:events');const source=new EventEmitter();let paused=0,resumed=0,failed=0,sent=0;
+ Object.assign(source,{readyState:WebSocket.OPEN,pause(){paused++},resume(){resumed++}});
+ const target={readyState:WebSocket.OPEN,bufferedAmount:1200000,send(){sent++}};
+ forwardGameFrame(source,target,Buffer.from('game'),true,()=>failed++);
+ forwardGameFrame(source,target,Buffer.from('queued'),true,()=>failed++);
+ assert.equal(sent,2);assert.equal(paused,1);assert.equal(failed,0);
+ target.bufferedAmount=0;await new Promise(resolve=>setTimeout(resolve,30));
+ assert.equal(resumed,1);assert.equal(failed,0);assert.equal(source.listenerCount('close'),0);
+});
 test('game tickets reject changed signatures, wrong keys and expired grants',()=>{
  const token=gameTicket('owner',key,1000000);
  assert.equal(verifyGameTicket(token,key,1000010).uid,'owner');
@@ -38,12 +49,33 @@ test('gateway requires Nova authorization and strips its ticket before contactin
   allowed.close();await once(allowed,'close');
  }finally{gateway.close();server.closeAllConnections();await new Promise(r=>server.close(r));for(const ws of upstream.clients)ws.terminate();await new Promise(r=>upstream.close(r));}
 });
-test('proxy player keeps the direct engine unless proxy mode is explicitly requested',async()=>{
+test('proxy player uses the relayed engine by default',async()=>{
  const source='var Me=`${H}/WebClient.js`;';const patched=proxyPlayerSource(source);
  const evaluate=new Function('H','globalThis',patched+';return Me');
- assert.equal(evaluate('/engine',{location:{search:''}}),'/engine/WebClient.js');
+ assert.equal(evaluate('/engine',{location:{search:''}}),'/engine/WebClient-proxy.js');
  assert.equal(evaluate('/engine',{location:{search:'?gameProxy=1'}}),'/engine/WebClient-proxy.js');
  assert.throws(()=>proxyPlayerSource('changed engine'));
  const prelude=gameTunnelPrelude(await readFile(new URL('../Public/src/roblox-game-tunnel.mjs',import.meta.url),'utf8'));
  assert.doesNotThrow(()=>new Function(prelude));
+});
+
+test('game engine workers can obtain scoped tickets without SharedWorker',async()=>{
+ const {Worker,BroadcastChannel}=await import('node:worker_threads');
+ const channel=new BroadcastChannel('nova-roblox-game-authorization');
+ channel.onmessage=({data})=>{if(data.type==='get')channel.postMessage({type:'credential',id:data.id,ticket:'scoped-test-ticket'})};
+ const moduleURL=new URL('../Public/src/roblox-game-tunnel.mjs',import.meta.url).href;
+ const worker=new Worker(`const {parentPort}=require('node:worker_threads');import(${JSON.stringify(moduleURL)}).then(async m=>parentPort.postMessage(await m.gameTunnelCredentials())).catch(e=>{throw e})`,{eval:true});
+ try{assert.equal((await once(worker,'message'))[0],'scoped-test-ticket');}
+ finally{channel.close();await worker.terminate();}
+});
+
+test('resetting an outgoing stream does not kill the game transport',async()=>{
+ const {createRelayedWebTransport}=await import('../Public/src/roblox-game-tunnel.mjs');
+ const server=new WebSocketServer({port:0,host:'127.0.0.1'});await once(server,'listening');let peer;
+ server.on('connection',socket=>{peer=socket;socket.on('message',(data,binary)=>{if(binary)return;const message=JSON.parse(data);if(message.type==='connect')socket.send(JSON.stringify({type:'ready',maxDatagramSize:1024}));if(message.type==='open')socket.send(JSON.stringify({type:'opened',id:message.id,streamId:14,unidirectional:true}));})});
+ const WT=createRelayedWebTransport({relayURL:`ws://127.0.0.1:${server.address().port}`,WebSocketImpl:WebSocket});
+ const transport=new WT('https://test.qdmux.roblox.com/game');transport.closed.catch(()=>{});
+ try{await transport.ready;const writer=(await transport.createUnidirectionalStream()).getWriter();const closed=assert.rejects(writer.closed,/stream reset/);const reset=Buffer.alloc(9);reset[0]=5;reset.writeUInt32LE(14,1);peer.send(reset);await closed;
+  assert.equal(peer.readyState,WebSocket.OPEN);await transport.datagrams.writable.getWriter().write(new Uint8Array([1]));transport.close();await transport.closed;
+ }finally{for(const socket of server.clients)socket.terminate();await new Promise(resolve=>server.close(resolve));}
 });

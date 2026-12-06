@@ -2,8 +2,8 @@
 // Every command is signed by Nova's server (only real owners get a signature) and checked by each player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {readCommand} from './trust.mjs?v=8';
-import {EFFECTS,DUNKS,DANCES,OWNER_FX,TIER_COLOR} from './fx.mjs?v=91';
-import {PACK2,DUNK_PACK2,SECRETS} from './fx-list2.mjs?v=10';
+import {EFFECTS,DUNKS,DANCES,OWNER_FX,TIER_COLOR} from './fx.mjs?v=104';
+import {PACK2,DUNK_PACK2,SECRETS} from './fx-list2.mjs?v=12';
 
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const btn=(text,cls,on)=>{const b=el('button',cls,text);b.type='button';b.onclick=on;return b};

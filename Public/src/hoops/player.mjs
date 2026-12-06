@@ -5,16 +5,25 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {FBXLoader} from '/vendor/three/addons/loaders/FBXLoader.js';
 import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
+import {tier} from './perf.mjs?v=10';
+// laptops: jersey textures at half size (a quarter of the memory and upload time per player)
+const JS=tier()==='high'?1:.5;
 
 const ASSETS='/games/hoops/';
 export const ANIMS=['idle','run','dribble','dribble_run','shoot'];
 
 // jersey designs: 'classic' plus the shop styles. Drawn on a canvas that wraps around the torso
 // (front panel centred at x=256, back panel at x=768).
-export const JERSEY_STYLES=['classic','pinstripe','city','retro','camo','neon','flames','galaxy','gold'];
-function jerseyTexture(color,number,style='classic'){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');
- const base={city:'#111216',neon:'#0b0c12',galaxy:'#120c2a',gold:'#0d0d0f'}[style]||color;g.fillStyle=base;g.fillRect(0,0,1024,512);
- const accent={city:'#ff7a2f',neon:color,gold:'#d8b25a',galaxy:'#c9b8ff'}[style]||'#ffffff';
+export const JERSEY_STYLES=['classic','pinstripe','city','retro','camo','neon','flames','galaxy','gold','xmas'];
+function jerseyTexture(color,number,style='classic'){const c=document.createElement('canvas');c.width=1024*JS;c.height=512*JS;const g=c.getContext('2d');g.scale(JS,JS);
+ const base={city:'#111216',neon:'#0b0c12',galaxy:'#120c2a',gold:'#0d0d0f',xmas:'#b8141f'}[style]||color;g.fillStyle=base;g.fillRect(0,0,1024,512);
+ const accent={city:'#ff7a2f',neon:color,gold:'#d8b25a',galaxy:'#c9b8ff',xmas:'#ffffff'}[style]||'#ffffff';
+ // Holiday Knit: knit texture, a white band with green trees and snowflakes across the chest, snow dots
+ if(style==='xmas'){g.globalAlpha=.12;for(let y=0;y<512;y+=8)for(let x=(y/8%2)*5;x<1024;x+=10){g.fillStyle='#000';g.beginPath();g.ellipse(x,y,3,4.5,0,0,7);g.fill()}g.globalAlpha=1;
+  g.fillStyle='#f4f4f4';g.fillRect(0,196,1024,112);g.fillStyle='#1c8a4c';g.fillRect(0,196,1024,10);g.fillRect(0,298,1024,10);
+  for(let x=20;x<1024;x+=64){g.fillStyle='#1c8a4c';g.beginPath();g.moveTo(x,288);g.lineTo(x+18,222);g.lineTo(x+36,288);g.fill();g.fillStyle='#b8141f';g.fillRect(x+15,288,6,8)}
+  g.strokeStyle='#b8141f';g.lineWidth=3;for(let x=52;x<1024;x+=64){g.save();g.translate(x,256);for(let i=0;i<3;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(-11,0);g.lineTo(11,0);g.stroke()}g.restore()}
+  g.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<140;i++){const y=Math.random()*512;if(y>180&&y<320)continue;g.beginPath();g.arc(Math.random()*1024,y,1.5+Math.random()*2.5,0,7);g.fill()}}
  if(style==='pinstripe'){g.fillStyle='rgba(255,255,255,.22)';for(let x=6;x<1024;x+=22)g.fillRect(x,0,2,512)}
  if(style==='retro'){const gr=g.createLinearGradient(0,170,0,330);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.28)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,170,1024,160);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,440,1024,72)}
  if(style==='camo'){for(let i=0;i<160;i++){g.fillStyle=['rgba(40,60,30,.55)','rgba(90,80,50,.5)','rgba(20,30,20,.55)','rgba(255,255,255,.08)'][i%4];g.beginPath();g.ellipse(Math.random()*1024,Math.random()*512,20+Math.random()*50,10+Math.random()*30,Math.random()*3,0,7);g.fill()}}
@@ -23,12 +32,12 @@ function jerseyTexture(color,number,style='classic'){const c=document.createElem
   for(let i=0;i<500;i++){g.fillStyle='rgba(255,255,255,'+(.3+Math.random()*.7)+')';g.fillRect(Math.random()*1024,Math.random()*512,Math.random()<.1?3:1.5,Math.random()<.1?3:1.5)}}
  if(style==='neon'){g.shadowColor=color;g.shadowBlur=18}
  // mesh fabric, side panels, collar trim
- g.globalAlpha=.06;for(let y=0;y<512;y+=6)for(let x=(y/6%2)*3;x<1024;x+=6){g.fillStyle='#fff';g.fillRect(x,y,2,2)}g.globalAlpha=1;
+ g.globalAlpha=.06;g.fillStyle='#fff';const st=JS<1?12:6;for(let y=0;y<512;y+=st)for(let x=(y/st%2)*st/2;x<1024;x+=st)g.fillRect(x,y,2*st/6,2*st/6);g.globalAlpha=1;
  g.fillStyle=style==='classic'?'rgba(0,0,0,.25)':accent;g.globalAlpha=style==='classic'?1:.85;g.fillRect(0,0,54,512);g.fillRect(458,0,108,512);g.fillRect(970,0,54,512);g.globalAlpha=1;
  g.fillStyle=accent;g.fillRect(0,0,1024,10);
- const label={city:'CITY',gold:'NOVA',galaxy:'NOVA',neon:'NOVA'}[style]||'NOVA';
- for(const x of [256,768]){g.textAlign='center';g.textBaseline='middle';g.font=(style==='city'?'italic ':'')+'900 64px system-ui';g.fillStyle=accent;g.fillText(label,x,150);g.font='900 200px system-ui';g.lineWidth=10;g.strokeStyle=style==='neon'?color:'rgba(0,0,0,.35)';g.strokeText(String(number),x,320);g.fillStyle=style==='neon'?'#0b0c12':accent;g.fillText(String(number),x,320)}
- g.shadowBlur=0;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t}   // lathe UVs run the other way round, so flip to read correctly
+ const label={city:'CITY',gold:'NOVA',galaxy:'NOVA',neon:'NOVA',xmas:'JOLLY'}[style]||'NOVA';
+ for(const x of [256,768]){g.textAlign='center';g.textBaseline='middle';g.font=(style==='city'?'italic ':'')+'900 64px system-ui';g.fillStyle=accent;g.fillText(label,x,style==='xmas'?120:150);g.font='900 200px system-ui';g.lineWidth=10;g.strokeStyle=style==='neon'?color:'rgba(0,0,0,.35)';const ny=style==='xmas'?400:320;g.strokeText(String(number),x,ny);g.fillStyle=style==='neon'?'#0b0c12':accent;g.fillText(String(number),x,ny)}
+ g.shadowBlur=0;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=JS<1?2:8;t.flipY=false;return t}   // lathe UVs run the other way round, so flip to read correctly
 
 // smooth body part: a lathe from a [radius, y] profile (y goes down from the joint)
 function part(profile,mat,{sx=1,sz=1,seg=28}={}){const pts=profile.map(([r,y])=>new THREE.Vector2(Math.max(.0005,r),y)).reverse();const geo=new THREE.LatheGeometry(pts,seg);geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat);m.scale.set(sx,1,sz);m.castShadow=true;m.receiveShadow=true;return m}
@@ -53,7 +62,7 @@ function athlete({jerseyStyle='classic',jersey=0x6d4cff,skin=0x7a4a2a,number=1,h
  const root=new THREE.Group(),std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,...o});const jc=new THREE.Color(jersey),dark=jc.clone().multiplyScalar(.55);
  const skinM=new THREE.MeshPhysicalMaterial({color:skin,roughness:.46,sheen:.5,sheenColor:new THREE.Color(0xffd6b8),sheenRoughness:.55,clearcoat:.12,clearcoatRoughness:.6});
  const jerseyM=new THREE.MeshStandardMaterial({map:jerseyTexture('#'+jc.getHexString(),number,jerseyStyle),roughness:.78,side:THREE.DoubleSide});
- const sBase=({city:0x111216,neon:0x0b0c12,galaxy:0x1a1240,gold:0x0d0d0f})[jerseyStyle];const shortsM=std(sBase?new THREE.Color(sBase):jc.clone().multiplyScalar(.9),{roughness:.72,side:THREE.DoubleSide}),trimM=std(0xffffff,{roughness:.6}),stripeM=std(dark,{roughness:.6});
+ const sBase=({city:0x111216,neon:0x0b0c12,galaxy:0x1a1240,gold:0x0d0d0f,xmas:0x1c6a3e})[jerseyStyle];const shortsM=std(sBase?new THREE.Color(sBase):jc.clone().multiplyScalar(.9),{roughness:.72,side:THREE.DoubleSide}),trimM=std(0xffffff,{roughness:.6}),stripeM=std(dark,{roughness:.6});
  const hairM=std(0x0b0b0c,{roughness:.95}),eyeW=std(0xf6f3ee,{roughness:.3}),iris=std(0x2a1a10,{roughness:.2,metalness:.1}),lipM=std(new THREE.Color(skin).multiplyScalar(.7),{roughness:.5});
  const acc=std(jc.getHex()===0xffffff?0x111111:0xffffff,{roughness:.7}),blackM=std(0x101012,{roughness:.6});
  const shoeM=std(shoe,{roughness:.38}),accentM=std(shoeAccent??jersey,{roughness:.4}),soleM=std(0xf2f2f2,{roughness:.6}),outM=std(0x17181b,{roughness:.85}),sockM=std(0xffffff,{roughness:.95});
@@ -81,7 +90,16 @@ function athlete({jerseyStyle='classic',jersey=0x6d4cff,skin=0x7a4a2a,number=1,h
  if(hair==='afro'){const a=ball(.15,hairM,1,.9,1.05,28);a.position.set(-.02,.19,0);head.add(a)}
  if(hair==='twists'){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2,tw=cap(.018,.05,hairM);tw.position.set(-.015+Math.cos(a)*Math.sin(e)*.1,.17+Math.cos(e)*.06,Math.sin(a)*Math.sin(e)*.095);tw.lookAt(head.localToWorld(new THREE.Vector3(0,.4,0)));head.add(tw)}const base=new THREE.Mesh(new THREE.SphereGeometry(.112,24,12,0,Math.PI*2,0,Math.PI*.45),hairM);base.position.y=.118;head.add(base)}
  if(hair==='braids'){for(let i=-3;i<=3;i++){const b=cap(.014,.18,hairM);b.position.set(-.005,.17,i*.026);b.rotation.z=Math.PI/2-.25;head.add(b)}const base=new THREE.Mesh(new THREE.SphereGeometry(.112,24,12,0,Math.PI*2,0,Math.PI*.44),hairM);base.position.y=.118;head.add(base)}
- if(beard){const b=new THREE.Mesh(new THREE.SphereGeometry(.082,24,14,0,Math.PI*2,Math.PI*.42,Math.PI*.58),hairM);b.scale.set(1,.85,.9);b.position.set(.03,.055,0);head.add(b);const m=ball(.016,hairM,.5,.35,2.2);m.position.set(.1,.078,0);head.add(m)}
+ // beard styles from the shop (look.beard is true for the free one, or a style name)
+ if(beard==='goatee'){const t=ball(.026,hairM,.9,1.25,1.05);t.position.set(.09,.028,0);head.add(t);const m=ball(.016,hairM,.5,.35,2.1);m.position.set(.1,.078,0);head.add(m)}
+ else if(beard==='chin'){const geo=new THREE.TorusGeometry(.084,.009,6,28,Math.PI);geo.rotateZ(Math.PI);geo.rotateY(Math.PI/2);const s=new THREE.Mesh(geo,hairM);s.scale.set(1,.95,1.02);const g2=new THREE.Group();g2.position.set(.04,.085,0);g2.rotation.z=.55;g2.add(s);head.add(g2);const t=ball(.014,hairM,.8,.9,1.6);t.position.set(.098,.03,0);head.add(t)}
+ else if(beard==='santa'){const wM=std(0xf6f6f2,{roughness:.95});const main=ball(.088,wM,.95,1.3,1.12);main.position.set(.055,.005,0);head.add(main);const low=ball(.064,wM,.9,1.1,.95);low.position.set(.07,-.085,0);head.add(low);const tip=ball(.04,wM,.9,1.2,.85);tip.position.set(.075,-.15,0);head.add(tip);
+  for(const s of [-1,1]){const side=ball(.05,wM,.9,1.2,.8);side.position.set(.03,.05,s*.07);head.add(side);const m=ball(.026,wM,.9,.6,1.4);m.position.set(.104,.078,s*.026);m.rotation.x=s*.35;head.add(m)}}
+ else if(beard==='frost'){const fM=std(0xd8f2ff,{roughness:.25,metalness:.2,emissive:0x3aa8ff,emissiveIntensity:.55});const b=new THREE.Mesh(new THREE.SphereGeometry(.084,24,14,0,Math.PI*2,Math.PI*.42,Math.PI*.58),fM);b.scale.set(1,1,.92);b.position.set(.03,.05,0);head.add(b);const m=ball(.017,fM,.5,.35,2.2);m.position.set(.1,.078,0);head.add(m);
+  for(let i=0;i<5;i++){const ic=new THREE.Mesh(new THREE.ConeGeometry(.008,.05,5),fM);ic.rotation.z=Math.PI;ic.position.set(.07+Math.cos((i-2)*.35)*.025,-.035,(i-2)*.024);head.add(ic)}}
+ else if(beard==='viking'){const b=new THREE.Mesh(new THREE.SphereGeometry(.086,24,14,0,Math.PI*2,Math.PI*.4,Math.PI*.6),hairM);b.scale.set(1,1.02,.94);b.position.set(.03,.05,0);head.add(b);const m=ball(.018,hairM,.55,.4,2.3);m.position.set(.1,.078,0);head.add(m);const ring=std(0xd8dee8,{roughness:.25,metalness:.85});
+  for(const s of [-1,1]){const br=cap(.011,.04,hairM);br.position.set(.08,-.02,s*.024);head.add(br);const r=new THREE.Mesh(new THREE.TorusGeometry(.014,.005,6,14),ring);r.rotation.x=Math.PI/2;r.position.set(.08,-.04,s*.024);head.add(r)}}
+ else if(beard){const b=new THREE.Mesh(new THREE.SphereGeometry(.082,24,14,0,Math.PI*2,Math.PI*.42,Math.PI*.58),hairM);b.scale.set(1,.85,.9);b.position.set(.03,.055,0);head.add(b);const m=ball(.016,hairM,.5,.35,2.2);m.position.set(.1,.078,0);head.add(m)}
  if(headband){const hb=new THREE.Mesh(new THREE.TorusGeometry(.106,.015,8,36),acc);hb.rotation.x=Math.PI/2;hb.scale.set(.96,.92,1);hb.position.y=.148;hb.rotation.y=.2;head.add(hb)}
  const limbs={};
  for(const s of [-1,1]){const k=s<0?'L':'R';
@@ -118,7 +136,7 @@ function compact(root){const joints=[];root.traverse(o=>{if(!o.isMesh)joints.pus
 // /games/hoops/players.json says whether the Mixamo files are there (checked once per page)
 let cfgP=null;const mixamoConfig=()=>cfgP||=fetch(ASSETS+'players.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
 export function createPlayer(scene,opts={}){
- const group=new THREE.Group();scene.add(group);let body=athlete(opts);group.add(body);
+ const group=new THREE.Group();group.userData.player=1;scene.add(group);let body=athlete(opts);group.add(body);
  const p={group,state:'idle',mixamo:false,t:0,
   // world position of the ball hand (palm)
   hand(out,which='R'){if(this.handBone)return this.handBone.getWorldPosition(out);const w=body.userData.limbs[which==='L'?'L':'R'].wr;return w.localToWorld(out.set(0,-.075,0))},

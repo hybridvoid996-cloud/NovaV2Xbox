@@ -422,7 +422,16 @@ export function buildCasino(scene,park,{createPlayer=null,lookFor=null}={}){
    await run(5.2,k=>{const e=1-Math.pow(1-k,3);U.angle=base+(target-base)*e;U.spinner.rotation.x=U.angle;const seg=Math.floor(U.angle/step+.5);if(seg!==U.lastSeg){U.lastSeg=seg;U.flapKick=1;window.__casinoSfx?.('tick')}});
    U.angle=target;U.spinning=false;if(mult>0){U.win=mult>=10?4:2;shower(st.wheel.localToWorld(V(1.2,1.4,0)),mult>=10?110:mult>=2?50:25,mult>=10?1.4:1)}},
   shower};
- return {group:g,stations,api,tick(t,dt=1/60){
+ // everything fully inside the hall (tables, machines, dealers, chandeliers... ~1000 pieces) lives in its own group
+ // that is only in the scene when the camera is near: from the plaza or the courts the game never touches it.
+ // The outside walls, doors and marquee stay, so the building never pops in.
+ const inner=new THREE.Group();inner.position.copy(g.position);inner.rotation.copy(g.rotation);inner.scale.copy(g.scale);
+ {const bb=new THREE.Box3();g.updateMatrixWorld(true);for(const c of [...g.children]){bb.setFromObject(c);if(bb.isEmpty())continue;const a=g.worldToLocal(bb.min.clone()),b=g.worldToLocal(bb.max.clone());
+  if(Math.max(a.x,b.x)<HX-1&&Math.min(a.x,b.x)>-HX+1&&Math.max(a.z,b.z)<HZ-1&&Math.min(a.z,b.z)>-HZ+1)inner.add(c)}}
+ scene.add(inner);let innerFar=false;const center=g.position.clone(),FAR=80;
+ return {group:g,inner,stations,api,tick(t,dt=1/60,cam){
+   const far=!!cam&&cam.distanceTo(center)>FAR;if(far!==innerFar){innerFar=far;if(far)scene.remove(inner);else scene.add(inner)}
+   if(far){for(const a of [...anims]){a.t+=dt;const k=Math.min(1,a.t/a.dur);try{a.step(k)}catch{}if(k>=1){anims.delete(a);a.done()}}return}
    for(const s of stations)s.ring.material.opacity=.55+.4*Math.sin(t*3);
    for(const c of chand)c.rotation.y=t*.15;
    for(const [i,n] of neon.entries())n.material.color.setHSL((t*.05+i*.15)%1,1,.6);

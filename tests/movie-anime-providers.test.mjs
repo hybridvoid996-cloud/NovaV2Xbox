@@ -120,3 +120,15 @@ test('spotlight artwork enriches popular anime by verified identity, preserving 
  const d=normalizeAnimeFeed({feed:{'/anime/spotlight':{items:[{...row,banner,synopsis:'Popular adventure',subCount:1}]},'/anime/top-watched?range=week&view=rail':{items:[{...row,subCount:1180,dubCount:1159}]}}});
  const popular=d.rails.popular_anime.results[0];assert.equal(popular.id,'21');assert.equal(popular.backdrop,'https://ani.pm'+banner);assert.equal(popular.overview,'Popular adventure');assert.equal(popular.subEpisodes,1180);assert.equal(popular.dubEpisodes,1159);
 });
+
+test('bundled anime catalog preserves verified provider links when the cloud returns metadata only',async()=>{
+ const primary=async(req,res)=>{res.statusCode=200;res.end(JSON.stringify({id:'21',type:'anime',title:'One Piece',episodes:1180}))};
+ const handler=withMovieBackup(primary,{request:async()=>new Response('Unavailable',{status:503})});let body;
+ await handler({method:'GET',url:'/api/movies?op=details&type=anime&id=21'},{setHeader(){},end(value){body=JSON.parse(value)}});
+ assert.equal(body.animePlayers[0].provider,'anipm');assert.equal(body.animePlayers[0].id,'21');assert.match(body.animePlayers[0].path,/^\/ani\//);
+});
+
+test('live feed cards retain player identity before opening details',()=>{
+ const item=providerAnimeItem({...row,routeId:'one-piece-21-valid'});assert.equal(item.animePlayers[0].path,'/ani/one-piece-21-valid');
+ assert.equal(providerAnimeItem({...row,routeId:'//evil.example'}).animePlayers.length,0);
+});

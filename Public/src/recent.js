@@ -16,11 +16,11 @@
   const kind=g=>g.kind==='system'?'system':g.kind==='cloud'?'cloud':g.kind==='app'||g._kind==='apps'?'app':'game';
   const identity=g=>kind(g)+':'+g.id;
   const pageIcon={roblox:'roblox',search:'search',music:'music',novamovies:'movies',novatube:'novatube',chat:'chat',ai:'ai',computer:'computer',shop:'shop',settings:'settings',leaderboard:'leaderboard'};
-  function list(){try{const rows=JSON.parse(localStorage.getItem(key())||'[]');return Array.isArray(rows)?rows.filter(g=>(g?.id!=='computer'||window.NovaComputerAllowed?.())&&g&&g.id!=null&&typeof g.name==='string').slice(0,12).map(g=>g.kind==='system'&&pageIcon[g.id]?{...g,art:'/src/page-icons/'+pageIcon[g.id]+'.svg'}:g):[]}catch{return []}}
+  function list(){try{const rows=JSON.parse(localStorage.getItem(key())||'[]');return Array.isArray(rows)?rows.filter(g=>(!['roblox','owner-roblox','app-40'].includes(String(g?.id))||window.NovaRobloxAccess===true)&&(g?.id!=='computer'||window.NovaComputerAllowed?.())&&g&&g.id!=null&&typeof g.name==='string').slice(0,12).map(g=>g.kind==='system'&&pageIcon[g.id]?{...g,art:'/src/page-icons/'+pageIcon[g.id]+'.svg'}:g):[]}catch{return []}}
   function record(g){const item={id:g.id,name:g.name,art:g.art,kind:kind(g),playedAt:Date.now()};const rows=[item,...list().filter(x=>identity(x)!==identity(item))].slice(0,12);localStorage.setItem(key(),JSON.stringify(rows));render();window.novaGuideRender?.('home');}
   function freshFrame(){const el=document.createElement('iframe');el.id='system';el.title='Nova';el.allow='microphone; camera; autoplay; fullscreen; display-capture';el.hidden=true;document.getElementById('panel-content').before(el);return el;}
   function park(){if(frame.dataset.session!=='true')return;frame.hidden=true;frame.removeAttribute('id');frame=freshFrame();}
-  function launch(g,youtubeChosen=false){
+  function launch(g,youtubeChosen=false){if(['roblox','owner-roblox','app-40'].includes(String(g?.id))){window.NovaOpenRoblox?.();return;}
     if(g.id==='app-0'&&kind(g)==='app'&&!youtubeChosen&&window.chooseNovaYouTube){window.chooseNovaYouTube({onNova:()=>openPage('novatube',true),onOriginal:()=>launch(g,true)});return;}
     if(kind(g)==='system'){openPage(String(g.id));return;}
     if(panel.dataset.view==='computer')frame.contentWindow?.postMessage({novaAction:'remoteDisconnect'},location.origin);
@@ -114,7 +114,7 @@
   function endTask(taskId){const split=String(taskId).indexOf('|'),group=taskId.slice(0,split),id=taskId.slice(split+1),map=group==='page'?pages:group==='session'?sessions:null;if(!map||!id.startsWith(account()+':'))return false;const el=map.get(id);if(!el)return false;if(el.hasAttribute('data-split-primary'))window.NovaSplit?.close();const visible=el===frame&&!panel.hidden;if(el.dataset.systemPage==='computer')el.contentWindow?.postMessage({novaAction:'remoteDisconnect'},location.origin);el.src='about:blank';el.remove();map.delete(id);if(el===frame){frame=freshFrame();if(visible){panel.hidden=true;document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'))}}syncAll();dispatchEvent(new CustomEvent('nova-tasks-changed'));return true}
   // The top bar and Games page open Nova Flip / Nova Weed by page name: send those to the game session instead.
   const pageOpener=window.openPage;if(typeof pageOpener==='function'){window.openPage=function(page,...args){const g=novaGameByPage(page);if(g){launch(g);return}return pageOpener.call(this,page,...args)}}
-  window.NovaRecent={novaGames,taskList,endTask,list,record,closeRetained,park,launch,resume,invalidate,openSystem,stopCurrent,syncSessions:syncAll};
+  addEventListener('nova-roblox-access-changed',()=>{render();renderContinue()});window.NovaRecent={novaGames,taskList,endTask,list,record,closeRetained,park,launch,resume,invalidate,openSystem,stopCurrent,syncSessions:syncAll};
   fetch('home-covers.json').then(r=>r.json()).then(rows=>{defaults=rows;render();}).catch(render);
   addEventListener('storage',render);addEventListener('nova-profile-changed',render);render();window.novaGuideRender?.('home');
 })();

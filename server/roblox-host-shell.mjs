@@ -5,16 +5,23 @@ export function prepareRobloxHost(source) {
  // capabilities, not just an address; requesting Darwin's configuration can
  // select a transport the browser binary does not implement. Older native-only
  // requests retain their existing fallback. Never invent server capabilities.
- return `if(typeof window!=='undefined'&&new URL(location.href).searchParams.get('gameProxy')==='1'&&!new URL(import.meta.url).searchParams.has('library')){
- try{await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ return `if(typeof window!=='undefined'&&!new URL(import.meta.url).searchParams.has('library')){
+ if(new URL(location.href).searchParams.get('gameProxy')!=='1'){const destination=new URL(location.href);destination.searchParams.set('gameProxy','1');location.replace(destination);await new Promise(()=>{});}
+ try{await (await import('/src/roblox-diagnostics.mjs')).startRobloxDiagnostics();await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
  catch(error){
   const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
-  const title=document.getElementById('loading-error-title');if(title)title.textContent='Game proxy unavailable';
+  const title=document.getElementById('loading-error-title');if(title)title.textContent='Roblox could not start';
   const message=document.getElementById('loading-error-message');if(message)message.textContent=error.message;
   for(const id of ['loading-error-leave','loading-cancel']){const button=document.getElementById(id);if(button)button.onclick=()=>location.assign('/roblox.html?gameProxy=1');}
   throw error;
  }
 }\n`+source.replace('out.set("rbx-user-agent", "Roblox/Darwin");',String.raw`if (!/Roblox\/Web\b/i.test(out.get("rbx-user-agent") || "")) out.set("rbx-user-agent", "Roblox/Darwin");`)
+  .replace('await epoxy.init();','await Promise.race([epoxy.init(),new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox web connection timed out. This network may block the connection server.")),20000))]);window.NovaRobloxDiagnostics?.record("web-ready","Roblox web connection ready");')
+  .replace('await navigator.serviceWorker.ready;','await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox connection worker timed out. Reload the page.")),15000))]);')
+  .replace('say(error.message || String(error));','window.NovaRobloxDiagnostics?.fail(error);say(error.message || String(error));')
+  .replace('if (gameJoin) {','if (gameJoin) { window.NovaRobloxDiagnostics?.record("join-start","Requesting a Roblox game server");')
+  .replace('let data = await new Response(response.body).arrayBuffer();','let data = await new Response(response.body).arrayBuffer();window.NovaRobloxDiagnostics?.resourceResponse(target,response.status);if(gameJoin)window.NovaRobloxDiagnostics?.joinResponse(response.status,data);')
+  .replace('console.error("[blox] relay failed:", message.method, message.url, error);','window.NovaRobloxDiagnostics?.fail(error);console.error("[blox] A Roblox resource relay failed.");')
   .replace('placeId: String(game.rootPlaceId),','universeId: game.universeId, placeId: String(game.rootPlaceId),').replace('size=150x150&format=Webp','size=512x512&format=Webp').replace('function showLauncher() {','function showLauncher() { location.replace("/roblox.html"); return;')
   .replace('boot().catch(', 'if (!new URL(import.meta.url).searchParams.has("library")) boot().catch(')
   + `\ndocument.getElementById('loading-cancel')?.addEventListener('click',()=>location.assign('/roblox.html'));\nexport {robloxJson,searchGames,upstream};

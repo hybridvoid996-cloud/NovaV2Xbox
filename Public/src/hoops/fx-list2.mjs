@@ -1,6 +1,7 @@
-// Effect pack 2 (data only, no imports, so the shop, locker, crates and server tools can all read it).
+// Effect pack 2 (data only, no three.js, so the shop, locker, crates and server tools can all read it).
 // Rows: [id, name, price, tier, description, shop-art style, [three colours]]
 // Id prefixes pick the crate: beast_ (Beast Crate), ani_ (Spirit Crate), dunk_ (Slam Crate), cel_ (Groove Crate).
+import {SECRET_CRATE} from './xmas-shop.mjs?v=2';
 export const PACK2=[
  // ---- animals + dinosaurs ----
  ['beast_hummingbirds','Hummingbirds',28000,'Common','A flock of glowing hummingbirds zips around the rim','orbit',['#38ff7a','#3ce0ff','#ff3dd6']],
@@ -120,8 +121,10 @@ export const CRATES=[
  ['slam','Slam Crate',60000,'dunk_',{Common:0,Rare:42,Epic:34,Legendary:18,Mythic:6},['#ff7a2f','#ffd0a8','#2a0f04'],'Dunk effects'],
  ['beast','Beast Crate',90000,'beast',{Common:20,Rare:30,Epic:28,Legendary:17,Mythic:5},['#7dff3a','#e0ffc8','#0e2a06'],'Animals and dinosaurs'],
  ['spirit','Spirit Crate',120000,'ani_',{Rare:30,Epic:34,Legendary:26,Mythic:10},['#a66bff','#e2d0ff','#170630'],'Anime powers'],
- ['mythic','Mythic Crate',350000,'all',{Epic:40,Legendary:42,Mythic:18},['#ff3d5a','#ffc0cc','#2a0410'],'Only the big ones']];
-export const crateHas=(pool,id)=>pool==='all'||id.includes(pool);
+ ['mythic','Mythic Crate',350000,'all',{Epic:40,Legendary:42,Mythic:18},['#ff3d5a','#ffc0cc','#2a0410'],'Only the big ones'],
+ SECRET_CRATE];
+// 'vault' (the Secret Crate) is every tiered item plus the Secret effects; only crates with Secret odds can roll a Secret
+export const crateHas=(pool,id)=>pool==='all'||pool==='vault'||id.includes(pool);
 // Secret tier: never in crates, only bought outright. The first one is the giant green bell.
 export const SECRETS=[
  ['secret_toll','Toxic Toll',50000000,'Secret','A giant green bell rises over the park and flips to the beat. Every drop turns the whole world toxic green','burst',['#3dff4a','#b6ff9a','#06210a']],

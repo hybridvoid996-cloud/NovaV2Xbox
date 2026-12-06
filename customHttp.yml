@@ -13,3 +13,7 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: 'no-store'
+  - pattern: '/blox/**'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache, max-age=0, must-revalidate'

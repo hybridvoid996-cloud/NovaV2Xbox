@@ -7,7 +7,7 @@
 // someone really bought a make effect) is signed here with an ECDSA P-256 key. The private key is created
 // once and kept in the server-only database; players verify with the public key (see hoopsPublicKey).
 import {generateKeyPairSync,createPrivateKey,sign as edSign,randomUUID,randomInt} from 'node:crypto';
-import {HOOPS_TIERS,HOOPS_PACK2,HOOPS_DANCES,HOOPS_CRATES,HOOPS_SECRETS,HOOPS_FINISHERS} from './hoops-catalog.mjs';
+import {HOOPS_TIERS,HOOPS_PACK2,HOOPS_DANCES,HOOPS_CRATES,HOOPS_SECRETS,HOOPS_FINISHERS,HOOPS_XMAS_FX,HOOPS_COSMETICS,HOOPS_BUNDLES} from './hoops-catalog.mjs';
 const PAY={'1v1':5000,'2v2':10000,'3v3':20000,'4v4':40000,'5v5':60000};
 const GAP_MS=75000,DAILY=12,CAP=1000000000;
 // jerseys and make effects sold in the Nova Hoops shop (prices live here so the page can't change them)
@@ -17,12 +17,14 @@ export const HOOPS_EFFECTS={sparks:10000,hearts:15000,confetti:20000,fire:35000,
  glitter:11000,mintfizz:12000,snowpuff:13000,candyswirl:14000,clovers:16000,bluebirds:17000,rosepetals:18000,popcorn:19000,neonspark:21000,dusttrail:23000,plasmajet:28000,aquageyser:30000,emberspiral:33000,toxicsplash:36000,crystalrain:38000,starorbit:42000,ripples:44000,prismburst:47000,thunderclap:52000,neonhalo:55000,cottoncandy:58000,oceanwave:64000,dragonbreath:78000,frostnova:82000,voidrift:88000,solarflare:92000,nebula:98000,spiritwisps:104000,crimsonmoon:112000,sandstorm:118000,quantumhelix:126000,pixelstorm:134000,emeraldstorm:142000,holorings:148000,celestial:165000,infernorings:175000,northstorm:185000,phantoms:198000,crystalhall:210000,starfall:225000,tidalsurge:238000,plasmacyclone:252000,goldenhour:268000,cosmicbloom:285000,bigbang:330000,heavensgate:360000,abyss:390000,hypernova:430000,prismcollapse:470000,dragonstorm:520000,kraken:540000,timestop:565000,planetfall:590000,rifteye:615000,thousandcuts:640000,crystalspire:670000,spiritkoi:700000,dunk_neon:45000,dunk_hammer:80000,dunk_lava:95000,dunk_rainbow:110000,dunk_pixel:125000,dunk_gravity:160000,dunk_void:190000,dunk_phoenix:240000,dunk_star:280000,dunk_titan:450000,aura_flame:40000,aura_frost:45000,aura_toxic:50000,aura_hearts:55000,aura_electric:85000,aura_shadow:90000,aura_galaxy:110000,aura_sakura:95000,aura_diamond:160000,aura_angel:200000,aura_demon:220000,aura_rainbow:260000,aura_god:500000,
  bubbles:12000,fireflies:30000,blizzard:105000,coderain:110000,firebird:240000,eclipse:260000,dunk_ice:60000,dunk_shock:140000,dunk_galaxy:220000,dunk_split:400000,twinorbs:500000,
  dunk_rattle:15000,dunk_fire:50000,dunk_lightning:70000,dunk_glass:120000,dunk_crater:180000,dunk_poster:300000};
-const ITEMS={...HOOPS_JERSEYS,...HOOPS_EFFECTS,...HOOPS_PACK2,...HOOPS_DANCES,...HOOPS_SECRETS,...HOOPS_FINISHERS};
+const ITEMS={...HOOPS_JERSEYS,...HOOPS_EFFECTS,...HOOPS_PACK2,...HOOPS_DANCES,...HOOPS_SECRETS,...HOOPS_FINISHERS,...HOOPS_XMAS_FX,...HOOPS_COSMETICS};
 // effects other players check a pass for before showing them
-const isFx=i=>!!(HOOPS_EFFECTS[i]||HOOPS_PACK2[i]||HOOPS_SECRETS[i]||HOOPS_FINISHERS[i]);
+const isFx=i=>!!(HOOPS_EFFECTS[i]||HOOPS_PACK2[i]||HOOPS_SECRETS[i]||HOOPS_FINISHERS[i]||HOOPS_XMAS_FX[i]);
 // crate roll: pick a tier by the crate's odds (only tiers that still have something left), then an item in it
-function rollCrate(crate,skip){const pool=Object.keys(ITEMS).filter(i=>HOOPS_TIERS[i]&&(crate.pool==='all'||i.includes(crate.pool))&&!skip(i));if(!pool.length)return null;
- const byTier={};for(const i of pool)(byTier[HOOPS_TIERS[i]]||=[]).push(i);const tiers=Object.keys(byTier).filter(t=>(crate.odds[t]||0)>0);const list=tiers.length?tiers:Object.keys(byTier);
+// Secret effects only count as tier 'Secret' in a crate that has Secret odds (the Secret Crate)
+const tierIn=(crate,i)=>HOOPS_TIERS[i]||((crate.odds.Secret||0)>0&&HOOPS_SECRETS[i]&&i.startsWith('secret_')?'Secret':null);
+function rollCrate(crate,skip){const pool=Object.keys(ITEMS).filter(i=>tierIn(crate,i)&&(crate.pool==='all'||crate.pool==='vault'||i.includes(crate.pool))&&!skip(i));if(!pool.length)return null;
+ const byTier={};for(const i of pool)(byTier[tierIn(crate,i)]||=[]).push(i);const tiers=Object.keys(byTier).filter(t=>(crate.odds[t]||0)>0);const list=tiers.length?tiers:Object.keys(byTier).filter(t=>t in crate.odds);if(!list.length)return null;
  const total=list.reduce((a,t)=>a+(crate.odds[t]||1),0);let r=randomInt(0,1e9)/1e9*total,tier=list[list.length-1];for(const t of list){r-=crate.odds[t]||1;if(r<=0){tier=t;break}}
  const items=byTier[tier];return {item:items[randomInt(0,items.length)],tier}}
 // owner-only effects: never sold, owners just have them
@@ -59,6 +61,15 @@ export async function hoopsReward({db,uid,b,now,initial,owner=false}){
   const r=await db.ref('novaControl/progress/'+uid).transaction(p=>{failure=null;if(p===null)return null;try{p=p||initial();const h=p.hoops||={};h.owned||={};if(h.owned[item])throw Error('You already own that.');
     if(!Number.isSafeInteger(p.coins)||p.coins<price)throw Error('You need '+price.toLocaleString()+' Nova Coins.');p.coins-=price;h.owned[item]=now;return p}catch(e){failure=e;return}});
   if(failure)throw failure;if(!r.committed)throw Error('Your balance is busy. Please retry.');const v=r.snapshot.val();return {coins:v?.coins??0,owned:Object.keys(v?.hoops?.owned||{}),bought:item}}
+ // bundles: every piece you don't own yet, for the bundle's share of the price
+ if(b.op==='bundle'){const bun=HOOPS_BUNDLES.find(x=>x.id===String(b.bundle||''));if(!bun)throw Error('That bundle is not in the shop.');
+  if(owner)return {coins:((await db.ref('novaControl/progress/'+uid+'/coins').get()).val())||0,owned:Object.keys(ITEMS),bought:bun.items};
+  const full=bun.items.reduce((s,i)=>s+(ITEMS[i]||0),0);let failure=null,paid=0;
+  const r=await db.ref('novaControl/progress/'+uid).transaction(p=>{failure=null;if(p===null)return null;try{p=p||initial();const h=p.hoops||={};h.owned||={};
+    const miss=bun.items.filter(i=>!h.owned[i]);if(!miss.length)throw Error('You already own everything in this bundle.');
+    const price=Math.round(bun.price*miss.reduce((s,i)=>s+(ITEMS[i]||0),0)/full/100)*100;
+    if(!Number.isSafeInteger(p.coins)||p.coins<price)throw Error('You need '+price.toLocaleString()+' Nova Coins.');p.coins-=price;paid=price;for(const i of miss)h.owned[i]=now;return p}catch(e){failure=e;return}});
+  if(failure)throw failure;if(!r.committed)throw Error('Your balance is busy. Please retry.');const v=r.snapshot.val();return {coins:v?.coins??0,owned:Object.keys(v?.hoops?.owned||{}),bought:bun.items,paid}}
  // crates: pay the crate price, get a random item you don't own yet (owners own everything, so theirs is just for show)
  if(b.op==='crate'){const crate=HOOPS_CRATES.find(c=>c.id===String(b.crate||''));if(!crate)throw Error('That crate is not in the shop.');
   if(owner){const won=rollCrate(crate,()=>false);return {coins:((await db.ref('novaControl/progress/'+uid+'/coins').get()).val())||0,owned:Object.keys(ITEMS),won:won?.item,tier:won?.tier}}
