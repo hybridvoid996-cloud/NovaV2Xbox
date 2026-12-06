@@ -1,10 +1,11 @@
+import {mountRobloxCursorCapture} from './roblox-cursor-capture.mjs';
 import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason} from './roblox-startup-policy.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
- box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button></div>';
+ box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button><button data-mouse>Reset mouse</button></div>';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261206-1';document.head.append(css);document.body.append(box);
  const output=box.querySelector('textarea'),state=box.querySelector('[data-state]');
  const line=document.createElement('small');line.id='nova-game-tunnel-status';document.querySelector('.loading-card')?.append(line);
@@ -27,6 +28,7 @@ export async function startRobloxDiagnostics(){
   if(event.error||event.message)fail(event.error||event.message);
  },true);
  addEventListener('unhandledrejection',event=>fail(event.reason));
+ const input=mountRobloxCursorCapture({onStatus:(id,text)=>record(id,text)});box.querySelector('[data-mouse]').onclick=()=>input.reset();
  const canvas=document.getElementById('canvas');canvas?.addEventListener('webglcontextlost',()=>record('context-lost','GRAPHICS: The browser lost the game graphics context.',{error:true}));
  const restores=[];
  for(const name of ['log','info','warn','error']){const original=console[name];console[name]=function(...args){try{const text=args.filter(a=>typeof a==='string').join(' '),milestone=engineMilestone(text);if(milestone)record(...milestone);{const warning=engineWarning(text);if(warning)record(warning[0],warning[1],{error:true});for(const value of args){if(value?.kind==='failure'&&Number.isInteger(value.errorCode)&&value.errorCode>=0&&value.errorCode<=99999)record('engine-code-'+value.errorCode,'Roblox startup error code: '+value.errorCode,{error:true})}} }catch{}return original.apply(this,args)};restores.push(()=>console[name]=original)}
@@ -56,7 +58,7 @@ export async function startRobloxDiagnostics(){
   if(gameVisible){record('game-visible','Game screen opened');return}
   if(!stalled&&Date.now()-lastProgress>90000){stalled=true;record('stalled','STARTUP STALLED: '+startupWaitReason(seen),{error:true})}
  },5000);
- addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();diagnostics?.close();restores.forEach(restore=>restore())},{once:true});
+ addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();input.dispose();diagnostics?.close();restores.forEach(restore=>restore())},{once:true});
  const problem=browserRequirements(window);if(problem){record('browser-blocked',problem,{error:true});throw Error(problem)}
  record('graphics-check','Checking graphics compatibility');
  try{
