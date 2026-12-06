@@ -7,7 +7,7 @@ permissions:
   contents: write
 concurrency:
   group: nova-main-publish
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -18,11 +18,12 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          sparse-checkout: .github
       - name: Fast-forward the AWS deployment branch
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin main codex/aws-restore-20261204
+          git fetch --filter=blob:none origin main codex/aws-restore-20261204
           if ! git merge-base --is-ancestor origin/codex/aws-restore-20261204 origin/main; then
             echo 'The deployment branch has changes missing from main. Merge those into main before publishing.'
             exit 1
