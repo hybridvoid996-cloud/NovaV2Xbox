@@ -1,6 +1,6 @@
 // Nova Coins inside Nova Hoops. Everything that moves coins goes through Nova's server (signed-in account):
 // win rewards and jersey purchases (hoopsReward), blackjack (storeCasino), slots and coin flip (arcadeFast).
-import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=104';
+import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=105';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES} from './xmas-shop.mjs?v=2';
 import {unlockOwner,hasOwnerKey,forgetOwner,signOwner} from './trust.mjs?v=8';
@@ -31,6 +31,11 @@ export const wallet={coins:null,owned:[],wins:0,today:0,daily:12,signedIn:null,e
  // a bundle: Nova charges the bundle's share for the pieces you don't own yet and gives you all of them
  async bundle(id){const b=BUNDLES.find(x=>x.id===id);if(!b)throw Error('That bundle is not in the shop.');if(testOn&&!this.realOwner){this.owned=[...new Set([...this.owned,...b.items])];this.emit();return {owned:this.owned}}
   const r=await control('hoopsReward',{op:'bundle',bundle:id});this.set(r);if(this.peer)this.refresh();return r},
+ // trading (server checks ownership and swaps; see server/hoops-rewards.mjs)
+ tradeOffer(to,give,get){return control('hoopsReward',{op:'tradeOffer',to,give,get,peer:this.peer||undefined})},
+ tradeList(){return control('hoopsReward',{op:'tradeList'})},
+ tradeDecline(id){return control('hoopsReward',{op:'tradeDecline',id})},
+ async tradeAccept(id){const r=await control('hoopsReward',{op:'tradeAccept',id});this.set(r);if(this.peer)this.refresh();return r},
  async buy(item){if(testOn&&this.owned.includes(item))return {owned:this.owned};const r=await control('hoopsReward',{op:'buy',item});this.set(r);if(this.peer)this.refresh();return r},
  // owner tools: Nova signs the command so every player in the park can trust it (test mode signs locally)
  async ownerCmd(cmd,target,arg){if(testOn&&!this.realOwner)return signOwner({k:'own',cmd,target,arg:arg??null,by:'The Owner',exp:Date.now()+30000,n:crypto.randomUUID()});const r=await control('hoopsReward',{op:'owner',cmd,target,arg});return r.token},

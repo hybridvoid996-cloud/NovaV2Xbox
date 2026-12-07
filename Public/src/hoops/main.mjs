@@ -6,19 +6,21 @@ import {buildPark} from './park.mjs?v=41';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=32';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=119';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=104';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=120';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=105';
 import {buildLocker} from './locker.mjs?v=12';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=98';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=99';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=83';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=84';
 import {createOwner} from './owner.mjs?v=90';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
+import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
+import {initTrade} from './trade-ui.mjs?v=1';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=105';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=106';
 import {buildCasino} from './casino3d.mjs?v=17';
-import {openCasino,casinoView} from './casino-ui.mjs?v=112';
+import {openCasino,casinoView} from './casino-ui.mjs?v=113';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=24';
@@ -83,7 +85,7 @@ const near=p=>Math.max(.15,Math.min(1,1.8/(1+camera.position.distanceTo(p)*.22))
 
 // ---------- input ----------
 addEventListener('keydown',e=>{sfx.initAudio();if(document.querySelector('.cs,.cz')||document.body.classList.contains('ow-open'))return;if(e.code==='KeyI'&&!e.repeat&&G.mode){invite();return}if(e.code==='KeyM'&&!e.repeat){toggleMute();return}if(vote&&!e.repeat&&vote.key(e.code))return;if(e.code==='KeyC'&&!e.repeat){celebrate(true);return}if(e.code==='KeyH'&&!e.repeat){$('hp-help').hidden=!$('hp-help').hidden;return}
- if(!G.mode){if(!R.model)return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat)roamKey(e.code);return}
+ if(!G.mode){if(!R.model||trade.isOpen)return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat)roamKey(e.code);return}
  if(e.code==='Escape'){$('hp-pause').hidden?openPause():closePause();return}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;keys.add(e.code);if(G.mode==='team'){TG?.key(e.code,true);return}
  if(e.code==='Space')press();if(e.code==='KeyE'){if(G.holder===G.role&&ball.held)doMove('spin');else steal()}if(e.code==='KeyQ')doMove('cross');if(e.code==='KeyF')doMove('stepback');if(e.code==='KeyR'&&G.mode==='solo')giveTo(G.role,true);if(e.code==='KeyH')$('hp-help').hidden=!$('hp-help').hidden});
 addEventListener('keyup',e=>{keys.delete(e.code);if(G.mode==='team'){TG?.key(e.code,false);return}if(e.code==='Space')releaseShot()});
@@ -156,7 +158,7 @@ function scoreMade(){G.scored=true;swishNet(arena.hoop.net,1);const pts=G.shotPo
  setTimeout(()=>checkBall(G.mitt?who:other(who)),1300)}
 function gameOver(){if(G.king&&G.score[G.role]>G.score[other(G.role)]){G.king.level++;AI.lv=kingLevel(G.king.level);callout('Challenger '+G.king.level+' steps up','green');sfx.cheer(1);setTimeout(()=>{if(G.king)startMatch('guest')},2200);return}if($('hp-over').hidden){sfx.buzzer();setTimeout(()=>sfx.cheer(1.6),300);arena.react(2,true)}G.over=true;const mine=G.score[G.role],theirs=G.score[other(G.role)];$('hp-over').hidden=false;$('hp-over-title').textContent=mine>theirs?'You win':'You lose';$('hp-over-score').textContent=mine+' – '+theirs;$('hp-over-note').textContent=G.mode!=='guest'?'':'Rematch asks the host to start a new game.';hud();
  if(G.king)$('hp-over-note').textContent='You beat '+(G.king.level-1)+' challenger'+(G.king.level===2?'':'s');if(G.horse){$('hp-over-score').textContent=('HORSE'.slice(0,G.horse.letters[G.role])||'–')+'  vs  '+('HORSE'.slice(0,G.horse.letters[other(G.role)])||'–')}
- if(!G.king&&!G.horse&&court&&park.courts.includes(court)&&mine>theirs)reward('1v1')}
+ if(!G.king&&!G.horse&&court&&park.courts.includes(court)){streakEnd(mine>theirs);if(mine>theirs)reward('1v1')}}
 function startMatch(first){G.score.host=G.score.guest=0;G.over=false;G.made=G.att=0;$('hp-over').hidden=true;checkBall(first);both('Game on · first to '+G.to,'white','Game on · first to '+G.to,'white')}
 $('hp-rematch').onclick=()=>{if(G.contest){G.contest={end:now()+60000,score:0};G.att=0;G.over=false;$('hp-over').hidden=true;giveTo(G.role,true);return}if(G.king){G.king={level:1};AI.lv=kingLevel(1);startMatch('host');return}if(G.horse){G.horse={turn:'host',setter:'host',phase:'set',spot:null,letters:{host:0,guest:0}};G.over=false;$('hp-over').hidden=true;placeHorse();return}if(G.mode==='team'){TG?.rematch();return}if(G.mode==='host'||G.mode==='cpu')startMatch(G.score.host<G.score.guest?'host':'guest');else{send({t:'rematch'});$('hp-over-note').textContent='Asked the host for a rematch…'}};
 
@@ -294,9 +296,15 @@ function theirOwner(id){const p=(R.world?.players||[]).find(x=>x.id===id);if(!p?
 function ownerTags(){const want=new Set();if(wallet.owner&&R.model)want.add(R.model.group);for(const [id,o] of R.others)if(o.model.group.visible&&theirOwner(id))want.add(o.model.group);
  for(const [g,tag] of TAGS)if(!want.has(g)||tag.group.parent!==g){tag.dispose();TAGS.delete(g)}
  for(const g of want)if(!TAGS.has(g)){const tag=makeOwnerTag();g.add(tag.group);TAGS.set(g,tag)}
- const t=clock.elapsedTime;for(const tag of TAGS.values())tag.tick(t)}
+ const t=clock.elapsedTime;for(const tag of TAGS.values())tag.tick(t);streakTags(t)}
+// win-streak badges over heads (mine and everyone else's in the park); sits above the OWNER tag when both show
+const STREAKS=new Map();
+function streakTags(t){const want=new Map();if(R.model&&R.model.group.visible&&streak()>=3)want.set(R.model.group,streak());
+ for(const [id,o] of R.others)if(o.model.group.visible){const p=(R.world?.players||[]).find(x=>x.id===id);const n=Math.min(999,Math.max(0,p?.ws|0));if(n>=3)want.set(o.model.group,n)}
+ for(const [g,b] of STREAKS)if(!want.has(g)||b.group.parent!==g){b.dispose();STREAKS.delete(g)}
+ for(const [g,n] of want){if(n<3)continue;let b=STREAKS.get(g);if(!b){b=makeStreakBadge();g.add(b.group);STREAKS.set(g,b)}b.set(n);b.tick(t,TAGS.has(g)?3.8:2.95)}}
 function auraList(dt){const mine=getAura(),list=[];const own=mine&&wallet.owned.includes(mine)?mine:'';
- if((auraSent-=dt)<0){auraSent=1;R.net?.update({aura:own,pass:wallet.pass||null})}
+ if((auraSent-=dt)<0){auraSent=1;R.net?.update({aura:own,pass:wallet.pass||null,ws:streak()})}
  const myGroup=G.mode==='team'?TG?.me?.model.group:G.mode&&me?me.model.group:R.model?.group;if(own&&myGroup)list.push({group:myGroup,id:own});
  for(const [id,o] of R.others){const a=theirAura(id);if(a)list.push({group:o.model.group,id:a})}
  if(G.peer&&opp){const a=theirAura(G.peer);if(a)list.push({group:opp.model.group,id:a})}
@@ -441,9 +449,10 @@ function myMake(kind,pts,win){setTimeout(()=>celebrate(false),350);const c=court
  // owner: the Iced Out Bells take over on a made 3
  if(pts===3&&owned('owner_bells')&&getOwnerFx()){fx.make('owner_bells',c,{color:getFxColor('owner_bells')});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids:['owner_bells'],colors:{owner_bells:getFxColor('owner_bells')},court:c.id,pass:wallet.pass});return}
  const dunks=kind==='dunk'?getDunkFx().filter(owned):[],list=dunks.length?dunks:getFx().filter(owned);if(!list.length)return;
- const ids=!dunks.length&&getFxMode()==='all'?list.slice(0,5):[list[Math.floor(Math.random()*list.length)]];
+ // all-at-once: up to 5 on fast machines, 2 on Low graphics or on battery
+ const ids=!dunks.length&&getFxMode()==='all'?list.slice(0,fxLite()?2:5):[list[Math.floor(Math.random()*list.length)]];
  for(const id of ids)fx.make(id,c,{color:getFxColor(id)});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids,colors:Object.fromEntries(ids.map(id=>[id,getFxColor(id)])),court:c.id,pass:wallet.pass})}
-const fxGate=new Map();async function onFxMsg(from,d){if((fxGate.get(from)||0)>performance.now())return;fxGate.set(from,performance.now()+1500);const p=await readPass(d.pass,from);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).slice(0,5).filter(id=>p.fx.includes(id));const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;if(at.distanceTo(me)<140)for(const id of ids)fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
+const fxGate=new Map();async function onFxMsg(from,d){if((fxGate.get(from)||0)>performance.now())return;fxGate.set(from,performance.now()+1500);const p=await readPass(d.pass,from);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).slice(0,5).filter(id=>p.fx.includes(id));const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;const lite=fxLite();if(at.distanceTo(me)<(lite?70:140)&&!(lite&&fx.load()>=6))for(const id of ids.slice(0,lite?2:5))fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
 // someone's game winner: verified against their signed pass; the camera only for players in a game on that court
 const finGate=new Map();function groupOfPeer(id){if(!id)return null;if(id===R.net?.id)return myGroupNow();if(G.peer===id&&opp)return opp.model.group;const a=G.mode==='team'?TG?.actors?.find(x=>x.id===id):null;return a?.model.group||R.others.get(id)?.model.group||null}
 async function onFinMsg(from,d){if((finGate.get(from)||0)>performance.now())return;finGate.set(from,performance.now()+4000);const id=String(d.id||'');if(!id.startsWith('fin_'))return;const p=await readPass(d.pass,from);if(!p||!p.fx.includes(id))return;const c=courtById(d.court);if(!c)return;
@@ -500,7 +509,9 @@ function updateRoam(dt){const m=R.model;if(!m)return;
  R.spot=here;
  {const pc=park.practice,lp=pc.group.worldToLocal(R.pos.clone()),b=pc.bounds,inside=lp.x>b.minX+.2&&lp.x<b.maxX-.2&&lp.z>b.minZ+.2&&lp.z<b.maxZ-.2;
   if(inside&&!R.practiceCool&&!R.mySpot){playOnCourt(pc,{practice:true});if(me){me.pos.set(Math.min(Math.max(lp.x,b.minX+.5),b.maxX-.5),0,Math.min(Math.max(lp.z,b.minZ+.5),b.maxZ-.5));me.facing=Math.atan2(-me.pos.z,RIM_X-me.pos.x)}return}if(!inside)R.practiceCool=false}
- let st=null;for(const c of [...casino.stations,...locker.stations,...shop.stations])if(Math.hypot(c.world.x-R.pos.x,c.world.z-R.pos.z)<(c.kind==='locker'||c.kind==='shop'?1.1:.75))st=c;R.station=st;if(lockerOpen()&&st?.kind!=='locker')closeLocker();if(shopOpen()&&st?.kind!=='shop'&&!R.menuShop)closeShop();
+ let st=null;for(const c of [...casino.stations,...locker.stations,...shop.stations])if(Math.hypot(c.world.x-R.pos.x,c.world.z-R.pos.z)<(c.kind==='locker'||c.kind==='shop'?1.1:.75))st=c;R.station=st;
+ {let best=null,bd=3.5;if(R.net&&!R.offline)for(const [id,o] of R.others){if(!o.model.group.visible)continue;const d=Math.hypot(o.pos.x-R.pos.x,o.pos.z-R.pos.z);if(d<bd){const p=(R.world?.players||[]).find(x=>x.id===id);if(p&&!p.court){bd=d;best={peer:id,name:p.name||'Player',pass:p.pass||null}}}}R.tradeNear=best;trade.hint(best)}
+if(lockerOpen()&&st?.kind!=='locker')closeLocker();if(shopOpen()&&st?.kind!=='shop'&&!R.menuShop)closeShop();
  if(st&&!lockerOpen()&&!shopOpen()&&!casinoView())prompt('<b>'+st.title+'</b><span><kbd>E</kbd> '+(st.kind==='locker'?'your effects, dances, auras and jerseys':st.kind==='shop'?'open crates for new effects, dunks and dances':'play with Nova Coins')+'</span>');
  else if(here&&here.c===park.arena)prompt(arenaPrompt(here.s));
  else if(here&&here.c===park.practice)prompt('<b>SHOOTAROUND · practice hoop</b><span><kbd>E</kbd> grab a ball and shoot</span>');
@@ -515,7 +526,7 @@ function updateRoam(dt){const m=R.model;if(!m)return;
  // camera behind the player in the world
  const up=Math.max(0,-S.pitch);camK.big+=((R.pow?.big?2.2:1)-camK.big)*(1-Math.exp(-dt*4));const big=camK.big,bk=-5.6*big*(1-up*.45);camFollow(R.pos.x,R.pos.z,dt);camPos.set(camFoc.x+camF.x*bk,Math.max(.45,1.7*big+S.pitch*6)+(R.y||0),camFoc.z+camF.z*bk);camera.position.copy(camPos);// a fence between me and the camera: come in a little, and rise enough to look over it (fences are 3.2 m)
  {const t=park.camHit(R.pos.x,R.pos.z,camPos.x,camPos.z);if(t<1){const k=Math.max(.55,t-.06);camera.position.x=R.pos.x+(camPos.x-R.pos.x)*k;camera.position.z=R.pos.z+(camPos.z-R.pos.z)*k;if(k>t)camera.position.y=Math.min(7.5,Math.max(camera.position.y,1.6+1.8*k/Math.max(t,.05)))}}if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}look.set(camFoc.x,1.4*big+up*10+(R.y||0),camFoc.z).addScaledVector(camF,2.4+up*4);camera.lookAt(look);const vw=lockerOpen()?locker.view:casinoView();if(vw){lkCam.lerp(vw.pos,1-Math.exp(-dt*3));lkLook.lerp(vw.look,1-Math.exp(-dt*3));camera.position.copy(lkCam);camera.lookAt(lkLook)}else{lkCam.copy(camera.position);lkLook.copy(look)}}
-function roamKey(code){if(!G.mode&&R.station&&code==='KeyE'){openStation(R.station);return}if(!G.mode&&code==='KeyI'){invite();return}if(G.mode||!R.spot)return;if(R.spot.c===park.arena){if(code==='KeyE'&&R.spot.s.mode==='play')startMode(featured);return}if(R.spot.c===park.practice){if(code==='KeyE')playOnCourt(park.practice,{practice:true});return}const {c,s}=R.spot,{taken,playing}=spotStatus(c,s),mine=R.mySpot&&R.mySpot.s===s;if(playing&&!mine)return;
+function roamKey(code){if(!G.mode&&code==='KeyT'&&R.tradeNear){trade.open(R.tradeNear);return}if(!G.mode&&R.station&&code==='KeyE'){openStation(R.station);return}if(!G.mode&&code==='KeyI'){invite();return}if(G.mode||!R.spot)return;if(R.spot.c===park.arena){if(code==='KeyE'&&R.spot.s.mode==='play')startMode(featured);return}if(R.spot.c===park.practice){if(code==='KeyE')playOnCourt(park.practice,{practice:true});return}const {c,s}=R.spot,{taken,playing}=spotStatus(c,s),mine=R.mySpot&&R.mySpot.s===s;if(playing&&!mine)return;
  if(code==='KeyE'){if(!R.net||R.offline){const sp=Array(c.size*2).fill(null);sp[s.index]='me';playOnCourt(c,{bots:true,spots:sp});return}
   if(taken&&!mine)return;if(!mine){R.net.court('join',c.id,s.index);R.mySpot={c,s}}setTimeout(()=>R.net.court('bots',c.id),120)}
  if(code==='KeyQ'){if(mine){leaveSpot();return}if(taken||!R.net||R.offline){if(!R.net||R.offline)callout('Offline: you can only play bots','white');return}R.net.court('join',c.id,s.index);R.mySpot={c,s};callout('Waiting for players…','white')}}
@@ -585,6 +596,11 @@ function drawMinimap(){const cv=$('hp-minimap');if(!cv)return;const g=cv.getCont
  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.beginPath();g.arc(C,C,C-2,0,7);g.stroke();
  {const [nx,ny]=P(mePos.x,mePos.z-500),a=Math.atan2(ny-C,nx-C),x=C+Math.cos(a)*(C-11),y=C+Math.sin(a)*(C-11);g.fillStyle='#ff7a2f';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#0a0b0f';g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('N',x,y+.5)}}
 // ---------- Nova Coins ----------
+// a finished park game moves the win streak (the HUD chip and badge update; a new tier gets a banner)
+function streakEnd(won){const r=recordResult(!!won);auraSent=0;if(won&&r.cur>=2&&!r.newTier)setTimeout(()=>callout(r.cur+' wins in a row','green'),1400);if(!won&&r.lost>=3)callout('Streak of '+r.lost+' ended','white')}
+streakHud();
+// trading: T next to another player in the park
+const trade=initTrade({wallet,net:()=>R.net,callout,sfx,onOpen:()=>{pauseSkip=true;document.exitPointerLock?.();keys.clear();R.vel.set(0,0,0)},onClose:()=>lockMouse()});
 function reward(mode){wallet.win(mode).then(r=>{callout('+'+fmtC(r.pay)+' Nova Coins','green');sfx.cheer(.8)}).catch(e=>callout(/sign in/i.test(e.message)?'Sign in to Nova to earn Nova Coins':e.message,'white'))}
 wallet.on(w=>{const el=$('hp-coins');if(el)el.textContent=w.coins==null?(w.signedIn===false?'Sign in to earn Nova Coins':''):fmtC(w.coins)+' Nova Coins'});
 // ---------- casino ----------
@@ -653,7 +669,7 @@ function endContest(){G.over=true;let best=0;try{best=+localStorage.getItem('nov
 function playOnCourt(c,m){if(G.mode)return;if(c.size>1){court=c;R.mySpot=null;prompt('');document.body.classList.add('in-game');for(const o of R.model.group.children)if(o.isSprite)o.visible=false;if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;
   ball.setParent(c.group);c.group.add(camera);camPos.set(4,4,0);const myId=R.net&&!R.offline?R.net.id:'me',humans=m.spots.filter(Boolean),authId=humans[0];
   R.teamAuth=authId===myId;const tnet={authority:authId===myId,myId,spots:m.spots,send:d=>R.net?.relay(authId,{t:'team',m:d}),broadcast:d=>{for(const id of humans)if(id!==myId)R.net?.relay(id,{t:'team',m:d})}};
-  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w)=>myMake(k,p,w),onEnd:won=>{if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
+  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w)=>myMake(k,p,w),onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
  court=c;R.mySpot=null;prompt('');if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;for(const o of R.model.group.children)if(o.isSprite)o.visible=false;document.body.classList.add('in-game');c.group.add(R.model.group);ball.setParent(c.group);c.group.add(camera);camPos.set(2,4,0);if(m.practice){G.peer=null;G.link=null;start('solo','host');callout('Shootaround · R gets the ball back','white');return}
  const myIdx=m.spots.indexOf(R.net?.id||'me');if(m.bots){G.peer=null;G.link=null;AI.lv=LEVELS[cpuLevel]||LEVELS.normal;start('cpu','host');return}
  const otherId=m.spots[myIdx===0?1:0];G.peer=otherId;G.link={send:d=>R.net.relay(otherId,{t:'game',m:d}),open:true};start(myIdx===0?'host':'guest',myIdx===0?'host':'guest')}
@@ -665,7 +681,7 @@ async function enterPark(){const name=($('hp-name').value||'').trim().slice(0,16
  $('hp-lobby').hidden=true;document.body.classList.add('in-park');sfx.initAudio();sfx.setCrowd(.35);sfx.ambience();R.ball=createBall(scene);setInterval(drawMinimap,100);menu.hidePreview();R.model=createPlayer(scene,menu.look);const label=tag(name,'#c9bbff');R.model.group.add(label);label.position.y=2.35;
  camPos.set(0,4,-2);$('hp-park-status').textContent='Connecting to the park…';
  try{R.net=await joinPark({name,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
-   match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok)}}});R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh();warmKey()}
+   match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok);if(typeof d?.t==='string'&&d.t.startsWith('trade')&&d.to===R.net?.id)trade.onMsg(d)}}});R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh().then(()=>setTimeout(()=>trade.check(),1500));warmKey()}
  catch(e){R.offline=true;$('hp-park-status').textContent='Offline · bots only ('+e.message+')'}}
 $('hp-enter').onclick=()=>{enterPark();setTimeout(()=>lockMouse(),50)};
 // ---- pause menu ----
@@ -692,6 +708,7 @@ startPerfHud({renderer,settings:SETTINGS});
 // battery saver: on a laptop running on battery, Windows slows the CPU/GPU down, so draw less while unplugged
 let onBattery=false;try{navigator.getBattery?.().then(b=>{const u=()=>{const v=!!b&&!b.charging;if(v!==onBattery){onBattery=v;applySettings()}};u();b.addEventListener?.('chargingchange',u)}).catch(()=>{})}catch{}
 const saverOn=()=>onBattery&&SETTINGS.saver!=='off';
+function fxLite(){return saverOn()||SETTINGS.quality==='low'||(SETTINGS.quality==='auto'&&TIER==='low')}
 // render distance: the park past it is hidden (fog hides the edge); effects, players and the ball always show
 const VIEW={far:260,medium:160,near:100},viewAuto={high:260,medium:180,low:130};let fogBase=null;
 function viewFar(){const v=VIEW[SETTINGS.view]||viewAuto[TIER]||180;return saverOn()?Math.min(v,110):v}

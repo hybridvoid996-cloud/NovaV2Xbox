@@ -49,12 +49,54 @@ async function token(db,payload){const k=await signingKey(db),p=b64(JSON.stringi
 const peerId=s=>typeof s==='string'&&/^[a-z0-9]{4,40}$/i.test(s);
 async function displayName(db,uid){const a=(await db.ref('novaAccounts/'+uid).get()).val()||{};return String(a.username||a.name||'the owner').slice(0,24)}
 
+// ---- trading: two players in the park swap make effects (effects, dunks, auras, finishers, secrets) ----
+// An offer goes into the other player's inbox (found from their park id, which their status call registers). When
+// they accept, the sender's items are taken first (escrow), then the receiver's side is swapped in one transaction,
+// then the sender gets theirs; if the receiver's side fails the sender's items go back.
+const TRADE_MS=120000,TRADE_MAX=8;
+const tradable=i=>isFx(i)&&!OWNER_ONLY.includes(i);
+const tradeList=a=>[...new Set((Array.isArray(a)?a:[]).map(String))].filter(tradable).slice(0,TRADE_MAX);
+const progressRef=(db,u)=>db.ref('novaControl/progress/'+u);
+// one atomic change to a player's owned items; check(owned) throws to refuse
+async function moveItems(db,u,initial,{take=[],add=[],now,check}){let failure=null;
+ const r=await progressRef(db,u).transaction(p=>{failure=null;if(p===null)return null;try{p=p||initial();const h=p.hoops||={};h.owned||={};check?.(h.owned);for(const i of take)delete h.owned[i];for(const i of add)h.owned[i]=now;return p}catch(e){failure=e;return}});
+ if(failure)throw failure;if(!r.committed)throw Error('Your items are busy. Please retry.');return r.snapshot.val()}
+const nameOf=i=>i.replace(/^(dunk_|aura_|cel_|secret_|war_|xmas_d_|xmas_|x_|ani_|beast_)/,'').replace(/_/g,' ');
+async function hoopsTrade({db,uid,b,now,initial,owner}){const box=u=>db.ref('novaControl/hoopsTrades/'+u);
+ if(b.op==='tradeOffer'){if(!peerId(b.to))throw Error('Choose a player.');const rec=(await db.ref('novaControl/hoopsPeers/'+b.to).get()).val();
+  if(!rec?.uid||now-(rec.at||0)>PASS_MS)throw Error('That player is not signed in to Nova.');if(rec.uid===uid)throw Error('You cannot trade with yourself.');
+  const give=tradeList(b.give),get=tradeList(b.get);if(!give.length&&!get.length)throw Error('Pick something to trade.');
+  if(give.some(i=>get.includes(i)))throw Error('The same item is on both sides.');
+  if(owner&&get.length)throw Error('Owner accounts already have everything: you can only give.');
+  if(!owner){const mine=(await progressRef(db,uid).child('hoops/owned').get()).val()||{};const miss=give.find(i=>!mine[i]);if(miss)throw Error('You do not own '+nameOf(miss)+'.');const dup=get.find(i=>mine[i]);if(dup)throw Error('You already own '+nameOf(dup)+'.')}
+  const theirs=(await progressRef(db,rec.uid).child('hoops/owned').get()).val()||{};const miss=get.find(i=>!theirs[i]);if(miss)throw Error('They do not own '+nameOf(miss)+'.');const dup=give.find(i=>theirs[i]);if(dup)throw Error('They already own '+nameOf(dup)+'.');
+  const open=Object.entries((await box(rec.uid).get()).val()||{});for(const [k,t] of open)if(now-(t.at||0)>TRADE_MS||t.from===uid)await box(rec.uid).child(k).remove();
+  if(open.filter(([,t])=>now-(t.at||0)<=TRADE_MS&&t.from!==uid).length>=5)throw Error('That player has too many trade offers right now.');
+  const id=randomUUID();await box(rec.uid).child(id).set({from:uid,fromPeer:peerId(b.peer)?b.peer:null,fromName:await displayName(db,uid),fromOwner:!!owner,give,get,at:now});
+  return {id,to:b.to,expires:now+TRADE_MS}}
+ if(b.op==='tradeList'){const all=(await box(uid).get()).val()||{},out=[];for(const [id,t] of Object.entries(all)){if(now-(t.at||0)>TRADE_MS){await box(uid).child(id).remove();continue}out.push({id,fromName:t.fromName,fromPeer:t.fromPeer,give:t.give||[],get:t.get||[],expires:(t.at||0)+TRADE_MS})}return {offers:out}}
+ if(b.op==='tradeDecline'){const id=String(b.id||'');if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown trade.');await box(uid).child(id).remove();return {ok:true}}
+ if(b.op!=='tradeAccept')throw Error('Unknown Nova Hoops request.');
+ const id=String(b.id||'');if(!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown trade.');
+ // claim the offer (only one accept can win), then move the items
+ let t=null;const c=await box(uid).child(id).transaction(cur=>{t=null;if(cur===null)return null;t=cur;return null});if(!c.committed||!t)throw Error('That trade offer is gone.');
+ if(now-(t.at||0)>TRADE_MS)throw Error('That trade offer expired.');
+ const give=tradeList(t.give),get=tradeList(t.get);
+ if(!t.fromOwner)await moveItems(db,t.from,initial,{take:give,now,check:o=>{const m=give.find(i=>!o[i]);if(m)throw Error('They no longer own '+nameOf(m)+'.');const d=get.find(i=>o[i]);if(d)throw Error('They already own '+nameOf(d)+' now.')}});
+ let mine;try{mine=owner?(await progressRef(db,uid).get()).val():await moveItems(db,uid,initial,{take:get,add:give,now,check:o=>{const m=get.find(i=>!o[i]);if(m)throw Error('You no longer own '+nameOf(m)+'.');const d=give.find(i=>o[i]);if(d)throw Error('You already own '+nameOf(d)+'.')}})}
+ catch(e){if(!t.fromOwner)await moveItems(db,t.from,initial,{add:give,now}).catch(()=>{});throw e}
+ if(!t.fromOwner)await moveItems(db,t.from,initial,{add:get,now});
+ return {ok:true,traded:{gave:get,got:give,with:t.fromName,withPeer:t.fromPeer},coins:mine?.coins??0,owned:owner?[...Object.keys(ITEMS),...OWNER_ONLY]:Object.keys(mine?.hoops?.owned||{})}}
+
 export async function hoopsReward({db,uid,b,now,initial,owner=false}){
+ if(typeof b.op==='string'&&b.op.startsWith('trade'))return hoopsTrade({db,uid,b,now,initial,owner});
  if(b.op==='status'){const p=(await db.ref('novaControl/progress/'+uid).get()).val()||{};const h=p.hoops||{};const day=new Date(now).toISOString().slice(0,10);
   // owners get everything in the shop
   const owned=owner?[...Object.keys(ITEMS),...OWNER_ONLY]:Object.keys(h.owned||{});
   const out={coins:p.coins||0,owned,owner:!!owner,wins:h.wins||0,today:h.day===day?h.today||0:0,daily:DAILY,next:Object.fromEntries(Object.keys(PAY).map(m=>[m,hoopsPay(m,h.wins)]))};
   // a pass other players check before showing my make effect (tied to my park id so it can't be reused)
+  // and the park id lets other players send me trade offers
+  if(peerId(b.peer))await db.ref('novaControl/hoopsPeers/'+b.peer).transaction(cur=>cur&&cur.uid!==uid&&now-(cur.at||0)<PASS_MS?undefined:{uid,at:now}).catch(()=>{});
   if(peerId(b.peer))out.pass=await token(db,{k:'fx',peer:b.peer,fx:owned.filter(i=>isFx(i)||OWNER_ONLY.includes(i)),owner:!!owner,exp:now+PASS_MS});
   return out}
  if(b.op==='buy'){const item=String(b.item||''),price=ITEMS[item];if(!price)throw Error('That item is not in the shop.');if(owner)return {coins:((await db.ref('novaControl/progress/'+uid+'/coins').get()).val())||0,owned:Object.keys(ITEMS),bought:item};let failure=null;

@@ -121,8 +121,10 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  function pl(color,intensity,dist,at){const l=POOL.find(x=>!x.userData.busy)||POOL.reduce((a,b)=>a.userData.busy<b.userData.busy?a:b);l.userData.busy=performance.now();l.color.set(color);l.intensity=intensity;l.distance=dist;if(at)l.position.copy(at);return l}
  const freeL=(...ls)=>{for(const l of ls)if(l){l.intensity=0;l.userData.busy=0}};
  // full-screen flash (lightning, implosions)
- const flashEl=document.createElement('div');flashEl.className='fx-flash';document.body.append(flashEl);
- function flash(color='#fff',alpha=.8,dur=.35){flashEl.style.mixBlendMode=parseInt(color.slice(1,3),16)<80?'normal':'screen';flashEl.style.transition='none';flashEl.style.background=color;flashEl.style.opacity=String(alpha);flashEl.offsetHeight;flashEl.style.transition='opacity '+dur+'s ease-out';flashEl.style.opacity='0'}
+ const flashEl=document.createElement('div');flashEl.className='fx-flash';flashEl.style.visibility='hidden';document.body.append(flashEl);
+ function flash(color='#fff',alpha=.8,dur=.35){flashEl.style.mixBlendMode=parseInt(color.slice(1,3),16)<80?'normal':'screen';flashEl.style.transition='none';flashEl.style.background=color;flashEl.style.opacity=String(alpha);flashEl.offsetHeight;flashEl.style.transition='opacity '+dur+'s ease-out';flashEl.style.opacity='0';
+  // a full-screen blended layer costs the compositor every frame even at opacity 0: drop it once faded
+  flashEl.style.visibility='visible';clearTimeout(flashEl._t);flashEl._t=setTimeout(()=>{flashEl.style.mixBlendMode='normal';flashEl.style.visibility='hidden'},dur*1000+60)}
  function add(dur,update,dispose){const e={t:0,dur,update,dispose};live.add(e);return e}
  const own=[];const keep=o=>{own.push(o);return o};
  // custom shader materials (shock domes, lightning, disks...) are not disposed: disposing frees their compiled shader,
@@ -748,7 +750,10 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  const PKW=warriorMakers({THREE,V,rand,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer);
  const PKF=finishMakers({THREE,V,rand,sph,ease,particles,sky,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex(),petal:PETAL,bill:BILL,heart:HEART}},renderer,sfx);
  const PKX=xmasMakers({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});const PKX2=xmasMakers2({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});
- function make(id,court,opts){try{(PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
+ // effects start one per frame: several at once (all-at-once mode, other players' effects, a finisher) used to build
+ // every mesh, texture and particle system in the same frame and freeze it on slower laptops
+ const pend=[];function make(id,court,opts){pend.push([id,court,opts]);if(pend.length>8)pend.shift()}
+ function makeNow(id,court,opts){try{(PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
  const SKY_FX=new Set(['aurora','galaxysky','supernova','rainbow','thunder','meteors','quake','blackhole','tornado']);
 
  // ---- fireworks (owner) ----
@@ -770,6 +775,6 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
   scene.add(g);renderer?.compile?.(scene,camera);if(renderer?.initTexture){renderer.initTexture(tex);renderer.initTexture(starTex());renderer.initTexture(greenAurora());renderer.initTexture(energyTex());renderer.initTexture(bubbleTex());renderer.initTexture(codeTex());renderer.initTexture(coronaTex());renderer.initTexture(SOFT);renderer.initTexture(SQUARE)}scene.remove(g)}catch(e){console.warn('fx warm-up skipped',e)}}
  (window.requestIdleCallback||setTimeout)(warm,{timeout:2500});
  // one broken effect must never stop the game: drop it and carry on
- function tick(dt){try{sprayTick(dt)}catch(err){console.warn(err)}for(const e of live){e.t+=dt;const k=Math.min(1,e.t/e.dur);try{e.update?.(k,e.t,dt)}catch(err){console.warn('effect stopped',err);e.t=e.dur}if(e.t>=e.dur){live.delete(e);try{e.dispose?.()}catch{}}}try{tickBodies(dt)}catch(err){console.warn(err)}PK.auras.tick(dt)}
+ function tick(dt){if(pend.length){const [id,c,o]=pend.shift();makeNow(id,c,o)}try{sprayTick(dt)}catch(err){console.warn(err)}for(const e of live){e.t+=dt;const k=Math.min(1,e.t/e.dur);try{e.update?.(k,e.t,dt)}catch(err){console.warn('effect stopped',err);e.t=e.dur}if(e.t>=e.dur){live.delete(e);try{e.dispose?.()}catch{}}}try{tickBodies(dt)}catch(err){console.warn(err)}PK.auras.tick(dt)}
  function burst(at,hue=.78,n=90,speed=6){particles({count:n,life:.7,size:.15,gravity:-6,make:(i,p,v,c)=>{p.copy(at);sph(v,rand(speed*.4,speed));c.setHSL(hue+rand(-.04,.04),1,.65)}});light(at,new THREE.Color().setHSL(hue,1,.6),30,10,.35)}
- return {make,load:()=>live.size,finBusy:()=>PKF.busy(),bolt,body,isDown,fireworks,flash,burst,tick,bodies,sky,SKY_FX,bellSmash,bomb,slam,dragonShot:(a,b,o)=>{try{PK.dragonShot(a,b,o)}catch(e){console.warn("dragon shot failed",e)}},meteor:at=>{try{PK.meteorAt(at)}catch(e){console.warn("meteor failed",e)}},blackHole:at=>{try{PK.blackHoleAt(at)}catch(e){console.warn("black hole failed",e)}},setAuras:list=>PK.auras.set(list),dance:(name,group)=>{try{PK2.dance(name,group)}catch(e){console.warn('dance fx failed',e)}}}}
+ return {make,load:()=>live.size+pend.length,finBusy:()=>PKF.busy(),bolt,body,isDown,fireworks,flash,burst,tick,bodies,sky,SKY_FX,bellSmash,bomb,slam,dragonShot:(a,b,o)=>{try{PK.dragonShot(a,b,o)}catch(e){console.warn("dragon shot failed",e)}},meteor:at=>{try{PK.meteorAt(at)}catch(e){console.warn("meteor failed",e)}},blackHole:at=>{try{PK.blackHoleAt(at)}catch(e){console.warn("black hole failed",e)}},setAuras:list=>PK.auras.set(list),dance:(name,group)=>{try{PK2.dance(name,group)}catch(e){console.warn('dance fx failed',e)}}}}
