@@ -38,6 +38,15 @@ function appearanceLayout(host){
 }
 export function installSettingsDesign(host){
  document.body.classList.add('settings-redesign');
+ // Keep the existing navigation and preference handlers; move their actual
+ // controls into a compact toolbar instead of creating a second navigation.
+ const sidebar=document.querySelector('.settings-side'),header=document.querySelector('main>header');
+ if(sidebar&&header&&!document.querySelector('.ns-simple-toolbar')){
+  const toolbar=document.createElement('div');toolbar.className='ns-simple-toolbar';
+  const categories=sidebar.querySelector('nav'),search=sidebar.querySelector('.settings-search'),results=sidebar.querySelector('.ns-search-results');
+  if(categories)toolbar.append(categories);
+  const searchBox=document.createElement('div');searchBox.className='ns-simple-search';if(search)searchBox.append(search);if(results)searchBox.append(results);toolbar.append(searchBox);header.after(toolbar);
+ }
  function enhance(){
   const section=document.body.dataset.settingsSection;
   const collectionMessage=section==='cosmetics'&&host.querySelector(':scope>p.muted');
