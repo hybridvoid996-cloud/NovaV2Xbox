@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMovieMediaFailures} from '../Public/src/movie-media-failures.mjs';
-test('repeated denied video playlists trigger fallback without waiting for startup timeout',()=>{
+test('repeated denied video playlists report a source problem for the provider recovery status',()=>{
  const failed=createMovieMediaFailures(),url=new URL('https://media.example/1080/index.m3u8?token=private');
  assert.equal(failed(url,403),false);assert.equal(failed(url,403),true);
 });

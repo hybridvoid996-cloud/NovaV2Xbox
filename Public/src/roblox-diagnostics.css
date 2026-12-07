@@ -8,3 +8,13 @@
 #nova-roblox-diagnostics button{border:1px solid #ffffff30;background:#ffffff0d;border-radius:7px;color:#fff;padding:7px 10px;font:inherit;cursor:pointer}
 #nova-roblox-diagnostics button:hover{background:#ffffff20}
 #nova-roblox-diagnostics[data-error=true]{border-color:#e8b96980}
+#nova-roblox-diagnostics[hidden],#nova-roblox-loading-cue[hidden],#nova-roblox-mouse[hidden]{display:none!important}
+#nova-game-tunnel-status{display:none!important}
+#nova-roblox-loading-cue{display:flex;align-items:center;justify-content:center;gap:14px;margin:22px auto 0;padding:16px 20px;border:1px solid #ffffff16;border-radius:16px;background:#ffffff08;max-width:350px;color:#f7f7f8;font:14px/1.5 system-ui;text-align:left}
+#nova-roblox-loading-cue strong{display:block;font-weight:600}
+#nova-roblox-loading-cue small{display:block;margin-top:3px;color:#c4c6cb;font-size:12px}
+.nova-game-spinner{flex:none;width:24px;height:24px;border:2px solid #ffffff20;border-top-color:#fff;border-radius:50%;animation:nova-game-spin 1s linear infinite}
+#nova-roblox-mouse{position:fixed;right:16px;bottom:16px;z-index:1000;border:1px solid #ffffff30;border-radius:10px;padding:9px 13px;background:#16181cbb;backdrop-filter:blur(12px);color:#fff;font:12px system-ui;cursor:pointer;transition:background .15s}
+#nova-roblox-mouse:hover,#nova-roblox-mouse:focus-visible{background:#34363de6;outline:2px solid #ffffff66;outline-offset:2px}
+@keyframes nova-game-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nova-game-spinner{animation-duration:2.5s}#nova-roblox-mouse{transition:none}}

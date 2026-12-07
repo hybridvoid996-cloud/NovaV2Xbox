@@ -1,7 +1,7 @@
 // Park decor and ambient life: a fountain, hedges and flower beds, picnic tables, and things that move —
 // birds circling overhead, leaves drifting down from trees, butterflies over the flowers, the fountain's water.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {tier} from './perf.mjs?v=11';
+import {tier} from './perf.mjs?v=13';
 
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,...o});
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646},R=(a,b)=>a+rnd()*(b-a);

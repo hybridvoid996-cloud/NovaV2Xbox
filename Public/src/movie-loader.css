@@ -29,3 +29,5 @@ body #loading .movie-simple-spinner img,body #loading .nova-loading-label,body #
 body #loading #movie-loading-title{font-size:17px!important;letter-spacing:0!important}
 @keyframes movie-buffer-spin{to{rotate:360deg}}
 html.reduce-motion body #loading .movie-simple-spinner{animation:none!important;border-color:#ffffff65!important}
+
+body #loading{isolation:isolate;overflow:hidden}body #loading .movie-loading-art{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.28);z-index:-1;pointer-events:none}body #loading .movie-loading-art[hidden]{display:none!important}body #loading .movie-simple-loading{position:relative;z-index:1}body #loading[data-state="error"] .movie-simple-spinner,body #loading[data-state="error"] .nova-loading-track{display:none!important}

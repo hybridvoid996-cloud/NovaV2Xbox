@@ -1,22 +1,36 @@
-import {mountRobloxCursorCapture} from './roblox-cursor-capture.mjs';
-import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason} from './roblox-startup-policy.mjs';
+import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind} from './roblox-startup-policy.mjs';
+import {mountRobloxLoadingUI} from './roblox-loading-ui.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
- box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button><button data-mouse>Reset mouse</button></div>';
- const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261206-1';document.head.append(css);document.body.append(box);
+ box.hidden=new URL(location.href).searchParams.get('debugRoblox')!=='1';
+ box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button></div>';
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261207-loading1';document.head.append(css);document.body.append(box);
+ const loadingUI=mountRobloxLoadingUI();
  const output=box.querySelector('textarea'),state=box.querySelector('[data-state]');
  const line=document.createElement('small');line.id='nova-game-tunnel-status';document.querySelector('.loading-card')?.append(line);
  const record=(id,message,{error=false,repeat=false}={})=>{
   if(!repeat&&seen.has(id))return;lastProgress=Date.now();seen.add(id);
+  if(['download-100','prerun','runtime','runtime-ready'].includes(id))loadingUI.preparing();
   rows.push('+'+Math.floor((Date.now()-started)/1000)+'s '+message);if(rows.length>70)rows.shift();output.value=rows.join('\n');output.scrollTop=output.scrollHeight;state.textContent=message.length>86?message.slice(0,83)+"…":message;line.textContent=message;
   if(error){box.open=true;box.dataset.error='true'}
  };
  const fail=value=>{const [code,message]=startupFailure(value);record('error-'+code,code+': '+message,{error:true});};
- instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceResponse(target,status){if(status<400)return;const host=target.hostname,kind=host==='gamejoin.roblox.com'?'Game join':host==='assetdelivery.roblox.com'||host.endsWith('.rbxcdn.com')?'Game asset':host==='clientsettingscdn.roblox.com'?'Game settings':'Roblox resource';record('resource-'+kind+'-'+status,kind+' request failed: HTTP '+status,{error:true})}};window.NovaRobloxDiagnostics=instance;
- record('diagnostic-version','Startup diagnostics v2');
+ instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceRequested(target){const kind=robloxResourceKind(target);record('request-start-'+kind,kind+' HTTP request started')},resourceResponse(target,status){const kind=robloxResourceKind(target);record('resource-'+kind+'-'+status,kind+' HTTP response: '+status,{error:status>=400})}};window.NovaRobloxDiagnostics=instance;
+ record('diagnostic-version','Startup diagnostics v7');
+ const resourceLabels=new Set(['WasmPlayer.js','WebClient-proxy.js','WebClient.js','WebClient.wasm','WebClient.fsindex.txt','PinnedFlags.json','shaders_glsles3_web.pack','shaders_webgpu.pack','engine pack','engine font','engine asset']);
+ navigator.serviceWorker?.addEventListener('message',event=>{
+  if(event.source!==navigator.serviceWorker.controller)return;
+  const data=event.data;if(data?.type!=='nova-engine-resource'||!resourceLabels.has(data.label))return;
+  const status=Number.isInteger(data.status)&&data.status>=0&&data.status<=599?data.status:0;
+  const descriptions={loaded:'loaded',recovered:'loaded verified Nova startup model fallback', 'http-error':'HTTP failure', 'unexpected-html':'received a web page instead of an engine file', 'network-error':'download blocked or interrupted'};
+  if(!Object.hasOwn(descriptions,data.result))return;
+  const path=typeof data.assetPath==='string'&&/^[A-Za-z0-9_@ .()+%/-]{1,220}$/.test(data.assetPath)?data.assetPath:data.label;
+  const optional=/^WebClient\.wasm\.(?:br|gz)$/.test(path);
+  record('engine-file-'+path+'-'+data.result,(optional?'COMPRESSION PROBE: ':'STARTUP FILE: ')+path+' — '+descriptions[data.result]+(status?' (HTTP '+status+')':'')+(optional?' (loader will try its fallback)':''),{error:!['loaded','recovered'].includes(data.result)&&!optional});
+ });
  const browser=navigator.userAgent.match(/(?:Edg|Chrome|Firefox)\/(\d+)/)?.[0]||'Other browser';
  record('browser',browser+' · shared memory '+(globalThis.crossOriginIsolated?'available':'unavailable')+' · JSPI '+(typeof globalThis.WebAssembly?.Suspending==='function'?'available':'unavailable'));
  if(navigator.deviceMemory)record('memory','Browser-reported memory: '+navigator.deviceMemory+' GB; engine reserves about 2 GB');
@@ -28,10 +42,9 @@ export async function startRobloxDiagnostics(){
   if(event.error||event.message)fail(event.error||event.message);
  },true);
  addEventListener('unhandledrejection',event=>fail(event.reason));
- const input=mountRobloxCursorCapture({onStatus:(id,text)=>record(id,text)});box.querySelector('[data-mouse]').onclick=()=>input.reset();
  const canvas=document.getElementById('canvas');canvas?.addEventListener('webglcontextlost',()=>record('context-lost','GRAPHICS: The browser lost the game graphics context.',{error:true}));
  const restores=[];
- for(const name of ['log','info','warn','error']){const original=console[name];console[name]=function(...args){try{const text=args.filter(a=>typeof a==='string').join(' '),milestone=engineMilestone(text);if(milestone)record(...milestone);{const warning=engineWarning(text);if(warning)record(warning[0],warning[1],{error:true});for(const value of args){if(value?.kind==='failure'&&Number.isInteger(value.errorCode)&&value.errorCode>=0&&value.errorCode<=99999)record('engine-code-'+value.errorCode,'Roblox startup error code: '+value.errorCode,{error:true})}} }catch{}return original.apply(this,args)};restores.push(()=>console[name]=original)}
+ for(const name of ['log','info','warn','error']){const original=console[name];console[name]=function(...args){try{const text=args.filter(a=>typeof a==='string').join(' '),milestone=engineMilestone(text);if(milestone)record(...milestone);{const warning=engineWarning(text);if(warning)record(warning[0],warning[1],{error:!warning[0].startsWith('presentation-')});for(const value of args){if(value?.kind==='failure'&&Number.isInteger(value.errorCode)&&value.errorCode>=0&&value.errorCode<=99999)record('engine-code-'+value.errorCode,'Roblox startup error code: '+value.errorCode,{error:true})}} }catch{}return original.apply(this,args)};restores.push(()=>console[name]=original)}
  const diagnostics=typeof BroadcastChannel==='function'?new BroadcastChannel('nova-roblox-game-diagnostics'):null;
  if(diagnostics)diagnostics.onmessage=({data})=>{
   if(data==='Game proxy engine loaded')return record('engine-loaded','Engine scripts loaded');
@@ -58,7 +71,7 @@ export async function startRobloxDiagnostics(){
   if(gameVisible){record('game-visible','Game screen opened');return}
   if(!stalled&&Date.now()-lastProgress>90000){stalled=true;record('stalled','STARTUP STALLED: '+startupWaitReason(seen),{error:true})}
  },5000);
- addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();input.dispose();diagnostics?.close();restores.forEach(restore=>restore())},{once:true});
+ addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();diagnostics?.close();loadingUI.dispose();restores.forEach(restore=>restore())},{once:true});
  const problem=browserRequirements(window);if(problem){record('browser-blocked',problem,{error:true});throw Error(problem)}
  record('graphics-check','Checking graphics compatibility');
  try{

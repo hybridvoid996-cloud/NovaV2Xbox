@@ -115,11 +115,20 @@ export function warmShaders(renderer,scene,camera){
 //      bolts, small decorations) take a draw call each but are only a few pixels. They're moved to an unseen
 //      layer while far and back when close. Uses layers, not .visible, so it never fights the game's own hiding. ----
 export function detailCuller(scene,camera){const t=tier(),D1=t==='high'?55:t==='medium'?40:30,D2=t==='high'?130:t==='medium'?90:70,DP=t==='high'?45:t==='medium'?32:24,FAR_MASK=1<<30;
- const S=new THREE.Vector3(),sc=new THREE.Vector3();let acc=1;
+ const S=new THREE.Vector3(),sc=new THREE.Vector3(),cw=new THREE.Vector3();let acc=1,range=Infinity;
+ // render distance: only the park/buildings marked as world are hidden past it. Effects, players, the ball,
+ // hoops (noCull), sprites/particles, glowing (additive) or see-through pieces and the fog-free backdrop always draw.
+ const world=new WeakSet(),glow=m=>m&&(m.fog===false||m.blending===THREE.AdditiveBlending||(m.transparent&&!m.depthWrite));
+ function mark(o,ex){if(ex.has(o)||o.userData.noCull||o.userData.player||o.isPoints||o.isSprite)return;
+  if(o.isMesh&&!o.isInstancedMesh&&o.geometry){const ms=Array.isArray(o.material)?o.material:[o.material];if(!ms.some(glow))world.add(o)}
+  for(const c of o.children)mark(c,ex)}
  const radius=o=>{const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();sc.setFromMatrixScale(o.matrixWorld);return g.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)};
  // players: only the tiniest bits (eyes, fingers, laces, small accessories) go, never the body
  function walk(o,cp,inPlayer){if(o.userData.noCull)return;if(o.userData.player)inPlayer=true;
   if((o.isMesh||o.isLine||o.isSprite)&&!o.isInstancedMesh&&o.geometry){const m=o.layers.mask;if(m===1||m===FAR_MASK){const r=radius(o);S.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);const d=S.distanceTo(cp);
-   const far=inPlayer?(r<.13&&d>DP):r>=1?false:r<.3?d>D1:d>D2;o.layers.mask=far?FAR_MASK:1}}
+   const far=inPlayer?(r<.13&&d>DP):(r>=1?false:r<.3?d>D1:d>D2)||(d-r>range&&r<400&&world.has(o));o.layers.mask=far?FAR_MASK:1}}
   for(const c of o.children)walk(c,cp,inPlayer)}
- return {tick(dt){if((acc+=dt)<.25)return;acc=0;walk(scene,camera.position,false)}}}
+ return {tick(dt){if((acc+=dt)<.25)return;acc=0;camera.getWorldPosition(cw);walk(scene,cw,false)},
+  markWorld(root,exclude=[]){mark(root,new Set(exclude))},
+  setRange(m){if(m===range)return;range=m;acc=1},get range(){return range},
+  now(){acc=1}}}

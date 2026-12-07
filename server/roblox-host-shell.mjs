@@ -7,7 +7,7 @@ export function prepareRobloxHost(source) {
  // requests retain their existing fallback. Never invent server capabilities.
  return `if(typeof window!=='undefined'&&!new URL(import.meta.url).searchParams.has('library')){
  if(new URL(location.href).searchParams.get('gameProxy')!=='1'){const destination=new URL(location.href);destination.searchParams.set('gameProxy','1');location.replace(destination);await new Promise(()=>{});}
- try{await (await import('/src/roblox-diagnostics.mjs')).startRobloxDiagnostics();await (await import('/src/roblox-tunnel-auth.mjs')).prepareGameProxy();}
+ try{await (await import('/src/roblox-diagnostics.mjs?v=mouse-position-v9')).startRobloxDiagnostics();await (await import('/src/roblox-tunnel-auth.mjs?v=mouse-position-v9')).prepareGameProxy();}
  catch(error){
   const panel=document.querySelector('.loading-error-panel');if(panel)panel.hidden=false;
   const title=document.getElementById('loading-error-title');if(title)title.textContent='Roblox could not start';
@@ -19,6 +19,7 @@ export function prepareRobloxHost(source) {
   .replace('await epoxy.init();','await Promise.race([epoxy.init(),new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox web connection timed out. This network may block the connection server.")),20000))]);window.NovaRobloxDiagnostics?.record("web-ready","Roblox web connection ready");')
   .replace('await navigator.serviceWorker.ready;','await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error("The Roblox connection worker timed out. Reload the page.")),15000))]);')
   .replace('say(error.message || String(error));','window.NovaRobloxDiagnostics?.fail(error);say(error.message || String(error));')
+  .replace('const target = new URL(url);','const target = new URL(url);window.NovaRobloxDiagnostics?.resourceRequested?.(target);')
   .replace('if (gameJoin) {','if (gameJoin) { window.NovaRobloxDiagnostics?.record("join-start","Requesting a Roblox game server");')
   .replace('let data = await new Response(response.body).arrayBuffer();','let data = await new Response(response.body).arrayBuffer();window.NovaRobloxDiagnostics?.resourceResponse(target,response.status);if(gameJoin)window.NovaRobloxDiagnostics?.joinResponse(response.status,data);')
   .replace('console.error("[blox] relay failed:", message.method, message.url, error);','window.NovaRobloxDiagnostics?.fail(error);console.error("[blox] A Roblox resource relay failed.");')

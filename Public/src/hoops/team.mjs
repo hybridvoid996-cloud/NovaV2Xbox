@@ -17,6 +17,7 @@ const toRim=p=>Math.hypot(p.x-RIM_X,p.z);
 
 export function createTeamGame(o){
  const {court,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net,difficulty=1,onEnd}=o;
+ const camFoc=new THREE.Vector3(1e9,0,0);
  const n=court.size,G={score:[0,0],off:0,holder:null,lastHolder:null,clear:true,shooter:null,shotPts:2,shotValid:true,scored:true,shotAt:0,lastTouch:0,over:false,pass:null,hold:0,checkAt:0};
  const now=()=>performance.now();
  // ---- team colours: my team wears my jersey; the other team gets a colour that stands apart from it ----
@@ -190,8 +191,9 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
    if(isAuth)net.broadcast({k:'s',a:actors.map(a=>[a.i,+a.pos.x.toFixed(2),+a.pos.z.toFixed(2),+a.facing.toFixed(2),+a.jumpY.toFixed(2),a.anim,a.jumpT>=0?+a.jumpT.toFixed(2):-1,+a.dribble.toFixed(2),a.hand]),h:G.holder?G.holder.i:-1,c:G.clear,sc:G.score,b:[ball.pos.x,ball.pos.y,ball.pos.z,ball.vel.x,ball.vel.y,ball.vel.z].map(v=>+v.toFixed(2))})}
   hud();
   // camera behind me
-  const focus=me||actors[0],up=Math.max(0,-S.pitch),back=fwd().multiplyScalar(-6.2*(1-up*.45));tmp.set(focus.pos.x+back.x,Math.max(.45,1.8+S.pitch*6),focus.pos.z+back.z);camPos.lerp(tmp,1-Math.exp(-dt*6));camera.position.copy(camPos);
-  look.lerp(new THREE.Vector3(focus.pos.x,1.35+focus.jumpY*.5+up*10,focus.pos.z).addScaledVector(fwd(),2.4+up*4),1-Math.exp(-dt*8));camera.lookAt(court.group.localToWorld(look.clone()));
+  // orbit follows the mouse instantly; only the followed player position is smoothed
+  const focus=me||actors[0],up=Math.max(0,-S.pitch),bk=-6.2*(1-up*.45),cf=fwd();if((camFoc.x-focus.pos.x)**2+(camFoc.z-focus.pos.z)**2>144)camFoc.set(focus.pos.x,0,focus.pos.z);else{const a=1-Math.exp(-dt*14);camFoc.x+=(focus.pos.x-camFoc.x)*a;camFoc.z+=(focus.pos.z-camFoc.z)*a}camPos.set(camFoc.x+cf.x*bk,Math.max(.45,1.8+S.pitch*6),camFoc.z+cf.z*bk);camera.position.copy(camPos);
+  look.set(camFoc.x,1.35+focus.jumpY*.5+up*10,camFoc.z).addScaledVector(cf,2.4+up*4);camera.lookAt(court.group.localToWorld(look.clone()));
   if(meter.on&&me){tmp.set(me.pos.x,2.1+me.jumpY,me.pos.z);court.group.localToWorld(tmp);tmp.project(camera);const m=document.getElementById('hp-meter');m.style.left=((tmp.x+1)/2*innerWidth+70)+'px';m.style.top=((1-tmp.y)/2*innerHeight)+'px'}
   // marker on my player so I can find myself in a crowd
   if(me&&!me.ring){me.ring=new THREE.Mesh(new THREE.RingGeometry(.42,.5,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));me.ring.rotation.x=-Math.PI/2;court.group.add(me.ring)}if(me)me.ring.position.set(me.pos.x,.03,me.pos.z);for(const a of actors)if(a.mRing)a.mRing.position.set(a.pos.x,.03,a.pos.z)}
