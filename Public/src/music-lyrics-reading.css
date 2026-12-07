@@ -42,3 +42,14 @@
 @media(prefers-reduced-motion:reduce){.nmc.nmc-lyrics-focus .nmc-lyric-line{transition:none!important}.nmc.nmc-lyrics-focus .nmc-lyric-line .nmc-lw{animation:none!important;background:none!important;color:#fff!important}}
 .nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:before,.nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:after{content:none!important;background:none!important}
 .nmc.nmc-lyrics-focus :is(.nmc-lyrics-title,.nmc-lyrics-artist,.nmc-lyric-line){text-shadow:none!important}
+/* Album-colored atmosphere: only the oversized background layer moves. */
+.nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2{position:relative!important;isolation:isolate;background:#0b0b0d!important}
+.nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:before{content:''!important;display:block!important;position:absolute!important;inset:-14%!important;z-index:-2!important;pointer-events:none;background:radial-gradient(ellipse at 20% 25%,rgb(var(--nmc-art-0,45 30 65)/.75),transparent 65%),radial-gradient(ellipse at 85% 75%,rgb(var(--nmc-art-1,25 55 65)/.7),transparent 65%),var(--nmc-lyric-cover,none) center/cover no-repeat!important;filter:blur(65px) saturate(1.45) brightness(.75);opacity:.9;transform-origin:center;animation:nmc-lyric-drift 24s ease-in-out infinite alternate!important;will-change:transform}
+.nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:after{content:''!important;display:block!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none;background:linear-gradient(110deg,#0009,#0006 50%,#0008),linear-gradient(0deg,#0005,transparent 35%,#0002)!important}
+@keyframes nmc-lyric-drift{0%{transform:translate(-2%,-1%) scale(1.06) rotate(-3deg)}50%{transform:translate(2%,2%) scale(1.14) rotate(1deg)}100%{transform:translate(1%,-2%) scale(1.08) rotate(3deg)}}
+.nmc.nmc-lyrics-focus .nmc-lyric-line:not(.active){color:#c1c1c1!important}
+.nmc.nmc-lyrics-focus .nmc-lyric-line.past{color:#a6a6a6!important}
+.nmc.nmc-lyrics-focus .nmc-lyrics-artist{color:#d0d0d0!important}
+.nmc.nmc-lyrics-focus .nmc-lyrics-credit{color:#aaa!important}
+html.reduce-motion .nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:before,html.nova-low-power .nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:before{animation:none!important;will-change:auto;transform:none}
+@media(prefers-reduced-motion:reduce){.nmc.nmc-lyrics-focus .nmc-content.nmc-lyrics-v2:before{animation:none!important;will-change:auto}}

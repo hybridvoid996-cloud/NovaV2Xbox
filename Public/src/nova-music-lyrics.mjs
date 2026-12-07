@@ -50,6 +50,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  // ---- now playing card (left) ----
  const heading=el('div','nmc-lyrics-heading nmc-lyrics-card');
  const artWrap=el('div','nmc-lyrics-art'),ambient=el('img','nmc-lyrics-ambient'),cover=el('img','nmc-lyrics-cover');ambient.alt='';cover.alt='';ambient.setAttribute('aria-hidden','true');artWrap.append(ambient,cover);
+ cover.addEventListener('load',()=>{if(!disposed)container.style.setProperty('--nmc-lyric-cover','url('+JSON.stringify(cover.currentSrc||cover.src)+')')});
  const eyebrow=el('small','nmc-lyrics-eyebrow','NOW PLAYING');
  const title=el('h1','nmc-lyrics-title','Lyrics'),subtitle=el('p','nmc-lyrics-artist');
  const progress=el('div','nmc-lyrics-progress'),bar=el('div','nmc-lyrics-bar'),fill=el('i'),times=el('div','nmc-lyrics-times'),elapsed=el('span','','0:00'),total=el('span','','0:00');
@@ -127,5 +128,5 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
   const id=JSON.stringify([track.id,track.title,track.artist]);if(id!==key){key=id;load(track,track.duration);return}
   if((changed||jumped)&&buttons[active]&&lyricIndex(rows,lyricTime())===active)sweep(active,lyricTime());
   step();
- },dispose(){disposed=true;cancelAnimationFrame(raf);abort?.abort();container.classList.remove('nmc-lyrics-view','nmc-lyrics-v2','nmc-lyrics-paused')}};
+ },dispose(){disposed=true;cancelAnimationFrame(raf);abort?.abort();container.style.removeProperty('--nmc-lyric-cover');container.classList.remove('nmc-lyrics-view','nmc-lyrics-v2','nmc-lyrics-paused')}};
 }
