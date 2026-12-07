@@ -4,7 +4,7 @@
 import {EFFECTS,DUNKS,AURAS,DANCES,TIER_COLOR} from './fx.mjs?v=112';
 import {CRATES,crateHas} from './fx-list2.mjs?v=12';
 import {wallet,fmt} from './wallet.mjs?v=113';
-import {getFx,setFx,getDunkFx,setDunkFx,setAura} from './menu.mjs?v=127';
+import {getFx,setFx,getDunkFx,setDunkFx,setAura} from './menu.mjs?v=128';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const TIERS=['Common','Rare','Epic','Legendary','Mythic','Secret'];
