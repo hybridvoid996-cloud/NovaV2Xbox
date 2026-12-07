@@ -16,7 +16,7 @@ test('site-local anime identifiers are never mistaken for AniList identifiers',(
 });
 
 test('anime artwork proxy accepts only the discovered artwork routes',()=>{
- assert.equal(animeArtwork(providerAnimeItem(row).poster).hostname,'ani.pm');
+ assert.equal(animeArtwork(providerAnimeItem(row).poster).hostname,'anipm.pk');
  assert.equal(animeArtwork('https://hianime.ms/images/poster/one-piece-1a877.webp').hostname,'hianime.ms');
  for(const url of ['https://ani.pm/api/account','https://ani.pm/api/anime/cover?key=bad','https://evil.example/images/poster/a.webp','https://ani.pm:444/img/covers/a.webp','https://user@ani.pm/img/covers/a.webp'])assert.throws(()=>animeArtwork(url));
 });
@@ -39,7 +39,7 @@ test('provider details retain episode identity and cache verified playback links
  const detail=await adapter.details('21');assert.equal(detail.id,'21');assert.equal(detail.animePlayers.length,2);assert.equal(detail.episodeItems[0].number,1);
  assert.equal(await adapter.details('21'),detail);assert.equal(calls,4);
  const routes=animeProviderRoutes({...detail,episode:4,audio:'sub'});
- assert(routes.some(url=>url.includes('ani.pm/ani/one-piece-21-knnjzt/episode-4?ep=4')));
+ assert(routes.some(url=>url.includes('anipm.pk/ani/one-piece-21-knnjzt/episode-4?ep=4')));
  assert(routes.some(url=>new URL(url).pathname==='/watch-one-piece-episode-4-1a877'));
  assert.deepEqual(animeProviderRoutes({...detail,id:'22'}),[]);
  assert.deepEqual(animeProviderRoutes({...detail,episode:1.5}),[]);
@@ -102,7 +102,7 @@ test('HiAnime counts only episodes belonging to the verified title',()=>{
 
 test('slow anime search is merged even after movie catalogs have already answered',async()=>{
  const primary=async(req,res)=>{res.statusCode=200;res.end(JSON.stringify({results:[{id:7,type:'movie',title:'Naruto movie'}]}))};
- const handler=withMovieBackup(primary,{request:async url=>{if(String(url).includes('ani.pm/api/anime/search')){await new Promise(resolve=>setTimeout(resolve,1450));return Response.json({items:[row]})}return new Response('Down',{status:503})}});
+ const handler=withMovieBackup(primary,{request:async url=>{if(String(url).includes('anipm.pk/api/anime/search')){await new Promise(resolve=>setTimeout(resolve,1450));return Response.json({items:[row]})}return new Response('Down',{status:503})}});
  let data;await handler({method:'GET',url:'/api/movies?op=search&q=One%20Piece'},{setHeader(){},end(v){data=JSON.parse(v)}});
  assert(data.results.some(x=>x.type==='anime'&&x.id==='21'));assert(data.results.some(x=>x.type==='movie'&&x.id===7));
 });
@@ -112,13 +112,13 @@ test('anime feed retains movie and new-library categories',()=>{
  assert.equal(d.rails.anime_movies.results[0].id,'21');assert.equal(d.rails.new_anime.results[0].id,'21');
 });
 
-test('full anime metadata retains real still images and per-episode audio flags',async()=>{const adapter=createAnimeProviders(async url=>{if(String(url).includes('/api/anime/ani/')){assert.ok(!String(url).includes('phase=core'));return Response.json({...row,routeId:'one-piece-21-test',subCount:2,dubCount:1,episodes:[{number:1,title:'First',thumbnail:'/api/anime/art/still/21/1',sub:true,dub:true},{number:2,title:'Second',thumbnail:'/api/anime/art/still/21/2',sub:true,dub:false}]})}return new Response('')});const d=await adapter.details('21');assert.equal(d.episodeItems[0].still,'https://ani.pm/api/anime/art/still/21/1');assert.equal(d.episodeItems[1].dub,false);assert.equal(d.audioAvailabilityKnown,true);});
+test('full anime metadata retains real still images and per-episode audio flags',async()=>{const adapter=createAnimeProviders(async url=>{if(String(url).includes('/api/anime/ani/')){assert.ok(!String(url).includes('phase=core'));return Response.json({...row,routeId:'one-piece-21-test',subCount:2,dubCount:1,episodes:[{number:1,title:'First',thumbnail:'/api/anime/art/still/21/1',sub:true,dub:true},{number:2,title:'Second',thumbnail:'/api/anime/art/still/21/2',sub:true,dub:false}]})}return new Response('')});const d=await adapter.details('21');assert.equal(d.episodeItems[0].still,'https://anipm.pk/api/anime/art/still/21/1');assert.equal(d.episodeItems[1].dub,false);assert.equal(d.audioAvailabilityKnown,true);});
 test('HiAnime audio flags are accepted only for the verified title and episode link',()=>{const identity={path:'/watch-title-episode-{episode}-abc'};const html='<a href="/watch-title-episode-1-abc" data-episode="1" data-sub="1" data-dub="0" data-name="First"></a><a href="/watch-other-episode-2-xyz" data-episode="2" data-sub="1" data-dub="1"></a>';assert.deepEqual(hianimeEpisodeInfo(html,identity),[{number:1,name:'First',sub:true,dub:false}]);});
 
 test('spotlight artwork enriches popular anime by verified identity, preserving rank and audio counts',()=>{
  const banner='/api/anime/cover?key='+'b'.repeat(64);
  const d=normalizeAnimeFeed({feed:{'/anime/spotlight':{items:[{...row,banner,synopsis:'Popular adventure',subCount:1}]},'/anime/top-watched?range=week&view=rail':{items:[{...row,subCount:1180,dubCount:1159}]}}});
- const popular=d.rails.popular_anime.results[0];assert.equal(popular.id,'21');assert.equal(popular.backdrop,'https://ani.pm'+banner);assert.equal(popular.overview,'Popular adventure');assert.equal(popular.subEpisodes,1180);assert.equal(popular.dubEpisodes,1159);
+ const popular=d.rails.popular_anime.results[0];assert.equal(popular.id,'21');assert.equal(popular.backdrop,'https://anipm.pk'+banner);assert.equal(popular.overview,'Popular adventure');assert.equal(popular.subEpisodes,1180);assert.equal(popular.dubEpisodes,1159);
 });
 
 test('bundled anime catalog preserves verified provider links when the cloud returns metadata only',async()=>{
@@ -132,3 +132,5 @@ test('live feed cards retain player identity before opening details',()=>{
  const item=providerAnimeItem({...row,routeId:'one-piece-21-valid'});assert.equal(item.animePlayers[0].path,'/ani/one-piece-21-valid');
  assert.equal(providerAnimeItem({...row,routeId:'//evil.example'}).animePlayers.length,0);
 });
+
+test('migrated anime details use the current canonical route instead of stale AniList slugs',async()=>{const adapter=createAnimeProviders(async url=>String(url).includes('/api/anime/ani/')?Response.json({...row,routeId:'one-piece-21-stale',settlarCanonicalRouteId:'one-piece-1642-current'}):new Response(''));const d=await adapter.details('21');assert.equal(d.animePlayers[0].path,'/anime/one-piece-1642-current');assert.equal(new URL(animeProviderRoutes({...d,episode:2})[0]).hostname,'anipm.pk');});

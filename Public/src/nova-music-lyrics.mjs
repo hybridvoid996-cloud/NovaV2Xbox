@@ -50,6 +50,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  // ---- now playing card (left) ----
  const heading=el('div','nmc-lyrics-heading nmc-lyrics-card');
  const artWrap=el('div','nmc-lyrics-art'),ambient=el('img','nmc-lyrics-ambient'),cover=el('img','nmc-lyrics-cover');ambient.alt='';cover.alt='';ambient.setAttribute('aria-hidden','true');artWrap.append(ambient,cover);
+ cover.addEventListener('load',()=>{if(!disposed)container.style.setProperty('--nmc-lyric-cover','url('+JSON.stringify(cover.currentSrc||cover.src)+')')});
  const eyebrow=el('small','nmc-lyrics-eyebrow','NOW PLAYING');
  const title=el('h1','nmc-lyrics-title','Lyrics'),subtitle=el('p','nmc-lyrics-artist');
  const progress=el('div','nmc-lyrics-progress'),bar=el('div','nmc-lyrics-bar'),fill=el('i'),times=el('div','nmc-lyrics-times'),elapsed=el('span','','0:00'),total=el('span','','0:00');
@@ -73,7 +74,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  earlier.onclick=()=>nudge(.25);later.onclick=()=>nudge(-.25);syncRow.append(earlier,syncValue,later);paintOffset();
  const hint=el('p','nmc-lyrics-hint','Tap any line to jump there');
  const meta=el('div','nmc-lyrics-meta');meta.append(eyebrow,title,subtitle);
- heading.append(artWrap,meta,progress,controls,followButton,syncRow,hint);
+ heading.append(artWrap,meta,progress,controls);
 
  // ---- lyrics (right) ----
  const body=el('div','nmc-lyrics-lines'),credit=el('a','nmc-lyrics-credit','Lyrics provided by LRCLIB');
@@ -82,7 +83,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  body.setAttribute('aria-label','Song lyrics');body.tabIndex=0;
  // You scroll the lyrics yourself: stop following for a while, then pick back up.
  let userScrollUntil=0;body.addEventListener('wheel',()=>{userScrollUntil=performance.now()+3500},{passive:true});body.addEventListener('touchmove',()=>{userScrollUntil=performance.now()+3500},{passive:true});
- function scrollTo(b){b.scrollIntoView({block:'center',behavior:reduced()?'auto':'smooth'})}
+ function scrollTo(b){const line=b.getBoundingClientRect(),pane=body.getBoundingClientRect();body.scrollTo({top:body.scrollTop+line.top-pane.top-(body.clientHeight-line.height)/2,behavior:reduced()?'auto':'smooth'})}
 
  // Split a line into word spans once (spaces stay as plain text so wrapping is natural).
  function words(b,row){if(b._words)return b._words;b.replaceChildren();const spans=[];
@@ -127,5 +128,5 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
   const id=JSON.stringify([track.id,track.title,track.artist]);if(id!==key){key=id;load(track,track.duration);return}
   if((changed||jumped)&&buttons[active]&&lyricIndex(rows,lyricTime())===active)sweep(active,lyricTime());
   step();
- },dispose(){disposed=true;cancelAnimationFrame(raf);abort?.abort();container.classList.remove('nmc-lyrics-view','nmc-lyrics-v2','nmc-lyrics-paused')}};
+ },dispose(){disposed=true;cancelAnimationFrame(raf);abort?.abort();container.style.removeProperty('--nmc-lyric-cover');container.classList.remove('nmc-lyrics-view','nmc-lyrics-v2','nmc-lyrics-paused')}};
 }

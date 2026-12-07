@@ -33,7 +33,7 @@ test('a missing movie entry advances to fallback and successful playback stays t
  assert.deepEqual(seen,routes.slice(0,2));callbacks.ready();callbacks.fail();assert.equal(tasks.length,0);assert.deepEqual(seen,routes.slice(0,2));player.stop();
 });
 
-test('providers that played are attempted before the failed or unresponsive players',async()=>{const {orderMovieRoutes}=await import('../Public/src/movie-playback-routes.mjs');const routes=moviePlaybackRoutes({type:'movie',id:'6977'}),ordered=orderMovieRoutes(routes,values=>values);assert.equal(new URL(ordered[0]).hostname,'cinejoy.pk');assert.equal(new URL(ordered[1]).hostname,'cno.to');assert.equal(new URL(ordered[2]).hostname,'framextv.xyz');const remembered=routes.find(v=>v.includes('cinesrc.st'));assert.equal(orderMovieRoutes(routes,values=>[remembered,...values.filter(v=>v!==remembered)])[0],remembered);assert.deepEqual(new Set(ordered),new Set(routes));});
+test('providers that played are attempted before the failed or unresponsive players',async()=>{const {orderMovieRoutes}=await import('../Public/src/movie-playback-routes.mjs');const routes=moviePlaybackRoutes({type:'movie',id:'6977'}),ordered=orderMovieRoutes(routes,values=>values);assert.equal(new URL(ordered[0]).hostname,'cno.to');assert.equal(new URL(ordered[1]).hostname,'vidsrc.su');assert.equal(new URL(ordered[2]).hostname,'vidlink.pro');const remembered=routes.find(v=>v.includes('cinesrc.st'));assert.equal(orderMovieRoutes(routes,values=>[remembered,...values.filter(v=>v!==remembered)])[0],remembered);assert.deepEqual(new Set(ordered),new Set(routes));});
 
 test('Urflix players preserve movie and exact TV episode identities without duplicating existing Vidlink',async()=>{const {urflixPlaybackRoutes}=await import('../Public/src/movie-playback-routes.mjs');assert.deepEqual(urflixPlaybackRoutes({type:'tv',id:'1434',season:2,episode:3}),['https://player.cinezo.live/embed/tv/1434/2/3']);assert.equal(urflixPlaybackRoutes({type:'movie',id:'6977'})[0],'https://player.cinezo.live/embed/movie/6977');assert.deepEqual(urflixPlaybackRoutes({type:'anime',id:'124080'}),[])});
 test('anime never silently falls back to a TV source with unverified audio',()=>{
@@ -43,5 +43,5 @@ test('anime never silently falls back to a TV source with unverified audio',()=>
 
 test('anime playback uses only verified Ani.pm and HiAnime routes, including when movie backups exist',()=>{
  const item={type:'anime',id:'21',episode:3,audio:'sub',animePlayers:[{provider:'anipm',id:'21',path:'/ani/one-piece-21-valid'},{provider:'hianime',id:'21',path:'/watch-one-piece-episode-{episode}-1a877'}],playbackBackup:{audio:'sub',type:'movie',id:'550'}};
- const routes=moviePlaybackRoutes(item);assert.equal(routes.length,2);assert.deepEqual(routes.map(v=>new URL(v).hostname),['ani.pm','hianime.ms']);assert(routes.every(v=>v.includes('episode-3')));
+ const routes=moviePlaybackRoutes(item);assert.equal(routes.length,2);assert.deepEqual(routes.map(v=>new URL(v).hostname),['anipm.pk','hianime.ms']);assert(routes.every(v=>v.includes('episode-3')));
 });

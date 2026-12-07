@@ -5,7 +5,7 @@ export function animePlayerHTML(html,value){
  const audio=url.searchParams.get('lang');
  if(!['sub','dub'].includes(audio))return html;
  let settings;
- if(url.hostname==='ani.pm'&&/^\/(?:ani|anime)\/[a-z0-9-]+(?:\/episode-\d+)?$/i.test(url.pathname))settings=`const key='anipm:app:v1';let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}localStorage.setItem(key,JSON.stringify({...prefs,autoplayNext:false,defaultLang:${JSON.stringify(audio)}}));`;
+ if(['ani.pm','anipm.pk'].includes(url.hostname)&&/^\/(?:ani|anime)\/[a-z0-9-]+(?:\/episode-\d+)?$/i.test(url.pathname))settings=`const key='anipm:app:v1';let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}localStorage.setItem(key,JSON.stringify({...prefs,autoplayNext:false,defaultLang:${JSON.stringify(audio)}}));`;
  else if(url.hostname==='hianime.ms'&&/^\/watch-[a-z0-9-]+-episode-\d+-[a-z0-9]+$/i.test(url.pathname)){
   settings=`localStorage.setItem('hk-auto-next','0');localStorage.setItem('hk-audio',${JSON.stringify(audio)});`;
   // The watch page's own redirect is incompatible with any embedded player.
