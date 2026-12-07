@@ -6,12 +6,12 @@ import {buildPark} from './park.mjs?v=42';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=33';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=127';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=128';
 import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=112';
 import {buildLocker} from './locker.mjs?v=13';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=106';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=107';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=91';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=92';
 import {createOwner} from './owner.mjs?v=97';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
@@ -27,6 +27,7 @@ import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=25'
 import * as sfx from './audio.mjs?v=16';
 import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=13';
 import {startPerfHud} from './perf-hud.mjs?v=4';
+import {watchGfx} from './gfx-tip.mjs?v=1';
 
 const $=id=>document.getElementById(id);
 const debug=/[?&]debug/.test(location.search);
@@ -687,7 +688,8 @@ async function enterPark(){const name=($('hp-name').value||'').trim().slice(0,16
  try{R.net=await joinPark({name,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
    match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok);if(typeof d?.t==='string'&&d.t.startsWith('trade')&&d.to===R.net?.id)trade.onMsg(d)}}});R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh().then(()=>setTimeout(()=>trade.check(),1500));warmKey()}
  catch(e){R.offline=true;$('hp-park-status').textContent='Offline · bots only ('+e.message+')'}}
-$('hp-enter').onclick=()=>{enterPark();setTimeout(()=>lockMouse(),50)};
+$('hp-enter').onclick=()=>{enterPark();setTimeout(()=>lockMouse(),50);
+ watchGfx({SETTINGS,soft:softwareGL(),force:/[?&]gfxtip/.test(location.search),busy:()=>fxBusy||!$('hp-pause').hidden,apply:()=>menu.saveSettings(),onOpen:()=>{pauseSkip=true;document.exitPointerLock?.();keys.clear()},onClose:()=>lockMouse()})};
 // ---- pause menu ----
 function openPause(){if(!document.body.classList.contains('in-park'))return;$('hp-pause').hidden=false;$('hp-pause-leave').hidden=!court;keys.clear()}
 function closePause(){$('hp-pause').hidden=true;$('hp-pause-settings-host').hidden=true;menu.settingsBack();lockMouse()}
@@ -711,7 +713,7 @@ const AQ=autoQuality({renderer,resize,steps:[{on:()=>shadowSize(512),off:()=>sha
 startPerfHud({renderer,settings:SETTINGS});
 // battery saver: on a laptop running on battery, Windows slows the CPU/GPU down, so draw less while unplugged
 let onBattery=false;try{navigator.getBattery?.().then(b=>{const u=()=>{const v=!!b&&!b.charging;if(v!==onBattery){onBattery=v;applySettings()}};u();b.addEventListener?.('chargingchange',u)}).catch(()=>{})}catch{}
-const saverOn=()=>onBattery&&SETTINGS.saver!=='off';
+const saverOn=()=>SETTINGS.saver==='on'||(onBattery&&SETTINGS.saver!=='off');
 function fxLite(){return saverOn()||SETTINGS.quality==='low'||(SETTINGS.quality==='auto'&&TIER==='low')}
 // render distance: the park past it is hidden (fog hides the edge); effects, players and the ball always show
 const VIEW={far:260,medium:160,near:100},viewAuto={high:260,medium:180,low:130};let fogBase=null;

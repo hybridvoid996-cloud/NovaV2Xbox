@@ -179,7 +179,7 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   srow('Weather',seg('weather',[['auto','Auto'],['sunset','Sunset'],['day','Day'],['snow','Snow'],['night','Night']]),'Auto: the park weather everyone sees. Others change only your screen');
   srow('Graphics',seg('quality',[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]));
   srow('Render distance',seg('view',[['auto','Auto'],['far','Far'],['medium','Medium'],['near','Near']]),'Near draws less of the far park: more FPS. Effects always show');
-  srow('Battery saver',seg('saver',[['auto','When unplugged'],['off','Off']]),'Unplugged laptop: lower resolution, no shadows, shorter view');
+  srow('Performance mode',seg('saver',[['auto','When unplugged'],['on','On'],['off','Off']]),'Lower resolution, no shadows, shorter view. Auto turns it on when a laptop is unplugged');
   srow('Performance info',seg('perfHud',[[false,'Off'],[true,'On']]),'FPS and graphics check · F3');
   srow('Control hints',seg('hints',[[true,'Show'],[false,'Hide']]));
   srow('3-pointer camera',seg('cam3',[[true,'On'],[false,'Off']]))}
@@ -192,4 +192,4 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   // camera for the character screen: a slow orbit close to the player
   tick(t,dt){if(!preview||menu.hidden||(current!=='character'&&current!=='shop')){return false}preview.setState(celPrev&&performance.now()<celPrev.until?celPrev.name:'idle');preview.update(dt,0,{});
    const a=t*.25,k=innerWidth<900?0:current==='shop'?(innerWidth<1200?0:2.1):.75,r=current==='shop'?3.6:3.1;camera.position.set(Math.cos(a)*r,1.5,Math.sin(a)*r);camera.lookAt(Math.sin(a)*k,1.05,-Math.cos(a)*k);return true},
-  settingsInto(host){host.append(SP)},settingsBack(){$('hm-settings-home').append(SP)}}}
+  settingsInto(host){host.append(SP)},saveSettings(){applySettings();paintSettings()},settingsBack(){$('hm-settings-home').append(SP)}}}
