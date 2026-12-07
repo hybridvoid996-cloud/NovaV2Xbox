@@ -37,6 +37,8 @@ const logo=()=>h('div',{class:'nw-logo',html:LEAF+'<small>NOVA</small><b>WEED</b
 const SET_KEY='novaweed-settings',SAVE_KEY='novaweed-save';
 const settings={sensitivity:1,fov:75,volume:.7,renderScale:1,autoQuality:true,shadows:true,invertY:false,viewBob:true,showFps:false,effects:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SET_KEY)||'{}'))}catch{}
+// A one-launch compatibility option never clears the player's saved game.
+if(new URLSearchParams(location.search).get('graphics')==='safe')Object.assign(settings,{post:false,shadows:false,renderScale:.75});
 const SLOT_KEY=i=>'novaweed-slot-'+i;
 try{if(!localStorage.getItem(SLOT_KEY(1))&&localStorage.getItem(SAVE_KEY)){const old=JSON.parse(localStorage.getItem(SAVE_KEY));if(old?.version===1){old.slot=1;old.name=old.name||'Island 1';old.created=old.created||Date.now();localStorage.setItem(SLOT_KEY(1),JSON.stringify(old))}}}catch{}
 const readSlots=()=>[1,2,3,4,5].map(i=>{try{const s=JSON.parse(localStorage.getItem(SLOT_KEY(i))||'null');return s?.version===1?{...newSave(),...s,slot:i}:null}catch{return null}});

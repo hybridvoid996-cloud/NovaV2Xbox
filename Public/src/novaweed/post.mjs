@@ -1,6 +1,7 @@
 // Nova Weed post-processing: renders the scene into an HDR target, adds a soft bloom,
 // warm color grading, a gentle vignette, then tone maps to the screen. One toggle in settings.
 import * as THREE from '/vendor/three/three.module.min.js';
+import {postProcessingOptions} from './graphics-policy.mjs';
 
 const QUAD_V='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const BRIGHT_F=`uniform sampler2D tex;uniform float thresh;varying vec2 vUv;
@@ -21,8 +22,10 @@ void main(){vec3 c=texture2D(tex,vUv).rgb+texture2D(bloom,vUv).rgb*bloomK;
 }`;
 
 export function createPost(renderer){
+ const options=postProcessingOptions(renderer);
+ if(!options.supported)return {enabled:false,setSize(){},set(){},render(scene,camera){renderer.setRenderTarget(null);renderer.render(scene,camera)}};
  const opt={type:THREE.HalfFloatType,depthBuffer:true};
- const main=new THREE.WebGLRenderTarget(4,4,{...opt,samples:4});
+ const main=new THREE.WebGLRenderTarget(4,4,{...opt,samples:options.samples});
  const a=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false}),b=a.clone();
  const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),geo=new THREE.PlaneGeometry(2,2);
  const mk=(f,u)=>{const s=new THREE.Scene();const m=new THREE.ShaderMaterial({vertexShader:QUAD_V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false,toneMapped:f===FINAL_F});s.add(new THREE.Mesh(geo,m));return {s,m}};
