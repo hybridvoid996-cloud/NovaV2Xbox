@@ -377,11 +377,3 @@ html.reduce-motion .nmc-lyrics-v2 .nmc-lyric-line.sweeping .nmc-lw{animation:nmc
  .nmc .nmc-provider-hero h1.nmc-artist-name{font-size:clamp(20px,6.4vw,30px)!important;line-height:1.12!important}
  .nmc .nmc-provider-hero h1.nmc-artist-name .nmc-artist-label{-webkit-line-clamp:3;line-clamp:3}
 }
-/* Optional official music service; separate sign-in and playback, no shared session. */
-.nmc .nmc-side-nav a.nmc-external-service{display:flex;align-items:center;gap:12px;min-height:42px;padding:10px 12px;color:inherit;text-decoration:none;border-radius:9px;opacity:.8;transition:background .16s,opacity .16s}
-.nmc .nmc-side-nav a.nmc-external-service:hover,.nmc .nmc-side-nav a.nmc-external-service:focus-visible{background:#ffffff0c;opacity:1;outline-offset:3px}
-.nmc .nmc-external-service>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;flex-shrink:0}
-.nmc .nmc-external-service>span{flex:1;font-size:13px}
-.nmc .nmc-external-service>small{font-size:15px;opacity:.6}
-.nmc.nmc-compact-sidebar .nmc-external-service>span,.nmc.nmc-compact-sidebar .nmc-external-service>small{display:none}
-@media(prefers-reduced-motion:reduce){.nmc .nmc-side-nav a.nmc-external-service{transition:none}}
