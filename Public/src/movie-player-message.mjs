@@ -1,4 +1,4 @@
-const actions=new Set(['novaMovieTime','novaMovieStalled','novaMovieError','novaMovieCatalogReady','novaMovieInteractive','novaMovieUserPlay','novaMovieReady','novaMovieProfile']);
+const actions=new Set(['novaMovieTime','novaMovieStalled','novaMovieError','novaMovieSandboxBlocked','novaMovieCatalogReady','novaMovieInteractive','novaMovieUserPlay','novaMovieReady','novaMovieProfile']);
 // Scramjet 2 wraps postMessage payloads sent from its virtual origin to Nova.
 // Keep the real frame and per-launch token checks after unwrapping the envelope.
 export function moviePlayerMessage(event,source,token){
