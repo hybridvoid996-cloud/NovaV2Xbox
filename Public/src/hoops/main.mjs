@@ -6,21 +6,21 @@ import {buildPark} from './park.mjs?v=41';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=32';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=120';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=105';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=121';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=106';
 import {buildLocker} from './locker.mjs?v=12';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=99';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=100';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=84';
-import {createOwner} from './owner.mjs?v=90';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=85';
+import {createOwner} from './owner.mjs?v=91';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=1';
+import {initTrade} from './trade-ui.mjs?v=2';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=106';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=107';
 import {buildCasino} from './casino3d.mjs?v=17';
-import {openCasino,casinoView} from './casino-ui.mjs?v=113';
+import {openCasino,casinoView} from './casino-ui.mjs?v=114';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=24';
@@ -446,8 +446,8 @@ function myGroupNow(){return G.mode==='team'?TG?.me?.model.group:G.mode&&me?me.m
 function myMake(kind,pts,win){setTimeout(()=>celebrate(false),350);const c=court;if(!c)return;const owned=id=>wallet.owned.includes(id);
  if(win){const fins=getFin().filter(owned);if(fins.length){const id=fins[(Math.random()*fins.length)|0],g=myGroupNow(),at=g?.parent?g.getWorldPosition(new THREE.Vector3()):null,num=String(menu.look?.number??23).slice(0,3),score=typeof win==='string'?win:'';
   fx.make(id,c,{cam:true,group:g,num,score});if(R.net&&wallet.pass)R.net.shout({t:'fin',id,court:c.id,pass:wallet.pass,at:at?[+at.x.toFixed(2),0,+at.z.toFixed(2)]:null,num,score});return}}
- // owner: the Iced Out Bells take over on a made 3
- if(pts===3&&owned('owner_bells')&&getOwnerFx()){fx.make('owner_bells',c,{color:getFxColor('owner_bells')});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids:['owner_bells'],colors:{owner_bells:getFxColor('owner_bells')},court:c.id,pass:wallet.pass});return}
+ // owner: the equipped owner effect (Iced Out Bells or Skeleton) takes over on a made 3
+ const ofx=ownerFxId();if(pts===3&&ofx&&owned(ofx)){fx.make(ofx,c,{color:getFxColor(ofx)});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids:[ofx],colors:{[ofx]:getFxColor(ofx)},court:c.id,pass:wallet.pass});return}
  const dunks=kind==='dunk'?getDunkFx().filter(owned):[],list=dunks.length?dunks:getFx().filter(owned);if(!list.length)return;
  // all-at-once: up to 5 on fast machines, 2 on Low graphics or on battery
  const ids=!dunks.length&&getFxMode()==='all'?list.slice(0,fxLite()?2:5):[list[Math.floor(Math.random()*list.length)]];
@@ -458,7 +458,7 @@ const finGate=new Map();function groupOfPeer(id){if(!id)return null;if(id===R.ne
 async function onFinMsg(from,d){if((finGate.get(from)||0)>performance.now())return;finGate.set(from,performance.now()+4000);const id=String(d.id||'');if(!id.startsWith('fin_'))return;const p=await readPass(d.pass,from);if(!p||!p.fx.includes(id))return;const c=courtById(d.court);if(!c)return;
  const at=c.group.getWorldPosition(new THREE.Vector3()),mine=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at,playing=!!(G.mode&&court&&court.id===d.court);if(!playing&&at.distanceTo(mine)>140)return;
  const a=Array.isArray(d.at)&&d.at.length===3?d.at.map(Number):null;fx.make(id,c,{cam:playing,group:groupOfPeer(from),at:a&&a.every(Number.isFinite)?a:null,num:String(d.num??'').slice(0,3),score:String(d.score||'').slice(0,12)})}
-function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{color:getFxColor(id)})}
+function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,owner_skeleton:13.6,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{color:getFxColor(id)})}
 const owner=createOwner({scene,camera,fx,sfx,wallet,ctx:{canvas,myId:()=>R.net?.id||null,myModel:()=>R.model,myFacing:()=>R.facing,myPos:()=>({x:+R.pos.x.toFixed(2),z:+R.pos.z.toFixed(2)}),
  players:()=>(R.world?.players||[]).filter(p=>p.id!==R.net?.id).map(p=>({id:p.id,name:p.name||'Player'})),groupOf:id=>id&&id===R.net?.id?R.model?.group:R.others.get(id)?.model.group,
  nameOf:id=>(R.world?.players||[]).find(p=>p.id===id)?.name||'Someone',shout:d=>R.net?.shout(d),leavePark:()=>{try{R.net?.close()}catch{}R.net=null;R.offline=true;R.world={players:[],courts:{}}},

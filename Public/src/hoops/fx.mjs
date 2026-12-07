@@ -14,6 +14,7 @@ import {SECRETS,secretMakers} from './fx-secret.mjs?v=50';
 import {warriorMakers,WARRIOR_IDS,WARRIOR_PAL,DESTROYER_PAL} from './fx-warrior.mjs?v=9';
 import {secretMakers2} from './fx-secret2.mjs?v=5';
 import {secretMakers3} from './fx-secret3.mjs?v=16';
+import {skeletonMakers} from './fx-skeleton.mjs?v=3';
 export {SECRETS};
 export {DANCES};
 import {FINISHERS,finishMakers} from './fx-finish.mjs?v=12';
@@ -79,7 +80,8 @@ for(const L of Object.values(PALETTES))for(const p of L){const c=p[2];p[3]=css(c
 // the palette for an effect (unknown or missing choice falls back to the first)
 function pal(id,opts){const L=PALETTES[id];const p=(L.find(x=>x[0]===opts?.color)||L[0])[2];const o={...p};for(const k in p)if(typeof p[k]==='number')o[k+'Css']=css(p[k]);return o}
 // owner-only: plays on a made 3 instead of the usual make effect
-export const OWNER_FX=[['owner_bells','Iced Out Bells',0,'Owner','Two iced-out diamond bells dance over the court, clash, and turn the whole sky green. Plays on 3-pointers.']];
+export const OWNER_FX=[['owner_bells','Iced Out Bells',0,'Owner','Two iced-out diamond bells dance over the court, clash, and turn the whole sky green. Plays on 3-pointers.'],
+ ['owner_skeleton','Skeleton',0,'Owner','The sky bleeds red, red equalizer bars dance round the court, red stars crash down, and three pins circle the court before smashing into the hoop. Plays on 3-pointers.']];
 export const TIER_COLOR={Common:'#9aa3b5',Rare:'#3c9dff',Epic:'#a66bff',Legendary:'#ff7a2f',Mythic:'#ff3d5a',Secret:'#3dff4a',Bundle:'#ff5a1f',Holiday:'#e8363f',Owner:'#2bff88'};
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -753,7 +755,8 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  // effects start one per frame: several at once (all-at-once mode, other players' effects, a finisher) used to build
  // every mesh, texture and particle system in the same frame and freeze it on slower laptops
  const pend=[];function make(id,court,opts){pend.push([id,court,opts]);if(pend.length>8)pend.shift()}
- function makeNow(id,court,opts){try{(PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
+ const PKSK=skeletonMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
+ function makeNow(id,court,opts){try{(PKSK.makers[id]||PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
  const SKY_FX=new Set(['aurora','galaxysky','supernova','rainbow','thunder','meteors','quake','blackhole','tornado']);
 
  // ---- fireworks (owner) ----

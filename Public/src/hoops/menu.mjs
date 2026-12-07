@@ -1,8 +1,8 @@
 // Nova Park front menu: Play · Character · Settings · Credits, plus the in-game pause menu.
 // Character looks and settings are saved in this browser.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {wallet,fmt} from './wallet.mjs?v=106';
-import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=105';
+import {wallet,fmt} from './wallet.mjs?v=107';
+import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=106';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES,bundleCost,dailyPicks,msToReset} from './xmas-shop.mjs?v=2';
 // the aura I wear (one at a time); '' = none
@@ -18,8 +18,10 @@ export function setDunkFx(list){try{localStorage.setItem('nova_hoops_dfx',[...ne
 export function getFin(){try{return (localStorage.getItem('nova_hoops_fin')||'').split(',').filter(Boolean)}catch{return []}}
 export function setFin(list){try{localStorage.setItem('nova_hoops_fin',[...new Set(list)].join(','))}catch{}}
 // owner-only Iced Out Bells: on by default for owners, plays on made 3s
-export function getOwnerFx(){try{return localStorage.getItem('nova_hoops_ownerfx')!=='0'}catch{return true}}
-export function setOwnerFx(on){try{localStorage.setItem('nova_hoops_ownerfx',on?'1':'0')}catch{}}
+// the owner's 3-pointer effect: '0' = off, '1' or nothing = the bells (older saves), otherwise the effect id
+export function ownerFxId(){try{const v=localStorage.getItem('nova_hoops_ownerfx');return v==='0'?null:!v||v==='1'?'owner_bells':v}catch{return 'owner_bells'}}
+export function getOwnerFx(id='owner_bells'){return ownerFxId()===id}
+export function setOwnerFx(on,id='owner_bells'){try{localStorage.setItem('nova_hoops_ownerfx',on?id:'0')}catch{}}
 // chosen colour theme for effects that have them
 export function getFxColor(id){try{return localStorage.getItem('nova_hoops_fxcol_'+id)||''}catch{return ''}}
 export function setFxColor(id,v){try{localStorage.setItem('nova_hoops_fxcol_'+id,v)}catch{}}
@@ -157,9 +159,9 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
    const b=el('button',own?'hm-chip':'hm-buy');b.type='button';if(own){b.textContent=eq?'Equipped':'Equip';if(eq)b.setAttribute('aria-pressed','true')}else b.append(price(cost,'hm-price in'));
    b.onclick=async()=>{if(own){set(eq?on.filter(x=>x!==id):[...on,id]);paintShop();return}b.disabled=true;b.textContent='Buying…';try{await wallet.buy(id);set([...get(),id])}catch(e){b.textContent=e.message.slice(0,40);setTimeout(paintShop,2200);return}paintShop()};
    foot.append(pv,b);c.append(fxArt(id),info,foot);if(own)c.append(el('span','hm-check','Owned'));return c};
-  if(kind==='fx'&&tierFilter==='All')for(const [id,name,,tier,desc] of OWNER_FX){if(!wallet.owned.includes(id))continue;const on2=getOwnerFx(),c=el('div','hm-item hm-fx hm-feature hm-owner'+(on2?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
+  if(kind==='fx'&&tierFilter==='All')for(const [id,name,,tier,desc] of OWNER_FX){if(!wallet.owned.includes(id))continue;const on2=getOwnerFx(id),c=el('div','hm-item hm-fx hm-feature hm-owner'+(on2?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
    const info=el('div','hm-info'),tag=el('span','hm-tier hm-owner-tag','Owner only');info.append(tag,el('b','',name),el('small','',desc));{const sw=fxSwatches(id);if(sw)info.append(sw)}const foot=el('div','hm-foot2'),pv=el('button','hm-chip','Preview');pv.type='button';pv.onclick=()=>onPreviewFx?.(id);
-   const b=el('button','hm-chip',on2?'Equipped':'Equip');b.type='button';if(on2)b.setAttribute('aria-pressed','true');b.onclick=()=>{setOwnerFx(!on2);paintShop()};foot.append(pv,b);c.append(fxArt(id),info,foot);SH.append(c)}
+   const b=el('button','hm-chip',on2?'Equipped':'Equip');b.type='button';if(on2)b.setAttribute('aria-pressed','true');b.onclick=()=>{setOwnerFx(!on2,id);paintShop()};foot.append(pv,b);c.append(fxArt(id),info,foot);SH.append(c)}
   const shown=LIST.filter(x=>tierFilter==='All'||x[3]===tierFilter);
   // featured: the secrets first, then the top Mythic
   const feat=tierFilter==='All'?[...LIST.filter(x=>x[3]==='Secret'),[...LIST].reverse().find(x=>x[3]==='Mythic')].filter(Boolean):[];for(const x of feat)SH.append(card(x,true));
