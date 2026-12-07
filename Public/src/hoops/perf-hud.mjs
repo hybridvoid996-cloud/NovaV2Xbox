@@ -1,6 +1,6 @@
 // Performance readout: frames per second, whether the graphics chip is being used, which quality the game picked,
 // how big it draws, and the most likely reason it's slow. Turn on in Settings or with F3. Costs nothing while hidden.
-import {gpuName,softwareGL,tier} from './perf.mjs?v=11';
+import {gpuName,softwareGL,tier} from './perf.mjs?v=12';
 
 const KEY='nova_hoops_settings';
 const shortGpu=n=>{let s=String(n||'unknown');const m=s.match(/^ANGLE \((.*)\)$/);if(m){const p=m[1].split(',').map(x=>x.trim());s=p[1]||p[0]}

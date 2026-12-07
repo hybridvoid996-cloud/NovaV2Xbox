@@ -4,7 +4,7 @@
 // Grass: 3D tufts across the lawns (not on the plaza, courts or road) plus a ground texture that doesn't tile visibly.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import {tierScale} from './perf.mjs?v=11';
+import {tierScale} from './perf.mjs?v=12';
 
 const TIME={value:0};
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646},R=(a,b)=>a+rnd()*(b-a);

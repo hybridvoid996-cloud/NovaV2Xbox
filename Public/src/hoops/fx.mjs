@@ -3,7 +3,7 @@
 // Body effects are applied after each frame's animation, so they sit on top of whatever the player is doing.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X} from './arena.mjs?v=5';
-import {tier} from './perf.mjs?v=11';
+import {tier} from './perf.mjs?v=12';
 import {XMAS_FX} from './xmas-shop.mjs?v=2';
 import {xmasMakers} from './fx-xmas.mjs?v=7';
 import {xmasMakers2} from './fx-xmas2.mjs?v=8';

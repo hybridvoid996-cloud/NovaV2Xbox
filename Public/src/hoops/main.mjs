@@ -5,8 +5,8 @@ import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=41';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=31';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=118';
+import {createTeamGame} from './team.mjs?v=32';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=119';
 import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=104';
 import {buildLocker} from './locker.mjs?v=12';
 import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=98';
@@ -23,7 +23,7 @@ let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=24';
 import * as sfx from './audio.mjs?v=16';
-import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=11';
+import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=12';
 import {startPerfHud} from './perf-hud.mjs?v=3';
 
 const $=id=>document.getElementById(id);
@@ -58,6 +58,7 @@ const shop=buildShop(scene,park,{pos:[-67.6,12.2],rot:Math.PI/2});
  const r1=bakeStatic(scene,fresh.filter(o=>inner.has(o)),{exclude:keep,probe,into:casino.inner,lock}),r2=bakeStatic(scene,fresh.filter(o=>!inner.has(o)),{exclude:keep,probe,lock});
  // what's left on moving parts (chandelier crystals, spinning signs...): merge the pieces each moving group holds
  const r3=[casino.group,casino.inner,shop.group,locker.group].map(g=>compactGroups(g,{exclude:keep}));
+ culler.markWorld(scene,[ball.mesh,ball.shadow]);
  if(debug)console.log('baked strip',r1,r2,r3)}
 // the court a match is being played on (its group is the game's coordinate space)
 let court=null;
@@ -87,8 +88,10 @@ addEventListener('keydown',e=>{sfx.initAudio();if(document.querySelector('.cs,.c
  if(e.code==='Space')press();if(e.code==='KeyE'){if(G.holder===G.role&&ball.held)doMove('spin');else steal()}if(e.code==='KeyQ')doMove('cross');if(e.code==='KeyF')doMove('stepback');if(e.code==='KeyR'&&G.mode==='solo')giveTo(G.role,true);if(e.code==='KeyH')$('hp-help').hidden=!$('hp-help').hidden});
 addEventListener('keyup',e=>{keys.delete(e.code);if(G.mode==='team'){TG?.key(e.code,false);return}if(e.code==='Space')releaseShot()});
 addEventListener('blur',()=>keys.clear());
-canvas.addEventListener('click',()=>{if(document.body.classList.contains('in-park')&&$('hp-pause').hidden&&!document.pointerLockElement)canvas.requestPointerLock?.()});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;const k=SETTINGS.sens||1;S.yaw+=e.movementX*.0024*k;S.pitch=Math.max(-.6,Math.min(.75,S.pitch+e.movementY*.0016*k*(SETTINGS.invert?-1:1)))});
+canvas.addEventListener('click',()=>{if(document.body.classList.contains('in-park')&&$('hp-pause').hidden&&!document.pointerLockElement)lockMouse()});
+// raw input (no OS acceleration) when the browser supports it; plain lock otherwise
+const lockMouse=()=>{try{const p=canvas.requestPointerLock?.({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}})}catch{try{lockMouse()}catch{}}};
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;if(Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;const k=SETTINGS.sens||1;S.yaw+=e.movementX*.0024*k;S.pitch=Math.max(-.6,Math.min(.75,S.pitch+e.movementY*.0016*k*(SETTINGS.invert?-1:1)))});
 document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;document.body.classList.toggle('unlocked',!locked);if(!locked&&document.body.classList.contains('in-park')&&!pauseSkip)openPause();pauseSkip=false});
 let pauseSkip=false;
 let drag=null;canvas.addEventListener('pointerdown',e=>{sfx.initAudio();if(document.pointerLockElement)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
@@ -223,6 +226,8 @@ function leanInto(model,st,facing,speed,dt){const d=Math.atan2(Math.sin(facing-(
  st.lean=(st.lean||0)+(target-(st.lean||0))*Math.min(1,dt*8);model.group.rotation.order='YXZ';model.group.rotation.x=st.lean}
 // ---------- per frame ----------
 const tmp=new THREE.Vector3(),camPos=new THREE.Vector3(1,4,1),look=new THREE.Vector3();
+// the camera orbit follows the mouse instantly; only the point it follows (the player) is smoothed
+const camFoc=new THREE.Vector3(),camF=new THREE.Vector3(),camK={big:1},camFollow=(x,z,dt)=>{if((camFoc.x-x)**2+(camFoc.z-z)**2>144)camFoc.set(x,0,z);else{const a=1-Math.exp(-dt*14);camFoc.x+=(x-camFoc.x)*a;camFoc.z+=(z-camFoc.z)*a}camF.set(Math.cos(S.yaw),0,Math.sin(S.yaw))};
 function practiceExit(dt){if(G.mode!=='solo'||court!==park.practice)return false;const b=court.bounds,p=me.pos,out=p.x<b.minX-.05||p.x>b.maxX+.05||p.z<b.minZ-.05||p.z>b.maxZ+.05;S.outT=out?(S.outT||0)+dt:0;if(S.outT>.18){S.outT=0;R.practiceCool=true;leaveCourt();callout('Left the practice court','white');return true}return false}
 function moveMe(dt){const inX=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),inZ=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
  const want=fwd().multiplyScalar(inZ).add(right().multiplyScalar(inX));if(want.lengthSq()>1)want.normalize();
@@ -329,8 +334,8 @@ function update(dt){const t=clock.elapsedTime;{const v=G.mode==='team'?TG?.me?.v
   else{want=b.clone().addScaledVector(away,2.8);want.y=Math.max(1.6,b.y+.9);lk=b.clone().lerp(rim,.55)}
   camPos.lerp(want,1-Math.exp(-dt*(S.cam3.made?3:5.5)));camera.position.copy(camPos);look.lerp(lk,1-Math.exp(-dt*9));camera.lookAt(court?court.group.localToWorld(look.clone()):look)}
  else{
- const up=Math.max(0,-S.pitch),back=fwd().multiplyScalar(-5.4*(1-up*.45));tmp.set(me.pos.x+back.x,Math.max(.45,1.5+S.pitch*6),me.pos.z+back.z);camPos.lerp(tmp,1-Math.exp(-dt*6));camera.position.copy(camPos);if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}
- look.lerp(new THREE.Vector3(me.pos.x,1.35+me.jumpY*.5+up*10,me.pos.z).addScaledVector(fwd(),2.2+up*4),1-Math.exp(-dt*8));camera.lookAt(court?court.group.localToWorld(look.clone()):look)}
+ const up=Math.max(0,-S.pitch),bk=-5.4*(1-up*.45);camFollow(me.pos.x,me.pos.z,dt);camPos.set(camFoc.x+camF.x*bk,Math.max(.45,1.5+S.pitch*6),camFoc.z+camF.z*bk);camera.position.copy(camPos);if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}
+ look.set(camFoc.x,1.35+me.jumpY*.5+up*10,camFoc.z).addScaledVector(camF,2.2+up*4);camera.lookAt(court?court.group.localToWorld(look.clone()):look)}
  if(S.meter>=0){tmp.set(me.pos.x,2.1+me.jumpY,me.pos.z);if(court)court.group.localToWorld(tmp);tmp.project(camera);const m=$('hp-meter');m.style.left=((tmp.x+1)/2*innerWidth+70)+'px';m.style.top=((1-tmp.y)/2*innerHeight)+'px'}
  draw(dt)}
 
@@ -452,7 +457,7 @@ const owner=createOwner({scene,camera,fx,sfx,wallet,ctx:{canvas,myId:()=>R.net?.
  celebrate:name=>celebrateAs(name),
  roaming:()=>!G.mode&&!!R.model,teleport:(x,z)=>{R.pos.set(x,0,z);R.vel.set(0,0,0)},knockUp:p=>knockUp(p),bellFly:d=>bellFly(d),isRoaming:id=>{const p=(R.world?.players||[]).find(x=>x.id===id);return !!p&&!p.court},powers:()=>({fly:!!R.fly,eyes:!!R.pow?.eyes,big:!!R.pow?.big}),setPower:(k,v)=>setPower(k,v),eyePositions:()=>eyePositions(),
   slamDive:cb=>{if(G.mode||!R.model)return;if(R.y>.8){R.fly=false;R.air={vx:0,vz:0,vy:-46,spin:0,spinRate:0,hold:0,onLand:cb}}else cb({x:+R.pos.x.toFixed(2),z:+R.pos.z.toFixed(2)})},
-  respawn:()=>{if(!G.mode&&R.model){R.pos.set((Math.random()-.5)*6,0,4+(Math.random()-.5)*4);R.vel.set(0,0,0);fx.burst(R.pos.clone().setY(1),.38,120,6);callout('Back on the court','white')}},setWeather:(w,ms)=>{ownerWeather={w,until:Date.now()+ms};applyWeather()},callout,clearKeys:()=>keys.clear(),skipPause:()=>{pauseSkip=true},relock:()=>canvas.requestPointerLock?.()}});
+  respawn:()=>{if(!G.mode&&R.model){R.pos.set((Math.random()-.5)*6,0,4+(Math.random()-.5)*4);R.vel.set(0,0,0);fx.burst(R.pos.clone().setY(1),.38,120,6);callout('Back on the court','white')}},setWeather:(w,ms)=>{ownerWeather={w,until:Date.now()+ms};applyWeather()},callout,clearKeys:()=>keys.clear(),skipPause:()=>{pauseSkip=true},relock:()=>lockMouse()}});
 wallet.on(w=>{const b=$('hp-owner');if(b)b.hidden=!w.owner});
 const tag=(text,color='#fff')=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(8,9,14,.7)';g.beginPath();g.roundRect?g.roundRect(8,10,240,44,22):g.rect(8,10,240,44);g.fill();g.fillStyle=color;g.font='800 26px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text.slice(0,16),128,33);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(1.05,.26,1);s.renderOrder=10;return s};
@@ -508,8 +513,8 @@ function updateRoam(dt){const m=R.model;if(!m)return;
  else prompt('');
  R.net?.update({ow:wallet.owner?{f:R.fly?1:0,e:R.pow.eyes?1:0,b:R.pow.big?1:0}:null,g:null,jy:+R.y.toFixed(2),st:-1,x:+R.pos.x.toFixed(2),z:+R.pos.z.toFixed(2),vx:+R.vel.x.toFixed(2),vz:+R.vel.z.toFixed(2),f:+R.facing.toFixed(2),a:celOn?R.cel.name:speed>.6?'dribble_run':'dribble',d:+R.dribble.toFixed(2),court:R.mySpot?.c.id||(R.spot?.c===park.arena&&R.spot.s.mode!=='play'?'vote:'+R.spot.s.mode:null)});
  // camera behind the player in the world
- const up=Math.max(0,-S.pitch),big=R.pow?.big?2.2:1,back=fwd().multiplyScalar(-5.6*big*(1-up*.45));tmp.set(R.pos.x+back.x,Math.max(.45,1.7*big+S.pitch*6)+(R.y||0),R.pos.z+back.z);camPos.lerp(tmp,1-Math.exp(-dt*6));camera.position.copy(camPos);// a fence between me and the camera: come in a little, and rise enough to look over it (fences are 3.2 m)
- {const t=park.camHit(R.pos.x,R.pos.z,camPos.x,camPos.z);if(t<1){const k=Math.max(.55,t-.06);camera.position.x=R.pos.x+(camPos.x-R.pos.x)*k;camera.position.z=R.pos.z+(camPos.z-R.pos.z)*k;if(k>t)camera.position.y=Math.min(7.5,Math.max(camera.position.y,1.6+1.8*k/Math.max(t,.05)))}}if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}look.lerp(new THREE.Vector3(R.pos.x,1.4*(R.pow?.big?2.2:1)+up*10+(R.y||0),R.pos.z).addScaledVector(fwd(),2.4+up*4),1-Math.exp(-dt*8));camera.lookAt(look);const vw=lockerOpen()?locker.view:casinoView();if(vw){lkCam.lerp(vw.pos,1-Math.exp(-dt*3));lkLook.lerp(vw.look,1-Math.exp(-dt*3));camera.position.copy(lkCam);camera.lookAt(lkLook)}else{lkCam.copy(camera.position);lkLook.copy(look)}}
+ const up=Math.max(0,-S.pitch);camK.big+=((R.pow?.big?2.2:1)-camK.big)*(1-Math.exp(-dt*4));const big=camK.big,bk=-5.6*big*(1-up*.45);camFollow(R.pos.x,R.pos.z,dt);camPos.set(camFoc.x+camF.x*bk,Math.max(.45,1.7*big+S.pitch*6)+(R.y||0),camFoc.z+camF.z*bk);camera.position.copy(camPos);// a fence between me and the camera: come in a little, and rise enough to look over it (fences are 3.2 m)
+ {const t=park.camHit(R.pos.x,R.pos.z,camPos.x,camPos.z);if(t<1){const k=Math.max(.55,t-.06);camera.position.x=R.pos.x+(camPos.x-R.pos.x)*k;camera.position.z=R.pos.z+(camPos.z-R.pos.z)*k;if(k>t)camera.position.y=Math.min(7.5,Math.max(camera.position.y,1.6+1.8*k/Math.max(t,.05)))}}if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}look.set(camFoc.x,1.4*big+up*10+(R.y||0),camFoc.z).addScaledVector(camF,2.4+up*4);camera.lookAt(look);const vw=lockerOpen()?locker.view:casinoView();if(vw){lkCam.lerp(vw.pos,1-Math.exp(-dt*3));lkLook.lerp(vw.look,1-Math.exp(-dt*3));camera.position.copy(lkCam);camera.lookAt(lkLook)}else{lkCam.copy(camera.position);lkLook.copy(look)}}
 function roamKey(code){if(!G.mode&&R.station&&code==='KeyE'){openStation(R.station);return}if(!G.mode&&code==='KeyI'){invite();return}if(G.mode||!R.spot)return;if(R.spot.c===park.arena){if(code==='KeyE'&&R.spot.s.mode==='play')startMode(featured);return}if(R.spot.c===park.practice){if(code==='KeyE')playOnCourt(park.practice,{practice:true});return}const {c,s}=R.spot,{taken,playing}=spotStatus(c,s),mine=R.mySpot&&R.mySpot.s===s;if(playing&&!mine)return;
  if(code==='KeyE'){if(!R.net||R.offline){const sp=Array(c.size*2).fill(null);sp[s.index]='me';playOnCourt(c,{bots:true,spots:sp});return}
   if(taken&&!mine)return;if(!mine){R.net.court('join',c.id,s.index);R.mySpot={c,s}}setTimeout(()=>R.net.court('bots',c.id),120)}
@@ -598,7 +603,7 @@ function openLockerHere(){pauseSkip=true;document.exitPointerLock?.();keys.clear
  // turn so the demo hoop is in view
  lkCam.copy(camera.position);
  openLocker({getLook:()=>menu.look,setLook:p=>menu.setLook(p),preview:id=>{sfx.initAudio();fx.make(id,park.practice,id.startsWith('fin_')?{cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{color:getFxColor(id)})},
-  celebrate:name=>{R.cel={name:'cel_'+name,until:performance.now()+2400};fx.dance(name,R.model.group)},onClose:()=>{canvas.requestPointerLock?.()},
+  celebrate:name=>{R.cel={name:'cel_'+name,until:performance.now()+2400};fx.dance(name,R.model.group)},onClose:()=>{lockMouse()},
   openShop:()=>{closeLocker();setTimeout(()=>{R.menuShop=true;openShop(shopApi(false))},60)}})}
 // Nova Shop: crates. From the stall the counter crate rattles and bursts; from the menu it just opens the crate screen.
 // the court nearest me (the one I am on during a game): where owner tests and shop previews play
@@ -606,7 +611,7 @@ function nearCourt(){if(G.mode&&court)return court;const all=[...park.courts,par
 function shopApi(fromMenu){return {getLook:()=>menu.look,setLook:p=>menu.setLook(p),sfx,preview:id=>{sfx.initAudio();fx.make(id,nearCourt(),id.startsWith('fin_')?{cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{color:getFxColor(id)})},
  celebrate:name=>{R.cel={name:'cel_'+name,until:performance.now()+2400};fx.dance(name,R.model?.group)},
  onOpen:(c,tier)=>{shop.opening(c[0]);if(fromMenu)return;setTimeout(()=>{const at=shop.heroWorld();fx.burst(at,[.02,.6,.78,.08,.98][['Common','Rare','Epic','Legendary','Mythic'].indexOf(tier)]??.6,160,7);S.shake=.25},350)},
- onClose:()=>{R.menuShop=false;if(!fromMenu)canvas.requestPointerLock?.()}}}
+ onClose:()=>{R.menuShop=false;if(!fromMenu)lockMouse()}}}
 function openShopHere(){pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);openShop(shopApi(false))}
 addEventListener('nova-open-crates',()=>{R.menuShop=true;openShop(shopApi(true))});
 // my look changed (jersey, celebration): rebuild my park player and tell everyone
@@ -618,7 +623,7 @@ function disposeModel(g,sprites=false){g.traverse(m=>{if(m.isSprite&&!sprites)re
 // other players only cast shadows near the camera (a far shadow is a few pixels but costs a full extra draw)
 const TMPV=new THREE.Vector3(),TMPC=new THREE.Vector3(),SHADOW_D2=16*16;
 const peerLook=id=>id&&R.world?.players?.find(p=>p.id===id)?.look||null;
-function openStation(st){if(st.kind==='locker'){openLockerHere();return}if(st.kind==='shop'){openShopHere();return}pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);lkCam.copy(camera.position);openCasino(st.kind,{audio:sfx,station:st,api:casino.api,onClose:()=>{canvas.requestPointerLock?.()}})}
+function openStation(st){if(st.kind==='locker'){openLockerHere();return}if(st.kind==='shop'){openShopHere();return}pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);lkCam.copy(camera.position);openCasino(st.kind,{audio:sfx,station:st,api:casino.api,onClose:()=>{lockMouse()}})}
 // ---------- invite ----------
 async function invite(){const url=location.origin+location.pathname+'?near='+encodeURIComponent(R.net?.id||'');try{if(navigator.share&&!document.pointerLockElement)await navigator.share({title:'Nova Park',text:'Come hoop with me in Nova Park',url});else{await navigator.clipboard.writeText(url);callout('Invite link copied','white')}}catch{callout('Invite: '+url,'white')}}
 // ---------- game modes arena ----------
@@ -662,10 +667,10 @@ async function enterPark(){const name=($('hp-name').value||'').trim().slice(0,16
  try{R.net=await joinPark({name,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
    match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok)}}});R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh();warmKey()}
  catch(e){R.offline=true;$('hp-park-status').textContent='Offline · bots only ('+e.message+')'}}
-$('hp-enter').onclick=()=>{enterPark();setTimeout(()=>canvas.requestPointerLock?.(),50)};
+$('hp-enter').onclick=()=>{enterPark();setTimeout(()=>lockMouse(),50)};
 // ---- pause menu ----
 function openPause(){if(!document.body.classList.contains('in-park'))return;$('hp-pause').hidden=false;$('hp-pause-leave').hidden=!court;keys.clear()}
-function closePause(){$('hp-pause').hidden=true;$('hp-pause-settings-host').hidden=true;menu.settingsBack();canvas.requestPointerLock?.()}
+function closePause(){$('hp-pause').hidden=true;$('hp-pause-settings-host').hidden=true;menu.settingsBack();lockMouse()}
 $('hp-resume').onclick=closePause;
 $('hp-pause-leave').onclick=()=>{leaveCourt();closePause()};
 $('hp-pause-settings').onclick=()=>{const h=$('hp-pause-settings-host');h.hidden=!h.hidden;if(!h.hidden)menu.settingsInto(h);else menu.settingsBack()};
@@ -679,13 +684,20 @@ let ownerWeather=null;
 // shares it with the roster; a player's own Weather setting (anything but Auto) changes only their screen
 function sharedWeather(){if(ownerWeather&&Date.now()<ownerWeather.until)return ownerWeather.w;return WEATHER_CYCLE[Math.floor(Date.now()/240000)%4]}
 function resolveWeather(){if(ownerWeather&&Date.now()<ownerWeather.until)return ownerWeather.w;if(SETTINGS.weather!=='auto')return SETTINGS.weather;return (R.net&&!R.offline&&!R.net.isHost&&R.parkWeather)||sharedWeather()}
-function applyWeather(){if(R.net&&!R.offline&&R.net.isHost)R.net.setWeather(sharedWeather());const w=resolveWeather();if(w!==weatherNow){weatherNow=w;park.setWeather(w);sfx.rain(false)}}
+function applyWeather(){if(R.net&&!R.offline&&R.net.isHost)R.net.setWeather(sharedWeather());const w=resolveWeather();if(w!==weatherNow){weatherNow=w;park.setWeather(w);fogBase=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;applyView();sfx.rain(false)}}
 // Auto graphics: when frames get slow, first the resolution drops, then shadows update less often, then grass hides
 const grassOn=v=>scene.traverse(o=>{if(o.userData.grass)o.visible=v});
 const AQ=autoQuality({renderer,resize,steps:[{on:()=>{SHADOW_EVERY=Math.max(3,shadowBase)},off:()=>{SHADOW_EVERY=shadowBase}},{on:()=>{SHADOW_EVERY=15},off:()=>{}},{on:()=>grassOn(false),off:()=>grassOn(true)}]});
 startPerfHud({renderer,settings:SETTINGS});
-function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const q=softwareGL()?'auto':SETTINGS.quality,dpr=devicePixelRatio||1;
- if(q==='auto'){AQ.enable(true);renderer.shadowMap.enabled=TIER!=='low'}else{AQ.enable(false);SHADOW_EVERY=shadowBase;grassOn(q!=='low');renderer.setPixelRatio(q==='high'?Math.min(1.5,dpr):q==='medium'?Math.min(1,dpr):Math.min(.75,dpr));renderer.shadowMap.enabled=q!=='low'}resize();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
+// battery saver: on a laptop running on battery, Windows slows the CPU/GPU down, so draw less while unplugged
+let onBattery=false;try{navigator.getBattery?.().then(b=>{const u=()=>{const v=!!b&&!b.charging;if(v!==onBattery){onBattery=v;applySettings()}};u();b.addEventListener?.('chargingchange',u)}).catch(()=>{})}catch{}
+const saverOn=()=>onBattery&&SETTINGS.saver!=='off';
+// render distance: the park past it is hidden (fog hides the edge); effects, players and the ball always show
+const VIEW={far:260,medium:160,near:100},viewAuto={high:260,medium:180,low:130};let fogBase=null;
+function viewFar(){const v=VIEW[SETTINGS.view]||viewAuto[TIER]||180;return saverOn()?Math.min(v,110):v}
+function applyView(){const v=viewFar();culler.setRange(v);if(fogBase&&scene.fog){const f=Math.min(fogBase.far,v*.95);scene.fog.far=f;scene.fog.near=Math.min(fogBase.near,f*.45)}}
+function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const saver=saverOn(),q=softwareGL()?'auto':saver?'low':SETTINGS.quality,dpr=devicePixelRatio||1;
+ if(q==='auto'){AQ.enable(true);renderer.shadowMap.enabled=TIER!=='low'}else{AQ.enable(false);SHADOW_EVERY=shadowBase;grassOn(q!=='low');renderer.setPixelRatio(saver?Math.min(.7,dpr):q==='high'?Math.min(1.5,dpr):q==='medium'?Math.min(1,dpr):Math.min(.75,dpr));renderer.shadowMap.enabled=q!=='low'}resize();applyView();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
 park.onThunder=()=>sfx.thunder();setInterval(applyWeather,5000);
 const menu=initMenu({scene,camera,createPlayer,lookFor,onSettings:applySettings,onPreviewFx:id=>previewFx(id),onLookChange:rebuildMe});
 applySettings();$('hp-name').value=(()=>{try{return localStorage.getItem('nova_hoops_name')||''}catch{return ''}})();

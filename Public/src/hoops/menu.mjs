@@ -30,7 +30,7 @@ export const SHOP=[['pinstripe','Pinstripe',15000,'Thin white pinstripes'],['cit
 SHOP.push(XMAS_JERSEY);
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?{...d,...v}:d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',hints:true,cam3:true});
+export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',view:'auto',saver:'auto',hints:true,cam3:true});
 // graphics used to default to High, which is too much for school laptops: move everyone to Auto once
 SETTINGS.perfHud=!!SETTINGS.perfHud;
 if(SETTINGS.qv!==2){SETTINGS.quality='auto';SETTINGS.qv=2;save('nova_hoops_settings',SETTINGS)}
@@ -176,6 +176,8 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   srow('Volume',slider('volume',0,1,.05));
   srow('Weather',seg('weather',[['auto','Auto'],['sunset','Sunset'],['day','Day'],['snow','Snow'],['night','Night']]),'Auto: the park weather everyone sees. Others change only your screen');
   srow('Graphics',seg('quality',[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]));
+  srow('Render distance',seg('view',[['auto','Auto'],['far','Far'],['medium','Medium'],['near','Near']]),'Near draws less of the far park: more FPS. Effects always show');
+  srow('Battery saver',seg('saver',[['auto','When unplugged'],['off','Off']]),'Unplugged laptop: lower resolution, no shadows, shorter view');
   srow('Performance info',seg('perfHud',[[false,'Off'],[true,'On']]),'FPS and graphics check · F3');
   srow('Control hints',seg('hints',[[true,'Show'],[false,'Hide']]));
   srow('3-pointer camera',seg('cam3',[[true,'On'],[false,'Off']]))}

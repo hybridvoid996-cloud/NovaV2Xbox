@@ -6,7 +6,7 @@ import {COURT,RIM_X,hoop} from './arena.mjs?v=5';
 import {createNature,groundTex,upgradeGround} from './nature.mjs?v=18';
 import {buildDecor} from './decor.mjs?v=8';
 import {buildXmas,createSnowfall,snowify} from './xmas.mjs?v=7';
-import {tier,tierScale} from './perf.mjs?v=11';
+import {tier,tierScale} from './perf.mjs?v=12';
 // the whole park is laid out this much wider than it first was (more room between everything)
 export const SPREAD=1.35;
 let NAT=null;
