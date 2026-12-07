@@ -5,7 +5,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {FBXLoader} from '/vendor/three/addons/loaders/FBXLoader.js';
 import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import {tier} from './perf.mjs?v=10';
+import {tier} from './perf.mjs?v=11';
 // laptops: jersey textures at half size (a quarter of the memory and upload time per player)
 const JS=tier()==='high'?1:.5;
 
@@ -126,12 +126,21 @@ function athlete({jerseyStyle='classic',jersey=0x6d4cff,skin=0x7a4a2a,number=1,h
   for(let i=0;i<4;i++){const lace=new THREE.Mesh(new THREE.BoxGeometry(.008,.006,.05),soleM);lace.position.set(.04+i*.024,.005-i*.012,0);lace.rotation.z=-.35;an.add(lace)}
   const logo=ball(.032,accentM,1.6,.35,1.02);logo.position.set(.07,-.04,0);an.add(logo);
   limbs[k]={sh,el,wr,hip,kn,an}}
- root.userData={hips,spine,chest,neck,head,limbs,pose:{}};compact(root);return root}
-// fewer draw calls: the meshes hanging off one joint that share a material become one mesh (same look, ~3x fewer calls)
-function compact(root){const joints=[];root.traverse(o=>{if(!o.isMesh)joints.push(o)});
- for(const j of joints){const by=new Map();for(const m of j.children)if(m.isMesh&&!m.children.length){const l=by.get(m.material);l?l.push(m):by.set(m.material,[m])}
-  for(const [mat,list] of by){if(list.length<2)continue;const geos=list.map(m=>{m.updateMatrix();const g=m.geometry.clone();g.applyMatrix4(m.matrix);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);return g});
-   const merged=mergeGeometries(geos,false);for(const g of geos)g.dispose();if(!merged)continue;for(const m of list){j.remove(m);m.geometry.dispose()}const one=new THREE.Mesh(merged,mat);one.castShadow=true;one.receiveShadow=list.some(m=>m.receiveShadow);j.add(one)}}}
+ root.userData={hips,spine,chest,neck,head,limbs,pose:{}};skinBatch(root);return root}
+// fewer draw calls: every body part that shares a material becomes one skinned mesh. Each part is tied fully to the
+// joint it hangs from (the joints act as the bones), so the code-driven animation moves every part exactly as before,
+// but a player draws in ~16 calls instead of ~50 (5v5 with ten players: ~160 instead of ~500).
+function skinBatch(root){const joints=[],parts=[];root.traverse(o=>{if(o.isMesh){if(!o.children.length&&!o.material.transparent)parts.push(o)}else joints.push(o)});
+ const ji=new Map(joints.map((j,i)=>[j,i])),by=new Map();for(const m of parts){if(!ji.has(m.parent))continue;const l=by.get(m.material);l?l.push(m):by.set(m.material,[m])}
+ const skel=new THREE.Skeleton(joints,joints.map(()=>new THREE.Matrix4())),I=new THREE.Matrix4();
+ for(const [mat,list] of by){const geos=list.map(m=>{m.updateMatrix();const g=m.geometry.clone();g.applyMatrix4(m.matrix);for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
+   const n=g.attributes.position.count,b=ji.get(m.parent),si=new Uint16Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=b;sw[i*4]=1}
+   g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));return g});
+  const merged=mergeGeometries(geos,false);for(const g of geos)g.dispose();if(!merged)continue;for(const m of list){m.parent.remove(m);m.geometry.dispose()}
+  // bind with identity matrices: the geometry is in each joint's own space, so a vertex ends up at joint.matrixWorld × vertex
+  const sm=new THREE.SkinnedMesh(merged,mat);sm.castShadow=true;sm.receiveShadow=list.some(m=>m.receiveShadow);sm.bind(skel,I);
+  // a fixed sphere around the body (arms up on a dunk included) for culling, instead of working it out from every vertex
+  sm.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.9);root.add(sm)}}
 
 // /games/hoops/players.json says whether the Mixamo files are there (checked once per page)
 let cfgP=null;const mixamoConfig=()=>cfgP||=fetch(ASSETS+'players.json').then(r=>r.ok?r.json():{}).catch(()=>({}));

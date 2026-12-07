@@ -2,7 +2,7 @@
 // kept shovelled), a giant decorated tree with presents in Nova Square, coloured lights strung along every court
 // fence, wreaths on the lamp posts, candy canes at the walkway entrances and snowmen on the lawns.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {tier} from './perf.mjs?v=10';
+import {tier} from './perf.mjs?v=11';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const BULB=[0xff2a2a,0x22e05a,0xffc23a,0x3a7bff,0xffffff,0xff4fb0];

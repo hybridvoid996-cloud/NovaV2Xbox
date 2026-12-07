@@ -46,7 +46,9 @@ export const tierScale=()=>({high:1,medium:.65,low:.35})[tier()];
 export function rememberTier(t){try{localStorage.setItem(TKEY,t)}catch{}}
 
 // ---- merge static meshes: same material + shadow flags + attributes, in 48 m cells so off-screen cells still cull ----
-export function bakeStatic(scene,candidates,{exclude=[],probe=()=>{},cell=48}={}){
+// into: the group the merged meshes go in (default the scene; e.g. the casino's inner hall, which leaves the scene when far)
+// lock: materials that only merge with the very same material (ones the game's code may change later)
+export function bakeStatic(scene,candidates,{exclude=[],probe=()=>{},cell=48,into=scene,lock=null}={}){
  const ex=new Set();for(const r of exclude)r?.traverse?.(o=>ex.add(o));
  const list=candidates.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!ex.has(o)&&!o.children.length&&o.material&&!Array.isArray(o.material)&&!o.material.transparent&&!o.geometry.morphAttributes?.position&&!o.userData.noBake);
  // materials that look the same (lots of objects make their own copy) count as one, unless one of them changes while the park runs
@@ -58,13 +60,23 @@ export function bakeStatic(scene,candidates,{exclude=[],probe=()=>{},cell=48}={}
  const groups=new Map(),c=new THREE.Vector3();
  for(const o of list){if(!snap.get(o).equals(o.matrixWorld)||!visibleUp(o)||o.matrixWorld.determinant()<=0)continue;
   const g=o.geometry,attrs=Object.keys(g.attributes).sort().join(',');if(!g.attributes.position||!g.attributes.normal)continue;
-  c.setFromMatrixPosition(o.matrixWorld);const key=[moving.has(o.material)?o.material.uuid:msnap.get(o.material),o.castShadow,o.receiveShadow,o.renderOrder,attrs,!!g.index,Math.floor(c.x/cell),Math.floor(c.z/cell)].join('|');
+  c.setFromMatrixPosition(o.matrixWorld);const key=[lock?.has(o.material)||moving.has(o.material)?o.material.uuid:msnap.get(o.material),o.castShadow,o.receiveShadow,o.renderOrder,attrs,!!g.index,Math.floor(c.x/cell),Math.floor(c.z/cell)].join('|');
   let a=groups.get(key);if(!a)groups.set(key,a=[]);a.push(o)}
- let removed=0,made=0;
- for(const a of groups.values()){if(a.length<2)continue;const geos=a.map(o=>{const g=o.geometry.clone();g.clearGroups();g.morphAttributes={};g.applyMatrix4(o.matrixWorld);return g});
+ let removed=0,made=0;const inv=new THREE.Matrix4().copy(into.matrixWorld).invert(),w=new THREE.Matrix4();
+ for(const a of groups.values()){if(a.length<2)continue;const geos=a.map(o=>{const g=o.geometry.clone();g.clearGroups();g.morphAttributes={};g.applyMatrix4(into===scene?o.matrixWorld:w.multiplyMatrices(inv,o.matrixWorld));return g});
   const merged=mergeGeometries(geos,false);for(const g of geos)g.dispose();if(!merged)continue;merged.computeBoundingSphere();
-  const m=new THREE.Mesh(merged,a[0].material);m.castShadow=a[0].castShadow;m.receiveShadow=a[0].receiveShadow;m.renderOrder=a[0].renderOrder;m.matrixAutoUpdate=false;m.userData.baked=a.length;scene.add(m);made++;
+  const m=new THREE.Mesh(merged,a[0].material);m.castShadow=a[0].castShadow;m.receiveShadow=a[0].receiveShadow;m.renderOrder=a[0].renderOrder;m.matrixAutoUpdate=false;m.userData.baked=a.length;into.add(m);m.updateMatrixWorld(true);made++;
   for(const o of a){o.parent?.remove(o);removed++}}
+ return {removed,made}}
+
+// ---- merge the pieces hanging off one group that share the very same material (a chandelier's crystals, a table's
+//      chips...) into one mesh in that group's own space: works for groups that move, since the pieces move with it ----
+export function compactGroups(root,{exclude=[]}={}){const ex=new Set();for(const r of exclude)r?.traverse?.(o=>ex.add(o));const groups=[];root.traverse(o=>{if(!o.isMesh&&!ex.has(o))groups.push(o)});let removed=0,made=0;
+ for(const j of groups){const by=new Map();for(const m of j.children){if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||ex.has(m)||m.children.length||!m.visible||Array.isArray(m.material)||m.userData.noBake||m.geometry.morphAttributes?.position)continue;
+   const g=m.geometry;if(!g.attributes.position)continue;const k=[m.material.uuid,m.castShadow,m.receiveShadow,m.renderOrder,m.layers.mask,Object.keys(g.attributes).sort().join(','),!!g.index].join('|');const l=by.get(k);l?l.push(m):by.set(k,[m])}
+  for(const list of by.values()){if(list.length<2)continue;const geos=list.map(m=>{m.updateMatrix();const g=m.geometry.clone();g.clearGroups();g.applyMatrix4(m.matrix);return g});
+   const merged=mergeGeometries(geos,false);for(const g of geos)g.dispose();if(!merged)continue;merged.computeBoundingSphere();const a=list[0],one=new THREE.Mesh(merged,a.material);
+   one.castShadow=a.castShadow;one.receiveShadow=a.receiveShadow;one.renderOrder=a.renderOrder;one.userData.baked=list.length;j.add(one);made++;for(const m of list){j.remove(m);removed++}}}
  return {removed,made}}
 
 // ---- Auto: watch the real frame time and trade resolution (then shadows, then grass) for smoothness ----

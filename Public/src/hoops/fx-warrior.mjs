@@ -198,8 +198,13 @@ export function warriorMakers(K,renderer){
  // =========================================================================================
  // BLINK STRIKE
  // =========================================================================================
+ // a player's body is skinned (one mesh per material, moved by its joints): freeze its current pose into plain geometry
+ function posed(o,inv){const K=o.skeleton.bones.map(b=>new THREE.Matrix4().multiplyMatrices(inv,b.matrixWorld).elements),G=o.geometry,P=G.attributes.position,N=G.attributes.normal,S=G.attributes.skinIndex,n=P.count,p=new Float32Array(n*3),q=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const e=K[S.getX(i)],x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=N.getX(i),b=N.getY(i),c=N.getZ(i),j=i*3;
+   p[j]=e[0]*x+e[4]*y+e[8]*z+e[12];p[j+1]=e[1]*x+e[5]*y+e[9]*z+e[13];p[j+2]=e[2]*x+e[6]*y+e[10]*z+e[14];q[j]=e[0]*a+e[4]*b+e[8]*c;q[j+1]=e[1]*a+e[5]*b+e[9]*c;q[j+2]=e[2]*a+e[6]*b+e[10]*c}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));if(G.index)g.setIndex(G.index.clone());g.computeBoundingSphere();return g}
  function ghostOf(who,col){const g=new THREE.Group(),m=glow(col,.9);const src=who?.group;
-  if(src){src.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(src.matrixWorld).invert();src.traverse(o=>{if(!o.isMesh||!o.geometry||o.material?.blending===THREE.AdditiveBlending)return;const c=new THREE.Mesh(o.geometry,m);c.matrixAutoUpdate=false;c.matrix.multiplyMatrices(inv,o.matrixWorld);g.add(c)})}
+  if(src){src.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(src.matrixWorld).invert();src.traverse(o=>{if(!o.isMesh||!o.geometry||o.material?.blending===THREE.AdditiveBlending)return;const sk=o.isSkinnedMesh&&o.skeleton;const c=new THREE.Mesh(sk?posed(o,inv):o.geometry,m);c.matrixAutoUpdate=false;if(!sk)c.matrix.multiplyMatrices(inv,o.matrixWorld);g.add(c)})}
   if(!g.children.length){const c=new THREE.Mesh(new THREE.CapsuleGeometry(.32,1.1,6,16),m);c.position.y=.9;g.add(c)}
   const shell=glow(col,.35,THREE.BackSide);for(const c of [...g.children]){const s=new THREE.Mesh(c.geometry,shell);s.matrixAutoUpdate=c.matrixAutoUpdate;s.matrix.copy(c.matrix);if(c.matrixAutoUpdate){s.position.copy(c.position)}s.scale.setScalar(1.08);if(!c.matrixAutoUpdate)s.matrix.multiply(new THREE.Matrix4().makeScale(1.08,1.08,1.08));g.add(s)}
   return {g,m,shell}}
