@@ -1,15 +1,19 @@
 import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind} from './roblox-startup-policy.mjs';
+import {mountRobloxLoadingUI} from './roblox-loading-ui.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
+ box.hidden=new URL(location.href).searchParams.get('debugRoblox')!=='1';
  box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button></div>';
- const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261206-1';document.head.append(css);document.body.append(box);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261207-loading1';document.head.append(css);document.body.append(box);
+ const loadingUI=mountRobloxLoadingUI();
  const output=box.querySelector('textarea'),state=box.querySelector('[data-state]');
  const line=document.createElement('small');line.id='nova-game-tunnel-status';document.querySelector('.loading-card')?.append(line);
  const record=(id,message,{error=false,repeat=false}={})=>{
   if(!repeat&&seen.has(id))return;lastProgress=Date.now();seen.add(id);
+  if(['download-100','prerun','runtime','runtime-ready'].includes(id))loadingUI.preparing();
   rows.push('+'+Math.floor((Date.now()-started)/1000)+'s '+message);if(rows.length>70)rows.shift();output.value=rows.join('\n');output.scrollTop=output.scrollHeight;state.textContent=message.length>86?message.slice(0,83)+"…":message;line.textContent=message;
   if(error){box.open=true;box.dataset.error='true'}
  };
@@ -67,7 +71,7 @@ export async function startRobloxDiagnostics(){
   if(gameVisible){record('game-visible','Game screen opened');return}
   if(!stalled&&Date.now()-lastProgress>90000){stalled=true;record('stalled','STARTUP STALLED: '+startupWaitReason(seen),{error:true})}
  },5000);
- addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();diagnostics?.close();restores.forEach(restore=>restore())},{once:true});
+ addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();diagnostics?.close();loadingUI.dispose();restores.forEach(restore=>restore())},{once:true});
  const problem=browserRequirements(window);if(problem){record('browser-blocked',problem,{error:true});throw Error(problem)}
  record('graphics-check','Checking graphics compatibility');
  try{
