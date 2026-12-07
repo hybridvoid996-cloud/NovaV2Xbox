@@ -10,16 +10,16 @@ test('shared-memory and worker requirements are checked separately',()=>{
  scope.crossOriginIsolated=true;scope.navigator={};assert.match(browserRequirements(scope),/worker/);
 });
 test('devices without usable WebGPU automatically choose WebGL 2',async()=>{
- assert.deepEqual(await selectGameRenderer({webgl:()=>true}),{renderer:'webgl',fallback:false});
- assert.deepEqual(await selectGameRenderer({gpu:{requestAdapter:async()=>null},webgl:()=>true}),{renderer:'webgl',fallback:false});
- assert.deepEqual(await selectGameRenderer({gpu:{requestAdapter:async()=>({features:new Set()})},webgl:()=>true}),{renderer:'webgl',fallback:false});
+ assert.deepEqual(await selectGameRenderer({webgl:()=>true}),{renderer:'webgl',fallback:true});
+ assert.deepEqual(await selectGameRenderer({gpu:{requestAdapter:async()=>null},webgl:()=>true}),{renderer:'webgl',fallback:true});
+ assert.deepEqual(await selectGameRenderer({gpu:{requestAdapter:async()=>({features:new Set()})},webgl:()=>true}),{renderer:'webgl',fallback:true});
 });
-test('an explicit WebGPU choice keeps the requested renderer',async()=>{
- const result=await selectGameRenderer({requested:'webgpu',gpu:{requestAdapter:async()=>({features:new Set(['texture-compression-bc'])})},webgl:()=>{throw Error('Should not probe')}});
+test('a working WebGPU device keeps the existing renderer',async()=>{
+ const result=await selectGameRenderer({gpu:{requestAdapter:async()=>({features:new Set(['texture-compression-bc'])})},webgl:()=>{throw Error('Should not probe')}});
  assert.equal(result.renderer,'webgpu');assert.equal(result.fallback,false);
 });
-test('a hung explicit GPU probe cannot stall startup indefinitely',{timeout:1000},async()=>{
- await assert.rejects(selectGameRenderer({requested:'webgpu',gpu:{requestAdapter:()=>new Promise(()=>{})},webgl:()=>true,timeout:5}),/WebGPU is unavailable/);
+test('a hung GPU probe cannot stall startup indefinitely',async()=>{
+ const result=await selectGameRenderer({gpu:{requestAdapter:()=>new Promise(()=>{})},webgl:()=>true,timeout:5});assert.equal(result.renderer,'webgl');
 });
 test('missing graphics and explicit unsupported renderer choices give actionable errors',async()=>{
  await assert.rejects(selectGameRenderer({webgl:()=>false}),/Neither WebGPU nor WebGL/);
@@ -54,8 +54,3 @@ test('worker and asset failures can be reported without raw console text',()=>{
  assert.equal(engineWarning('session-token=SECRET'),null);
  assert(!engineWarning('Failed to load https://private.example/?token=SECRET')[1].includes('SECRET'));
 });
-
-test('loading-screen artwork failures are not mislabeled as required engine resource failures',()=>{for(const text of ['[LoadingScreen] Failed to load experience details: token=SECRET','[LoadingScreen] Failed to load experience artwork: cookie=SECRET','[LoadingScreen] Browser rejected image https://private.example/?token=SECRET']){const [id,message]=engineWarning(text);assert.match(id,/^presentation-/);assert(!message.includes('SECRET'));assert(!message.includes('required startup resource'));}assert.match(engineWarning('Failed to load WebClient.fsindex.txt?secret=PRIVATE')[1],/WebClient.fsindex.txt failed/);assert(!engineWarning('Failed to load WebClient.fsindex.txt?secret=PRIVATE')[1].includes('PRIVATE'));});
-
-test('automatic startup chooses WebGL even when a WebGPU adapter advertises compression',async()=>{let probed=false;const result=await selectGameRenderer({gpu:{requestAdapter:async()=>{probed=true;return {features:new Set(['texture-compression-bc'])}}},webgl:()=>true});assert.equal(result.renderer,'webgl');assert.equal(probed,false)});
-test('automatic startup can still use WebGPU when WebGL is unavailable',async()=>{const result=await selectGameRenderer({gpu:{requestAdapter:async()=>({features:new Set(['texture-compression-bc'])})},webgl:()=>false});assert.equal(result.renderer,'webgpu')});
