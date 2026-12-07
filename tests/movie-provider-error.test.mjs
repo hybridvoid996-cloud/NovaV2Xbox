@@ -31,3 +31,5 @@ test('sandbox rejection is a provider failure, not an ordinary title',()=>{
  assert(!isMovieProviderError('Sandbox', 'Sandbox'));
  assert(!isMovieProviderError('A documentary about iframe sandbox attributes.'));
 });
+
+test('recognizes a real upstream Cloudflare outage without confusing movie dialogue',()=>{assert(isMovieProviderError('Web server is down Error code 521 Cloudflare Host Error'));assert(!isMovieProviderError('The web server is down in this scene'));});
