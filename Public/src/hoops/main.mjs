@@ -2,37 +2,39 @@
 // In 1v1 the host's game owns the ball, scoring and rules; each player moves their own player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
-import {buildPark} from './park.mjs?v=41';
+import {buildPark} from './park.mjs?v=42';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=32';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=123';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=108';
-import {buildLocker} from './locker.mjs?v=12';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=102';
+import {createTeamGame} from './team.mjs?v=33';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=124';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=109';
+import {buildLocker} from './locker.mjs?v=13';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=103';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=87';
-import {createOwner} from './owner.mjs?v=93';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=88';
+import {createOwner} from './owner.mjs?v=94';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=4';
+import {initTrade} from './trade-ui.mjs?v=5';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=109';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=110';
 import {buildCasino} from './casino3d.mjs?v=17';
-import {openCasino,casinoView} from './casino-ui.mjs?v=116';
+import {openCasino,casinoView} from './casino-ui.mjs?v=117';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
-import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=24';
+import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=25';
 import * as sfx from './audio.mjs?v=16';
-import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=12';
-import {startPerfHud} from './perf-hud.mjs?v=3';
+import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=13';
+import {startPerfHud} from './perf-hud.mjs?v=4';
 
 const $=id=>document.getElementById(id);
 const debug=/[?&]debug/.test(location.search);
 const canvas=$('hoops-canvas');
 // weak computers (school laptops): no antialiasing, lower resolution, cheaper or no shadows (see perf.mjs)
-const TIER=tier();let SHADOW_EVERY=TIER==='medium'?2:1,shadowBase=SHADOW_EVERY,shadowN=0;
+const TIER=tier();let SHADOW_EVERY=1,shadowBase=1,shadowN=0;
+// shadow map size: smaller is cheaper every frame (a new size takes effect the next time the shadow is drawn)
+const shadowSize=n=>{const sh=park?.sun?.shadow;if(!sh||sh.mapSize.x===n)return;sh.mapSize.set(n,n);sh.map?.dispose();sh.map=null};
 const renderer=new THREE.WebGLRenderer({canvas,antialias:TIER==='high',powerPreference:'high-performance',preserveDrawingBuffer:debug});
 renderer.setPixelRatio(Math.min(TIER==='high'?1.5:TIER==='medium'?1:.75,devicePixelRatio||1));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=TIER!=='low';renderer.shadowMap.type=TIER==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
@@ -312,9 +314,11 @@ function auraList(dt){const mine=getAura(),list=[];const own=mine&&wallet.owned.
  return list}
 function draw(dt){try{ownerTags()}catch(e){console.warn('owner tag',e)}try{fx.setAuras(auraList(dt))}catch(e){console.warn('auras',e)}fx.tick(dt);owner.tick(dt);
  // effects playing: on weaker computers drop the resolution a little and update shadows less often until they end
- {const busy=fx.load()>0;if(busy!==fxBusy){fxBusy=busy;if(SETTINGS.quality==='auto')AQ.boost(busy)}}
+ // (no resolution change for effects: resizing the drawing buffer freezes a frame when the effect starts and ends;
+ // Auto just doesn't judge the frame rate while effects play, so a short effect never drops the resolution)
+ {const busy=fx.load()>0;if(busy!==fxBusy)fxBusy=busy;if(busy&&SETTINGS.quality==='auto')AQ.pause(1500)}
  try{culler.tick(dt)}catch(e){}
- const shEvery=fxBusy&&TIER!=='high'?Math.max(4,SHADOW_EVERY):SHADOW_EVERY;
+ const shEvery=SHADOW_EVERY;
  if(!bgRun){if(shEvery>1){renderer.shadowMap.autoUpdate=false;if(shadowN++%shEvery===0)renderer.shadowMap.needsUpdate=true}else renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}}
 // front screen coins (top right)
 wallet.on(w=>{const c=document.querySelector('#hm-coins b');if(c)c.textContent=w.coins!=null?fmtC(w.coins):w.owner?'Owner':w.signedIn===false?'Sign in':'–'});
@@ -703,7 +707,7 @@ function resolveWeather(){if(ownerWeather&&Date.now()<ownerWeather.until)return 
 function applyWeather(){if(R.net&&!R.offline&&R.net.isHost)R.net.setWeather(sharedWeather());const w=resolveWeather();if(w!==weatherNow){weatherNow=w;park.setWeather(w);fogBase=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;applyView();sfx.rain(false)}}
 // Auto graphics: when frames get slow, first the resolution drops, then shadows update less often, then grass hides
 const grassOn=v=>scene.traverse(o=>{if(o.userData.grass)o.visible=v});
-const AQ=autoQuality({renderer,resize,steps:[{on:()=>{SHADOW_EVERY=Math.max(3,shadowBase)},off:()=>{SHADOW_EVERY=shadowBase}},{on:()=>{SHADOW_EVERY=15},off:()=>{}},{on:()=>grassOn(false),off:()=>grassOn(true)}]});
+const AQ=autoQuality({renderer,resize,steps:[{on:()=>shadowSize(512),off:()=>shadowSize(TIER==='high'?2048:1024)},{on:()=>{SHADOW_EVERY=15},off:()=>{}},{on:()=>grassOn(false),off:()=>grassOn(true)}]});
 startPerfHud({renderer,settings:SETTINGS});
 // battery saver: on a laptop running on battery, Windows slows the CPU/GPU down, so draw less while unplugged
 let onBattery=false;try{navigator.getBattery?.().then(b=>{const u=()=>{const v=!!b&&!b.charging;if(v!==onBattery){onBattery=v;applySettings()}};u();b.addEventListener?.('chargingchange',u)}).catch(()=>{})}catch{}

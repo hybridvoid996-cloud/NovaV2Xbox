@@ -82,16 +82,18 @@ export function compactGroups(root,{exclude=[]}={}){const ex=new Set();for(const
 // ---- Auto: watch the real frame time and trade resolution (then shadows, then grass) for smoothness ----
 export function autoQuality({renderer,resize,steps}){
  const dpr=devicePixelRatio||1,t=tier(),soft=softwareGL(),max=Math.min(dpr,soft?.6:t==='high'?1.5:t==='medium'?1:.85),min=Math.min(max,soft?.4:.55);
- let pr=max,acc=0,n=0,last=0,good=0,stage=0,on=false,quietUntil=0,mul=1;
+ let pr=max,acc=0,n=0,last=0,good=0,bad=0,stage=0,on=false,quietUntil=0,mul=1;
  const set=v=>{pr=Math.max(min,Math.min(max,v));renderer.setPixelRatio(pr*mul);resize()};
  return {get stage(){return stage},get pr(){return pr},
   // while a big effect plays on a weaker computer, draw at a bit lower resolution (effects fill the screen with glow)
-  boost(v){const m=v&&t!=='high'?.78:1;if(m!==mul&&on){mul=m;set(pr);quietUntil=performance.now()+800}},
+  boost(){},
   enable(v){on=v;acc=n=good=0;quietUntil=performance.now()+4000;if(v){stage=0;set(max);for(const s of steps)s.off?.()}},
-  pause(ms=3000){quietUntil=performance.now()+ms;acc=n=0},
+  pause(ms=3000){quietUntil=Math.max(quietUntil,performance.now()+ms);acc=n=0},
   frame(now){if(!on)return;const dt=now-last;last=now;if(document.hidden||dt>250||now<quietUntil){acc=n=0;return}acc+=dt;n++;if(acc<1500)return;const avg=acc/n;acc=n=0;
-   if(avg>22.5){good=0;if(pr>min+.01){set(pr*(avg>33?.75:.87))}else if(stage<steps.length){steps[stage++].on();quietUntil=now+2500;if(stage>=2&&t!=='low')rememberTier(t==='high'?'medium':'low')}}
-   else if(avg<18){if(++good>=4){good=0;if(pr<max-.01)set(pr+.1)}}}}}
+   // every resolution change rebuilds the drawing buffer (a hitch), so only change on a clear trend: two slow
+   // windows in a row to go down, ten good ones (15 s) to go back up
+   if(avg>22.5){good=0;if(++bad<2&&avg<33)return;bad=0;if(pr>min+.01){set(pr*(avg>33?.75:.87))}else if(stage<steps.length){steps[stage++].on();quietUntil=now+2500;if(stage>=2&&t!=='low')rememberTier(t==='high'?'medium':'low')}}
+   else{bad=0;if(avg<18){if(++good>=10){good=0;if(pr<max-.01)set(pr+.1)}}else good=0}}}}
 
 // ---- shader warm-up: compile the material kinds effects use, a few at a time while the game is idle, so the
 //      first time an effect plays it doesn't freeze while the graphics card compiles its shaders ----
