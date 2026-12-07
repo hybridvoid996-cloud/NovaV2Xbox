@@ -1,8 +1,8 @@
 // Nova Locker drawer: equip and buy everything from inside the park (opens from the Locker stall with E).
 // The game keeps running on the left; previews play on the demo hoop next to the stall.
-import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=105';
-import {wallet,fmt} from './wallet.mjs?v=106';
-import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=120';
+import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=112';
+import {wallet,fmt} from './wallet.mjs?v=113';
+import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=127';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const CELS=[['off','Off'],['flex','Flex'],['shimmy','Shimmy'],['sky','Point up'],['dab','Dab'],['small','Too small'],['bow','Bow']];
@@ -40,11 +40,11 @@ function paint(){root.replaceChildren();
  root.append(el('p','lk-note',tab==='fin'?'Plays when your shot wins the game. Everyone on that court gets the cinematic camera. Equip several and one plays at random.':tab==='aura'?'Wear one aura at a time. Everyone in the park sees it.':tab==='dunk'?'Plays when you dunk. Equip several and one plays at random.':'Plays at the hoop when you score. Everyone in the park sees it.'));
  const grid=el('div','lk-grid');
  if(ownedOnly&&!LIST.some(r=>wallet.owned.includes(r[0])))grid.append(emptyBox('Nothing here yet.'));
- if(tab==='fx')for(const [id,name,,tier,desc] of OWNER_FX){if(!wallet.owned.includes(id))continue;const eq=getOwnerFx(),c=el('div','lk-card lk-owner'+(eq?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
+ if(tab==='fx')for(const [id,name,,tier,desc] of OWNER_FX){if(!wallet.owned.includes(id))continue;const eq=getOwnerFx(id),c=el('div','lk-card lk-owner'+(eq?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
   const pv=el('button','lk-pv','▶');pv.type='button';pv.title='Preview on the practice hoop';pv.onclick=()=>api?.preview?.(id);const a=art(id);a.append(pv);
   const info=el('div','lk-info');info.append(el('span','lk-tier','Owner only · plays on made 3s'),el('b','',name),el('small','',desc));
   if(PALETTES[id]){const sw=el('div','lk-sw');const cur=getFxColor(id)||PALETTES[id][0][0];for(const [k,l,,css] of PALETTES[id]){const [x1,x2]=css.split(','),s=el('button');s.type='button';s.title=l;s.setAttribute('aria-pressed',String(k===cur));s.style.background=k==='rainbow'?'conic-gradient(#ff3d5a,#ffb020,#38ff7a,#3c9dff,#a66bff,#ff3d5a)':'linear-gradient(135deg,'+x1+' 50%,'+x2+' 50%)';s.onclick=()=>{setFxColor(id,k);paint()};sw.append(s)}info.append(sw)}
-  const act=el('button','lk-eq',eq?'Equipped':'Equip');act.type='button';if(eq)act.setAttribute('aria-pressed','true');act.onclick=()=>{setOwnerFx(!eq);paint()};c.append(a,info,act);grid.append(c)}
+  const act=el('button','lk-eq',eq?'Equipped':'Equip');act.type='button';if(eq)act.setAttribute('aria-pressed','true');act.onclick=()=>{setOwnerFx(!eq,id);paint()};c.append(a,info,act);grid.append(c)}
  const rows=[...LIST].sort((a,b)=>(wallet.owned.includes(b[0])-wallet.owned.includes(a[0]))||a[2]-b[2]);
  for(const [id,name,cost,tier] of rows){const mine=wallet.owned.includes(id);if(ownedOnly&&!mine)continue;const eq=on.includes(id),c=el('div','lk-card'+(eq?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
   const pv=el('button','lk-pv','▶');pv.type='button';pv.title='Preview on the demo hoop';pv.onclick=()=>api?.preview?.(id);

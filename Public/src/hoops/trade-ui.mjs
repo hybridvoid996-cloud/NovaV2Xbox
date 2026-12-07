@@ -1,6 +1,6 @@
 // Trading in the park: walk up to a player and press T to swap make effects. The server checks who owns what and
 // does the swap (hoopsReward trade ops); park messages only tell the other player there's an offer waiting.
-import {EFFECTS,DUNKS,OWNER_FX,AURAS} from './fx.mjs?v=105';
+import {EFFECTS,DUNKS,OWNER_FX,AURAS} from './fx.mjs?v=112';
 import {FINISHERS,DANCES} from './fx-list2.mjs?v=12';
 import {readPass} from './trust.mjs?v=8';
 
@@ -35,7 +35,7 @@ export function initTrade({wallet,net,callout,onOpen,onClose,sfx}){
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  const hint=document.createElement('div');hint.className='tr-hint';document.body.append(hint);let hintFor=null;
  const shown=new Set();let win=null;
- const myFx=async()=>{if(!wallet.pass||!wallet.peer)return [];const p=await readPass(wallet.pass,wallet.peer).catch(()=>null);const fx=(p?.fx||[]).filter(i=>i!=='owner_bells');return wallet.owner?fx:fx.filter(i=>wallet.owned.includes(i))};
+ const myFx=async()=>{if(!wallet.pass||!wallet.peer)return [];const p=await readPass(wallet.pass,wallet.peer).catch(()=>null);const fx=(p?.fx||[]).filter(i=>!i.startsWith('owner_'));return wallet.owner?fx:fx.filter(i=>wallet.owned.includes(i))};
  const chips=(list,sel,box,count)=>{box.replaceChildren();if(!list.length){box.innerHTML='<div class="tr-empty">Nothing to trade here</div>';return}
   for(const id of list.sort((a,b)=>pretty(a).localeCompare(pretty(b)))){const b=document.createElement('button');b.type='button';b.className='tr-it';b.style.setProperty('--t',TC[tierOf(id)]);b.textContent=pretty(id);b.title=tierOf(id);b.setAttribute('aria-pressed',String(sel.has(id)));
    b.onclick=()=>{if(sel.has(id))sel.delete(id);else if(sel.size<MAX)sel.add(id);b.setAttribute('aria-pressed',String(sel.has(id)));count()};box.append(b)}};
@@ -51,7 +51,7 @@ export function initTrade({wallet,net,callout,onOpen,onClose,sfx}){
   const count=()=>{$('.cg').textContent=give.size;$('.cw').textContent=get.size;go.disabled=!give.size&&!get.size};
   const [mine,theirs]=await Promise.all([myFx(),target.pass?readPass(target.pass,target.peer).then(p=>p?.fx||[]).catch(()=>[]):[]]);if(!win)return;
   const tset=new Set(theirs),mset=new Set(mine);
-  chips(mine.filter(i=>!tset.has(i)),give,$('.lg'),count);chips(wallet.owner?[]:theirs.filter(i=>!mset.has(i)&&i!=='owner_bells'),get,$('.lw'),count);
+  chips(mine.filter(i=>!tset.has(i)),give,$('.lg'),count);chips(wallet.owner?[]:theirs.filter(i=>!mset.has(i)&&!i.startsWith('owner_')),get,$('.lw'),count);
   if(wallet.owner)$('.lw').innerHTML='<div class="tr-empty">Owner accounts already have everything: you can gift effects</div>';
   if(!target.pass)msg.textContent=target.name+' is not signed in to Nova, so they can\'t trade.';
   go.onclick=async()=>{go.disabled=true;msg.textContent='Sending…';try{const r=await wallet.tradeOffer(target.peer,[...give],[...get]);net()?.shout({t:'trade',to:target.peer,id:r.id});sfx?.chime?.(.6);callout('Trade offer sent to '+target.name,'green');close()}

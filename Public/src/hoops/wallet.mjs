@@ -1,6 +1,6 @@
 // Nova Coins inside Nova Hoops. Everything that moves coins goes through Nova's server (signed-in account):
 // win rewards and jersey purchases (hoopsReward), blackjack (storeCasino), slots and coin flip (arcadeFast).
-import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=105';
+import {EFFECTS,DUNKS,OWNER_FX,AURAS,DANCES,FINISHERS} from './fx.mjs?v=112';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES} from './xmas-shop.mjs?v=2';
 import {unlockOwner,hasOwnerKey,forgetOwner,signOwner} from './trust.mjs?v=8';
