@@ -105,13 +105,26 @@ async function novaEngineResource(event){
  const report=(result,status=0)=>{
   event.waitUntil((async()=>{try{const page=await relayPage(event.clientId);page.postMessage({type:'nova-engine-resource',label,result,status,assetPath})}catch{}})());
  };
+ const recover=async()=>{
+  if(relative!=='ExtraContent/models/InExperience/InExperience.rbxm')return null;
+  try{
+   const backup=await fetch(new URL('startup/InExperience.bin',SCOPE).href,{cache:'no-cache',credentials:'same-origin'});
+   if(!backup.ok||/text\/html/i.test(backup.headers.get('content-type')||''))return null;
+   const bytes=await backup.arrayBuffer();
+   if(bytes.byteLength!==15714082)return null;
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+   if(hash!=='2ce41ba662748e2622765f666b862327faa3c4c96cdd330995c37c4f97119bed')return null;
+   report('recovered',200);
+   return new Response(bytes,{status:200,headers:{'content-type':'application/octet-stream','content-length':String(bytes.byteLength),'cross-origin-resource-policy':'same-origin'}});
+  }catch{return null}
+ };
  try{
   const response=await fetch(event.request);
   const html=/text\/html/i.test(response.headers.get('content-type')||'');
-  if(!response.ok||html)report(html?'unexpected-html':'http-error',response.status);
+  if(!response.ok||html){const replacement=await recover();if(replacement){response.body?.cancel().catch(()=>{});return replacement}report(html?'unexpected-html':'http-error',response.status);}
   else if(known.includes(file))report('loaded',response.status);
   return response;
- }catch(error){report('network-error');throw error}
+ }catch(error){const replacement=await recover();if(replacement)return replacement;report('network-error');throw error}
 }
 
 self.addEventListener('message',event=>{
