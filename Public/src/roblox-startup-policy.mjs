@@ -26,10 +26,13 @@ export function engineMilestone(text){
  return null;
 }
 export function engineWarning(text){
+ // Loading-screen metadata and thumbnails are decorative, not engine startup assets.
+ if(/\[LoadingScreen\] Failed to load experience details/i.test(text))return ['presentation-details','Experience details could not load; this does not block game startup.'];
+ if(/\[LoadingScreen\] Failed to load experience artwork|\[LoadingScreen\] Browser rejected image/i.test(text))return ['presentation-artwork','Experience artwork could not load; this does not block game startup.'];
  if(/no startup place id/i.test(text))return ['launch-missing','LAUNCH: The engine did not receive a startup place ID.'];
  if(/authentication failed|not authenticated|not authorized|invalid authentication/i.test(text))return ['engine-auth','AUTH: The engine reported a Roblox authentication failure.'];
  if(/(?:worker|pthread|thread)[\s\S]{0,70}(?:failed|exception|crashed)/i.test(text))return ['engine-worker','WORKER: A game runtime thread reported a startup failure.'];
- if(/(?:failed to (?:load|open)|could not load|download failed)/i.test(text))return ['engine-resource','RESOURCE: The engine could not load a required startup resource.'];
+ if(/(?:failed to (?:load|open)|could not load|download failed)/i.test(text)){const file=['WebClient.fsindex.txt','WebClient.metadata.json','PinnedFlags.json','WebClient-proxy.js','WebClient.wasm','WebClient.js','WasmPlayer.js'].find(name=>text.includes(name));return ['engine-resource'+(file?'-'+file:''),'RESOURCE: '+(file?file+' failed to load.':'The engine reported a resource load failure; the resource was not identified.')];}
  if(/(?:WebGL|WebGPU|shader|framebuffer)[\s\S]{0,70}(?:failed|unsupported|lost|incomplete)/i.test(text))return ['engine-graphics','GRAPHICS: The engine reported a rendering initialization failure.'];
  if(/\[LoadingScreen\] Engine failure/i.test(text))return ['engine-join-failed','JOIN: Roblox reported a game startup failure.'];
  return null;
@@ -46,6 +49,8 @@ export function startupWaitReason(seen){
  return 'The engine has not completed startup. Check the most recent browser, download, or graphics stage above.';
 }
 export async function selectGameRenderer({requested='',gpu,webgl,timeout=4000}){
+ // Prefer the proven WebGL path for automatic startup; adapter presence alone does not prove WebGPU engine compatibility.
+ if(!requested&&webgl())return {renderer:'webgl',fallback:false};
  if(requested==='webgl'){if(!webgl())throw Error('WebGL 2 is unavailable on this device.');return {renderer:'webgl',fallback:false};}
  let usable=false,timer;
  try{const adapter=await Promise.race([gpu?.requestAdapter({powerPreference:'high-performance'}),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeout)})]);usable=!!adapter&&(adapter.features.has('texture-compression-bc')||adapter.features.has('texture-compression-etc2'));}catch{}finally{clearTimeout(timer)}

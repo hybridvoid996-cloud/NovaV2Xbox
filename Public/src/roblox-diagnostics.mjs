@@ -1,5 +1,5 @@
 import {mountRobloxCursorCapture} from './roblox-cursor-capture.mjs';
-import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason} from './roblox-startup-policy.mjs';
+import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason} from './roblox-startup-policy.mjs?v=20261206-resource3';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
@@ -16,7 +16,7 @@ export async function startRobloxDiagnostics(){
  };
  const fail=value=>{const [code,message]=startupFailure(value);record('error-'+code,code+': '+message,{error:true});};
  instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceResponse(target,status){if(status<400)return;const host=target.hostname,kind=host==='gamejoin.roblox.com'?'Game join':host==='assetdelivery.roblox.com'||host.endsWith('.rbxcdn.com')?'Game asset':host==='clientsettingscdn.roblox.com'?'Game settings':'Roblox resource';record('resource-'+kind+'-'+status,kind+' request failed: HTTP '+status,{error:true})}};window.NovaRobloxDiagnostics=instance;
- record('diagnostic-version','Startup diagnostics v2');
+ record('diagnostic-version','Startup diagnostics v3');
  const browser=navigator.userAgent.match(/(?:Edg|Chrome|Firefox)\/(\d+)/)?.[0]||'Other browser';
  record('browser',browser+' · shared memory '+(globalThis.crossOriginIsolated?'available':'unavailable')+' · JSPI '+(typeof globalThis.WebAssembly?.Suspending==='function'?'available':'unavailable'));
  if(navigator.deviceMemory)record('memory','Browser-reported memory: '+navigator.deviceMemory+' GB; engine reserves about 2 GB');
@@ -31,7 +31,7 @@ export async function startRobloxDiagnostics(){
  const input=mountRobloxCursorCapture({onStatus:(id,text)=>record(id,text)});box.querySelector('[data-mouse]').onclick=()=>input.reset();
  const canvas=document.getElementById('canvas');canvas?.addEventListener('webglcontextlost',()=>record('context-lost','GRAPHICS: The browser lost the game graphics context.',{error:true}));
  const restores=[];
- for(const name of ['log','info','warn','error']){const original=console[name];console[name]=function(...args){try{const text=args.filter(a=>typeof a==='string').join(' '),milestone=engineMilestone(text);if(milestone)record(...milestone);{const warning=engineWarning(text);if(warning)record(warning[0],warning[1],{error:true});for(const value of args){if(value?.kind==='failure'&&Number.isInteger(value.errorCode)&&value.errorCode>=0&&value.errorCode<=99999)record('engine-code-'+value.errorCode,'Roblox startup error code: '+value.errorCode,{error:true})}} }catch{}return original.apply(this,args)};restores.push(()=>console[name]=original)}
+ for(const name of ['log','info','warn','error']){const original=console[name];console[name]=function(...args){try{const text=args.filter(a=>typeof a==='string').join(' '),milestone=engineMilestone(text);if(milestone)record(...milestone);{const warning=engineWarning(text);if(warning)record(warning[0],warning[1],{error:!warning[0].startsWith('presentation-')});for(const value of args){if(value?.kind==='failure'&&Number.isInteger(value.errorCode)&&value.errorCode>=0&&value.errorCode<=99999)record('engine-code-'+value.errorCode,'Roblox startup error code: '+value.errorCode,{error:true})}} }catch{}return original.apply(this,args)};restores.push(()=>console[name]=original)}
  const diagnostics=typeof BroadcastChannel==='function'?new BroadcastChannel('nova-roblox-game-diagnostics'):null;
  if(diagnostics)diagnostics.onmessage=({data})=>{
   if(data==='Game proxy engine loaded')return record('engine-loaded','Engine scripts loaded');
@@ -63,7 +63,8 @@ export async function startRobloxDiagnostics(){
  record('graphics-check','Checking graphics compatibility');
  try{
   const url=new URL(location.href),selected=await selectGameRenderer({requested:url.searchParams.get('renderer')||'',gpu:navigator.gpu,webgl:()=>{const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');if(!gl)return false;gl.getExtension('WEBGL_lose_context')?.loseContext();return true}});
-  if(selected.fallback){url.searchParams.set('renderer','webgl');history.replaceState(history.state,'',url.href);record('graphics-fallback','WebGPU unavailable; using compatible WebGL 2 instead')}
+  if(url.searchParams.get('renderer')!==selected.renderer){url.searchParams.set('renderer',selected.renderer);history.replaceState(history.state,'',url.href)}
+  if(selected.fallback){record('graphics-fallback','WebGPU unavailable; using compatible WebGL 2 instead')}
   else record('graphics-available','Graphics check passed: '+selected.renderer);
  }catch(error){fail(error);throw error}
  return instance;
