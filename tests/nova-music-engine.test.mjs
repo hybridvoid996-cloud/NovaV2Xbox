@@ -128,3 +128,23 @@ test('prompts that need a click are not auto-retried, and retries stop after six
  assert.match(engine.error,/keeps dropping/);assert.equal(retries,0);
  engine.destroy();
 });
+
+test('an unexpected buffered pause resumes the same audio without reloading or switching providers',async()=>{
+ const audio=new Audio();audio.readyState=4;let starts=0;const originalPlay=audio.play.bind(audio);audio.play=async()=>{starts++;return originalPlay()};
+ const engine=new NovaMusicEngine({audio});await engine.load({id:'void:123',title:'Song',duration:120});audio.currentTime=42;audio.dispatchEvent(new Event('timeupdate'));const source=audio.currentSrc,before=starts;
+ audio.pause();await new Promise(r=>setImmediate(r));assert.equal(starts,before+1);assert.equal(audio.paused,false);assert.equal(audio.currentTime,42);assert.equal(audio.currentSrc,source);assert.equal(engine.reconnects,0);
+ await engine.pause();await new Promise(r=>setImmediate(r));assert.equal(audio.paused,true);assert.equal(engine.shouldPlay,false);assert.equal(starts,before+1);engine.destroy();
+});
+test('watchdog stays armed after native playback progresses without a timeupdate callback',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const audio=new Audio();let fallbacks=0;const engine=new NovaMusicEngine({audio,request:async u=>u.includes('op=fallback')?(fallbacks++,Response.json({found:false})):reply(track(1))});await engine.load(track(1));audio.currentTime=10;t.mock.timers.tick(6500);assert.equal(fallbacks,0);assert.ok(engine.primaryTimer);t.mock.timers.tick(3500);await new Promise(r=>setImmediate(r));assert.equal(fallbacks,1);engine.destroy();t.mock.timers.reset();
+});
+test('returning to a healthy playing tab does not reload audio for an old error',async()=>{
+ const audio=new Audio(),engine=new NovaMusicEngine({audio});await engine.load({id:'void:123',title:'Song',duration:120});audio.currentTime=30;audio.dispatchEvent(new Event('playing'));let retries=0;engine.retry=async()=>retries++;engine.error='An old connection warning';engine.wake('visible');assert.equal(retries,0);assert.equal(engine.error,'');assert.equal(audio.currentTime,30);engine.destroy();
+});
+test('destroying a playing engine does not schedule recovery from its final pause event',async()=>{
+ const audio=new Audio();audio.readyState=4;const engine=new NovaMusicEngine({audio});await engine.load({id:'void:123',title:'Song',duration:120});audio.currentTime=20;engine.destroy();assert.equal(engine.shouldPlay,false);assert.equal(engine.primaryTimer,null);assert.equal(engine.healTimer,null);audio.dispatchEvent(new Event('waiting'));engine.wake('visible');assert.equal(engine.primaryTimer,null);assert.equal(audio.paused,true);
+});
+
+test('an explicit pause wins over queued unexpected-pause recovery',async()=>{
+ const audio=new Audio();audio.readyState=4;const engine=new NovaMusicEngine({audio});await engine.load({id:'void:123',title:'Song',duration:120});audio.currentTime=20;audio.dispatchEvent(new Event('playing'));audio.pause();await engine.pause();await new Promise(r=>setImmediate(r));assert.equal(audio.paused,true);assert.equal(engine.shouldPlay,false);engine.destroy();
+});
