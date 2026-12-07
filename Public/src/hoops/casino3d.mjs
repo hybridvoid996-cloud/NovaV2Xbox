@@ -429,31 +429,49 @@ export function buildCasino(scene,park,{createPlayer=null,lookFor=null}={}){
  {const bb=new THREE.Box3();g.updateMatrixWorld(true);for(const c of [...g.children]){bb.setFromObject(c);if(bb.isEmpty())continue;const a=g.worldToLocal(bb.min.clone()),b=g.worldToLocal(bb.max.clone());
   if(Math.max(a.x,b.x)<HX-1&&Math.min(a.x,b.x)>-HX+1&&Math.max(a.z,b.z)<HZ-1&&Math.min(a.z,b.z)>-HZ+1)inner.add(c)}}
  scene.add(inner);let innerFar=false;const center=g.position.clone(),FAR=80;
+ // colours the lights flip between every frame: made once (a new colour per bulb per frame made the garbage collector stutter)
+ const CC={white:new THREE.Color(0xffffff),bulb:new THREE.Color(0x8a5a10),blade:new THREE.Color(0x7a4a14),warm:new THREE.Color(0xfff2c0),dim:new THREE.Color(0x3a2a10),tmp:new THREE.Color(),e:new THREE.Euler()};
+ // ---- from inside the hall the park can only be seen through the entrance: outside things that can't be seen through
+ //      it skip drawing (about half the draw calls in here). Anything inside the hall (you, other players, the ball,
+ //      effects) always draws. Uses a spare layer, so it never fights the game's own hiding or the distance culling. ----
+ const HIDE=1<<29,hidden=new Map(),outside=[],own=new Set(),SP=new THREE.Sphere(),lc=V(),planes=[0,1,2,3].map(()=>new THREE.Plane());let listAt=0;
+ g.updateMatrixWorld(true);const door=[V(HX+.3,-.5,-5.4),V(HX+.3,-.5,5.4),V(HX+.3,HH+.3,5.4),V(HX+.3,HH+.3,-5.4)].map(v=>g.localToWorld(v)),doorMid=g.localToWorld(V(HX+.3,HH/2,0)),beyond=V();
+ const unhide=()=>{for(const [o,m] of hidden)if(o.layers.mask===HIDE)o.layers.mask=m;hidden.clear()};
+ const inHall=v=>{lc.copy(v);g.worldToLocal(lc);return lc.x<HX+.3&&lc.x>-HX&&Math.abs(lc.z)<HZ&&lc.y<HH+.5};
+ function portal(cam){const now=performance.now();lc.copy(cam);g.worldToLocal(lc);if(!(lc.x<HX-1&&lc.x>-HX&&Math.abs(lc.z)<HZ&&lc.y<HH)){if(hidden.size)unhide();return}
+  if(now>=listAt){listAt=now+1000;outside.length=0;own.clear();g.traverse(o=>own.add(o));inner.traverse(o=>own.add(o));
+   scene.traverse(o=>{if((o.isMesh&&!o.isInstancedMesh||o.isSprite)&&o.frustumCulled&&!own.has(o))outside.push(o)})}
+  beyond.subVectors(doorMid,cam).setLength(50).add(doorMid);   // a point seen straight through the middle of the doorway
+  for(let i=0;i<4;i++){const pl=planes[i].setFromCoplanarPoints(cam,door[i],door[(i+1)%4]);if(pl.distanceToPoint(beyond)<0)pl.negate()}
+  for(const o of outside){if(o.isSprite){SP.center.setFromMatrixPosition(o.matrixWorld);SP.radius=Math.max(o.scale.x,o.scale.y)}else{const b=o.boundingSphere||(o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere));if(!b){continue}SP.copy(b).applyMatrix4(o.matrixWorld)}
+   let see=inHall(SP.center);if(!see){see=true;const r=-(SP.radius+6);for(const pl of planes)if(pl.distanceToPoint(SP.center)<r){see=false;break}}
+   if(!see){if(o.layers.mask!==HIDE){hidden.set(o,o.layers.mask);o.layers.mask=HIDE}}else if(o.layers.mask===HIDE){o.layers.mask=hidden.get(o)??1;hidden.delete(o)}}}
  return {group:g,inner,stations,api,tick(t,dt=1/60,cam){
+   if(cam)portal(cam);else if(hidden.size)unhide();
    const far=!!cam&&cam.distanceTo(center)>FAR;if(far!==innerFar){innerFar=far;if(far)scene.remove(inner);else scene.add(inner)}
    if(far){for(const a of [...anims]){a.t+=dt;const k=Math.min(1,a.t/a.dur);try{a.step(k)}catch{}if(k>=1){anims.delete(a);a.done()}}return}
    for(const s of stations)s.ring.material.opacity=.55+.4*Math.sin(t*3);
    for(const c of chand)c.rotation.y=t*.15;
    for(const [i,n] of neon.entries())n.material.color.setHSL((t*.05+i*.15)%1,1,.6);
    // marquee bulbs chase around the arch
-   for(let i=0;i<NB;i++){const on=((i+Math.floor(t*12))%4)===0;mb.setColorAt(i,on?new THREE.Color(0xffffff):new THREE.Color(0x8a5a10))}mb.instanceColor.needsUpdate=true;
+   for(let i=0;i<NB;i++){const on=((i+Math.floor(t*12))%4)===0;mb.setColorAt(i,on?CC.white:CC.bulb)}mb.instanceColor.needsUpdate=true;
    for(const d of dealers)d.update(dt,0,{});
    for(const d of dice)d.rotation.y+=dt*.15;
-   for(const bb of blades){const n=bb.count,st=Math.floor(t*16);for(let i=0;i<n;i++)bb.setColorAt(i,((i+st)%5===0)?new THREE.Color(0xffffff):new THREE.Color(0x7a4a14));bb.instanceColor.needsUpdate=true}
-   for(let i=0;i<24;i++)cb.setColorAt(i,((i+Math.floor(t*8))%3===0)?new THREE.Color(0xffffff):new THREE.Color(0x8a5a10));cb.instanceColor.needsUpdate=true;
+   for(const bb of blades){const n=bb.count,st=Math.floor(t*16);for(let i=0;i<n;i++)bb.setColorAt(i,((i+st)%5===0)?CC.white:CC.blade);bb.instanceColor.needsUpdate=true}
+   for(let i=0;i<24;i++)cb.setColorAt(i,((i+Math.floor(t*8))%3===0)?CC.white:CC.bulb);cb.instanceColor.needsUpdate=true;
    for(const st of stations){if(st.kind==='roulette'){const U=st.table.userData;if(!U.spin){U.wheelAngle+=dt*.25;U.wheel.rotation.y=U.wheelAngle;if(U.ballTheta!=null){const b=U.ballTheta+U.wheelAngle;U.ball.position.set(U.center.x+Math.sin(b)*.38,U.center.y+.012,U.center.z+Math.cos(b)*.38)}}}
     if(st.kind==='wheel'){const U=st.wheel.userData;U.flapKick=Math.max(0,(U.flapKick||0)-dt*8);U.flap.rotation.x=-.6*U.flapKick;U.win=Math.max(0,(U.win||0)-dt);const fast=U.win>0;
-     for(let i=0;i<U.NB;i++){const on=((i+Math.floor(t*(fast?22:6)))%(fast?2:4))===0;U.bulbs.setColorAt(i,on?(fast?new THREE.Color().setHSL((t*2+i*.03)%1,1,.6):new THREE.Color(0xfff2c0)):new THREE.Color(0x3a2a10))}U.bulbs.instanceColor.needsUpdate=true;if(!U.spinning){U.angle+=dt*.05;U.spinner.rotation.x=U.angle}}}
+     for(let i=0;i<U.NB;i++){const on=((i+Math.floor(t*(fast?22:6)))%(fast?2:4))===0;U.bulbs.setColorAt(i,on?(fast?CC.tmp.setHSL((t*2+i*.03)%1,1,.6):CC.warm):CC.dim)}U.bulbs.instanceColor.needsUpdate=true;if(!U.spinning){U.angle+=dt*.05;U.spinner.rotation.x=U.angle}}}
    for(const st of stations){
     if(st.machine){const m=st.machine.userData;const now=performance.now()/1000;
      for(const r of m.reels){if(r.target!=null){const k=Math.min(1,Math.max(0,(now-r.t0)/r.dur));const e=1-Math.pow(1-k,3);r.angle=r.from+(r.target-r.from)*e;if(k>=1){r.angle=r.target;r.target=null;window.__casinoSfx?.('reel')}}else r.angle+=0;r.spin.rotation.z=-r.angle}
      m.lever=Math.max(0,m.lever-dt*1.6);m.leverPivot.rotation.z=-Math.sin(Math.min(1,m.lever)*Math.PI)*1.1;
-     m.win=Math.max(0,m.win-dt);const fast=m.win>0;for(let i=0;i<m.bulbN;i++){const on=((i+Math.floor(t*(fast?24:5)))%(fast?2:3))===0;m.bulbs.setColorAt(i,on?(fast?new THREE.Color().setHSL((t*2+i*.05)%1,1,.6):new THREE.Color(0xfff2c0)):new THREE.Color(0x3a2a10))}m.bulbs.instanceColor.needsUpdate=true;
+     m.win=Math.max(0,m.win-dt);const fast=m.win>0;for(let i=0;i<m.bulbN;i++){const on=((i+Math.floor(t*(fast?24:5)))%(fast?2:3))===0;m.bulbs.setColorAt(i,on?(fast?CC.tmp.setHSL((t*2+i*.05)%1,1,.6):CC.warm):CC.dim)}m.bulbs.instanceColor.needsUpdate=true;
      m.topper.material.emissiveIntensity=fast?.6+.6*Math.abs(Math.sin(t*14)):.6}
     if(st.stand&&!anims.size)st.stand.userData.coin.rotation.y=t*.6}
    for(const a of [...anims]){a.t+=dt;const k=Math.min(1,a.t/a.dur);try{a.step(k)}catch{}if(k>=1){anims.delete(a);a.done()}}
    // coins
    let n=0;for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.life-=dt;if(c.life<=0){coins.splice(i,1);continue}c.v.y-=12*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.y=Math.abs(c.v.y)*.35;c.v.x*=.6;c.v.z*=.6;c.w.multiplyScalar(.6)}c.r.addScaledVector(c.w,dt)}
-   for(const c of coins){tmpQ.setFromEuler(new THREE.Euler(c.r.x,c.r.y,0));tmpM.compose(c.p,tmpQ,tmpS);coinMesh.setMatrixAt(n++,tmpM)}coinMesh.count=n;coinMesh.instanceMatrix.needsUpdate=true;
+   for(const c of coins){tmpQ.setFromEuler(CC.e.set(c.r.x,c.r.y,0));tmpM.compose(c.p,tmpQ,tmpS);coinMesh.setMatrixAt(n++,tmpM)}coinMesh.count=n;coinMesh.instanceMatrix.needsUpdate=true;
    let m=0;for(let i=conf.length-1;i>=0;i--){const c=conf[i];c.life-=dt;if(c.life<=0||c.p.y<.02&&c.life<.3){conf.splice(i,1);continue}c.v.y-=6*dt;c.v.multiplyScalar(1-1.8*dt);c.v.y=Math.max(c.v.y,-1.1);c.p.addScaledVector(c.v,dt);if(c.p.y<.02){c.p.y=.02;c.v.set(0,0,0);c.w.set(0,0,0)}c.r.addScaledVector(c.w,dt)}
-   for(let i=0;i<conf.length;i++){const c=conf[i];tmpQ.setFromEuler(new THREE.Euler(c.r.x,c.r.y,c.r.z));tmpM.compose(c.p,tmpQ,tmpS);confMesh.setMatrixAt(m++,tmpM)}confMesh.count=m;confMesh.instanceMatrix.needsUpdate=true}}}
+   for(let i=0;i<conf.length;i++){const c=conf[i];tmpQ.setFromEuler(CC.e.set(c.r.x,c.r.y,c.r.z));tmpM.compose(c.p,tmpQ,tmpS);confMesh.setMatrixAt(m++,tmpM)}confMesh.count=m;confMesh.instanceMatrix.needsUpdate=true}}}

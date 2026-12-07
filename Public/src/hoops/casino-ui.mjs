@@ -3,7 +3,7 @@
 // Outcomes come from Nova's server (same games as the Nova Shop casino). When Nova isn't answering (or you are not
 // signed in) it switches to practice chips so the games still play; practice chips are not Nova Coins.
 import {wallet,fmt} from './wallet.mjs?v=105';
-import {slotIconURL,RED_NUMBERS,WHEEL_TABLES} from './casino3d.mjs?v=16';
+import {slotIconURL,RED_NUMBERS,WHEEL_TABLES} from './casino3d.mjs?v=17';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 let root=null,closeCb=null,sfx=null,station=null,api=null,practice=false;
 

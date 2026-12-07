@@ -12,8 +12,11 @@ function crateFace([c1,c2,c3],emblem){return canvasTex(256,256,(g,w,h)=>{g.fillS
  g.strokeStyle=c1;g.lineWidth=18;g.strokeRect(9,9,w-18,h-18);g.globalAlpha=.55;g.lineWidth=14;g.beginPath();g.moveTo(20,20);g.lineTo(w-20,h-20);g.moveTo(w-20,20);g.lineTo(20,h-20);g.stroke();g.globalAlpha=1;
  const rg=g.createRadialGradient(w/2,h/2,4,w/2,h/2,60);rg.addColorStop(0,'#ffffff');rg.addColorStop(.35,c2);rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.beginPath();g.arc(w/2,h/2,60,0,7);g.fill();
  g.fillStyle=c3;g.font='900 64px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(emblem,w/2,h/2+3)}).t}
-function crateMesh(c,size){const cols=c[5],face=crateFace(cols,c[1][0]),top=crateFace(cols,'★');const mats=[0,1,2,3,4,5].map(i=>new THREE.MeshStandardMaterial({map:i===2?top:face,roughness:.4,metalness:.25,emissive:new THREE.Color(cols[0]),emissiveIntensity:.18,emissiveMap:i===2?top:face}));
- const m=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),mats);m.castShadow=true;const halo=new THREE.Sprite(new THREE.SpriteMaterial({color:cols[0],transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,map:softTex()}));halo.scale.setScalar(size*2.6);m.add(halo);return m}
+function crateMesh(c,size){const cols=c[5],face=crateFace(cols,c[1][0]),top=crateFace(cols,'★');const mats=[face,top].map(t=>new THREE.MeshStandardMaterial({map:t,roughness:.4,metalness:.25,emissive:new THREE.Color(cols[0]),emissiveIntensity:.18,emissiveMap:t}));
+ const m=new THREE.Mesh(crateBox(size),mats);m.castShadow=true;const halo=new THREE.Sprite(new THREE.SpriteMaterial({color:cols[0],transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,map:softTex()}));halo.scale.setScalar(size*2.6);m.add(halo);return m}
+// a box whose four sides and bottom are one draw (the side picture) and whose top is another: 2 draws per crate, not 6
+function crateBox(size){const g=new THREE.BoxGeometry(size,size,size),idx=g.index.array,out=[],top=[];for(const gr of g.groups)(gr.materialIndex===2?top:out).push(...idx.slice(gr.start,gr.start+gr.count));
+ g.setIndex([...out,...top]);g.clearGroups();g.addGroup(0,out.length,0);g.addGroup(out.length,top.length,1);return g}
 let SOFT=null;function softTex(){if(SOFT)return SOFT;SOFT=canvasTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)}).t;return SOFT}
 
 export function buildShop(scene,park,{pos=[-67.6,12.2],rot=Math.PI/2}={}){

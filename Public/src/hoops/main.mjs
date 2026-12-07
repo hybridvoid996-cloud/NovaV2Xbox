@@ -5,25 +5,25 @@ import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=41';
 import {joinPark} from './net-park.mjs?v=41';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=30';
+import {createTeamGame} from './team.mjs?v=31';
 import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,getOwnerFx,getFxColor,getAura,getFin} from './menu.mjs?v=118';
 import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=104';
 import {buildLocker} from './locker.mjs?v=12';
 import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=98';
-import {buildShop} from './shop3d.mjs?v=11';
+import {buildShop} from './shop3d.mjs?v=12';
 import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=83';
 import {createOwner} from './owner.mjs?v=90';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
 import {wallet,fmt as fmtC} from './wallet.mjs?v=105';
-import {buildCasino} from './casino3d.mjs?v=16';
-import {openCasino,casinoView} from './casino-ui.mjs?v=111';
+import {buildCasino} from './casino3d.mjs?v=17';
+import {openCasino,casinoView} from './casino-ui.mjs?v=112';
 let TG=null;   // the team game being played (2v2 â€“ 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
-import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=23';
+import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=24';
 import * as sfx from './audio.mjs?v=16';
-import {tier,tierScale,bakeStatic,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=10';
+import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=11';
 import {startPerfHud} from './perf-hud.mjs?v=3';
 
 const $=id=>document.getElementById(id);
@@ -43,9 +43,22 @@ const park=buildPark(renderer,scene);
  if(debug)console.log('baked',r);if(TIER!=='high')park.sun.shadow.mapSize.set(1024,1024)}
 const ball=createBall(scene);let fxBusy=false;const culler=detailCuller(scene,camera);
 // the ball and every hoop (rim, net, backboard) are always drawn, however far
-ball.mesh.userData.noCull=1;if(ball.shadow)ball.shadow.userData.noCull=1;for(const c of [...park.courts,park.practice,park.arena])if(c?.hoop)for(const p of [c.hoop.group,c.hoop.rim,c.hoop.net])p.userData.noCull=1;setTimeout(()=>{try{warmShaders(renderer,scene,camera)}catch(e){console.warn('warm',e)}},2500);const casino=buildCasino(scene,park,{createPlayer,lookFor});// the locker sits by the practice hoop on the way to the casino; previews play on that hoop
+ball.mesh.userData.noCull=1;if(ball.shadow)ball.shadow.userData.noCull=1;for(const c of [...park.courts,park.practice,park.arena])if(c?.hoop)for(const p of [c.hoop.group,c.hoop.rim,c.hoop.net])p.userData.noCull=1;setTimeout(()=>{try{warmShaders(renderer,scene,camera)}catch(e){console.warn('warm',e)}},2500);const preStrip=new Set();scene.traverse(o=>preStrip.add(o));const casino=buildCasino(scene,park,{createPlayer,lookFor});// the locker sits by the practice hoop on the way to the casino; previews play on that hoop
 const locker=buildLocker(scene,park,{promos:shopPromos(),pos:[-59.4,12.2],rot:Math.PI/2,view:{pos:new THREE.Vector3(-50.5,5.5,-1.5),look:new THREE.Vector3(-74.5,2.6,12.9)}});ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);
 const shop=buildShop(scene,park,{pos:[-67.6,12.2],rot:Math.PI/2});
+// the casino, shop, locker and billboards are built after the park was merged, so they drew piece by piece (500-1000
+// draw calls on the west side). Merge their still pieces too, but never anything their code keeps a handle on to move,
+// hide or swap later, and the materials those pieces use only merge with themselves (so colour and glow changes still show).
+{const fresh=[],keep=[];scene.traverse(o=>{if(!preStrip.has(o))fresh.push(o)});
+ const refs=(v,d)=>{if(!v||d>3)return;if(v.isObject3D){keep.push(v);return}if(Array.isArray(v)){for(const x of v)refs(x,d+1)}else if(typeof v==='object'&&v.constructor===Object)for(const x of Object.values(v))refs(x,d+1)};
+ for(const o of fresh){refs(o.userData,0);if(o.userData.player)keep.push(o)}
+ const lock=new Set();for(const k of keep)k.traverse(o=>{for(const m of [].concat(o.material||[]))lock.add(m)});
+ const inner=new Set();casino.inner.traverse(o=>inner.add(o));const near=casino.group.position.clone();
+ const probe=()=>{for(let i=1;i<=4;i++){const t=i*1.37;casino.tick(t,1/60,near);shop.tick(t,1/60);locker.tick(t,1/60)}};
+ const r1=bakeStatic(scene,fresh.filter(o=>inner.has(o)),{exclude:keep,probe,into:casino.inner,lock}),r2=bakeStatic(scene,fresh.filter(o=>!inner.has(o)),{exclude:keep,probe,lock});
+ // what's left on moving parts (chandelier crystals, spinning signs...): merge the pieces each moving group holds
+ const r3=[casino.group,casino.inner,shop.group,locker.group].map(g=>compactGroups(g,{exclude:keep}));
+ if(debug)console.log('baked strip',r1,r2,r3)}
 // the court a match is being played on (its group is the game's coordinate space)
 let court=null;
 const arena={get hoop(){return (court||park.courts[0]).hoop},board:{draw(a,b,c){court?.sign.score(a,b,c)}},react(){}};
@@ -601,7 +614,7 @@ function rebuildMe(look){R.net?.update({look});if(!R.model)return;const was=R.mo
 // swap a player model for a new one in the same place (keeps the name tag) and free the old one's GPU memory
 function swapModel(o,next){const old=o.model.group,label=old.children.find(c=>c.isSprite),par=old.parent||scene;if(label)next.group.add(label);par.remove(old);if(next.group.parent!==par)par.add(next.group);next.group.position.copy(old.position);next.group.rotation.copy(old.rotation);next.group.scale.copy(old.scale);next.group.visible=old.visible;if(o.lastAnim)next.setState(o.lastAnim);disposeModel(old);o.model=next}
 // free a model's GPU memory (sprites = its name tag too); the shared ball textures stay
-function disposeModel(g,sprites=false){g.traverse(m=>{if(m.isSprite&&!sprites)return;if(!m.isSprite)m.geometry?.dispose();for(const mt of [].concat(m.material||[])){if(mt.map&&!mt.map.userData.shared)mt.map.dispose();mt.dispose()}})}
+function disposeModel(g,sprites=false){g.traverse(m=>{if(m.isSprite&&!sprites)return;if(!m.isSprite)m.geometry?.dispose();m.skeleton?.dispose();for(const mt of [].concat(m.material||[])){if(mt.map&&!mt.map.userData.shared)mt.map.dispose();mt.dispose()}})}
 // other players only cast shadows near the camera (a far shadow is a few pixels but costs a full extra draw)
 const TMPV=new THREE.Vector3(),TMPC=new THREE.Vector3(),SHADOW_D2=16*16;
 const peerLook=id=>id&&R.world?.players?.find(p=>p.id===id)?.look||null;
@@ -693,7 +706,7 @@ function paintMute(){const b=$('hp-mute');if(b){b.textContent=sfx.isMuted()?'ðŸ”
 $('hp-mute').onclick=()=>{sfx.initAudio();toggleMute()};paintMute();
 
 // test hook (only with ?debug): step the game with a fixed clock while the tab is in the background
-if(debug)window.__hoops={renderer,scene,camera,camPos,playOnCourt,get TG(){return TG},fx,owner,wallet,setTestKey,myMake,allPlayers,G,S,ball,R,park,get court(){return court},get me(){return me},get opp(){return opp},start,step(n=1,dt=1/60){for(let i=0;i<n;i++){S.testClock=(S.testClock??performance.now())+dt*1000;update(dt)}},key(t,c){dispatchEvent(new KeyboardEvent(t,{code:c}))}};
+if(debug)window.__hoops={renderer,scene,camera,camPos,casino,shop,locker,culler,AQ,playOnCourt,get TG(){return TG},fx,owner,wallet,setTestKey,myMake,allPlayers,G,S,ball,R,park,get court(){return court},get me(){return me},get opp(){return opp},start,step(n=1,dt=1/60){for(let i=0;i<n;i++){S.testClock=(S.testClock??performance.now())+dt*1000;update(dt)}},key(t,c){dispatchEvent(new KeyboardEvent(t,{code:c}))}};
 
 // start the loop once everything above exists
 frame();setTimeout(()=>$('hoops-loading').classList.add('done'),400);

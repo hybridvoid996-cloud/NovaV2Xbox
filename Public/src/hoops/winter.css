@@ -247,7 +247,7 @@ body .hp-bar i{background:var(--acc)}
 .wn-lights path{fill:none;stroke:#1c2a22;stroke-width:2}
 .wn-bulb{transform-box:fill-box;transform-origin:50% 0;animation:wn-twinkle var(--d,2.4s) ease-in-out var(--dl,0s) infinite}
 .wn-bulb ellipse{filter:drop-shadow(0 0 6px currentColor)}
-body:not(:has(#hp-lobby:not([hidden]))) .wn-lights,body.in-game .wn-lights,body.in-game .wn-snow{display:none}
+body:not(:has(#hp-lobby:not([hidden]))) .wn-lights,body:not(:has(#hp-lobby:not([hidden]))) .wn-snow,body.in-game .wn-lights,body.in-game .wn-snow{display:none}
 
 /* ============ motion ============ */
 @keyframes wn-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
