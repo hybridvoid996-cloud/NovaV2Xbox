@@ -1,6 +1,6 @@
 // Trading in the park: walk up to a player and press T to swap make effects. The server checks who owns what and
 // does the swap (hoopsReward trade ops); park messages only tell the other player there's an offer waiting.
-import {EFFECTS,DUNKS,OWNER_FX,AURAS} from './fx.mjs?v=109';
+import {EFFECTS,DUNKS,OWNER_FX,AURAS} from './fx.mjs?v=112';
 import {FINISHERS,DANCES} from './fx-list2.mjs?v=12';
 import {readPass} from './trust.mjs?v=8';
 
