@@ -28,7 +28,7 @@ function rollCrate(crate,skip){const pool=Object.keys(ITEMS).filter(i=>tierIn(cr
  const total=list.reduce((a,t)=>a+(crate.odds[t]||1),0);let r=randomInt(0,1e9)/1e9*total,tier=list[list.length-1];for(const t of list){r-=crate.odds[t]||1;if(r<=0){tier=t;break}}
  const items=byTier[tier];return {item:items[randomInt(0,items.length)],tier}}
 // owner-only effects: never sold, owners just have them
-export const OWNER_ONLY=['owner_bells','owner_skeleton'];
+export const OWNER_ONLY=['owner_bells','owner_skeleton','owner_che'];
 export const hoopsPay=(mode,wins)=>Math.floor((PAY[mode]||0)*(1+Math.min(1,(wins||0)*.02)));
 // owner commands players accept from a signed token
 export const OWNER_CMDS=['kick','launch','freeze','tiny','giant','strike','storm','launchall','bighead','dance','bring','fireworks','weather','announce','bellsmash','bomb','slam','dragonshot','ownfx'];
