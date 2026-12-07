@@ -6,7 +6,7 @@ export function moviePlaybackRoutes(item){
  const first=item.type==='tv'?'/watch/show/'+embed.split('/').slice(3).join('/'):'/watch/'+item.id;
  const cinejoy='https://cinejoy.pk'+(item.type==='tv'?'/watch/tv/'+embed.split('/').slice(3).join('/'):'/watch/movie/'+item.id);
  const primary=[cinejoy,'https://cno.to'+first,'https://framextv.xyz'+embed];
- return [...(item.playbackSource==='youshows'?youshowsPlaybackRoutes(item):[]),...primary,...urflixPlaybackRoutes(item),...cinevaPlaybackRoutes(item),...achcromaBackupRoutes(item),...abstractMovieRoutes(item),...movyPlaybackRoutes(item),...shuttlePlaybackRoutes(item)];
+ return [...(item.playbackSource==='youshows'?youshowsPlaybackRoutes(item):[]),...primary,...urflixPlaybackRoutes(item),...cinevaPlaybackRoutes(item),...achcromaBackupRoutes(item),...abstractMovieRoutes(item),...movyPlaybackRoutes(item),...shuttlePlaybackRoutes(item),...newMovieServiceRoutes(item)];
 }
 export function cinevaPlaybackRoutes(item) {
  if (!['movie', 'tv'].includes(item.type)) return [];
@@ -50,3 +50,12 @@ export function watchedPlaybackRoutes(item){if(!['movie','tv'].includes(item.typ
 export function movieSelectableRoutes(item){return [...moviePlaybackRoutes(item),...watchedPlaybackRoutes(item)]}
 
 export function youshowsPlaybackRoutes(item){if(!['movie','tv'].includes(item.type))return [];const path=item.type==='movie'?'movie/'+item.id:'tv/'+item.id+'/'+(Number(item.season)||1)+'/'+(Number(item.episode)||1);return ['https://vidy.st/'+path+'?autoplay=true&nextEpisode=false&autoplayNextEpisode=false','https://vidfast.vc/'+path+'?autoPlay=true','https://vidbolt.xyz/'+path+'?autoPlay=true'];}
+
+export function newMovieServiceRoutes(item){
+ if(!['movie','tv'].includes(item.type))return [];
+ const path=movieEmbedPath(item),parts=path.split('/');
+ const query=new URLSearchParams({type:item.type,id:String(item.id)});
+ if(item.type==='tv'){query.set('s',parts[4]);query.set('e',parts[5]);}
+ return ['https://vaplayer.ru'+path,'https://flaxfer.lol/watch?'+query];
+}
+export function movieProviderLabel(value){const host=new URL(value).hostname.replace(/^www\./,'');return host==='vaplayer.ru'?'NovaShow':host==='flaxfer.lol'?'Flaxfer (experimental)':host;}
