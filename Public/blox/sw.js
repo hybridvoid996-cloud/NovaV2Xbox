@@ -90,3 +90,10 @@ async function relay(clientId, message) {
     page.postMessage({ type: "blox-fetch", ...message }, transfer);
   });
 }
+
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='nova-blox-claim'||event.source?.type!=='window')return;
+ let client;try{client=new URL(event.source.url)}catch{return}
+ if(client.origin!==self.location.origin||!client.pathname.startsWith(SCOPE.pathname))return;
+ event.waitUntil(self.clients.claim());
+});

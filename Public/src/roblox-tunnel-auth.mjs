@@ -10,6 +10,7 @@ export function prepareGameProxy(){
   const stage=(id,message)=>{line.textContent=message;window.NovaRobloxDiagnostics?.record(id,message)};
   stage('worker-update','Updating game connection…');
   await deadline((await import('./roblox-worker-ready.mjs')).refreshRobloxWorker(),30000,'The connection worker did not finish updating.');
+  stage('worker-controlled','Roblox connection worker controls this game tab');
   stage('authorization','Checking Nova game authorization…');
   let authTimer;
   const {auth}=await Promise.race([import('./account-firebase.js'),new Promise((_,reject)=>{authTimer=setTimeout(()=>reject(Error('Nova sign-in did not finish loading. Reopen Nova and sign in again.')),20000)})]).finally(()=>clearTimeout(authTimer));
