@@ -21,7 +21,11 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const target = new URL(request.url);
-  if (!/^https?:/.test(target.protocol) || target.origin === self.location.origin) return;
+  if (!/^https?:/.test(target.protocol)) return;
+  if (target.origin === self.location.origin) {
+    if (request.method === 'GET' && target.pathname.startsWith(SCOPE.pathname + 'engine/')) event.respondWith(novaEngineResource(event));
+    return;
+  }
   // Nova/Firebase authentication and the game relay must never wait on the
   // Roblox page's HTTP relay, which only starts after authentication finishes.
   if (!['roblox.com', 'rbxcdn.com', 'robloxusercontent.com', 'rbx.com'].some(domain => target.hostname === domain || target.hostname.endsWith('.' + domain))) return;
@@ -89,6 +93,23 @@ async function relay(clientId, message) {
     const transfer = message.body ? [channel.port2, message.body] : [channel.port2];
     page.postMessage({ type: "blox-fetch", ...message }, transfer);
   });
+}
+
+async function novaEngineResource(event){
+ const path=new URL(event.request.url).pathname;
+ const file=path.split('/').pop();
+ const known=['WasmPlayer.js','WebClient-proxy.js','WebClient.js','WebClient.wasm','WebClient.fsindex.txt','PinnedFlags.json','shaders_glsles3_web.pack','shaders_webgpu.pack'];
+ const label=known.includes(file)?file:(/\.pack$/.test(file)?'engine pack':/\.(?:ttf|otf)$/.test(file)?'engine font':'engine asset');
+ const report=(result,status=0)=>{
+  event.waitUntil((async()=>{try{const page=await relayPage(event.clientId);page.postMessage({type:'nova-engine-resource',label,result,status})}catch{}})());
+ };
+ try{
+  const response=await fetch(event.request);
+  const html=/text\/html/i.test(response.headers.get('content-type')||'');
+  if(!response.ok||html)report(html?'unexpected-html':'http-error',response.status);
+  else if(known.includes(file))report('loaded',response.status);
+  return response;
+ }catch(error){report('network-error');throw error}
 }
 
 self.addEventListener('message',event=>{
