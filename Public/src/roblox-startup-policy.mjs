@@ -27,7 +27,7 @@ export function engineMilestone(text){
 }
 export function engineWarning(text){
  if(/\[LoadingScreen\] Failed to load experience details/i.test(text))return ['presentation-details','Experience details failed to load; this does not stop the engine.'];
- if(/\[LoadingScreen\] Failed to load experience artwork|\[LoadingScreen\] Browser rejected image/i.test(text))return ['presentation-artwork','Experience artwork failed to load; this does not stop the engine.'];
+ if(/\[LoadingScreen\] Failed to load experience (?:artwork|icon|background)|\[LoadingScreen\] Browser rejected image/i.test(text))return ['presentation-artwork','Experience artwork failed to load; this does not stop the engine.'];
  if(/no startup place id/i.test(text))return ['launch-missing','LAUNCH: The engine did not receive a startup place ID.'];
  if(/authentication failed|not authenticated|not authorized|invalid authentication/i.test(text))return ['engine-auth','AUTH: The engine reported a Roblox authentication failure.'];
  if(/(?:worker|pthread|thread)[\s\S]{0,70}(?:failed|exception|crashed)/i.test(text))return ['engine-worker','WORKER: A game runtime thread reported a startup failure.'];

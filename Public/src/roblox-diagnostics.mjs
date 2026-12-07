@@ -15,7 +15,7 @@ export async function startRobloxDiagnostics(){
  };
  const fail=value=>{const [code,message]=startupFailure(value);record('error-'+code,code+': '+message,{error:true});};
  instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceRequested(target){const kind=robloxResourceKind(target);record('request-start-'+kind,kind+' HTTP request started')},resourceResponse(target,status){const kind=robloxResourceKind(target);record('resource-'+kind+'-'+status,kind+' HTTP response: '+status,{error:status>=400})}};window.NovaRobloxDiagnostics=instance;
- record('diagnostic-version','Startup diagnostics v5');
+ record('diagnostic-version','Startup diagnostics v6');
  const resourceLabels=new Set(['WasmPlayer.js','WebClient-proxy.js','WebClient.js','WebClient.wasm','WebClient.fsindex.txt','PinnedFlags.json','shaders_glsles3_web.pack','shaders_webgpu.pack','engine pack','engine font','engine asset']);
  navigator.serviceWorker?.addEventListener('message',event=>{
   if(event.source!==navigator.serviceWorker.controller)return;
@@ -23,7 +23,9 @@ export async function startRobloxDiagnostics(){
   const status=Number.isInteger(data.status)&&data.status>=0&&data.status<=599?data.status:0;
   const descriptions={loaded:'loaded', 'http-error':'HTTP failure', 'unexpected-html':'received a web page instead of an engine file', 'network-error':'download blocked or interrupted'};
   if(!Object.hasOwn(descriptions,data.result))return;
-  record('engine-file-'+data.label+'-'+data.result,'STARTUP FILE: '+data.label+' — '+descriptions[data.result]+(status?' (HTTP '+status+')':''),{error:data.result!=='loaded'});
+  const path=typeof data.assetPath==='string'&&/^[A-Za-z0-9_@ .()+%/-]{1,220}$/.test(data.assetPath)?data.assetPath:data.label;
+  const optional=/^WebClient\.wasm\.(?:br|gz)$/.test(path);
+  record('engine-file-'+path+'-'+data.result,(optional?'COMPRESSION PROBE: ':'STARTUP FILE: ')+path+' — '+descriptions[data.result]+(status?' (HTTP '+status+')':'')+(optional?' (loader will try its fallback)':''),{error:data.result!=='loaded'&&!optional});
  });
  const browser=navigator.userAgent.match(/(?:Edg|Chrome|Firefox)\/(\d+)/)?.[0]||'Other browser';
  record('browser',browser+' · shared memory '+(globalThis.crossOriginIsolated?'available':'unavailable')+' · JSPI '+(typeof globalThis.WebAssembly?.Suspending==='function'?'available':'unavailable'));
