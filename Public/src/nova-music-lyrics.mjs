@@ -73,7 +73,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  earlier.onclick=()=>nudge(.25);later.onclick=()=>nudge(-.25);syncRow.append(earlier,syncValue,later);paintOffset();
  const hint=el('p','nmc-lyrics-hint','Tap any line to jump there');
  const meta=el('div','nmc-lyrics-meta');meta.append(eyebrow,title,subtitle);
- heading.append(artWrap,meta,progress,controls,followButton,syncRow,hint);
+ heading.append(artWrap,meta,progress,controls);
 
  // ---- lyrics (right) ----
  const body=el('div','nmc-lyrics-lines'),credit=el('a','nmc-lyrics-credit','Lyrics provided by LRCLIB');
@@ -82,7 +82,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  body.setAttribute('aria-label','Song lyrics');body.tabIndex=0;
  // You scroll the lyrics yourself: stop following for a while, then pick back up.
  let userScrollUntil=0;body.addEventListener('wheel',()=>{userScrollUntil=performance.now()+3500},{passive:true});body.addEventListener('touchmove',()=>{userScrollUntil=performance.now()+3500},{passive:true});
- function scrollTo(b){b.scrollIntoView({block:'center',behavior:reduced()?'auto':'smooth'})}
+ function scrollTo(b){const line=b.getBoundingClientRect(),pane=body.getBoundingClientRect();body.scrollTo({top:body.scrollTop+line.top-pane.top-(body.clientHeight-line.height)/2,behavior:reduced()?'auto':'smooth'})}
 
  // Split a line into word spans once (spaces stay as plain text so wrapping is natural).
  function words(b,row){if(b._words)return b._words;b.replaceChildren();const spans=[];
