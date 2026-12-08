@@ -5,6 +5,12 @@ const rect=(width=800,height=450)=>({width,height});
 const video=(extra={})=>({getBoundingClientRect:()=>rect(),readyState:4,currentTime:42,duration:1300,ended:false,error:null,...extra});
 const doc=(videos=[],frames=[])=>({defaultView:{getComputedStyle:()=>({display:'block',visibility:'visible'})},querySelectorAll:tag=>tag==='video'?videos:frames});
 const frame=contentDocument=>({contentDocument,getBoundingClientRect:()=>rect()});
+test('a failed internal HiAnime server keeps native server selection available instead of replacing the whole provider',()=>{
+ const child=doc();child.body={innerText:"We can't find the file you are looking for. Error Code: 410"};
+ const parent=doc([],[frame(child)]);parent.documentElement={dataset:{novaAnimeServerChoices:'true'}};
+ const state=readMoviePlayback(frame(parent));assert.equal(state.error,false);assert.equal(state.interactive,true);assert.equal(state.awaitingUser,true);
+ delete parent.documentElement;assert.equal(readMoviePlayback(frame(parent)).error,true);
+});
 test('readiness and playback progress are detected inside nested provider frames without messages',()=>{
  const state=readMoviePlayback(frame(doc([],[frame(doc([],[frame(doc([video()]))]))])));
  assert.equal(state.ready,true);assert.equal(state.currentTime,42);assert.equal(state.duration,1300);

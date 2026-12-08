@@ -70,6 +70,11 @@ test('episode routes apply Nova audio preferences and HiAnime starts with the re
  assert(hi.includes('&quot;lang&quot;:&quot;sub&quot;'));assert.match(hi,/<button class="hk-srv lit" data-version="sub" aria-pressed="true"/);assert.match(hi,/<button class="hk-srv" data-version="dub" aria-pressed="false"/);
  assert(hi.includes('#hk-player{position:fixed'));assert(hi.includes('body:has(#hk-player){visibility:hidden'));
 });
+test('HiAnime keeps its own server buttons visible and prefers the available Warp player',()=>{
+ const html='<head></head><div id="hk-player"></div><section class="hk-servers"><button class="hk-srv lit" data-version="sub" data-server="backup" aria-pressed="true">Ryu</button><button class="hk-srv" data-version="sub" data-server="tryembed" aria-pressed="false">Warp</button></section>';
+ const result=animePlayerHTML(html,'https://hianime.ms/watch-black-clover-episode-1-1cd72?lang=sub');
+ assert.match(result,/<button class="hk-srv lit" data-version="sub" data-server="tryembed" aria-pressed="true">Warp/);assert.match(result,/\.hk-servers \*\{visibility:visible!important/);assert.match(result,/novaAnimeServerChoices/);
+});
 
 test('Anime tab returns its bundled catalog promptly even when every service hangs',async()=>{
  const never=()=>new Promise(()=>{}),handler=withMovieBackup(never,{request:never});

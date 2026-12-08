@@ -1,11 +1,12 @@
 import {isMovieProviderError} from './movie-provider-error.mjs?v=20261203-sandbox1';
 // Provider players can live several frames below the watch page.
 export function readMoviePlayback(frame,session='',includeVideo=false){
- const visited=new Set();let best=null,providerError=false,interactive=false,awaitingUser=false,userPlay=false;
+ const visited=new Set();let best=null,providerError=false,interactive=false,awaitingUser=false,userPlay=false,serverChoices=false;
  function scan(doc,depth){
   if(!doc||visited.has(doc)||depth>6)return;visited.add(doc);
   try{
    const bridge=doc.documentElement?.dataset;
+   if(depth===0&&bridge?.novaAnimeServerChoices==='true')serverChoices=true;
    if(session&&bridge?.novaMovieToken===session&&Math.abs(Date.now()-Number(bridge.novaMovieHeartbeat))<15000){
     const action=bridge.novaMovieAction;
     if(action==='novaMovieInteractive'){interactive=true;awaitingUser=bridge.novaMovieAwaitingUser==='true'}
@@ -29,5 +30,5 @@ export function readMoviePlayback(frame,session='',includeVideo=false){
  }
  try{scan(frame.contentDocument,0)}catch{}
  // An unrelated broken frame must never replace a healthy movie.
- return best?.ready&&!best.error?best:providerError?{...best,ready:false,error:true,providerError:true}:best||interactive||userPlay?{...best,interactive,awaitingUser,userPlay}:null;
+ return best?.ready&&!best.error?best:providerError&&serverChoices?{...best,ready:false,error:false,interactive:true,awaitingUser:true,userPlay}:providerError?{...best,ready:false,error:true,providerError:true}:best||interactive||userPlay?{...best,interactive,awaitingUser,userPlay}:null;
 }

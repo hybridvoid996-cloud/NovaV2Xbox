@@ -9,7 +9,7 @@ test('Spider-Man and other movies have distinct fallback player routes',()=>{
 test('series preserve the episode and sanitize invalid episode numbers consistently',()=>{
  assert.deepEqual(moviePlaybackRoutes({type:'tv',id:1396,season:2,episode:3}).slice(0,3),['https://cinejoy.pk/watch/tv/1396/2/3','https://cno.to/watch/show/1396/2/3','https://framextv.xyz/embed/tv/1396/2/3']);
  assert.deepEqual(moviePlaybackRoutes({type:'tv',id:1396,season:-4,episode:1.5}).slice(0,3),['https://cinejoy.pk/watch/tv/1396/1/1','https://cno.to/watch/show/1396/1/1','https://framextv.xyz/embed/tv/1396/1/1']);
- assert.deepEqual(moviePlaybackRoutes({type:'anime',id:21,episode:2,audio:'dub'}),['https://framextv.xyz/embed/anime?id=21&type=anime&episode=2&sub_type=dub']);
+ assert.deepEqual(moviePlaybackRoutes({type:'anime',id:21,episode:2,audio:'dub'}),['https://framextv.fun/embed/anime?id=21&type=anime&episode=2&sub_type=dub']);
  assert.throws(()=>moviePlaybackRoutes({type:'movie',id:'../bad'}));
  assert.throws(()=>moviePlaybackRoutes({type:'invalid',id:1}));
 });
@@ -43,5 +43,5 @@ test('anime never silently falls back to a TV source with unverified audio',()=>
 
 test('anime playback uses verified Ani.pm and HiAnime plus native Frame anime IDs, never movie backups',()=>{
  const item={type:'anime',id:'21',episode:3,audio:'sub',animePlayers:[{provider:'anipm',id:'21',path:'/ani/one-piece-21-valid'},{provider:'hianime',id:'21',path:'/watch-one-piece-episode-{episode}-1a877'}],playbackBackup:{audio:'sub',type:'movie',id:'550'}};
- const routes=moviePlaybackRoutes(item);assert.equal(routes.length,3);assert.deepEqual(routes.map(v=>new URL(v).hostname),['anipm.pk','hianime.ms','framextv.xyz']);assert(routes.slice(0,2).every(v=>v.includes('episode-3')));const frame=new URL(routes[2]);assert.equal(frame.searchParams.get('id'),'21');assert.equal(frame.searchParams.get('episode'),'3');assert.equal(frame.searchParams.get('type'),'anime');
+ const routes=moviePlaybackRoutes(item);assert.equal(routes.length,3);assert.deepEqual(routes.map(v=>new URL(v).hostname),['anipm.pk','hianime.ms','framextv.fun']);assert(routes.slice(0,2).every(v=>v.includes('episode-3')));const frame=new URL(routes[2]);assert.equal(frame.searchParams.get('id'),'21');assert.equal(frame.searchParams.get('episode'),'3');assert.equal(frame.searchParams.get('type'),'anime');
 });
