@@ -12,6 +12,7 @@ export async function readAnimeImage(transport,value){
  }throw Error('Too many artwork redirects');
 }
 export function bindAnimeImageFallback(image,value,{connect,onFailure=()=>{}}){
+ const original=image.src;image.dataset.novaAnimeImageRecovery=original;
  let attempted=false,objectURL;
  const release=()=>{if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}};
  image.addEventListener('load',release);
@@ -20,8 +21,18 @@ export function bindAnimeImageFallback(image,value,{connect,onFailure=()=>{}}){
   try{
    const key=animeArtwork(value).href;
    let job=cache.get(key);if(!job){job=limited(async()=>readAnimeImage((await connect()).transport,key));cache.set(key,job);if(cache.size>24)cache.delete(cache.keys().next().value);job.catch(()=>{if(cache.get(key)===job)cache.delete(key)})}
-   const blob=await job;if(!image.isConnected)return;objectURL=URL.createObjectURL(blob);image.src=objectURL;
-  }catch{if(image.isConnected)onFailure()}
+   const blob=await job;if(!image.isConnected||image.src!==original)return;objectURL=URL.createObjectURL(blob);image.src=objectURL;
+  }catch{if(image.isConnected&&image.src===original)onFailure()}
  };
  return ()=>{release();image.onerror=null;image.removeEventListener('load',release)};
+}
+
+// Covers, hero artwork, hover previews and episode stills use the same recovery.
+export function installAnimeImageRecovery(root,{connect}){
+ const failed=event=>{
+  const image=event.target;if(image?.tagName!=='IMG'||image.dataset.novaAnimeImageRecovery===image.src)return;
+  let source;try{const url=new URL(image.src,location.href);source=animeArtwork(url.pathname==='/api/movies'&&url.searchParams.get('op')==='image'?url.searchParams.get('url'):url.href).href}catch{return}
+  bindAnimeImageFallback(image,source,{connect});image.onerror();
+ };
+ root.addEventListener('error',failed,true);return ()=>root.removeEventListener('error',failed,true);
 }
