@@ -1,8 +1,8 @@
 // Nova Locker drawer: equip and buy everything from inside the park (opens from the Locker stall with E).
 // The game keeps running on the left; previews play on the demo hoop next to the stall.
-import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=112';
-import {wallet,fmt} from './wallet.mjs?v=113';
-import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=128';
+import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=114';
+import {wallet,fmt} from './wallet.mjs?v=115';
+import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=130';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const CELS=[['off','Off'],['flex','Flex'],['shimmy','Shimmy'],['sky','Point up'],['dab','Dab'],['small','Too small'],['bow','Bow']];

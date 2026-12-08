@@ -1,8 +1,8 @@
 // Nova Park front menu: Play · Character · Settings · Credits, plus the in-game pause menu.
 // Character looks and settings are saved in this browser.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {wallet,fmt} from './wallet.mjs?v=113';
-import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=112';
+import {wallet,fmt} from './wallet.mjs?v=115';
+import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=114';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES,bundleCost,dailyPicks,msToReset} from './xmas-shop.mjs?v=2';
 // the aura I wear (one at a time); '' = none
@@ -32,7 +32,7 @@ export const SHOP=[['pinstripe','Pinstripe',15000,'Thin white pinstripes'],['cit
 SHOP.push(XMAS_JERSEY);
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?{...d,...v}:d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',view:'auto',saver:'auto',hints:true,cam3:true});
+export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',view:'auto',saver:'auto',hints:true,cam3:true,res:'auto',shadows:'auto',fpsCap:0,boards:'auto'});
 // graphics used to default to High, which is too much for school laptops: move everyone to Auto once
 SETTINGS.perfHud=!!SETTINGS.perfHud;
 if(SETTINGS.qv!==2){SETTINGS.quality='auto';SETTINGS.qv=2;save('nova_hoops_settings',SETTINGS)}
@@ -167,6 +167,11 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   const feat=tierFilter==='All'?[...LIST.filter(x=>x[3]==='Secret'),[...LIST].reverse().find(x=>x[3]==='Mythic')].filter(Boolean):[];for(const x of feat)SH.append(card(x,true));
   const grid=el('div','hm-grid');for(const x of shown)if(!feat.includes(x))grid.append(card(x));SH.append(grid)}
  paintShop();wallet.on(()=>{if(current==='character')paint();paintShop()});
+ // bundle promo on the Play screen: one click opens Shop → Bundles
+ {const promo=el('button','hm-promo');promo.type='button';$('hp-enter')?.after(promo);
+  const paintPromo=()=>{const b=BUNDLES[0];if(!b){promo.hidden=true;return}const cost=bundleCost(b,priceOf,id=>wallet.owned.includes(id));promo.hidden=!cost.missing.length;const save=cost.full?Math.round((1-b.price/cost.full)*100):0;
+   promo.replaceChildren(el('span','hm-promo-tag',b.tag),el('b','',b.name),el('small','',b.items.length+' items in one'+(save>0?' · save '+save+'%':'')),el('em','hm-promo-go','See bundle'))};
+  promo.onclick=()=>{shopTab='bundles';tierFilter='All';show('shop');paintShop()};paintPromo();wallet.on(paintPromo)}
  // ---- settings ----
  const SP=$('hm-settings');
  function srow(label,content,hint){const r=el('div','hm-row');const l=el('span','hm-label',label);if(hint)l.append(el('small','',hint));r.append(l,content);SP.append(r)}
@@ -177,7 +182,11 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   srow('Invert look',seg('invert',[[false,'Off'],[true,'On']]));
   srow('Volume',slider('volume',0,1,.05));
   srow('Weather',seg('weather',[['auto','Auto'],['sunset','Sunset'],['day','Day'],['snow','Snow'],['night','Night']]),'Auto: the park weather everyone sees. Others change only your screen');
-  srow('Graphics',seg('quality',[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]));
+  srow('Graphics',seg('quality',[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low'],['potato','Potato']]),'Potato: the lightest look, for very slow school laptops');
+  srow('Resolution',seg('res',[['auto','Auto'],[1,'100%'],[.75,'75%'],[.5,'50%']]),'Lower draws fewer pixels: the biggest FPS boost. Auto adjusts by itself');
+  srow('Shadows',seg('shadows',[['auto','Auto'],['on','On'],['off','Off']]),'Off is a big FPS boost on weak graphics chips');
+  srow('FPS limit',seg('fpsCap',[[0,'Off'],[60,'60'],[30,'30']]),'A cap keeps a laptop cooler, so it slows down less after a few minutes');
+  srow('Moving billboards',seg('boards',[['auto','Auto'],['on','On'],['off','Still']]),'Still: the park ads stop animating. Saves work every frame');
   srow('Render distance',seg('view',[['auto','Auto'],['far','Far'],['medium','Medium'],['near','Near']]),'Near draws less of the far park: more FPS. Effects always show');
   srow('Performance mode',seg('saver',[['auto','When unplugged'],['on','On'],['off','Off']]),'Lower resolution, no shadows, shorter view. Auto turns it on when a laptop is unplugged');
   srow('Performance info',seg('perfHud',[[false,'Off'],[true,'On']]),'FPS and graphics check · F3');

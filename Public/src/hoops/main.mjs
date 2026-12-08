@@ -2,40 +2,42 @@
 // In 1v1 the host's game owns the ball, scoring and rules; each player moves their own player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
-import {buildPark} from './park.mjs?v=42';
-import {joinPark} from './net-park.mjs?v=42';
+import {buildPark} from './park.mjs?v=44';
+import {joinPark} from './net-park.mjs?v=44';
 import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=1';
 import {pickPark} from './park-picker.mjs?v=1';
+import {BUNDLES} from './xmas-shop.mjs?v=2';
+import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=33';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=128';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=112';
-import {buildLocker} from './locker.mjs?v=13';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=107';
+import {createTeamGame} from './team.mjs?v=35';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=130';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=114';
+import {buildLocker} from './locker.mjs?v=15';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=109';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=92';
-import {createOwner} from './owner.mjs?v=97';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=94';
+import {createOwner} from './owner.mjs?v=99';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=8';
+import {initTrade} from './trade-ui.mjs?v=10';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=113';
-import {buildCasino} from './casino3d.mjs?v=17';
-import {openCasino,casinoView} from './casino-ui.mjs?v=120';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=115';
+import {buildCasino} from './casino3d.mjs?v=18';
+import {openCasino,casinoView} from './casino-ui.mjs?v=123';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
-import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=25';
+import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=27';
 import * as sfx from './audio.mjs?v=16';
-import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL} from './perf.mjs?v=13';
-import {startPerfHud} from './perf-hud.mjs?v=4';
+import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL,potatoMaterials,cheapenGloss} from './perf.mjs?v=15';
+import {startPerfHud} from './perf-hud.mjs?v=6';
 import {watchGfx} from './gfx-tip.mjs?v=1';
 
 const $=id=>document.getElementById(id);
 const debug=/[?&]debug/.test(location.search);
 const canvas=$('hoops-canvas');
 // weak computers (school laptops): no antialiasing, lower resolution, cheaper or no shadows (see perf.mjs)
-const TIER=tier();let SHADOW_EVERY=1,shadowBase=1,shadowN=0;
+const TIER=tier();let SHADOW_EVERY=1,shadowBase=1,shadowN=0,potatoOn=false,capLast=0;
 // shadow map size: smaller is cheaper every frame (a new size takes effect the next time the shadow is drawn)
 const shadowSize=n=>{const sh=park?.sun?.shadow;if(!sh||sh.mapSize.x===n)return;sh.mapSize.set(n,n);sh.map?.dispose();sh.map=null};
 const renderer=new THREE.WebGLRenderer({canvas,antialias:TIER==='high',powerPreference:'high-performance',preserveDrawingBuffer:debug});
@@ -53,6 +55,8 @@ const ball=createBall(scene);let fxBusy=false;const culler=detailCuller(scene,ca
 ball.mesh.userData.noCull=1;if(ball.shadow)ball.shadow.userData.noCull=1;for(const c of [...park.courts,park.practice,park.arena])if(c?.hoop)for(const p of [c.hoop.group,c.hoop.rim,c.hoop.net])p.userData.noCull=1;setTimeout(()=>{try{warmShaders(renderer,scene,camera)}catch(e){console.warn('warm',e)}},2500);const preStrip=new Set();scene.traverse(o=>preStrip.add(o));const casino=buildCasino(scene,park,{createPlayer,lookFor});// the locker sits by the practice hoop on the way to the casino; previews play on that hoop
 const locker=buildLocker(scene,park,{promos:shopPromos(),pos:[-59.4,12.2],rot:Math.PI/2,view:{pos:new THREE.Vector3(-50.5,5.5,-1.5),look:new THREE.Vector3(-74.5,2.6,12.9)}});ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);
 const shop=buildShop(scene,park,{pos:[-67.6,12.2],rot:Math.PI/2});
+// A-frame signs for the bundles: one on the square where you arrive, one at the entrance to the Strip
+buildBundleSigns(scene,park,[[3.2,8.6,Math.PI+.5],[-27.5,4.6,-Math.PI/2]],id=>[...EFFECTS,...DUNKS,...AURAS].find(r=>r[0]===id)?.[1]||({xmas:'Holiday Knit jersey',beard_santa:'Snow Beard'})[id]||id);
 // the casino, shop, locker and billboards are built after the park was merged, so they drew piece by piece (500-1000
 // draw calls on the west side). Merge their still pieces too, but never anything their code keeps a handle on to move,
 // hide or swap later, and the materials those pieces use only merge with themselves (so colour and glow changes still show).
@@ -283,7 +287,7 @@ function clearCheck(){if(!multi()||G.clear||!G.holder)return;const a=actorFor(G.
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let netT=0;
 camera.position.set(2,5,8);camera.lookAt(10,1,0);
-function frame(){requestAnimationFrame(frame);lastFrame=performance.now();try{AQ.frame(lastFrame)}catch{}update(Math.min(.033,clock.getDelta()))}
+function frame(){requestAnimationFrame(frame);const fnow=performance.now(),cap=+SETTINGS.fpsCap||0;if(cap&&fnow-capLast<1000/cap-2)return;capLast=fnow;lastFrame=fnow;try{AQ.frame(lastFrame)}catch{}update(Math.min(.033,clock.getDelta()))}
 // A window in the background (behind another window, minimised, another tab) may get no animation frames at all —
 // sometimes even while the browser still calls it visible — so its game would stop: a game it hosts freezes and other
 // players see it standing still. A worker ticks ~30 times a second; whenever no frame has run for a moment it runs the
@@ -442,7 +446,7 @@ const R={model:null,pos:new THREE.Vector3(0,0,4),vel:new THREE.Vector3(),facing:
 const courtById=id=>[...park.courts,park.practice,park.arena].find(c=>c.id===id);
 function allPlayers(){const out=[],w=new THREE.Vector3();const push=(id,g)=>{if(g?.parent&&g.visible!==false){g.getWorldPosition(w);out.push({id,group:g,pos:w.clone()})}};
  if(R.model)push(R.net?.id||'me',R.model.group);for(const [id,o] of R.others)push(id,o.model.group);if(opp)push('opp',opp.model.group);for(const a of TG?.actors||[])if(!a.me)push('a'+a.i,a.model.group);return out}
-const fx=createFx({knock:(g,from,power)=>knockHook(g,from,power),scene,camera,renderer,quality:()=>SETTINGS.quality==='auto'?Math.max(.4,tierScale()):({high:1,medium:.65,low:.4})[SETTINGS.quality]??1,sfx,shake:a=>{S.shake=Math.max(S.shake||0,a)},players:allPlayers});
+const fx=createFx({knock:(g,from,power)=>knockHook(g,from,power),scene,camera,renderer,quality:()=>SETTINGS.quality==='auto'?Math.max(.4,tierScale()):({high:1,medium:.65,low:.4,potato:.25})[SETTINGS.quality]??1,sfx,shake:a=>{S.shake=Math.max(S.shake||0,a)},players:allPlayers});
 // my equipped effect goes off when I score (only effects Nova says I own; others check my signed pass)
 // celebration: plays after my make when I picked one (Character tab), or any time with C
 function celebrate(manual){const pick=menu.look?.cel&&menu.look.cel!=='off'?menu.look.cel:manual?'flex':null;if(!pick)return;celebrateAs(pick)}
@@ -620,7 +624,10 @@ function shopPromos(){const tierCol={Common:['#9aa3b5','#ffffff','#5a6070'],Rare
   {name:'20 Ways To Slam',kicker:'Dunk effects',desc:'Thunder Hammer, Titan Slam, Zero Gravity and more.',colors:['#ff3dd6','#6d4cff','#ffffff'],tierColor:'#ff3dd6'}];
  const items=[...pick(EFFECTS,'Make effect'),...pick(DUNKS,'Dunk effect'),...pick(AURAS,'Aura')];const out=[];let i=0;
  // a headline after every few items, items in a shuffled-but-fixed order
- items.sort((a,b)=>((a.id.length*7+a.price)%13)-((b.id.length*7+b.price)%13));for(const it of items){if(i++%4===0)out.push(head[(i>>2)%head.length]);out.push(it)}return out}
+ items.sort((a,b)=>((a.id.length*7+a.price)%13)-((b.id.length*7+b.price)%13));
+ // bundles show up often: every third board, and the first board on the square always shows one
+ const bundles=BUNDLES.map(b=>({id:'bundle_'+b.id,bundle:true,name:b.name,kicker:'Bundle · '+b.tag,desc:b.desc,price:b.price,colors:['#e5404b','#25a96c','#ffffff'],tierColor:'#ff8a92',where:'BUNDLES  ·  MAIN MENU  →  SHOP  →  BUNDLES'}));
+ for(const it of items){if(bundles.length&&i%3===0)out.push(bundles[(i/3|0)%bundles.length]);if(i++%4===0)out.push(head[(i>>2)%head.length]);out.push(it)}return out}
 const lkCam=new THREE.Vector3(),lkLook=new THREE.Vector3();
 function openLockerHere(){pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);
  // turn so the demo hoop is in view
@@ -726,13 +733,23 @@ startPerfHud({renderer,settings:SETTINGS});
 // battery saver: on a laptop running on battery, Windows slows the CPU/GPU down, so draw less while unplugged
 let onBattery=false;try{navigator.getBattery?.().then(b=>{const u=()=>{const v=!!b&&!b.charging;if(v!==onBattery){onBattery=v;applySettings()}};u();b.addEventListener?.('chargingchange',u)}).catch(()=>{})}catch{}
 const saverOn=()=>SETTINGS.saver==='on'||(onBattery&&SETTINGS.saver!=='off');
-function fxLite(){return saverOn()||SETTINGS.quality==='low'||(SETTINGS.quality==='auto'&&TIER==='low')}
+function fxLite(){return saverOn()||SETTINGS.quality==='low'||SETTINGS.quality==='potato'||(SETTINGS.quality==='auto'&&TIER==='low')}
 // render distance: the park past it is hidden (fog hides the edge); effects, players and the ball always show
 const VIEW={far:260,medium:160,near:100},viewAuto={high:260,medium:180,low:130};let fogBase=null;
-function viewFar(){const v=VIEW[SETTINGS.view]||viewAuto[TIER]||180;return saverOn()?Math.min(v,110):v}
+function viewFar(){const v=VIEW[SETTINGS.view]||viewAuto[TIER]||180;return SETTINGS.quality==='potato'?Math.min(v,80):saverOn()?Math.min(v,110):v}
 function applyView(){const v=viewFar();culler.setRange(v);if(fogBase&&scene.fog){const f=Math.min(fogBase.far,v*.95);scene.fog.far=f;scene.fog.near=Math.min(fogBase.near,f*.45)}}
-function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const saver=saverOn(),q=softwareGL()?'auto':saver?'low':SETTINGS.quality,dpr=devicePixelRatio||1;
- if(q==='auto'){AQ.enable(true);renderer.shadowMap.enabled=TIER!=='low'}else{AQ.enable(false);SHADOW_EVERY=shadowBase;grassOn(q!=='low');renderer.setPixelRatio(saver?Math.min(.7,dpr):q==='high'?Math.min(1.5,dpr):q==='medium'?Math.min(1,dpr):Math.min(.75,dpr));renderer.shadowMap.enabled=q!=='low'}resize();applyView();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
+// players who arrive later get matte materials too
+// weaker computers: no glossy floor coat or cloth sheen (players who join later too); effects are left alone
+if(TIER!=='high')cheapenGloss(scene);
+setInterval(()=>{if(potatoOn)potatoMaterials(scene,true);if(TIER!=='high')for(const o of [R.model,...R.others.values()].map(x=>x?.model||x))if(o?.group)cheapenGloss(o.group)},4000);
+function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const saver=saverOn(),pot=SETTINGS.quality==='potato',q=pot?'potato':softwareGL()?'auto':saver?'low':SETTINGS.quality,dpr=devicePixelRatio||1,res=+SETTINGS.res||0;
+ if(q==='auto'&&!res){AQ.enable(true);renderer.shadowMap.enabled=TIER!=='low'}
+ else{AQ.enable(false);SHADOW_EVERY=shadowBase;const qq=q==='auto'?TIER:q;grassOn(qq==='high'||qq==='medium');
+  renderer.setPixelRatio(res?Math.min(res,dpr):saver?Math.min(.7,dpr):qq==='high'?Math.min(1.5,dpr):qq==='medium'?Math.min(1,dpr):qq==='potato'?Math.min(.5,dpr):Math.min(.75,dpr));renderer.shadowMap.enabled=qq!=='low'&&qq!=='potato'}
+ if(SETTINGS.shadows==='off')renderer.shadowMap.enabled=false;else if(SETTINGS.shadows==='on')renderer.shadowMap.enabled=true;
+ // Potato: matte materials everywhere and no extra lamps (every lamp costs on every pixel)
+ if(pot!==potatoOn){potatoOn=pot;potatoMaterials(scene,pot);scene.traverse(o=>{if(o.isPointLight||o.isSpotLight)o.visible=!pot})}
+ locker.setStill?.(SETTINGS.boards==='off'||(SETTINGS.boards!=='on'&&(pot||saver||TIER!=='high')));resize();applyView();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
 park.onThunder=()=>sfx.thunder();setInterval(applyWeather,5000);
 const menu=initMenu({scene,camera,createPlayer,lookFor,onSettings:applySettings,onPreviewFx:id=>previewFx(id),onLookChange:rebuildMe});
 applySettings();$('hp-name').value=(()=>{try{return localStorage.getItem('nova_hoops_name')||''}catch{return ''}})();

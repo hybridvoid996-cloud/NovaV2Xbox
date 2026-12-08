@@ -36,7 +36,7 @@ export function softwareGL(){if(SOFT!==null)return SOFT;SOFT=false;
 
 let TIER=null;
 // the tier the park is built and drawn at: the player's choice, or (Auto) what this computer is known to manage
-export function tier(){if(TIER)return TIER;if(softwareGL())return TIER='low';const q=read(SKEY)?.quality;if(q==='high'||q==='medium'||q==='low')return TIER=q;
+export function tier(){if(TIER)return TIER;if(softwareGL())return TIER='low';const q=read(SKEY)?.quality;if(q==='high'||q==='medium'||q==='low')return TIER=q;if(q==='potato')return TIER='low';
  const saved=localStorage.getItem(TKEY);if(saved==='high'||saved==='medium'||saved==='low')return TIER=saved;
  TIER=guessTier();try{localStorage.setItem(TKEY,TIER)}catch{}
  // a laptop on battery slows its graphics down to save power: if this one is, start at medium from the next visit
@@ -134,3 +134,21 @@ export function detailCuller(scene,camera){const t=tier(),D1=t==='high'?55:t==='
   markWorld(root,exclude=[]){mark(root,new Set(exclude))},
   setRange(m){if(m===range)return;range=m;acc=1},get range(){return range},
   now(){acc=1}}}
+
+// ---- Potato graphics: swap the realistic (PBR) materials for simple matte ones. Much cheaper for weak graphics
+//      chips to draw. Swapped back when Potato is turned off. ----
+const LAMB=new WeakMap();
+function lambertOf(m){let l=LAMB.get(m);if(l)return l;
+ l=new THREE.MeshLambertMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,
+  transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side,vertexColors:m.vertexColors,fog:m.fog,depthWrite:m.depthWrite,toneMapped:m.toneMapped,alphaMap:m.alphaMap});
+ l.userData={...m.userData,potatoOf:m};l.name=m.name;LAMB.set(m,l);return l}
+const pbr=m=>m&&(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial)&&!m.userData?.noPotato;
+export function potatoMaterials(scene,on){let n=0;scene.traverse(o=>{if(!o.isMesh||!o.material)return;
+ if(on){if(Array.isArray(o.material)){if(o.material.some(pbr)){o.material=o.material.map(m=>pbr(m)?lambertOf(m):m);n++}}else if(pbr(o.material)){o.material=lambertOf(o.material);n++}}
+ else{const back=m=>m?.userData?.potatoOf||m;if(Array.isArray(o.material)){if(o.material.some(m=>m?.userData?.potatoOf)){o.material=o.material.map(back);n++}}else if(o.material.userData?.potatoOf){o.material=back(o.material);n++}}});return n}
+
+// ---- weaker computers: the glossy coat on court floors and the cloth sheen on players are drawn as an extra
+//      lighting layer on every pixel they cover. Turning them off is hard to notice and saves a lot. ----
+const CHEAP=new WeakSet();
+export function cheapenGloss(root){let n=0;root.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[])){if(!m?.isMeshPhysicalMaterial||CHEAP.has(m))continue;CHEAP.add(m);
+ if(m.clearcoat>0||m.sheen>0||m.iridescence>0){m.clearcoat=0;m.sheen=0;m.iridescence=0;m.needsUpdate=true;n++}}});return n}

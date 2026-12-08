@@ -8,7 +8,7 @@
 //                    note; on the drop it slams together and chains lightning to every player nearby
 // Shared: impact frames (single inverted black-and-white frames with manga focus lines) and fresnel shock domes.
 // Song slots like part 2: /src/hoops/audio/<halo|horizon|totem>.mp3 plays instead of the built-in beat.
-import {tier} from './perf.mjs?v=13';
+import {tier} from './perf.mjs?v=15';
 export function secretMakers3(K,renderer,sfx,base){
  const {THREE,V,rand,particles,flash,shake,add,remove,nearPlayers,body,scene,camera,tex,ring,L,S,bolt}=K;
  const {stage,kit}=base,{canvas,glow,sprite,mesh,flatM,spark,motes,skyDome,cl,sm,eo}=kit;

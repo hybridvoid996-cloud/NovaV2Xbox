@@ -4,6 +4,7 @@
 // Coin flip: a big coin is tossed into the air, spins and lands heads or tails.
 // Each station has a glowing spot; standing on it and pressing E opens that game (see casino-ui.mjs).
 import * as THREE from '/vendor/three/three.module.min.js';
+import {tier} from './perf.mjs?v=15';
 
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
 const glowM=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
@@ -282,7 +283,8 @@ export function buildCasino(scene,park,{createPlayer=null,lookFor=null}={}){
   for(let ring=0;ring<3;ring++){const r=.5+ring*.35,n=10+ring*6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,m=new THREE.Mesh(new THREE.OctahedronGeometry(.07+ring*.01),crystal);m.position.set(Math.cos(a)*r,-ring*.3,Math.sin(a)*r);m.scale.y=1.8;c.add(m)}}
   const hub=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),goldM);c.add(hub);const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.8,8),goldM);rod.position.y=.9;c.add(rod);g.add(c);chand.push(c)}
  const neon=[];for(const [x,z,w,d] of [[0,-HZ+.33,HX*2-1,.04],[0,HZ-.33,HX*2-1,.04],[-HX+.33,0,.04,HZ*2-1]]){const n=new THREE.Mesh(new THREE.BoxGeometry(w,.07,d),glowM(0xff3d5a));n.position.set(x,5.2,z);g.add(n);neon.push(n)}
- for(const [x,z] of [[-6,-3],[8,3]]){const l=new THREE.PointLight(0xffd0a0,26,30,1.4);l.position.set(x,6.5,z);g.add(l)}
+ // every lamp costs on every lit pixel of the whole park, so weak computers get one brighter lamp instead of two
+ for(const [x,z,i,d] of tier()==='low'?[[1,0,34,38]]:[[-6,-3,26,30],[8,3,26,30]]){const l=new THREE.PointLight(0xffd0a0,i,d,1.4);l.position.set(x,6.5,z);g.add(l)}
  // ---- facade: grand entrance, tall gold columns, canopy with bulbs, big sign on the roof line ----
  const fac=new THREE.Group();fac.position.set(HX,0,0);g.add(fac);
  for(const z of [-6.2,-3.4,3.4,6.2]){const col=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,HH,24),goldM);col.position.set(.6,HH/2,z);col.castShadow=true;fac.add(col);const cap=new THREE.Mesh(new THREE.BoxGeometry(1.2,.3,1.2),goldM);cap.position.set(.6,HH+.05,z);fac.add(cap)}

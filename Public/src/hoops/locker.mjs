@@ -1,7 +1,7 @@
 // The Nova Locker: a stall in the plaza where you equip and buy everything without leaving the park,
 // by the practice hoop on the way to the casino (previews play on that hoop), plus animated billboards around the park promoting shop items.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {tier} from './perf.mjs?v=13';
+import {tier} from './perf.mjs?v=15';
 // redrawing a canvas and sending it to the graphics card is slow on laptops: only boards on screen are redrawn,
 // and on weaker computers one board at a time and without the blurred glow
 let rr=0;const LITE=tier()!=="high",FR=new THREE.Frustum(),PM=new THREE.Matrix4(),BS=new THREE.Sphere();
@@ -43,7 +43,7 @@ export function buildLocker(scene,park,{promos=[],pos=[-47,10],rot=Math.PI/2,vie
  // ---- promo billboards: big boards on poles around the park ----
  // on the lawns around Nova Square, facing the middle
  const boards=[[21.9,21.9,-3*Math.PI/4],[-21.9,21.9,3*Math.PI/4],[21.9,-21.9,-Math.PI/4],[-44,24,3*Math.PI/4]].map(([x,z,ry],i)=>billboard(scene,park,x,z,ry,i));
- let pi=0,tScreen=0,tBoard=0;const show=new Map();
+ const BUN=promos.filter(p=>p.bundle);let still=false,stillK=-1;let pi=0,tScreen=0,tBoard=0;const show=new Map();
  function drawPromo(B,p,t){const x=B.g,w=B.c.width,h=B.c.height,[c1,c2,c3]=p.colors;x.save();
   const bg=x.createLinearGradient(0,0,w,h);bg.addColorStop(0,shade(c1,.18));bg.addColorStop(1,'#07080c');x.fillStyle=bg;x.fillRect(0,0,w,h);
   // art: rotating rays and a glowing orb in the item's colours
@@ -55,7 +55,7 @@ export function buildLocker(scene,park,{promos=[],pos=[-47,10],rot=Math.PI/2,vie
   x.fillStyle='#fff';x.font='italic 900 '+Math.round(h*.2)+'px "Barlow Condensed",system-ui';x.shadowColor=c1;x.shadowBlur=LITE?0:18;fitText(x,p.name.toUpperCase(),w*.05,h*.44,w*.58);x.shadowBlur=0;
   x.fillStyle='rgba(255,255,255,.75)';x.font='600 '+Math.round(h*.065)+'px system-ui';wrap(x,p.desc,w*.05,h*.57,w*.56,h*.08,2);
   if(p.price){x.fillStyle='#ffffff';x.font='900 '+Math.round(h*.1)+'px system-ui';x.fillText(fmt(p.price)+' coins',w*.05,h*.86)}
-  x.fillStyle=hexA('#000000',.55);x.fillRect(0,h*.91,w,h*.09);x.fillStyle='#c9a6ff';x.font='800 '+Math.round(h*.055)+'px system-ui';x.fillText('GET IT AT THE NOVA LOCKER  ·  PLAZA  ·  PRESS E',w*.05,h*.975);
+  x.fillStyle=hexA('#000000',.55);x.fillRect(0,h*.91,w,h*.09);x.fillStyle='#c9a6ff';x.font='800 '+Math.round(h*.055)+'px system-ui';x.fillText(p.where||'GET IT AT THE NOVA LOCKER  ·  PLAZA  ·  PRESS E',w*.05,h*.975);
   // light sweep
   const sx=((t*.25+B.i*.3)%1.8-.4)*w,gr=x.createLinearGradient(sx-w*.12,0,sx+w*.12,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);x.restore();B.t.needsUpdate=true}
  return {stations:[{kind:'locker',world,ring,title:'Nova Locker',mesh:g}],group:g,
@@ -66,10 +66,12 @@ export function buildLocker(scene,park,{promos=[],pos=[-47,10],rot=Math.PI/2,vie
    tScreen-=dt;tBoard-=dt;if(tBoard<=0){tBoard=LITE?.12:.15;
     let vis=()=>true;if(camera){camera.updateMatrixWorld();PM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);FR.setFromProjectionMatrix(PM);vis=o=>{o.updateMatrixWorld();BS.set(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld),7);return FR.intersectsSphere(BS)}}
     // each billboard shows a different promo; they move on every 7 s
-    const k=Math.floor(t/7),jobs=[];if(vis(sign))jobs.push(()=>drawSign(t));
-    for(const B of boards){if(cam&&B.g0.position.distanceTo(cam)>80)continue;if(!vis(B.g0))continue;const p=promos[(k+B.i*3)%Math.max(1,promos.length)];if(p)jobs.push(()=>drawPromo(B,p,t))}
+    const k=Math.floor(t/7),jobs=[];if(still&&k===stillK)return;if(vis(sign))jobs.push(()=>drawSign(t));
+    for(const B of boards){if(cam&&B.g0.position.distanceTo(cam)>80)continue;if(!vis(B.g0))continue;const p=B.i===0&&BUN.length?BUN[k%BUN.length]:promos[(k+B.i*3)%Math.max(1,promos.length)];if(p)jobs.push(()=>drawPromo(B,p,t))}
     if(promos.length&&vis(g))jobs.push(()=>drawPromo(W2,promos[(k*2+1)%promos.length],t));
-    if(LITE){if(jobs.length)jobs[(rr++)%jobs.length]()}else for(const j of jobs)j()}}}}
+    if(still){stillK=k;for(const j of jobs)j()}else if(LITE){if(jobs.length)jobs[(rr++)%jobs.length]()}else for(const j of jobs)j()}},
+  // still: draw each board once per promo (every 7 s) instead of animating it
+  setStill(v){if(still!==!!v){still=!!v;stillK=-1}}}}
 
 function billboard(scene,park,x,z,ry,i){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
  const poleM=std(0x2b2e36,{metalness:.7,roughness:.35});for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,6,10),poleM);p.position.set(s*3,3,0);g.add(p);park.addCircle(x+Math.cos(ry)*s*3,z-Math.sin(ry)*s*3,.25)}

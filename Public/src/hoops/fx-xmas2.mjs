@@ -3,7 +3,7 @@
 // Laptop rules: every prop shares one geometry and one material per kind (made once, never thrown away),
 // only basic / standard materials, short particle bursts that shrink on weaker machines, and props are only
 // detached when an effect ends (nothing gets rebuilt next time).
-import {flakeTex,giftTex,stripeTex} from './fx-xmas.mjs?v=7';
+import {flakeTex,giftTex,stripeTex} from './fx-xmas.mjs?v=10';
 
 let KIT=null,MINT=null,AUR=null,BRICK=null;
 function brickTex(THREE){if(BRICK)return BRICK;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#e9e2da';g.fillRect(0,0,128,128);
