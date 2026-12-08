@@ -21,8 +21,8 @@ void main(){vec3 c=texture2D(tex,vUv).rgb+texture2D(bloom,vUv).rgb*bloomK;
  #include <colorspace_fragment>
 }`;
 
-export function createPost(renderer){
- const options=postProcessingOptions(renderer);
+export function createPost(renderer,{enabled=true}={}){
+ const options=enabled?postProcessingOptions(renderer):{supported:false,samples:0};
  if(!options.supported)return {enabled:false,setSize(){},set(){},render(scene,camera){renderer.setRenderTarget(null);renderer.render(scene,camera)}};
  const opt={type:THREE.HalfFloatType,depthBuffer:true};
  const main=new THREE.WebGLRenderTarget(4,4,{...opt,samples:options.samples});

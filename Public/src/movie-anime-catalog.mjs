@@ -18,3 +18,14 @@ export function normalizeAnimeFeed(payload){
  for(const rail of Object.values(rails))rail.results=rail.results.map(item=>{const feature=artById.get(item.id);return feature?{...item,backdrop:item.backdrop||feature.backdrop,overview:item.overview||feature.overview}:item});
  if(!Object.values(rails).some(r=>r.results.length))throw Error('Anime provider returned no identified titles');return {rails,source:'ani.pm'};
 }
+
+export function normalizeAnimeDetails(raw,id){
+ if(String(raw?.anilistId)!==String(id))throw Error('Anime provider returned a different title');
+ const row=providerAnimeItem(raw);if(!row)throw Error('Anime title unavailable');
+ const canonical=/^[a-z0-9][a-z0-9-]{1,160}$/i.test(String(raw.settlarCanonicalRouteId||''));
+ const route=String(canonical?raw.settlarCanonicalRouteId:raw.routeId||'');
+ if(!/^[a-z0-9][a-z0-9-]{1,160}$/i.test(route))throw Error('No verified anime player is available');
+ const episodeItems=(Array.isArray(raw.episodes)?raw.episodes:[]).filter(e=>Number.isInteger(e.number)&&e.number>0&&e.number<=10000).map(e=>({number:e.number,name:text(e.title||e.name)||'Episode '+e.number,still:art(e.thumbnail),overview:text(e.description),sub:typeof e.sub==='boolean'?e.sub:null,dub:typeof e.dub==='boolean'?e.dub:null,runtime:Number(e.runtime)||Math.round(Number(e.runtimeSeconds||0)/60)||undefined,airDate:String(e.aired||'')}));
+ const count=Math.max(row.episodes,...episodeItems.map(e=>e.number));
+ return {...row,episodes:count,episodeItems,seasons:count?[{id:String(id),number:1,name:'Season 1',episodeCount:count}]:[],animePlayers:[{provider:'anipm',id:String(id),path:(canonical?'/anime/':'/ani/')+route}]};
+}

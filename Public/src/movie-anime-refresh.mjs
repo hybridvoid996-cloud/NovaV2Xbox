@@ -1,4 +1,18 @@
-import {normalizeAnimeFeed,providerAnimeItem} from './movie-anime-catalog.mjs';
+import {normalizeAnimeFeed,providerAnimeItem,normalizeAnimeDetails} from './movie-anime-catalog.mjs';
+
+export async function loadAnimeDetailsWithRefresh(request,url,item,connect){
+ let saved,error;
+ try{const response=await request(url);const data=await response.json();if(!response.ok)throw Error(data.error||'Anime details unavailable');saved=data;if(!data.cached&&data.animePlayers?.length)return data}catch(e){error=e}
+ try{
+  if(!/^\d{1,8}$/.test(String(item.id)))throw Error('Invalid anime ID');
+  const controller=await connect(),transport=controller.transport;await transport.init();
+  const raw=await transport.request(new URL('https://anipm.pk/api/anime/ani/'+item.id),'GET',null,[['Accept','application/json']],AbortSignal.timeout(15000));
+  const response=new Response(raw.body,{status:raw.status,headers:raw.headers});
+  if(!response.ok)throw Error('Anime episode details could not connect.');
+  const text=await response.text();if(text.length>4000000)throw Error('Invalid anime response');
+  return {...saved,...normalizeAnimeDetails(JSON.parse(text),item.id),cached:false,fetchedAt:Date.now()};
+ }catch(e){if(saved?.animePlayers?.length)return saved;throw error||e}
+}
 
 export async function refreshAnimeThroughProxy(transport){
  await transport.init();

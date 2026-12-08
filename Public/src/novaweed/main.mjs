@@ -1,3 +1,4 @@
+import {createCompatibleRenderer} from './graphics-policy.mjs';
 // Nova Weed: an original first-person grow-and-sell game made for Nova.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {modelsReady,qReady,setLodCamera} from './models.mjs?v=13';
@@ -46,11 +47,12 @@ const loadSave=()=>readSlots().filter(Boolean).sort((a,b)=>(b.lastPlayed||0)-(a.
 
 // ---------- renderer ----------
 const canvas=h('canvas',{id:'nw-canvas'});document.body.append(canvas);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const {renderer,compatible}=createCompatibleRenderer(THREE.WebGLRenderer,canvas,new URLSearchParams(location.search).get('graphics')==='safe');
+if(compatible)Object.assign(settings,{post:false,shadows:false,renderScale:.75});
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=settings.shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(settings.fov,innerWidth/innerHeight,.05,1000);scene.add(camera);
-const post=createPost(renderer);
+const post=createPost(renderer,{enabled:settings.post!==false});
 // perf.level is set by the adaptive quality governor in the game loop (0 = full quality).
 const perf={avg:60,low:0,high:0,level:0,frame:0};
 function resize(){renderer.setPixelRatio(Math.min(1.5,devicePixelRatio)*settings.renderScale*[1,1,.8,.65][perf.level]);renderer.setSize(innerWidth,innerHeight,false);const v=renderer.getDrawingBufferSize(new THREE.Vector2());post.setSize(v.x,v.y);post.enabled=settings.post!==false&&perf.level<3;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
@@ -559,7 +561,7 @@ G.loadSave=loadSave;G.newSave=newSave;G.watchLobbies=(cb,err)=>{let stop=()=>{};
 // ---------- boot ----------
 (async()=>{
  setVolume(settings.volume);
- try{await build()}catch(e){console.error(e);loading.querySelector('.nw-load-text').textContent='Nova Weed could not start: '+(e.message||e)+'. Your browser needs WebGL.';return}
+ try{await build()}catch(e){console.error(e);loading.hidden=true;dispatchEvent(new CustomEvent('novaweed-startup-failed',{detail:{kind:/webgl|graphics|context|framebuffer/i.test(String(e.message||e))?'graphics':'startup'}}));return}
  G.applySettings();
  G.mode='menu';showMenu();requestAnimationFrame(loop);
  {let code=new URLSearchParams(location.search).get('room');try{code=code||sessionStorage.getItem('novaweed-join');sessionStorage.removeItem('novaweed-join')}catch{}if(code)joinFromInvite(code)}

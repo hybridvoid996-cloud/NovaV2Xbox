@@ -9,13 +9,16 @@ export async function startRobloxDiagnostics(){
  box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button></div>';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261207-loading1';document.head.append(css);document.body.append(box);
  const loadingUI=mountRobloxLoadingUI();
+ const help=document.createElement('button');help.type='button';help.textContent='Connection help';help.hidden=true;
+ help.style.cssText='position:fixed;bottom:16px;left:16px;z-index:2147483647;padding:10px 14px;background:#111;color:#fff;border:1px solid #ffffff40;border-radius:10px;font:13px system-ui;cursor:pointer';
+ help.onclick=()=>{box.hidden=!box.hidden;if(!box.hidden){box.open=true;box.querySelector('summary')?.focus()}};document.body.append(help);
  const output=box.querySelector('textarea'),state=box.querySelector('[data-state]');
  const line=document.createElement('small');line.id='nova-game-tunnel-status';document.querySelector('.loading-card')?.append(line);
  const record=(id,message,{error=false,repeat=false}={})=>{
   if(!repeat&&seen.has(id))return;lastProgress=Date.now();seen.add(id);
   if(['download-100','prerun','runtime','runtime-ready'].includes(id))loadingUI.preparing();
   rows.push('+'+Math.floor((Date.now()-started)/1000)+'s '+message);if(rows.length>70)rows.shift();output.value=rows.join('\n');output.scrollTop=output.scrollHeight;state.textContent=message.length>86?message.slice(0,83)+"…":message;line.textContent=message;
-  if(error){box.open=true;box.dataset.error='true'}
+  if(error){box.open=true;box.dataset.error='true';if(/^(?:socket-closed|closed|error-|stalled|browser-blocked|context-lost)/.test(id))help.hidden=false}
  };
  const fail=value=>{const [code,message]=startupFailure(value);record('error-'+code,code+': '+message,{error:true});};
  instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceRequested(target){const kind=robloxResourceKind(target);record('request-start-'+kind,kind+' HTTP request started')},resourceResponse(target,status){const kind=robloxResourceKind(target);record('resource-'+kind+'-'+status,kind+' HTTP response: '+status,{error:status>=400})}};window.NovaRobloxDiagnostics=instance;

@@ -352,11 +352,23 @@ function sessionFromDump(dump) {
 }
 
 // Puts a candidate session in the jar and keeps it only if Roblox accepts it.
-async function trySession(value, manual) {
-  storeSession(value, manual);
-  if (await sessionAccepted()) return true;
-  forgetSession();
+async function validateRobloxSessionCandidate(value,manual,{savedSession,storeSession,forgetSession,check,previousManual}){
+ const previous=savedSession();
+ storeSession(value,manual);
+ try{
+  const status=await check();
+  if(status===200)return true;
+  if(status!==401)throw Error('Roblox could not verify the connection right now. Your saved session has been kept. Please retry.');
+  if(previous&&previous!==value)storeSession(previous,previousManual);
+  else forgetSession();
   return false;
+ }catch(error){
+  if(previous)storeSession(previous,previousManual);else forgetSession();
+  throw error;
+ }
+}
+async function trySession(value, manual) {
+  return validateRobloxSessionCandidate(value,manual,{savedSession,storeSession,forgetSession,previousManual:localStorage.getItem(MANUAL_KEY)==='1',check:async()=>{const result=await upstream({url:SESSION_CHECK,method:'GET',headers:[],body:null});return result.status}});
 }
 
 // Joining needs a signed-in account (gamejoin answers 524 "Not authorized"
@@ -367,7 +379,7 @@ function askForSession(expired) {
   shade.innerHTML='<form aria-labelledby="session-title"><h1 id="session-title">'+(expired?'Sign in again to Roblox':'Sign in to Roblox')+'</h1><p>Sign in on Roblox in Nova’s secure browser, then return here. Your password stays on Roblox’s sign-in page.</p><a class="nova-signin-link" href="/roblox-signin.html" target="_blank" rel="noopener">Open Roblox sign-in</a><p class="error" role="status"></p><div class="actions"><button type="button" class="secondary">Back</button><button type="submit">Continue after signing in</button></div></form>';
   const form=shade.querySelector('form'),error=form.querySelector('.error'),submit=form.querySelector('[type=submit]');
   form.querySelector('.secondary').onclick=()=>location.assign(ROOT.href);
-  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;error.textContent='Checking your Roblox session…';try{const value=await proxySession();if(!value||!await trySession(value,false)){error.textContent='Finish signing in on Roblox, then try Continue again.';return}shade.remove();resolve()}catch{forgetSession();error.textContent='Could not reach Roblox. Check the connection and try again.'}finally{submit.disabled=false}};
+  form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;error.textContent='Checking your Roblox session…';try{const value=await proxySession();if(!value||!await trySession(value,false)){error.textContent='Finish signing in on Roblox, then try Continue again.';return}shade.remove();resolve()}catch{error.textContent='Could not reach Roblox. Check the connection and try again.'}finally{submit.disabled=false}};
   document.body.append(shade);
  });
 }
