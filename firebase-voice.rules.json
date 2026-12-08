@@ -1023,46 +1023,46 @@
             ".validate": "!newData.exists() || (newData.child('owner').val() === auth.uid && newData.child('createdAt').isNumber())"
           },
           "host": {
-            ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && (!data.exists() || data.child('uid').val() === auth.uid || data.child('at').val() < now - 15000)",
-            ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('at').isNumber())"
+            ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && (!data.exists() || (data.child('uid').val().beginsWith(auth.uid) && data.child('uid').val().length === auth.uid.length + 7) || data.child('at').val() < now - 15000)",
+            ".validate": "!newData.exists() || ((newData.child('uid').val().beginsWith(auth.uid) && newData.child('uid').val().length === auth.uid.length + 7) && newData.child('at').isNumber())"
           },
           "world": {
-            ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && root.child('novaHoops/rooms').child($room).child('host/uid').val() === auth.uid",
+            ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && (root.child('novaHoops/rooms').child($room).child('host/uid').val().beginsWith(auth.uid) && root.child('novaHoops/rooms').child($room).child('host/uid').val().length === auth.uid.length + 7)",
             ".validate": "newData.isString() && newData.val().length <= 20000"
           },
           "here": {
-            "$uid": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && auth.uid === $uid",
+            "$id": {
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($id.beginsWith(auth.uid) && $id.length === auth.uid.length + 7)",
               ".validate": "!newData.exists() || newData.isNumber()"
             }
           },
           "players": {
-            "$uid": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && auth.uid === $uid",
+            "$id": {
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($id.beginsWith(auth.uid) && $id.length === auth.uid.length + 7)",
               ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('j').isString() && newData.child('j').val().length <= 12000)"
             }
           },
           "pos": {
-            "$uid": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && auth.uid === $uid",
+            "$id": {
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($id.beginsWith(auth.uid) && $id.length === auth.uid.length + 7)",
               ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 800)"
             }
           },
           "inbox": {
             "$to": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && auth.uid === $to && !newData.exists()",
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($to.beginsWith(auth.uid) && $to.length === auth.uid.length + 7) && !newData.exists()",
               "$msg": {
-                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ((!data.exists() && newData.child('f').val() === auth.uid) || (!newData.exists() && (auth.uid === $to || data.child('f').val() === auth.uid)))",
-                ".validate": "!newData.exists() || (newData.child('f').val() === auth.uid && newData.child('j').isString() && newData.child('j').val().length <= 16000)"
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ((!data.exists() && (newData.child('f').val().beginsWith(auth.uid) && newData.child('f').val().length === auth.uid.length + 7)) || (!newData.exists() && (($to.beginsWith(auth.uid) && $to.length === auth.uid.length + 7) || (data.child('f').val().beginsWith(auth.uid) && data.child('f').val().length === auth.uid.length + 7))))",
+                ".validate": "!newData.exists() || ((newData.child('f').val().beginsWith(auth.uid) && newData.child('f').val().length === auth.uid.length + 7) && newData.child('j').isString() && newData.child('j').val().length <= 16000)"
               }
             }
           },
           "live": {
             "$to": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && auth.uid === $to && !newData.exists()",
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($to.beginsWith(auth.uid) && $to.length === auth.uid.length + 7) && !newData.exists()",
               "$key": {
-                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($key.beginsWith(auth.uid + '_') || (auth.uid === $to && !newData.exists()))",
-                ".validate": "!newData.exists() || (newData.child('f').val() === auth.uid && newData.child('j').isString() && newData.child('j').val().length <= 16000)"
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ($key.beginsWith(auth.uid) || (($to.beginsWith(auth.uid) && $to.length === auth.uid.length + 7) && !newData.exists()))",
+                ".validate": "!newData.exists() || ((newData.child('f').val().beginsWith(auth.uid) && newData.child('f').val().length === auth.uid.length + 7) && newData.child('j').isString() && newData.child('j').val().length <= 16000)"
               }
             }
           },
@@ -1071,8 +1071,8 @@
               "at"
             ],
             "$msg": {
-              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ((!data.exists() && newData.child('f').val() === auth.uid) || (!newData.exists() && (data.child('f').val() === auth.uid || root.child('novaHoops/rooms').child($room).child('host/uid').val() === auth.uid)))",
-              ".validate": "!newData.exists() || (newData.child('f').val() === auth.uid && newData.child('j').isString() && newData.child('j').val().length <= 16000 && newData.child('at').isNumber())"
+              ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && ((!data.exists() && (newData.child('f').val().beginsWith(auth.uid) && newData.child('f').val().length === auth.uid.length + 7)) || (!newData.exists() && ((data.child('f').val().beginsWith(auth.uid) && data.child('f').val().length === auth.uid.length + 7) || (root.child('novaHoops/rooms').child($room).child('host/uid').val().beginsWith(auth.uid) && root.child('novaHoops/rooms').child($room).child('host/uid').val().length === auth.uid.length + 7))))",
+              ".validate": "!newData.exists() || ((newData.child('f').val().beginsWith(auth.uid) && newData.child('f').val().length === auth.uid.length + 7) && newData.child('j').isString() && newData.child('j').val().length <= 16000 && newData.child('at').isNumber())"
             }
           }
         }

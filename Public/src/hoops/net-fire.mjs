@@ -56,7 +56,8 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
  const {auth,db,fb,now}=await slowly(fire(),12000,'Could not reach Nova. Check your internet.');
  const {ref,set,update,push,remove,get,onValue,onChildAdded,onChildChanged,onChildRemoved,onDisconnect,runTransaction,serverTimestamp,query,orderByChild,startAt}=fb;
  if(!signedIn(auth))throw Error('Sign in to Nova to play online');
- const myId=auth.currentUser.uid,R=p=>ref(db,ROOT+'/'+room+(p?'/'+p:''));
+ // one id per device/tab: the same Nova account on two computers must show up as two players
+ const myId=auth.currentUser.uid+'t'+Array.from({length:6},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join(''),R=p=>ref(db,ROOT+'/'+room+(p?'/'+p:''));
  const others=countHere((await slowly(get(R('here')),10000,'Nova did not answer. Check your internet.')).val(),now(),myId);
  if(others>=max)throw Error((room===PUBLIC_ROOM?'The server':'That game')+' is full ('+max+'/'+max+')');
  let alive=true,isHost=false,hostId=null,hostAt=0,courts={},wx=null;const stops=[],timers=[],ST={sent:0,dropped:0,got:0};

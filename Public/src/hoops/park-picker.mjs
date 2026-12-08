@@ -2,7 +2,7 @@
 // Servers: the one public park (15 players), with a live player count.
 // Private games: join with a code, or host one and share its code.
 // Resolves {room, label, code?} or {offline:true}.
-import {PUBLIC_ROOM,MAX_PLAYERS,watchRoom,hostPrivate,checkRoom,onlineReady,cleanCode} from './net-fire.mjs?v=1';
+import {PUBLIC_ROOM,MAX_PLAYERS,watchRoom,hostPrivate,checkRoom,onlineReady,cleanCode} from './net-fire.mjs?v=2';
 
 const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const h=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
