@@ -3,21 +3,22 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=44';
-import {joinPark} from './net-park.mjs?v=45';
-import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=3';
-import {pickPark} from './park-picker.mjs?v=3';
+import {joinPark} from './net-park.mjs?v=46';
+import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=4';
+import {pickPark} from './park-picker.mjs?v=4';
 import {BUNDLES} from './xmas-shop.mjs?v=2';
 import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=36';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=137';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=138';
 import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=121';
 import {buildLocker} from './locker.mjs?v=15';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=116';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=117';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=101';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=102';
 import {createOwner} from './owner.mjs?v=106';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
+import {makeMusicTag,readNowPlaying,onNowPlayingChange,songData,cleanSong} from './music-tag.mjs?v=2';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
 import {initTrade} from './trade-ui.mjs?v=17';
 import {startVote} from './mitt.mjs?v=1';
@@ -307,7 +308,17 @@ function theirOwner(id){const p=(R.world?.players||[]).find(x=>x.id===id);if(!p?
 function ownerTags(){const want=new Set();if(wallet.owner&&R.model)want.add(R.model.group);for(const [id,o] of R.others)if(o.model.group.visible&&theirOwner(id))want.add(o.model.group);
  for(const [g,tag] of TAGS)if(!want.has(g)||tag.group.parent!==g){tag.dispose();TAGS.delete(g)}
  for(const g of want)if(!TAGS.has(g)){const tag=makeOwnerTag();g.add(tag.group);TAGS.set(g,tag)}
- const t=clock.elapsedTime;for(const tag of TAGS.values())tag.tick(t);streakTags(t)}
+ const t=clock.elapsedTime;for(const tag of TAGS.values())tag.tick(t);streakTags(t);try{songTags(t)}catch(e){console.warn('song tag',e)}}
+// Nova Music: what you're listening to floats over your head in the album's colours, and everyone sees it
+const SONGTAGS=new Map();let songBusy=false;
+function shareMusic(){let on=SETTINGS.songTag!==false;try{if(localStorage.getItem('nova_chat_activity')==='false')on=false}catch{}return on}
+async function refreshSong(){if(songBusy)return;songBusy=true;try{const s=shareMusic()?await songData(readNowPlaying()):null;if(JSON.stringify(s)!==JSON.stringify(R.mySong||null)){R.mySong=s;R.net?.update({mu:s})}}catch(e){console.warn('song',e)}finally{songBusy=false}}
+setInterval(refreshSong,2500);onNowPlayingChange(()=>setTimeout(refreshSong,150));setTimeout(refreshSong,800);
+setInterval(()=>{if(R.net&&R.mySong)R.net.update({mu:R.mySong})},6000);
+function songTags(t){const want=new Map();if(R.mySong&&R.model&&R.model.group.visible)want.set(R.model.group,R.mySong);
+ for(const [id,o] of R.others){if(!o.model.group.visible)continue;const p=(R.world?.players||[]).find(x=>x.id===id);if(o.muRef!==p?.mu){o.muRef=p?.mu;o.mu=cleanSong(p?.mu)}if(o.mu)want.set(o.model.group,o.mu)}
+ for(const [g,tag] of SONGTAGS)if(!want.has(g)||tag.group.parent!==g){tag.dispose();SONGTAGS.delete(g)}
+ for(const [g,s] of want){let tag=SONGTAGS.get(g);if(!tag){tag=makeMusicTag();g.add(tag.group);SONGTAGS.set(g,tag)}tag.set(s);tag.tick(t,2.95+(TAGS.has(g)?.85:0)+(STREAKS.has(g)?.85:0))}}
 // win-streak badges over heads (mine and everyone else's in the park); sits above the OWNER tag when both show
 const STREAKS=new Map();
 function streakTags(t){const want=new Map();if(R.model&&R.model.group.visible&&streak()>=3)want.set(R.model.group,streak());
@@ -594,7 +605,7 @@ function syncOthers(dt){const list=R.world?.players||[];const seen=new Set();
 function dribbleAt(model,pos,facing,ph,speed,b,owner){const h=new THREE.Vector3();model.hand(h,'R');const side=new THREE.Vector3(Math.sin(facing),0,Math.cos(facing)),ahead=new THREE.Vector3(Math.cos(facing),0,-Math.sin(facing));
  const top=Math.max(.7,h.y-.06),y=BALL_R+(top-BALL_R)*Math.abs(Math.cos(ph*Math.PI));b.place(new THREE.Vector3(pos.x+side.x*.38+ahead.x*(.28+speed*.05),y,pos.z+side.z*.38+ahead.z*(.28+speed*.05)));b.spinAlong(ahead,.016*speed/BALL_R);
  if(owner){const was=owner.prevPh??ph;if(was<.5&&ph>=.5)sfx.bounce(.4+Math.min(.3,speed*.04));owner.prevPh=ph}}
-function onWorld(w){if(w.wx&&w.wx!==R.parkWeather){R.parkWeather=w.wx;applyWeather()}const old=new Map((R.world?.players||[]).map(p=>[p.id,p]));for(const p of w.players||[]){const o=old.get(p.id);if(o){if(p.look===undefined&&o.look)p.look=o.look;if(p.name===undefined&&o.name)p.name=o.name;if(p.pass===undefined&&o.pass)p.pass=o.pass;if(p.fxp===undefined&&o.fxp)p.fxp=o.fxp}if(o&&o.s!=null&&(p.s==null||p.s<o.s)){const {look,name}=p;Object.assign(p,o,look?{look}:{},name?{name}:{})}}R.world=w;preCheckPasses(w.players);{const near=new URLSearchParams(location.search).get('near');if(near&&!R.nearDone&&R.model){const p=w.players?.find(x=>x.id===near);if(p){R.nearDone=true;R.pos.set(p.x+1.6,0,p.z+1.6);callout('You joined '+(p.name||'your friend'),'white')}}}$('hp-online').textContent=(w.players?.length||1)+' online';
+function onWorld(w){if(w.wx&&w.wx!==R.parkWeather){R.parkWeather=w.wx;applyWeather()}const old=new Map((R.world?.players||[]).map(p=>[p.id,p]));for(const p of w.players||[]){const o=old.get(p.id);if(o){if(p.look===undefined&&o.look)p.look=o.look;if(p.name===undefined&&o.name)p.name=o.name;if(p.pass===undefined&&o.pass)p.pass=o.pass;if(p.fxp===undefined&&o.fxp)p.fxp=o.fxp;if(p.mu===undefined&&o.mu!==undefined)p.mu=o.mu}if(o&&o.s!=null&&(p.s==null||p.s<o.s)){const {look,name}=p;Object.assign(p,o,look?{look}:{},name?{name}:{})}}R.world=w;preCheckPasses(w.players);{const near=new URLSearchParams(location.search).get('near');if(near&&!R.nearDone&&R.model){const p=w.players?.find(x=>x.id===near);if(p){R.nearDone=true;R.pos.set(p.x+1.6,0,p.z+1.6);callout('You joined '+(p.name||'your friend'),'white')}}}$('hp-online').textContent=(w.players?.length||1)+' online';
  for(const c of park.courts){const st=w.courts?.[c.id];for(const s of c.spots)s.taken=st?.spots?.[s.index]||null;if(!(G.mode&&court===c)){const n=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.sign.draw((c.def.label||c.id).toUpperCase(),'GAME ON','#ffb38a'):c.sign.draw((c.def.label||c.id).toUpperCase(),n?'WAITING '+n+'/'+c.size*2:'OPEN · '+c.size*2+' SPOTS',n?'#9fe3bd':'#ffffff')}
   {const n2=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.mark('GAME ON','#ffb38a'):c.mark(n2?'WAITING '+n2+'/'+c.size*2:'OPEN','#9fe3bd')}}
  // the other player in my game left the park

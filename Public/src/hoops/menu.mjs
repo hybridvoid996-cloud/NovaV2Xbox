@@ -32,7 +32,7 @@ export const SHOP=[['pinstripe','Pinstripe',15000,'Thin white pinstripes'],['cit
 SHOP.push(XMAS_JERSEY);
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?{...d,...v}:d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',view:'auto',saver:'auto',hints:true,cam3:true,res:'auto',shadows:'auto',fpsCap:0,boards:'auto'});
+export const SETTINGS=load('nova_hoops_settings',{sens:1,invert:false,volume:.9,weather:'auto',quality:'auto',view:'auto',saver:'auto',hints:true,cam3:true,res:'auto',shadows:'auto',fpsCap:0,boards:'auto',songTag:true});
 // graphics used to default to High, which is too much for school laptops: move everyone to Auto once
 SETTINGS.perfHud=!!SETTINGS.perfHud;
 if(SETTINGS.qv!==2){SETTINGS.quality='auto';SETTINGS.qv=2;save('nova_hoops_settings',SETTINGS)}
@@ -191,7 +191,8 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
   srow('Performance mode',seg('saver',[['auto','When unplugged'],['on','On'],['off','Off']]),'Lower resolution, no shadows, shorter view. Auto turns it on when a laptop is unplugged');
   srow('Performance info',seg('perfHud',[[false,'Off'],[true,'On']]),'FPS and graphics check · F3');
   srow('Control hints',seg('hints',[[true,'Show'],[false,'Hide']]));
-  srow('3-pointer camera',seg('cam3',[[true,'On'],[false,'Off']]))}
+  srow('3-pointer camera',seg('cam3',[[true,'On'],[false,'Off']]));
+  srow('Show my music',seg('songTag',[[true,'On'],[false,'Off']]),'Shows the Nova Music song you are playing above your head for everyone in the park')}
  function applySettings(){save('nova_hoops_settings',SETTINGS);onSettings?.(SETTINGS)}
  paintSettings();
  // the pause menu re-uses the settings panel

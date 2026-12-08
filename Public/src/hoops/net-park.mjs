@@ -17,7 +17,7 @@ export async function joinPark({name,courtSizes,on,room}){const PARK=room&&room!
  function broadcast(m,drop){for(const c of conns.values())put(c,m,drop);deliver(m)}
  function sendTo(id,m,drop){if(id===myId)deliver(m);else put(conns.get(id),m,drop)}
  let wx=null;
- function world(full){return {t:'world',wx,players:full?[...players.values()]:[...players.values()].map(({look,pass,name,gl,fxp,...p})=>p),courts,server:myId,full:!!full}}
+ function world(full){return {t:'world',wx,players:full?[...players.values()]:[...players.values()].map(({look,pass,name,gl,fxp,mu,...p})=>p),courts,server:myId,full:!!full}}
  function leaveCourts(id){for(const c of Object.values(courts)){const i=c.spots.indexOf(id);if(i>=0)c.spots[i]=null;if(!c.spots.some(Boolean))c.status='open'}}
  function fanMove(from,p){const m={t:'mv',id:from,p};for(const [id,c] of conns)if(id!==from)put(c,m,true);if(from!==myId)deliver(m)}
  function serverHandle(from,m){if(m.t==='me'){const p={...players.get(from),...m.p,id:from};players.set(from,p);fanMove(from,m.p);return}
@@ -54,7 +54,7 @@ export async function joinPark({name,courtSizes,on,room}){const PARK=room&&room!
   // server left: wait a moment, then someone (maybe us) takes over
   hostConn.on('close',()=>{if(!alive)return;on.status?.('Park server left · reconnecting…');setTimeout(()=>connect().catch(e=>on.status?.(e.message)),400+Math.random()*1600)})}
  await connect();
- let seq=0,sentLook=0,lastHost=0;const mv=()=>{const {look,name,pass,gl,fxp,...p}=me;p.s=++seq;if(performance.now()-sentLook>3000){sentLook=performance.now();p.look=look;p.name=name;p.pass=pass;p.gl=gl;p.fxp=fxp}return p};
+ let seq=0,sentLook=0,lastHost=0;const mv=()=>{const {look,name,pass,gl,fxp,mu,...p}=me;p.s=++seq;if(performance.now()-sentLook>3000){sentLook=performance.now();p.look=look;p.name=name;p.pass=pass;p.gl=gl;p.fxp=fxp;p.mu=mu??null}return p};
  setInterval(()=>{if(!isHost&&hostConn?.open)put(hostConn,{t:'me',p:mv()},true)},66);
  return {id:myId,get isHost(){return isHost},
   update(p){Object.assign(me,p);if(isHost&&performance.now()-lastHost>60){lastHost=performance.now();const q=mv();players.set(myId,{...me,s:q.s});fanMove(myId,q)}},

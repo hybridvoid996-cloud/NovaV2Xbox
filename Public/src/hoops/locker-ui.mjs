@@ -2,7 +2,7 @@
 // The game keeps running on the left; previews play on the demo hoop next to the stall.
 import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=121';
 import {wallet,fmt} from './wallet.mjs?v=122';
-import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=137';
+import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=138';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const CELS=[['off','Off'],['flex','Flex'],['shimmy','Shimmy'],['sky','Point up'],['dab','Dab'],['small','Too small'],['bow','Bow']];

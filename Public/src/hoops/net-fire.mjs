@@ -108,7 +108,7 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
  function claimSoon(){if(claiming||!alive)return;claiming=true;setTimeout(async()=>{try{if(alive)await runTransaction(R('host'),h=>(!h||h.uid===myId||now()-(h.at||0)>15000)?{uid:myId,at:now()}:undefined)}catch{}claiming=false},150+Math.random()*900)}
 
  // ---- announce myself (again after every reconnect) ----
- let lastSlow='';const slowJ=()=>{const {look,pass,gl,fxp}=me;return J({look,pass,gl,fxp})};
+ let lastSlow='';const slowJ=()=>{const {look,pass,gl,fxp,mu}=me;return J({look,pass,gl,fxp,mu})};
  function pushSlow(force){const j=slowJ();if(j===lastSlow&&!force)return;lastSlow=j;set(R('players/'+myId),{name:String(me.name||'Player').slice(0,40),j}).catch(()=>{})}
  async function announce(){for(const p of ['here','players','pos'])onDisconnect(R(p+'/'+myId)).remove().catch(()=>{});
   if(isHost)onDisconnect(R('host')).remove().catch(()=>{});for(const p of liveKeys)onDisconnect(R(p)).remove().catch(()=>{});
@@ -117,7 +117,7 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
  await slowly(announce(),10000,'Nova did not answer. Check your internet.');
 
  const posIn=(s,first)=>{const p=P(s.val());if(!p)return;if(s.key===myId)return;upd(s.key,p);on.move?.(s.key,p);if(first)emitWorld()};
- const slowIn=s=>{const v=s.val();if(!v)return;const x=P(v.j)||{};upd(s.key,{name:v.name,look:x.look,pass:x.pass,gl:x.gl,fxp:x.fxp});emitWorld()};
+ const slowIn=s=>{const v=s.val();if(!v)return;const x=P(v.j)||{};upd(s.key,{name:v.name,look:x.look,pass:x.pass,gl:x.gl,fxp:x.fxp,mu:x.mu??null});emitWorld()};
  const startAtTime=now()-3000;
  stops.push(
   onChildAdded(R('here'),s=>{here.set(s.key,Number(s.val())||now());emitWorld()}),
@@ -142,7 +142,7 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
  timers.push(setInterval(()=>{if(isHost){update(R('host'),{at:serverTimestamp()}).catch(()=>{});let ch=false;for(const c of Object.values(courts))for(const s of c.spots)if(s&&!isLive(s))ch=leaveCourts(s)||ch;if(ch)publish()}
   else if(!hostId||now()-hostAt>15000)claimSoon()},5000));
  let seq=0,lastPos='';
- timers.push(setInterval(()=>{const {look,name,pass,gl,fxp,id,...p}=me;const k=J(p);if(k===lastPos)return;lastPos=k;p.s=++seq;sendPos(J(p))},100));
+ timers.push(setInterval(()=>{const {look,name,pass,gl,fxp,mu,id,...p}=me;const k=J(p);if(k===lastPos)return;lastPos=k;p.s=++seq;sendPos(J(p))},100));
  timers.push(setInterval(()=>pushSlow(false),1000));
  on.status?.(label+' · connected');emitWorld();
 
