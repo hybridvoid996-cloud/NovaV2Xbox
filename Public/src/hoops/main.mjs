@@ -3,7 +3,9 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=42';
-import {joinPark} from './net-park.mjs?v=41';
+import {joinPark} from './net-park.mjs?v=42';
+import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=1';
+import {pickPark} from './park-picker.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=33';
 import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=128';
@@ -646,7 +648,7 @@ const TMPV=new THREE.Vector3(),TMPC=new THREE.Vector3(),SHADOW_D2=16*16;
 const peerLook=id=>id&&R.world?.players?.find(p=>p.id===id)?.look||null;
 function openStation(st){if(st.kind==='locker'){openLockerHere();return}if(st.kind==='shop'){openShopHere();return}pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);lkCam.copy(camera.position);openCasino(st.kind,{audio:sfx,station:st,api:casino.api,onClose:()=>{lockMouse()}})}
 // ---------- invite ----------
-async function invite(){const url=location.origin+location.pathname+'?near='+encodeURIComponent(R.net?.id||'');try{if(navigator.share&&!document.pointerLockElement)await navigator.share({title:'Nova Park',text:'Come hoop with me in Nova Park',url});else{await navigator.clipboard.writeText(url);callout('Invite link copied','white')}}catch{callout('Invite: '+url,'white')}}
+async function invite(){const url=location.origin+location.pathname+'?'+(R.room&&R.room!=='PARK1'?'room='+R.room+'&':'')+'near='+encodeURIComponent(R.net?.id||'');try{if(navigator.share&&!document.pointerLockElement)await navigator.share({title:'Nova Park',text:'Come hoop with me in Nova Park',url});else{await navigator.clipboard.writeText(url);callout('Invite link copied','white')}}catch{callout('Invite: '+url,'white')}}
 // ---------- game modes arena ----------
 const MODES={horse:'HORSE',king:'King of the Court',three:'3-Point Contest'};let featured='horse',lastVotes={};
 function tallyVotes(){const c={horse:0,king:0,three:0};for(const p of R.world?.players||[])if(p.id!==R.net?.id&&typeof p.court==='string'&&p.court.startsWith('vote:'))c[p.court.slice(5)]=(c[p.court.slice(5)]||0)+1;
@@ -682,14 +684,24 @@ function leaveCourt(){if(!court)return;vote?.close();vote=null;G.voting=false;S.
  // step out next to the court's entrance
  const exit=c.group.localToWorld(new THREE.Vector3(c.def.full?0:7,0,-COURT.W/2-3.4));R.pos.copy(exit);scene.add(R.model.group);scene.add(ball.mesh);scene.add(ball.shadow);ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);c.group.remove(camera);
  for(const o of R.model.group.children)if(o.isSprite)o.visible=true;court=null;me=null;opp=null;G.mode=null;G.horse=null;G.king=null;G.contest=null;G.link=null;G.peer=null;G.over=false;$('hp-over').hidden=true;$('hp-meter').hidden=true;S.meter=-1;document.body.classList.remove('in-game');camPos.copy(camera.position)}
-async function enterPark(){const name=($('hp-name').value||'').trim().slice(0,16)||'Player'+Math.floor(Math.random()*900+100);R.name=name;try{localStorage.setItem('nova_hoops_name',name)}catch{}
+async function enterPark(choice){const name=($('hp-name').value||'').trim().slice(0,16)||'Player'+Math.floor(Math.random()*900+100);R.name=name;try{localStorage.setItem('nova_hoops_name',name)}catch{}
  $('hp-lobby').hidden=true;document.body.classList.add('in-park');sfx.initAudio();sfx.setCrowd(.35);sfx.ambience();R.ball=createBall(scene);setInterval(drawMinimap,100);menu.hidePreview();R.model=createPlayer(scene,menu.look);const label=tag(name,'#c9bbff');R.model.group.add(label);label.position.y=2.35;
  camPos.set(0,4,-2);$('hp-park-status').textContent='Connecting to the park…';
- try{R.net=await joinPark({name,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
-   match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok);if(typeof d?.t==='string'&&d.t.startsWith('trade')&&d.to===R.net?.id)trade.onMsg(d)}}});R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh().then(()=>setTimeout(()=>trade.check(),1500));warmKey()}
- catch(e){R.offline=true;$('hp-park-status').textContent='Offline · bots only ('+e.message+')'}}
-$('hp-enter').onclick=()=>{enterPark();setTimeout(()=>lockMouse(),50);
- watchGfx({SETTINGS,soft:softwareGL(),force:/[?&]gfxtip/.test(location.search),busy:()=>fxBusy||!$('hp-pause').hidden,apply:()=>menu.saveSettings(),onOpen:()=>{pauseSkip=true;document.exitPointerLock?.();keys.clear()},onClose:()=>lockMouse()})};
+ if(!choice||choice.offline){R.offline=true;$('hp-park-status').textContent='Offline · bots only';return}
+ const room=choice.room||'PARK1';R.room=room;R.roomCode=choice.code||'';{const b=$('hp-park')?.querySelector('b');if(b)b.textContent=room==='PARK1'?'NOVA PARK · SERVER 1':'PRIVATE GAME · '+room}
+ const opts={name,room,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
+   match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok);if(typeof d?.t==='string'&&d.t.startsWith('trade')&&d.to===R.net?.id)trade.onMsg(d)}}};
+ try{
+  // Nova's own database first (works on school Wi-Fi); a direct browser link only for players without an account
+  if(await onlineReady())try{R.net=await joinFire(opts)}catch(e){if(/full|Sign in/i.test(e.message))throw e;console.warn('[park] database link failed, trying direct',e)}
+  if(!R.net)R.net=await joinPark(opts);
+  R.net.update({name,look:menu.look});wallet.peer=R.net.id;wallet.refresh().then(()=>setTimeout(()=>trade.check(),1500));warmKey()}
+ catch(e){R.offline=true;$('hp-park-status').textContent='Offline · bots only ('+e.message+')';if(/full/i.test(e.message))callout(e.message,'red')}}
+let picking=false;
+async function choosePark(){if(picking||document.body.classList.contains('in-park'))return;picking=true;const choice=await pickPark({presetCode:new URLSearchParams(location.search).get('room')||''});picking=false;if(!choice)return;
+ enterPark(choice);setTimeout(()=>lockMouse(),50);
+ watchGfx({SETTINGS,soft:softwareGL(),force:/[?&]gfxtip/.test(location.search),busy:()=>fxBusy||!$('hp-pause').hidden,apply:()=>menu.saveSettings(),onOpen:()=>{pauseSkip=true;document.exitPointerLock?.();keys.clear()},onClose:()=>lockMouse()})}
+$('hp-enter').onclick=()=>choosePark();
 // ---- pause menu ----
 function openPause(){if(!document.body.classList.contains('in-park'))return;$('hp-pause').hidden=false;$('hp-pause-leave').hidden=!court;keys.clear()}
 function closePause(){$('hp-pause').hidden=true;$('hp-pause-settings-host').hidden=true;menu.settingsBack();lockMouse()}
@@ -724,7 +736,7 @@ function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const saver=saverOn(
 park.onThunder=()=>sfx.thunder();setInterval(applyWeather,5000);
 const menu=initMenu({scene,camera,createPlayer,lookFor,onSettings:applySettings,onPreviewFx:id=>previewFx(id),onLookChange:rebuildMe});
 applySettings();$('hp-name').value=(()=>{try{return localStorage.getItem('nova_hoops_name')||''}catch{return ''}})();
-$('hp-name').addEventListener('keydown',e=>{if(e.key==='Enter')enterPark()});
+$('hp-name').addEventListener('keydown',e=>{if(e.key==='Enter')choosePark()});
 $('hp-leave').onclick=()=>leaveCourt();
 // ---------- lobby ----------
 let vote=null;

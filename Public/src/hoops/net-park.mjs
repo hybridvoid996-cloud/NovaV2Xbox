@@ -7,7 +7,7 @@ let loading=null;
 function loadPeer(){if(window.Peer)return Promise.resolve(window.Peer);return loading||=new Promise((ok,fail)=>{const s=document.createElement('script');s.src=PEERJS;s.onload=()=>ok(window.Peer);s.onerror=()=>{loading=null;fail(Error('Could not reach the park. Check your internet.'))};document.head.append(s)})}
 const uid=()=>Math.random().toString(36).slice(2,10);
 
-export async function joinPark({name,courtSizes,on}){
+export async function joinPark({name,courtSizes,on,room}){const PARK=room&&room!=='PARK1'?PARK_ID+'-'+String(room).toLowerCase():PARK_ID;
  const Peer=await loadPeer();const myId=uid();let peer=null,isHost=false,hostConn=null,alive=true,me={id:myId,name,x:0,z:0,f:0,a:'idle',court:null};
  // ---- server state (only used while we are the server) ----
  const players=new Map(),conns=new Map();let courts={};const freshCourts=()=>Object.fromEntries(Object.entries(courtSizes).map(([id,n])=>[id,{spots:Array(n*2).fill(null),status:'open'}]));
@@ -37,19 +37,19 @@ export async function joinPark({name,courtSizes,on}){
  function toServer(m,drop){if(isHost)serverHandle(myId,m);else put(hostConn,m,drop)}
  let tick=0;
  let wn=0;function startServerLoop(){clearInterval(tick);tick=setInterval(()=>{players.set(myId,{...me,s:seq});for(const [id,c] of conns)if(!c.open){conns.delete(id);players.delete(id);leaveCourts(id)}const full=++wn%6===0;broadcast(world(full),!full)},400)}
- async function become(){return new Promise(res=>{const p=new Peer(PARK_ID,{debug:0});let settled=false;
+ async function become(){return new Promise(res=>{const p=new Peer(PARK,{debug:0});let settled=false;
   p.on('open',()=>{settled=true;res(p)});p.on('error',e=>{if(!settled){settled=true;try{p.destroy()}catch{}res(null)}else if(e.type==='network'||e.type==='server-error')on.status?.('Connection trouble…')})})}
  async function connect(){peer?.destroy?.();
   const hostPeer=await become();
-  if(hostPeer){peer=hostPeer;isHost=true;courts=freshCourts();players.clear();players.set(myId,{...me});on.status?.('You are hosting the park');
+  if(hostPeer){peer=hostPeer;isHost=true;courts=freshCourts();players.clear();players.set(myId,{...me});on.status?.('Connected · direct link');
    peer.on('connection',c=>{let id=null;c.on('data',m=>{if(m?.t==='hello'){id=m.id;conns.set(id,c);players.set(id,m.p);broadcast(world(true));return}if(id)serverHandle(id,m)});c.on('close',()=>{if(id){conns.delete(id);players.delete(id);leaveCourts(id);broadcast(world(true))}})});
    peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});startServerLoop();return}
   // someone else is the server: connect to them
   isHost=false;clearInterval(tick);peer=new Peer(undefined,{debug:0});
   await new Promise((ok,fail)=>{peer.on('open',ok);peer.on('error',fail)});
-  hostConn=peer.connect(PARK_ID,{reliable:true,serialization:'json'});
+  hostConn=peer.connect(PARK,{reliable:true,serialization:'json'});
   await new Promise((ok,fail)=>{const to=setTimeout(()=>fail(Error('The park server did not answer.')),10000);hostConn.on('open',()=>{clearTimeout(to);ok()});hostConn.on('error',fail)});
-  hostConn.send({t:'hello',id:myId,p:me});on.status?.('Connected to the park');
+  hostConn.send({t:'hello',id:myId,p:me});on.status?.('Connected · direct link');
   hostConn.on('data',deliver);
   // server left: wait a moment, then someone (maybe us) takes over
   hostConn.on('close',()=>{if(!alive)return;on.status?.('Park server left · reconnecting…');setTimeout(()=>connect().catch(e=>on.status?.(e.message)),400+Math.random()*1600)})}
