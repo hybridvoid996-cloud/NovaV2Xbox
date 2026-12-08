@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadAnimeWithProxy,refreshAnimeThroughProxy,loadAnimeDetailsWithRefresh} from '../Public/src/movie-anime-refresh.mjs';
+import {mergeAnimePlayers,refreshHiAnime} from '../Public/src/movie-anime-refresh.mjs';
+import {animeProviderRoutes} from '../Public/src/movie-playback-routes.mjs';
+test('anime player refresh retains verified HiAnime and adds Frame with native anime identity and language',()=>{
+ const players=mergeAnimePlayers('21',[{provider:'hianime',id:'21',path:'/watch-one-piece-episode-{episode}-abc12'}],[{provider:'anipm',id:'21',path:'/anime/one-piece-current'},{provider:'hianime',id:'999',path:'/watch-wrong-episode-{episode}-abc12'}]);
+ assert.equal(players.length,2);const routes=animeProviderRoutes({id:'21',episode:3,audio:'dub',animePlayers:players});assert(routes.some(url=>url.includes('hianime.ms/watch-one-piece-episode-3-abc12')));const frame=new URL(routes.find(url=>url.includes('framextv')));assert.equal(frame.pathname,'/embed/anime');assert.equal(frame.searchParams.get('id'),'21');assert.equal(frame.searchParams.get('episode'),'3');assert.equal(frame.searchParams.get('sub_type'),'dub');
+});
+test('HiAnime lookup validates AniList identity before exposing a watch link',async()=>{
+ let wrong=false;const transport={async request(url){const body=url.pathname==='/search'?'<a href="/details/one-piece-abc12">Details</a>':url.pathname.startsWith('/details/')?'<a href="https://anilist.co/anime/'+(wrong?'99':'21')+'">ID</a><a href="/watch-one-piece-episode-1-abc12">Watch</a>':'';return {status:200,body}}};
+ const identity=await refreshHiAnime(transport,{id:'21',title:'One Piece'});assert.equal(identity.id,'21');assert.match(identity.path,/episode-\{episode\}/);wrong=true;assert.equal(await refreshHiAnime(transport,{id:'21',title:'One Piece'}),null);
+});
 const item={anilistId:'21',title:'One Piece',routeId:'one-piece-21-current',genres:['Adventure'],episodeCount:10};
 const feed={feed:{'/anime/top-watched?range=week':{items:[item,{...item,anilistId:'2',isAdult:true}]}}};
 const transport={async init(){},async request(url){return {status:200,headers:[['content-type','application/json']],body:JSON.stringify(url.pathname.endsWith('new-episodes')?{items:[]}:feed)}}};
