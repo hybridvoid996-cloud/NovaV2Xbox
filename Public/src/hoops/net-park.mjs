@@ -29,7 +29,9 @@ export async function joinPark({name,courtSizes,on,room}){const PARK=room&&room!
     // every spot filled by real players → start the game for all of them
     if(c.spots.every(Boolean)){c.status='playing';for(const id of c.spots)sendTo(id,{t:'match',court:m.court,spots:c.spots,bots:false})}}
    else if(m.op==='leave'){leaveCourts(from)}
-   else if(m.op==='bots'){if(!c.spots.includes(from)||c.status==='playing')return;c.status='playing';for(const id of c.spots.filter(Boolean))sendTo(id,{t:'match',court:m.court,spots:c.spots,bots:true})}
+   else if(m.op==='bots'){if(!c.spots.includes(from)||c.status==='playing'||c.status==='starting')return;
+    const go=()=>{const k=courts[m.court];if(!k||k.status!=='starting')return;if(!k.spots.some(Boolean)){k.status='open';broadcast(world(true));return}k.status='playing';for(const id of k.spots.filter(Boolean))sendTo(id,{t:'match',court:m.court,spots:k.spots,bots:true});broadcast(world(true))};
+    c.status='starting';if(c.spots.length<=2)go();else{c.startAt=Date.now()+3000;setTimeout(go,3000)}}
    else if(m.op==='done'){if(c.spots.includes(from)){c.spots=c.spots.map(()=>null);c.status='open'}}
    broadcast(world(true))}}
  // ---- client side ----

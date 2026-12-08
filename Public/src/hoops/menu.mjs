@@ -1,22 +1,24 @@
 // Nova Park front menu: Play · Character · Settings · Credits, plus the in-game pause menu.
 // Character looks and settings are saved in this browser.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {wallet,fmt} from './wallet.mjs?v=122';
-import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=121';
+import {wallet,fmt} from './wallet.mjs?v=123';
+import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=122';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES,bundleCost,dailyPicks,msToReset} from './xmas-shop.mjs?v=2';
 // the aura I wear (one at a time); '' = none
 export function getAura(){try{return localStorage.getItem('nova_hoops_aura')||''}catch{return ''}}
 export function setAura(id){try{localStorage.setItem('nova_hoops_aura',id||'')}catch{}}
-// the make effects I have equipped (they go off at the hoop when I score): one at random, or all at once
-export function getFx(){try{return (localStorage.getItem('nova_hoops_fx')||'').split(',').filter(Boolean)}catch{return []}}
-export function setFx(list){try{localStorage.setItem('nova_hoops_fx',[...new Set(list)].join(','))}catch{}}
+// the make effects I have equipped (they go off at the hoop when I score). One per type: equipping a new one
+// swaps out the old one, so only one effect ever plays per basket (several at once lagged everyone's game)
+const one=s=>{const l=String(s||'').split(',').filter(Boolean);return l.slice(-1)};const keep1=list=>[...new Set(list)].slice(-1).join(',');
+export function getFx(){try{return one(localStorage.getItem('nova_hoops_fx'))}catch{return []}}
+export function setFx(list){try{localStorage.setItem('nova_hoops_fx',keep1(list))}catch{}}
 // dunk effects: one of the equipped ones plays when I dunk
-export function getDunkFx(){try{return (localStorage.getItem('nova_hoops_dfx')||'').split(',').filter(Boolean)}catch{return []}}
-export function setDunkFx(list){try{localStorage.setItem('nova_hoops_dfx',[...new Set(list)].join(','))}catch{}}
+export function getDunkFx(){try{return one(localStorage.getItem('nova_hoops_dfx'))}catch{return []}}
+export function setDunkFx(list){try{localStorage.setItem('nova_hoops_dfx',keep1(list))}catch{}}
 // game winners: one of the equipped ones plays when my shot wins the game
-export function getFin(){try{return (localStorage.getItem('nova_hoops_fin')||'').split(',').filter(Boolean)}catch{return []}}
-export function setFin(list){try{localStorage.setItem('nova_hoops_fin',[...new Set(list)].join(','))}catch{}}
+export function getFin(){try{return one(localStorage.getItem('nova_hoops_fin'))}catch{return []}}
+export function setFin(list){try{localStorage.setItem('nova_hoops_fin',keep1(list))}catch{}}
 // owner-only Iced Out Bells: on by default for owners, plays on made 3s
 // the owner's 3-pointer effect: '0' = off, '1' or nothing = the bells (older saves), otherwise the effect id
 export function ownerFxId(){try{const v=localStorage.getItem('nova_hoops_ownerfx');return v==='0'?null:!v||v==='1'?'owner_bells':v}catch{return 'owner_bells'}}
@@ -25,7 +27,7 @@ export function setOwnerFx(on,id='owner_bells'){try{localStorage.setItem('nova_h
 // chosen colour theme for effects that have them
 export function getFxColor(id){try{return localStorage.getItem('nova_hoops_fxcol_'+id)||''}catch{return ''}}
 export function setFxColor(id,v){try{localStorage.setItem('nova_hoops_fxcol_'+id,v)}catch{}}
-export function getFxMode(){try{return localStorage.getItem('nova_hoops_fx_mode')==='all'?'all':'random'}catch{return 'random'}}
+export function getFxMode(){return 'random'}
 export function setFxMode(m){try{localStorage.setItem('nova_hoops_fx_mode',m)}catch{}}
 export const SHOP=[['pinstripe','Pinstripe',15000,'Thin white pinstripes'],['city','City Edition',25000,'Black with orange trim'],['retro','Retro 96',35000,'Chest band, old-school'],['camo','Camo',40000,'Street camo print'],['neon','Neon Night',50000,'Glowing trim and number'],['flames','Flames',60000,'Fire up from the hem'],['galaxy','Galaxy',75000,'Deep space and stars'],['gold','Gold Rush',100000,'Black and gold']];
 
@@ -146,7 +148,7 @@ export function initMenu({scene,camera,createPlayer,lookFor,onSettings,onLookCha
  function paintFx(kind){const dunk=kind==='dunk',aura=kind==='aura',cel=kind==='cel',fin=kind==='fin',LIST=fin?FINISHERS:cel?DANCES:aura?AURAS:dunk?DUNKS:EFFECTS,get=fin?getFin:cel?()=>look.cel&&look.cel!=='off'?['cel_'+look.cel]:[]:aura?()=>[getAura()].filter(Boolean):dunk?getDunkFx:getFx,set=cel?l=>{look.cel=(l[l.length-1]||'cel_off').slice(4);commit()}:aura?l=>setAura(l[l.length-1]||''):fin?setFin:dunk?setDunkFx:setFx,on=get(),mine=LIST.filter(([id])=>wallet.owned.includes(id)).map(([id])=>id);
   SH.append(el('p','hm-fxnote',fin?'Plays when YOUR shot wins the game, instead of your make effect. Everyone playing on that court gets the cinematic camera; everyone else in the park sees the effect. Equip several and one plays at random.':cel?'Your celebration after you score (or press C). Each dance has its own sparkle effect. Wear one at a time.':aura?'Glows around your player all the time, in the park and in games. Everyone sees it. Wear one at a time.':dunk?'Goes off when you dunk, instead of your make effect. Equip several and one plays at random.':'Goes off at the hoop every time you score. Everyone in the park sees it.'));
   {const bar=el('div','hm-fxbar'),f=el('div','hm-filters');for(const t of ['All',...TIERS.filter(t=>(t!=='Secret'&&t!=='Bundle')||LIST.some(x=>x[3]===t))]){const b=el('button','hm-filter',t);b.type='button';if(t!=='All')b.style.setProperty('--tier',TIER_COLOR[t]);b.setAttribute('aria-pressed',String(tierFilter===t));b.onclick=()=>{tierFilter=t;paintShop()};f.append(b)}bar.append(f);
-   const opts=el('div','hm-opts');if(kind==='fx'){const mode=getFxMode();for(const [m,l] of [['random','One at random'],['all','All at once']]){const b=el('button','hm-chip',l);b.type='button';b.setAttribute('aria-pressed',String(mode===m));b.onclick=()=>{setFxMode(m);paintShop()};opts.append(b)}}
+   const opts=el('div','hm-opts');if(kind==='fx')opts.append(el('span','hm-fxnote','Equip one at a time: a new one swaps out the old.'))
    if(mine.length&&!aura&&!cel){const all=mine.every(id=>on.includes(id)),b=el('button','hm-chip',all?'Unequip all':'Equip all');b.type='button';b.onclick=()=>{set(all?[]:mine);paintShop()};opts.append(b)}bar.append(opts);SH.append(bar)}
   // the Warrior Bundle: one banner that can buy every piece you are missing
   if(kind==='fx'&&(tierFilter==='All'||tierFilter==='Bundle')){const B=LIST.filter(x=>x[3]==='Bundle');if(B.length){const miss=B.filter(([id])=>!wallet.owned.includes(id)),cost=miss.reduce((s,x)=>s+x[2],0),c=el('div','hm-item hm-fx hm-feature hm-bundle');c.style.setProperty('--tier',TIER_COLOR.Bundle);

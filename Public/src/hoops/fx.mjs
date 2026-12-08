@@ -133,7 +133,12 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  function flash(color='#fff',alpha=.8,dur=.35){flashEl.style.mixBlendMode=parseInt(color.slice(1,3),16)<80?'normal':'screen';flashEl.style.transition='none';flashEl.style.background=color;flashEl.style.opacity=String(alpha);flashEl.offsetHeight;flashEl.style.transition='opacity '+dur+'s ease-out';flashEl.style.opacity='0';
   // a full-screen blended layer costs the compositor every frame even at opacity 0: drop it once faded
   flashEl.style.visibility='visible';clearTimeout(flashEl._t);flashEl._t=setTimeout(()=>{flashEl.style.mixBlendMode='normal';flashEl.style.visibility='hidden'},dur*1000+60)}
- function add(dur,update,dispose){const e={t:0,dur,update,dispose};live.add(e);return e}
+ // effects never stack: while one is playing (its own animations are still running, or its song is), a new one is
+ // skipped instead of piling on top. Previews and game-winning finishers pass force and always play.
+ let tagCur=null,holdUntil=0;const busyJobs=new Set();
+ const HOLD=id=>/^owner_/.test(id)?20.5:/^secret_/.test(id)?13.5:/^fin_/.test(id)?7.6:1.2;
+ const busy=()=>busyJobs.size>0||performance.now()<holdUntil;
+ function add(dur,update,dispose){const e={t:0,dur,update,dispose};live.add(e);if(tagCur&&dur<60)busyJobs.add(e);return e}
  const own=[];const keep=o=>{own.push(o);return o};
  // custom shader materials (shock domes, lightning, disks...) are not disposed: disposing frees their compiled shader,
  // and the next time the effect plays the graphics card has to compile it again (a 200+ ms freeze on laptops).
@@ -760,12 +765,12 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  const PKX=xmasMakers({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});const PKX2=xmasMakers2({THREE,V,rand,sph,ease,particles,sky,flash,shake,sfx,light,add,remove,nearPlayers,body,scene,camera,quality,textSprite,RIM_X,realKnock:knock,tex:{soft:SOFT,square:SQUARE,star:starTex()}});
  // effects start one per frame: several at once (all-at-once mode, other players' effects, a finisher) used to build
  // every mesh, texture and particle system in the same frame and freeze it on slower laptops
- const pend=[];function make(id,court,opts){pend.push([id,court,opts]);if(pend.length>8)pend.shift()}
+ const pend=[];function make(id,court,opts){if(!opts?.force&&(busy()||pend.length))return false;pend.push([id,court,opts]);if(pend.length>3)pend.shift();return true}
  const PKSK=skeletonMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
  const PKCHE=cheMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
  const PKGY=gynoMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
  const PKRS=rackstarMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
- function makeNow(id,court,opts){try{(PKRS.makers[id]||PKSK.makers[id]||PKCHE.makers[id]||PKGY.makers[id]||PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
+ function makeNow(id,court,opts){if(!opts?.force&&busy())return;holdUntil=Math.max(holdUntil,performance.now()+HOLD(id)*1000);tagCur=id;try{(PKRS.makers[id]||PKSK.makers[id]||PKCHE.makers[id]||PKGY.makers[id]||PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}finally{tagCur=null}}
  const SKY_FX=new Set(['aurora','galaxysky','supernova','rainbow','thunder','meteors','quake','blackhole','tornado']);
 
  // ---- fireworks (owner) ----
@@ -787,6 +792,6 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
   scene.add(g);renderer?.compile?.(scene,camera);if(renderer?.initTexture){renderer.initTexture(tex);renderer.initTexture(starTex());renderer.initTexture(greenAurora());renderer.initTexture(energyTex());renderer.initTexture(bubbleTex());renderer.initTexture(codeTex());renderer.initTexture(coronaTex());renderer.initTexture(SOFT);renderer.initTexture(SQUARE)}scene.remove(g);PKRS.warm?.()}catch(e){console.warn('fx warm-up skipped',e)}}
  (window.requestIdleCallback||setTimeout)(warm,{timeout:2500});
  // one broken effect must never stop the game: drop it and carry on
- function tick(dt){if(pend.length){const [id,c,o]=pend.shift();makeNow(id,c,o)}try{sprayTick(dt)}catch(err){console.warn(err)}for(const e of live){e.t+=dt;const k=Math.min(1,e.t/e.dur);try{e.update?.(k,e.t,dt)}catch(err){console.warn('effect stopped',err);e.t=e.dur}if(e.t>=e.dur){live.delete(e);try{e.dispose?.()}catch{}}}try{tickBodies(dt)}catch(err){console.warn(err)}PK.auras.tick(dt)}
+ function tick(dt){if(pend.length){const [id,c,o]=pend.shift();makeNow(id,c,o)}try{sprayTick(dt)}catch(err){console.warn(err)}for(const e of live){e.t+=dt;const k=Math.min(1,e.t/e.dur);try{e.update?.(k,e.t,dt)}catch(err){console.warn('effect stopped',err);e.t=e.dur}if(e.t>=e.dur){live.delete(e);busyJobs.delete(e);try{e.dispose?.()}catch{}}}try{tickBodies(dt)}catch(err){console.warn(err)}PK.auras.tick(dt)}
  function burst(at,hue=.78,n=90,speed=6){particles({count:n,life:.7,size:.15,gravity:-6,make:(i,p,v,c)=>{p.copy(at);sph(v,rand(speed*.4,speed));c.setHSL(hue+rand(-.04,.04),1,.65)}});light(at,new THREE.Color().setHSL(hue,1,.6),30,10,.35)}
- return {make,load:()=>live.size+pend.length,finBusy:()=>PKF.busy(),bolt,body,isDown,fireworks,flash,burst,tick,bodies,sky,SKY_FX,bellSmash,bomb,slam,dragonShot:(a,b,o)=>{try{PK.dragonShot(a,b,o)}catch(e){console.warn("dragon shot failed",e)}},meteor:at=>{try{PK.meteorAt(at)}catch(e){console.warn("meteor failed",e)}},blackHole:at=>{try{PK.blackHoleAt(at)}catch(e){console.warn("black hole failed",e)}},setAuras:list=>PK.auras.set(list),dance:(name,group)=>{try{PK2.dance(name,group)}catch(e){console.warn('dance fx failed',e)}}}}
+ return {make,busy,load:()=>live.size+pend.length,finBusy:()=>PKF.busy(),bolt,body,isDown,fireworks,flash,burst,tick,bodies,sky,SKY_FX,bellSmash,bomb,slam,dragonShot:(a,b,o)=>{try{PK.dragonShot(a,b,o)}catch(e){console.warn("dragon shot failed",e)}},meteor:at=>{try{PK.meteorAt(at)}catch(e){console.warn("meteor failed",e)}},blackHole:at=>{try{PK.blackHoleAt(at)}catch(e){console.warn("black hole failed",e)}},setAuras:list=>PK.auras.set(list),dance:(name,group)=>{try{PK2.dance(name,group)}catch(e){console.warn('dance fx failed',e)}}}}

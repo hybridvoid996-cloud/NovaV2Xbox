@@ -96,7 +96,9 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
   if(m.op==='join'){if(c.status==='playing'||!(m.spot>=0&&m.spot<c.spots.length)||c.spots[m.spot])return;leaveCourts(from);c.spots[m.spot]=from;
    if(c.spots.every(Boolean)){c.status='playing';for(const id of c.spots)toPlayer(id,{t:'match',court:m.court,spots:c.spots,bots:false})}}
   else if(m.op==='leave')leaveCourts(from);
-  else if(m.op==='bots'){if(!c.spots.includes(from)||c.status==='playing')return;c.status='playing';for(const id of c.spots.filter(Boolean))toPlayer(id,{t:'match',court:m.court,spots:c.spots,bots:true})}
+  else if(m.op==='bots'){if(!c.spots.includes(from)||c.status==='playing'||c.status==='starting')return;
+   const go=()=>{const k=courts[m.court];if(!alive||!isHost||!k||k.status!=='starting')return;if(!k.spots.some(Boolean)){k.status='open';publish();return}k.status='playing';for(const id of k.spots.filter(Boolean))toPlayer(id,{t:'match',court:m.court,spots:k.spots,bots:true});publish()};
+   if(c.spots.length<=2){c.status='starting';go();return}c.status='starting';c.startAt=now()+3000;setTimeout(go,3000)}
   else if(m.op==='done'){if(c.spots.includes(from)){c.spots=c.spots.map(()=>null);c.status='open'}}
   publish()}
  function toServer(m){if(isHost)serverHandle(myId,m);else if(hostId)inbox(hostId,m)}

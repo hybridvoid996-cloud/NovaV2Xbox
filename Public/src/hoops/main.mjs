@@ -3,29 +3,29 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=44';
-import {joinPark} from './net-park.mjs?v=46';
-import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=4';
-import {pickPark} from './park-picker.mjs?v=4';
+import {joinPark} from './net-park.mjs?v=47';
+import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=5';
+import {pickPark} from './park-picker.mjs?v=5';
 import {BUNDLES} from './xmas-shop.mjs?v=2';
 import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=36';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=138';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=121';
+import {createTeamGame} from './team.mjs?v=37';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=139';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=122';
 import {buildLocker} from './locker.mjs?v=15';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=117';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=118';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=102';
-import {createOwner} from './owner.mjs?v=106';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=103';
+import {createOwner} from './owner.mjs?v=107';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {makeMusicTag,readNowPlaying,onNowPlayingChange,songData,cleanSong} from './music-tag.mjs?v=2';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=17';
+import {initTrade} from './trade-ui.mjs?v=18';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=122';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=123';
 import {buildCasino} from './casino3d.mjs?v=18';
-import {openCasino,casinoView} from './casino-ui.mjs?v=130';
+import {openCasino,casinoView} from './casino-ui.mjs?v=131';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=27';
@@ -469,14 +469,13 @@ function myGroupNow(){return G.mode==='team'?TG?.me?.model.group:G.mode&&me?me.m
 // the shot that wins the game: my equipped game winner takes over (camera for everyone on this court)
 function myMake(kind,pts,win,chosen){setTimeout(()=>celebrate(false),350);const c=court;if(!c)return;const owned=id=>wallet.owned.includes(id);
  // the host already showed my effect to everyone: just play the same one here
- if(!win&&Array.isArray(chosen)){for(const id of chosen.filter(x=>typeof x==='string'&&owned(x)).slice(0,5))fx.make(id,c,{color:getFxColor(id)});return}
+ if(!win&&Array.isArray(chosen)){for(const id of chosen.filter(x=>typeof x==='string'&&owned(x)).slice(0,1))fx.make(id,c,{color:getFxColor(id)});return}
  if(win){const fins=getFin().filter(owned);if(fins.length){const id=fins[(Math.random()*fins.length)|0],g=myGroupNow(),at=g?.parent?g.getWorldPosition(new THREE.Vector3()):null,num=String(menu.look?.number??23).slice(0,3),score=typeof win==='string'?win:'';
-  fx.make(id,c,{cam:true,group:g,num,score});if(R.net&&wallet.pass)R.net.shout({t:'fin',id,court:c.id,pass:wallet.pass,at:at?[+at.x.toFixed(2),0,+at.z.toFixed(2)]:null,num,score});return}}
+  fx.make(id,c,{force:true,cam:true,group:g,num,score});if(R.net&&wallet.pass)R.net.shout({t:'fin',id,court:c.id,pass:wallet.pass,at:at?[+at.x.toFixed(2),0,+at.z.toFixed(2)]:null,num,score});return}}
  // owner: the equipped owner effect (Iced Out Bells or Skeleton) takes over on a made 3
  const ofx=ownerFxId();if(pts===3&&ofx&&owned(ofx)){fx.make(ofx,c,{color:getFxColor(ofx)});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids:[ofx],colors:{[ofx]:getFxColor(ofx)},court:c.id,pass:wallet.pass});return}
  const dunks=kind==='dunk'?getDunkFx().filter(owned):[],list=dunks.length?dunks:getFx().filter(owned);if(!list.length)return;
- // all-at-once: up to 5 on fast machines, 2 on Low graphics or on battery
- const ids=!dunks.length&&getFxMode()==='all'?list.slice(0,fxLite()?2:5):[list[Math.floor(Math.random()*list.length)]];
+ const ids=[list[0]];
  for(const id of ids)fx.make(id,c,{color:getFxColor(id)});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids,colors:Object.fromEntries(ids.map(id=>[id,getFxColor(id)])),court:c.id,pass:wallet.pass})}
 // ---- effects for other players without the extra network trip ----
 // Everyone publishes the effects they have on (fxp). When the host of a game sees another player score, it picks
@@ -488,17 +487,17 @@ setInterval(()=>{if(R.net&&wallet.pass)R.net.update({fxp:myFxPicks()})},2000);
 function fxPickFor(pid,kind,pts){const p=(R.world?.players||[]).find(x=>x.id===pid),f=p?.fxp;if(!f||typeof f!=='object'||!p.pass)return null;const arr=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,8):[],col=id=>String(f.c?.[id]||'').slice(0,20);
  if(pts===3&&typeof f.own==='string'&&f.own)return {ids:[f.own],colors:{[f.own]:col(f.own)},pass:p.pass};
  const dunks=kind==='dunk'?arr(f.dunk):[],list=dunks.length?dunks:arr(f.fx);if(!list.length)return null;
- const ids=!dunks.length&&f.mode==='all'?list.slice(0,5):[list[Math.random()*list.length|0]];return {ids,colors:Object.fromEntries(ids.map(i=>[i,col(i)])),pass:p.pass}}
-function playFxFor(pid,pk){const c=court;if(!c||!pk)return;const lite=fxLite();for(const id of pk.ids.slice(0,lite?2:5))fx.make(id,c,{color:pk.colors[id]});R.net?.shout({t:'fx',by:pid,ids:pk.ids,colors:pk.colors,court:c.id,pass:pk.pass})}
+ const ids=[list[0]];return {ids,colors:Object.fromEntries(ids.map(i=>[i,col(i)])),pass:p.pass}}
+function playFxFor(pid,pk){const c=court;if(!c||!pk)return;for(const id of pk.ids.slice(0,1))fx.make(id,c,{color:pk.colors[id]});R.net?.shout({t:'fx',by:pid,ids:pk.ids,colors:pk.colors,court:c.id,pass:pk.pass})}
 // check other players' passes as soon as they arrive, so their first effect isn't held up by the check
 const passSeen=new Set();function preCheckPasses(list){for(const p of list||[])if(p?.pass&&!passSeen.has(p.pass)){passSeen.add(p.pass);if(passSeen.size>300)passSeen.clear();readPass(p.pass,p.id).catch(()=>{})}}
-const fxGate=new Map();async function onFxMsg(from,d){const who=typeof d.by==='string'&&d.by?d.by:from;if(who===R.net?.id)return;if((fxGate.get(who)||0)>performance.now())return;fxGate.set(who,performance.now()+1500);const p=await readPass(d.pass,who);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).slice(0,5).filter(id=>p.fx.includes(id));const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;const lite=fxLite()||fxStrain()<.8;if(at.distanceTo(me)<(lite?70:140)&&!(lite&&fx.load()>=4))for(const id of ids.slice(0,lite?2:5))fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
+const fxGate=new Map();async function onFxMsg(from,d){const who=typeof d.by==='string'&&d.by?d.by:from;if(who===R.net?.id)return;if((fxGate.get(who)||0)>performance.now())return;fxGate.set(who,performance.now()+1500);const p=await readPass(d.pass,who);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).filter(id=>p.fx.includes(id)).slice(0,1);const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;const lite=fxLite()||fxStrain()<.8;if(at.distanceTo(me)<(lite?70:140)&&!(lite&&fx.load()>=4))for(const id of ids)fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
 // someone's game winner: verified against their signed pass; the camera only for players in a game on that court
 const finGate=new Map();function groupOfPeer(id){if(!id)return null;if(id===R.net?.id)return myGroupNow();if(G.peer===id&&opp)return opp.model.group;const a=G.mode==='team'?TG?.actors?.find(x=>x.id===id):null;return a?.model.group||R.others.get(id)?.model.group||null}
 async function onFinMsg(from,d){if((finGate.get(from)||0)>performance.now())return;finGate.set(from,performance.now()+4000);const id=String(d.id||'');if(!id.startsWith('fin_'))return;const p=await readPass(d.pass,from);if(!p||!p.fx.includes(id))return;const c=courtById(d.court);if(!c)return;
  const at=c.group.getWorldPosition(new THREE.Vector3()),mine=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at,playing=!!(G.mode&&court&&court.id===d.court);if(!playing&&at.distanceTo(mine)>140)return;
- const a=Array.isArray(d.at)&&d.at.length===3?d.at.map(Number):null;fx.make(id,c,{cam:playing,group:groupOfPeer(from),at:a&&a.every(Number.isFinite)?a:null,num:String(d.num??'').slice(0,3),score:String(d.score||'').slice(0,12)})}
-function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','owner_rackstar','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,owner_skeleton:13.6,owner_che:20.4,owner_gyno:20.4,owner_rackstar:20.4,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{color:getFxColor(id)})}
+ const a=Array.isArray(d.at)&&d.at.length===3?d.at.map(Number):null;fx.make(id,c,{force:true,cam:playing,group:groupOfPeer(from),at:a&&a.every(Number.isFinite)?a:null,num:String(d.num??'').slice(0,3),score:String(d.score||'').slice(0,12)})}
+function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{force:true,cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','owner_rackstar','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,owner_skeleton:13.6,owner_che:20.4,owner_gyno:20.4,owner_rackstar:20.4,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{force:true,color:getFxColor(id)})}
 const owner=createOwner({scene,camera,fx,sfx,wallet,ctx:{canvas,myId:()=>R.net?.id||null,myModel:()=>R.model,myFacing:()=>R.facing,myPos:()=>({x:+R.pos.x.toFixed(2),z:+R.pos.z.toFixed(2)}),
  players:()=>(R.world?.players||[]).filter(p=>p.id!==R.net?.id).map(p=>({id:p.id,name:p.name||'Player'})),groupOf:id=>id&&id===R.net?.id?R.model?.group:R.others.get(id)?.model.group,
  nameOf:id=>(R.world?.players||[]).find(p=>p.id===id)?.name||'Someone',shout:d=>R.net?.shout(d),leavePark:()=>{try{R.net?.close()}catch{}R.net=null;R.offline=true;R.world={players:[],courts:{}}},
@@ -568,7 +567,7 @@ if(lockerOpen()&&st?.kind!=='locker')closeLocker();if(shopOpen()&&st?.kind!=='sh
  {const t=park.camHit(R.pos.x,R.pos.z,camPos.x,camPos.z);if(t<1){const k=Math.max(.55,t-.06);camera.position.x=R.pos.x+(camPos.x-R.pos.x)*k;camera.position.z=R.pos.z+(camPos.z-R.pos.z)*k;if(k>t)camera.position.y=Math.min(7.5,Math.max(camera.position.y,1.6+1.8*k/Math.max(t,.05)))}}if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.25;camera.position.y+=(Math.random()-.5)*S.shake*.25}look.set(camFoc.x,1.4*big+up*10+(R.y||0),camFoc.z).addScaledVector(camF,2.4+up*4);camera.lookAt(look);const vw=lockerOpen()?locker.view:casinoView();if(vw){lkCam.lerp(vw.pos,1-Math.exp(-dt*3));lkLook.lerp(vw.look,1-Math.exp(-dt*3));camera.position.copy(lkCam);camera.lookAt(lkLook)}else{lkCam.copy(camera.position);lkLook.copy(look)}}
 function roamKey(code){if(!G.mode&&code==='KeyT'&&R.tradeNear){trade.open(R.tradeNear);return}if(!G.mode&&R.station&&code==='KeyE'){openStation(R.station);return}if(!G.mode&&code==='KeyI'){invite();return}if(G.mode||!R.spot)return;if(R.spot.c===park.arena){if(code==='KeyE'&&R.spot.s.mode==='play')startMode(featured);return}if(R.spot.c===park.practice){if(code==='KeyE')playOnCourt(park.practice,{practice:true});return}const {c,s}=R.spot,{taken,playing}=spotStatus(c,s),mine=R.mySpot&&R.mySpot.s===s;if(playing&&!mine)return;
  if(code==='KeyE'){if(!R.net||R.offline){const sp=Array(c.size*2).fill(null);sp[s.index]='me';playOnCourt(c,{bots:true,spots:sp});return}
-  if(taken&&!mine)return;if(!mine){R.net.court('join',c.id,s.index);R.mySpot={c,s}}setTimeout(()=>R.net.court('bots',c.id),120)}
+  if(taken&&!mine)return;if(!mine){R.net.court('join',c.id,s.index);R.mySpot={c,s}}if(c.size>1)callout('Starting in 3 s · bots fill the empty spots','white');setTimeout(()=>R.net.court('bots',c.id),120)}
  if(code==='KeyQ'){if(mine){leaveSpot();return}if(taken||!R.net||R.offline){if(!R.net||R.offline)callout('Offline: you can only play bots','white');return}R.net.court('join',c.id,s.index);R.mySpot={c,s};callout('Waiting for players…','white')}}
 function leaveSpot(){if(R.mySpot&&R.net)R.net.court('leave',R.mySpot.c.id);R.mySpot=null}
 // ---- games other people are playing: their bots and ball, so the park sees the whole game ----
@@ -598,7 +597,7 @@ function syncOthers(dt){const list=R.world?.players||[];const seen=new Set();
   else if(p.look&&p.look!==o.lref){o.lref=p.look;const k=JSON.stringify(p.look);if(k!==o.lk){o.lk=k;swapModel(o,createPlayer(scene,{...p.look}))}}
   o.target=p;if(p.s!==o.seen||p.x!==o.lx||p.z!==o.lz){o.seen=p.s;o.lx=p.x;o.lz=p.z;heard(o,p.x,p.z,p.vx,p.vz)}}
  for(const [id,o] of R.others){if(!seen.has(id)){scene.remove(o.model.group);disposeModel(o.model.group,true);scene.remove(o.ball.mesh);scene.remove(o.ball.shadow);disposeModel(o.ball.mesh);disposeModel(o.ball.shadow);if(o.view){for(const m of o.view.bots)scene.remove(m.model.group);scene.remove(o.view.ball.mesh,o.view.ball.shadow)}R.others.delete(id);continue}const p=o.target,k=1-Math.exp(-dt*8);try{syncViews(dt,p,o)}catch(e){console.warn('view',e)}
-  const hidden=G.mode&&opp&&G.peer===id,playing=!!p.court&&['shoot','layup','dunk','cross','spin','stepback','stumble'].includes(p.a);o.model.group.visible=!hidden;o.ball.mesh.visible=o.ball.shadow.visible=!hidden&&!p.court;if(hidden)continue;
+  const hidden=(G.mode&&opp&&G.peer===id)||(G.mode==='team'&&!!R.teamIds?.has(id)),playing=!!p.court&&['shoot','layup','dunk','cross','spin','stepback','stumble'].includes(p.a);o.model.group.visible=!hidden;o.ball.mesh.visible=o.ball.shadow.visible=!hidden&&!p.court;if(hidden)continue;
   const nsp=follow(o,o.pos,dt);let d=(p.f||0)-o.facing;d=Math.atan2(Math.sin(d),Math.cos(d));o.facing+=d*k;
   {const ow=p.ow&&theirOwner(id)?p.ow:null;o.model.group.scale.setScalar(ow?.b?2.6:1);setEyes(o.model.group,!!ow?.e);o.model.group.rotation.z=p.a==='fly'?-Math.min(1.1,(o.spd||0)/9):p.a==='stumble'&&(p.jy||0)>.6?(o.model.group.rotation.z||0)+dt*10:0}o.jy=(o.jy||0)+((p.jy||0)-(o.jy||0))*Math.min(1,dt*20);o.st=p.st>=0?(o.lastSt===p.st?o.st+dt:p.st):-1;o.lastSt=p.st;o.model.group.position.set(o.pos.x,o.jy,o.pos.z);o.model.group.rotation.y=o.facing;{const sh=camera.getWorldPosition(TMPC).distanceToSquared(o.model.group.getWorldPosition(TMPV))<SHADOW_D2;if(sh!==o.sh){o.sh=sh;o.model.group.traverse(m=>{if(m.isMesh)m.castShadow=sh})}}const anim=ANIM_RE.test(p.a||'')?p.a:'idle';if(anim!==o.lastAnim&&anim.startsWith('cel_'))fx.dance(anim.slice(4),o.model.group);o.lastAnim=anim;o.model.setState(anim);o.spd=(o.spd||0)+(Math.min(9,nsp)-(o.spd||0))*Math.min(1,dt*8);const osp=anim.includes('run')?Math.max(1.2,o.spd):0;o.ph=(o.ph+dt*(osp>4?2.6:2))%1;o.model.update(dt,osp,{dribble:o.ph,hand:'R',shotT:o.st>=0?o.st:0,releasedAt:p.ra??null,fs:osp?osp:0,ls:0});if(o.ball.mesh.visible)dribbleAt(o.model,o.pos,o.facing,o.ph,osp,o.ball,null)}}
 // bounce a ball beside a walker's right hand (world space); plays the bounce sound for my own ball
@@ -607,7 +606,7 @@ function dribbleAt(model,pos,facing,ph,speed,b,owner){const h=new THREE.Vector3(
  if(owner){const was=owner.prevPh??ph;if(was<.5&&ph>=.5)sfx.bounce(.4+Math.min(.3,speed*.04));owner.prevPh=ph}}
 function onWorld(w){if(w.wx&&w.wx!==R.parkWeather){R.parkWeather=w.wx;applyWeather()}const old=new Map((R.world?.players||[]).map(p=>[p.id,p]));for(const p of w.players||[]){const o=old.get(p.id);if(o){if(p.look===undefined&&o.look)p.look=o.look;if(p.name===undefined&&o.name)p.name=o.name;if(p.pass===undefined&&o.pass)p.pass=o.pass;if(p.fxp===undefined&&o.fxp)p.fxp=o.fxp;if(p.mu===undefined&&o.mu!==undefined)p.mu=o.mu}if(o&&o.s!=null&&(p.s==null||p.s<o.s)){const {look,name}=p;Object.assign(p,o,look?{look}:{},name?{name}:{})}}R.world=w;preCheckPasses(w.players);{const near=new URLSearchParams(location.search).get('near');if(near&&!R.nearDone&&R.model){const p=w.players?.find(x=>x.id===near);if(p){R.nearDone=true;R.pos.set(p.x+1.6,0,p.z+1.6);callout('You joined '+(p.name||'your friend'),'white')}}}$('hp-online').textContent=(w.players?.length||1)+' online';
  for(const c of park.courts){const st=w.courts?.[c.id];for(const s of c.spots)s.taken=st?.spots?.[s.index]||null;if(!(G.mode&&court===c)){const n=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.sign.draw((c.def.label||c.id).toUpperCase(),'GAME ON','#ffb38a'):c.sign.draw((c.def.label||c.id).toUpperCase(),n?'WAITING '+n+'/'+c.size*2:'OPEN · '+c.size*2+' SPOTS',n?'#9fe3bd':'#ffffff')}
-  {const n2=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.mark('GAME ON','#ffb38a'):c.mark(n2?'WAITING '+n2+'/'+c.size*2:'OPEN','#9fe3bd')}}
+  {const n2=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.mark('GAME ON','#ffb38a'):st?.status==='starting'?c.mark('BOTS FILL IN 3s · JOIN NOW','#ffd0a8'):c.mark(n2?'WAITING '+n2+'/'+c.size*2:'OPEN','#9fe3bd')}}
  // the other player in my game left the park
  if(G.mode&&G.peer&&!w.players?.some(p=>p.id===G.peer)&&!G.over)onClose()}
 // minimap: courts, me (white arrow), everyone else (dots)
@@ -661,13 +660,13 @@ const lkCam=new THREE.Vector3(),lkLook=new THREE.Vector3();
 function openLockerHere(){pauseSkip=true;document.exitPointerLock?.();keys.clear();prompt('');R.vel.set(0,0,0);
  // turn so the demo hoop is in view
  lkCam.copy(camera.position);
- openLocker({getLook:()=>menu.look,setLook:p=>menu.setLook(p),preview:id=>{sfx.initAudio();fx.make(id,park.practice,id.startsWith('fin_')?{cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{color:getFxColor(id)})},
+ openLocker({getLook:()=>menu.look,setLook:p=>menu.setLook(p),preview:id=>{sfx.initAudio();fx.make(id,park.practice,id.startsWith('fin_')?{force:true,cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{force:true,color:getFxColor(id)})},
   celebrate:name=>{R.cel={name:'cel_'+name,until:performance.now()+2400};fx.dance(name,R.model.group)},onClose:()=>{lockMouse()},
   openShop:()=>{closeLocker();setTimeout(()=>{R.menuShop=true;openShop(shopApi(false))},60)}})}
 // Nova Shop: crates. From the stall the counter crate rattles and bursts; from the menu it just opens the crate screen.
 // the court nearest me (the one I am on during a game): where owner tests and shop previews play
 function nearCourt(){if(G.mode&&court)return court;const all=[...park.courts,park.practice,park.arena].filter(Boolean),w=new THREE.Vector3();let best=all[0],bd=1e9;for(const c of all){c.group.getWorldPosition(w);const d=Math.hypot(w.x-R.pos.x,w.z-R.pos.z);if(d<bd){bd=d;best=c}}return best}
-function shopApi(fromMenu){return {getLook:()=>menu.look,setLook:p=>menu.setLook(p),sfx,preview:id=>{sfx.initAudio();fx.make(id,nearCourt(),id.startsWith('fin_')?{cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{color:getFxColor(id)})},
+function shopApi(fromMenu){return {getLook:()=>menu.look,setLook:p=>menu.setLook(p),sfx,preview:id=>{sfx.initAudio();fx.make(id,nearCourt(),id.startsWith('fin_')?{force:true,cam:true,group:R.model?.group,num:String(menu.look?.number??23)}:{force:true,color:getFxColor(id)})},
  celebrate:name=>{R.cel={name:'cel_'+name,until:performance.now()+2400};fx.dance(name,R.model?.group)},
  onOpen:(c,tier)=>{shop.opening(c[0]);if(fromMenu)return;setTimeout(()=>{const at=shop.heroWorld();fx.burst(at,[.02,.6,.78,.08,.98][['Common','Rare','Epic','Legendary','Mythic'].indexOf(tier)]??.6,160,7);S.shake=.25},350)},
  onClose:()=>{R.menuShop=false;if(!fromMenu)lockMouse()}}}
@@ -710,7 +709,7 @@ function cpuHorse(dt){const o=opp,h=G.horse;if(h.turn!=='guest'||G.holder!=='gue
 function endContest(){G.over=true;let best=0;try{best=+localStorage.getItem('nova_hoops_3pt')||0;if(G.contest.score>best)localStorage.setItem('nova_hoops_3pt',G.contest.score)}catch{}$('hp-over').hidden=false;$('hp-over-title').textContent='Score '+G.contest.score;$('hp-over-score').textContent=G.contest.score>best?'New best!':'Best '+best;$('hp-over-note').textContent='';sfx.buzzer()}
 // a match starts on a court: move my player, the ball and the camera into that court
 function playOnCourt(c,m){if(G.mode)return;if(c.size>1){court=c;R.mySpot=null;prompt('');document.body.classList.add('in-game');for(const o of R.model.group.children)if(o.isSprite)o.visible=false;if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;
-  ball.setParent(c.group);c.group.add(camera);camPos.set(4,4,0);const myId=R.net&&!R.offline?R.net.id:'me',humans=m.spots.filter(Boolean),authId=humans[0];
+  ball.setParent(c.group);c.group.add(camera);camPos.set(4,4,0);const myId=R.net&&!R.offline?R.net.id:'me',humans=m.spots.filter(Boolean),authId=humans[0];R.teamIds=new Set(humans);
   R.teamAuth=authId===myId;const tnet={authority:authId===myId,myId,spots:m.spots,send:d=>R.net?.relay(authId,{t:'team',m:d}),broadcast:d=>{for(const id of humans)if(id!==myId)R.net?.relay(id,{t:'team',m:d})}};
   G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w,ids)=>myMake(k,p,w,ids),pickFx:(id,k,p)=>{const pk=fxPickFor(id,k,p);if(pk)playFxFor(id,pk);return pk?.ids||null},onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
  court=c;R.mySpot=null;prompt('');if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;for(const o of R.model.group.children)if(o.isSprite)o.visible=false;document.body.classList.add('in-game');c.group.add(R.model.group);ball.setParent(c.group);c.group.add(camera);camPos.set(2,4,0);if(m.practice){G.peer=null;G.link=null;start('solo','host');callout('Shootaround · R gets the ball back','white');return}

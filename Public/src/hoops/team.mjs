@@ -45,7 +45,7 @@ export function createTeamGame(o){
 const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=>b.team!==a.team);
  const isAuth=net.authority;
  // ---- placement for a check ball: offense on the perimeter spots, defense between them and the rim ----
- function setup(off){G.off=off;G.clear=true;G.scored=true;G.pass=null;const O=actors.filter(a=>a.team===off),D=actors.filter(a=>a.team!==off);
+ function setup(off){G.off=off;G.clear=true;G.scored=true;G.pass=null;G.rs=(G.rs||0)+1;for(const a of actors){a.jumpT=-1;a.jumpY=0;a.kind=null;a.path=null;a.released=false;a.releasedAt=null;a.move=null;a.stun=0;if(a.ai)a.ai.plan=null}const O=actors.filter(a=>a.team===off),D=actors.filter(a=>a.team!==off);
   O.forEach((a,k)=>{a.pos.set(...SPOTS[k%5].slice(0,1),0);a.pos.set(SPOTS[k%5][0],0,SPOTS[k%5][1]);a.facing=0;a.vel.set(0,0,0)});
   D.forEach((a,k)=>{const m=O[k%O.length].pos;a.pos.set(m.x+(RIM_X-m.x)*.18,0,m.z*.82);a.facing=Math.PI;a.vel.set(0,0,0)});
   give(O[0]);G.lastHolder=O[0];ball.held=true}
@@ -165,7 +165,9 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
   if(m.k==='made'){if(actors[m.i]?.me)o.onMake?.(m.kd,m.pd,typeof m.w==='string'?m.w.slice(0,12):null,Array.isArray(m.ids)?m.ids:null);return}
   if(m.k==='end'){G.score=m.score;end();return}
   if(m.k==='s'&&!isAuth){G.score=m.sc;G.clear=m.c;const h=m.h>=0?actors[m.h]:null;G.holder=h;ball.held=!!h;if(!h){const p=new THREE.Vector3(m.b[0],m.b[1],m.b[2]);if(ball.pos.distanceTo(p)>1)ball.pos.copy(p);else ball.pos.lerp(p,.35);ball.vel.set(m.b[3],m.b[4],m.b[5])}
-   for(const [i,x,z,f,jy,an,st,dr,hand] of m.a){const a=actors[i];if(a.me)continue;a.net={x,z,f,jy,a:an,st,d:dr,h:hand};heard(a.sm||(a.sm={}),x,z)}if(m.restart){document.getElementById('hp-over').hidden=true;G.over=false}return}
+   const reset=m.rs!=null&&m.rs!==G.rs&&G.rs!=null;G.rs=m.rs??G.rs;
+   for(const [i,x,z,f,jy,an,st,dr,hand] of m.a){const a=actors[i];if(a.me){if(reset){a.pos.set(x,0,z);a.facing=f;a.vel.set(0,0,0);a.jumpT=-1;a.jumpY=0;a.kind=null;a.path=null;a.released=false}continue}
+    if(reset){a.pos.set(x,0,z);a.sm={};a.lastSt=-1}a.net={x,z,f,jy,a:an,st,d:dr,h:hand};heard(a.sm||(a.sm={}),x,z)}if(m.restart){document.getElementById('hp-over').hidden=true;G.over=false}return}
   if(!isAuth)return;if(m.k==='rematch'){if(G.over)rematch();return}const a=actors[m.i];if(!a||a.id!==from)return;
   if(m.k==='launch'&&G.holder===a)launch(a,new THREE.Vector3(...m.from),new THREE.Vector3(...m.vel),m.pts,m.kind);
   if(m.k==='pass'&&G.holder===a){ball.pos.fromArray(m.from);ball.vel.fromArray(m.vel);ball.held=false;G.holder=null;G.pass={to:actors[m.to],at:now()};G.lastTouch=now()-300}
@@ -188,7 +190,7 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
   if(isAuth)rules();
   // network
   netT+=dt;if(netT>.06){netT=0;if(me&&!isAuth)net.send({k:'p',i:me.i,x:+me.pos.x.toFixed(2),z:+me.pos.z.toFixed(2),f:+me.facing.toFixed(2),jy:+me.jumpY.toFixed(2),a:me.anim,st:me.jumpT>=0?+me.jumpT.toFixed(2):-1,d:+me.dribble.toFixed(2),h:me.hand});
-   if(isAuth)net.broadcast({k:'s',a:actors.map(a=>[a.i,+a.pos.x.toFixed(2),+a.pos.z.toFixed(2),+a.facing.toFixed(2),+a.jumpY.toFixed(2),a.anim,a.jumpT>=0?+a.jumpT.toFixed(2):-1,+a.dribble.toFixed(2),a.hand]),h:G.holder?G.holder.i:-1,c:G.clear,sc:G.score,b:[ball.pos.x,ball.pos.y,ball.pos.z,ball.vel.x,ball.vel.y,ball.vel.z].map(v=>+v.toFixed(2))})}
+   if(isAuth)net.broadcast({k:'s',a:actors.map(a=>[a.i,+a.pos.x.toFixed(2),+a.pos.z.toFixed(2),+a.facing.toFixed(2),+a.jumpY.toFixed(2),a.anim,a.jumpT>=0?+a.jumpT.toFixed(2):-1,+a.dribble.toFixed(2),a.hand]),h:G.holder?G.holder.i:-1,c:G.clear,sc:G.score,rs:G.rs||0,b:[ball.pos.x,ball.pos.y,ball.pos.z,ball.vel.x,ball.vel.y,ball.vel.z].map(v=>+v.toFixed(2))})}
   hud();
   // camera behind me
   // orbit follows the mouse instantly; only the followed player position is smoothed

@@ -1,8 +1,8 @@
 // Nova Locker drawer: equip and buy everything from inside the park (opens from the Locker stall with E).
 // The game keeps running on the left; previews play on the demo hoop next to the stall.
-import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=121';
-import {wallet,fmt} from './wallet.mjs?v=122';
-import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=138';
+import {EFFECTS,DUNKS,AURAS,TIER_COLOR,PALETTES,OWNER_FX,DANCES,FINISHERS} from './fx.mjs?v=122';
+import {wallet,fmt} from './wallet.mjs?v=123';
+import {SHOP,getOwnerFx,setOwnerFx,getFx,setFx,getDunkFx,setDunkFx,getAura,setAura,getFxMode,setFxMode,getFxColor,setFxColor,getFin,setFin} from './menu.mjs?v=139';
 
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const CELS=[['off','Off'],['flex','Flex'],['shimmy','Shimmy'],['sky','Point up'],['dab','Dab'],['small','Too small'],['bow','Bow']];
@@ -32,12 +32,11 @@ function paint(){root.replaceChildren();
  const nav=el('nav','lk-tabs');for(const [id,l] of TABS){const b=el('button','',l);b.type='button';b.setAttribute('aria-pressed',String(tab===id));b.onclick=()=>{tab=id;paint()};nav.append(b)}root.append(nav);
  if(tab==='cel')return paintCel();
  const bar=el('div','lk-bar');const own=el('button','lk-chip',ownedOnly?'Your stuff':'Everything');own.title=ownedOnly?'Show everything you can buy':'Show only what you own';own.type='button';own.onclick=()=>{ownedOnly=!ownedOnly;paint()};bar.append(own);
- if(tab==='fx'){const m=getFxMode();for(const [k,l] of [['random','One at random'],['all','All at once']]){const b=el('button','lk-chip',l);b.type='button';b.setAttribute('aria-pressed',String(m===k));b.onclick=()=>{setFxMode(k);paint()};bar.append(b)}}
  root.append(bar);
  if(tab==='jersey')return paintJerseys();
  const LIST=tab==='aura'?AURAS:tab==='dunk'?DUNKS:tab==='fin'?FINISHERS:EFFECTS,on=tab==='aura'?[getAura()].filter(Boolean):tab==='dunk'?getDunkFx():tab==='fin'?getFin():getFx();
  const set=tab==='aura'?l=>setAura(l[l.length-1]||''):tab==='dunk'?setDunkFx:tab==='fin'?setFin:setFx;
- root.append(el('p','lk-note',tab==='fin'?'Plays when your shot wins the game. Everyone on that court gets the cinematic camera. Equip several and one plays at random.':tab==='aura'?'Wear one aura at a time. Everyone in the park sees it.':tab==='dunk'?'Plays when you dunk. Equip several and one plays at random.':'Plays at the hoop when you score. Everyone in the park sees it.'));
+ root.append(el('p','lk-note',tab==='fin'?'Plays when your shot wins the game. Everyone on that court gets the cinematic camera. Equip one at a time: a new one swaps out the old.':tab==='aura'?'Wear one aura at a time. Everyone in the park sees it.':tab==='dunk'?'Plays when you dunk. Equip one at a time: a new one swaps out the old.':'Plays at the hoop when you score. Everyone in the park sees it. Equip one at a time: a new one swaps out the old.'));
  const grid=el('div','lk-grid');
  if(ownedOnly&&!LIST.some(r=>wallet.owned.includes(r[0])))grid.append(emptyBox('Nothing here yet.'));
  if(tab==='fx')for(const [id,name,,tier,desc] of OWNER_FX){if(!wallet.owned.includes(id))continue;const eq=getOwnerFx(id),c=el('div','lk-card lk-owner'+(eq?' is-on':''));c.style.setProperty('--tier',TIER_COLOR[tier]);
