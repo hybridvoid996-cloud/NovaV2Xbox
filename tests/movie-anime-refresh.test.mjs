@@ -20,6 +20,12 @@ test('cached anime details recover verified episode links when AWS cannot refres
  const result=await loadAnimeDetailsWithRefresh(async()=>Response.json(saved),'/details',{id:'21'},connection);
  assert.equal(result.cached,false);assert.equal(result.animePlayers[0].path,'/anime/one-piece-current');assert.equal(result.episodeItems[0].name,'First episode');
 });
+test('legacy artwork refreshes even when the cloud already returned playback links',async()=>{
+ const id='99105',saved={id,type:'anime',poster:'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/old.png',animePlayers:[{id,provider:'anipm',path:'/ani/old-route'},{id,provider:'hianime',path:'/watch-one-piece-episode-{episode}-abc12'}]};let calls=0;
+ const result=await loadAnimeDetailsWithRefresh(async()=>Response.json(saved),'/details',{id},async()=>({transport:{async init(){},async request(){calls++;return {status:200,body:JSON.stringify({...item,anilistId:id,poster:'/api/anime/cover?key='+'a'.repeat(64),settlarCanonicalRouteId:'one-piece-current',episodes:[{number:1,thumbnail:'/api/anime/art/still/'+id+'/1'}]})}}}}));
+ assert.equal(calls,1);assert.match(result.poster,/anipm.pk\/api\/anime\/cover/);assert.match(result.episodeItems[0].still,/art\/still/);assert(result.animePlayers.some(p=>p.provider==='hianime'));
+ const {resolveAnimeEpisodeURL}=await import('../Public/src/movie-anime-resolution.mjs?v=20261208-artwork2');assert.match(await resolveAnimeEpisodeURL({id,type:'anime',episode:2},null,'https://ani.pm/ani/old/episode-2'),/anime\/one-piece-current\/episode-2/);
+});
 test('anime detail refresh rejects mismatched IDs and adult titles instead of enabling playback',async()=>{
  for(const raw of [{...item,anilistId:'99'},{...item,isAdult:true}])await assert.rejects(loadAnimeDetailsWithRefresh(async()=>Response.json({cached:true}),'/details',{id:'21'},async()=>({transport:{async init(){},async request(){return {status:200,body:JSON.stringify(raw)}}}})),/different title|unavailable/);
 });

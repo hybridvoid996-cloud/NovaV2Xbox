@@ -1,5 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readAnimeImage,installAnimeImageRecovery,bindAnimeImageFallback} from '../Public/src/movie-anime-images.mjs';
+import {readAnimeImage,installAnimeImageRecovery,bindAnimeImageFallback,animeRecoveryArtwork} from '../Public/src/movie-anime-images.mjs';
+import {mergeFreshAnimeEpisodes} from '../server/movie-catalog-backup.mjs';
+
+test('older library covers and episode stills also recover through the image connection',async()=>{
+ for(const url of ['https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/black-clover.png','https://img1.ak.crunchyroll.com/i/spire4-tmb/episode1.jpg']){let requested;const blob=await readAnimeImage({async init(){},async request(value){requested=value.href;return {status:200,headers:[['content-type','image/jpeg']],body:new Uint8Array([1,2])}}},url);assert.equal(requested,url);assert.equal(blob.size,2)}
+ for(const url of ['https://s4.anilist.co/private','https://user@img1.ak.crunchyroll.com/i/spire4-tmb/1.jpg','https://evil.test/cover.jpg'])assert.throws(()=>animeRecoveryArtwork(url));
+});
+test('a late provider result replaces stale episode artwork while retaining missing metadata',()=>{
+ const old=[{number:1,name:'Asta and Yuno',still:'https://img1.ak.crunchyroll.com/i/spire4-tmb/old.jpg',overview:'Original synopsis'}],fresh=[{number:1,name:'Episode 1',still:'https://anipm.pk/api/anime/art/still/97940/1'}];const result=mergeFreshAnimeEpisodes(old,fresh);assert.equal(result[0].still,fresh[0].still);assert.equal(result[0].name,'Asta and Yuno');assert.equal(result[0].overview,'Original synopsis');
+});
 test('anime stills follow the provider cover redirect through the same image connection',async()=>{
  const calls=[];const transport={async init(){},async request(url){calls.push(url.href);return calls.length===1?{status:302,headers:[['location','/api/anime/cover?key='+'a'.repeat(64)]]}:{status:200,headers:[['content-type','image/jpeg']],body:new Uint8Array([1,2,3])}}};
  const blob=await readAnimeImage(transport,'https://anipm.pk/api/anime/art/still/97940/1');assert.equal(blob.type,'image/jpeg');assert.equal(blob.size,3);assert.equal(calls.length,2);assert.match(calls[1],/anipm.pk\/api\/anime\/cover/);

@@ -1,7 +1,7 @@
 import {movieStartupTiming} from './movie-startup-timing.mjs';
 import {cnoBrowserPlayerURL} from './movie-cno-browser.mjs';
 import {sandboxFallbackRoutes} from './movie-sandbox-recovery.mjs';
-import {resolveAnimeEpisodeURL} from './movie-anime-resolution.mjs';
+import {resolveAnimeEpisodeURL} from './movie-anime-resolution.mjs?v=20261208-artwork2';
 import {createMovieMediaFailures} from './movie-media-failures.mjs';
 import {createMovieStartupProgress} from './movie-startup-progress.mjs';
 import {applyMovieDocumentVolume} from './movie-media-audio.mjs?v=20261122-audio9';
@@ -15,7 +15,7 @@ import {mountMovieWallpaper} from './movie-wallpaper.mjs?v=20261029-errors392';
 import {readMoviePlayback} from './movie-playback-state.mjs?v=20261203-sandbox1';
 import {createMovieRecovery} from './movie-recovery.mjs?v=20261120-cinema1';
 import {moviePlaybackRoutes,movieSelectableRoutes,movieProviderLabel,movieEntryFailed,isAchcromaBackup,orderMovieRoutes} from './movie-playback-routes.mjs?v=20261206-recovery1';
-import {mountMovieCatalog} from './movie-catalog-ui.mjs?v=20261206-recovery1';
+import {mountMovieCatalog} from './movie-catalog-ui.mjs?v=20261208-artwork2';
 import {novaMovieLogo} from './movie-logo.mjs';
 import {decorateMovieDocument} from './movie-cinema-theme.mjs?v=20261029-motion374';
 const routeMemory=createMovieRouteMemory({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});

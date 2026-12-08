@@ -4,7 +4,7 @@ import {isMovieProviderError} from './movie-provider-error.mjs?v=20261203-sandbo
 import {novaMovieLogo} from './movie-logo.mjs';
 import {animePlayerHTML} from './movie-anime-player-compat.mjs?v=20261122-next8';
 import {createMovieStallRecovery} from './movie-stall.mjs';
-import {createMovieStartPlayback} from './movie-start-playback.mjs';
+import {createMovieStartPlayback} from './movie-start-playback.mjs?v=20261208-artwork2';
 import {movieCinemaCSS} from './movie-cinema-theme.mjs?v=20261029-motion374';
 function movieRuntime(config,createMovieStallRecovery,isMovieProviderError,isMovieSandboxRefusal,createMovieStartPlayback){
  if(document.head&&document.createElement){const nextPolicy=document.createElement('style');nextPolicy.id='nova-provider-next-policy';nextPolicy.textContent='[data-up-next],[data-next-episode],[data-hk-upnext],.jw-nextup-container,.jw-nextup,.vjs-next-episode,.vjs-next-button,.next-episode-overlay,.up-next-overlay,button[aria-label="Next episode" i],a[aria-label="Next episode" i]{display:none!important;visibility:hidden!important;pointer-events:none!important}';document.head.append(nextPolicy);}

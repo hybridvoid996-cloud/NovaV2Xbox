@@ -1,3 +1,4 @@
+import {rememberAnimeRoute} from './movie-anime-resolution.mjs?v=20261208-artwork2';
 import {normalizeAnimeFeed,providerAnimeItem,normalizeAnimeDetails} from './movie-anime-catalog.mjs';
 import {hianimeIdentity,hianimeEpisodeInfo} from './movie-hianime-identity.mjs';
 
@@ -12,19 +13,20 @@ export async function refreshHiAnime(transport,item){
 
 export async function loadAnimeDetailsWithRefresh(request,url,item,connect){
  let saved,error;
- try{const response=await request(url);const data=await response.json();if(!response.ok)throw Error(data.error||'Anime details unavailable');saved=data;if(!data.cached&&data.animePlayers?.some(p=>p.provider==='hianime'))return data}catch(e){error=e}
+ try{const response=await request(url);const data=await response.json();if(!response.ok)throw Error(data.error||'Anime details unavailable');saved=data;if(!data.cached&&data.source==='ani.pm'&&data.animePlayers?.some(p=>p.provider==='hianime')){rememberAnimeRoute(data);return data}}catch(e){error=e}
  try{
   if(!/^\d{1,8}$/.test(String(item.id)))throw Error('Invalid anime ID');
   const controller=await connect(),transport=controller.transport;await transport.init();
   let result=saved;
-  if(!saved||saved.cached||!saved.animePlayers?.length){
+  if(!saved||saved.cached||saved.source!=='ani.pm'||!saved.animePlayers?.length){
    const raw=await transport.request(new URL('https://anipm.pk/api/anime/ani/'+item.id),'GET',null,[['Accept','application/json']],AbortSignal.timeout(15000));
    const response=new Response(raw.body,{status:raw.status,headers:raw.headers});
    if(!response.ok)throw Error('Anime episode details could not connect.');
    const text=await response.text();if(text.length>4000000)throw Error('Invalid anime response');
    const fresh=normalizeAnimeDetails(JSON.parse(text),item.id);
-   result={...saved,...fresh,animePlayers:mergeAnimePlayers(item.id,saved?.animePlayers,item.animePlayers,fresh.animePlayers),cached:false,fetchedAt:Date.now()};
+   result={...saved,...fresh,animePlayers:mergeAnimePlayers(item.id,saved?.animePlayers,item.animePlayers,fresh.animePlayers),source:'ani.pm',cached:false,fetchedAt:Date.now()};
   }
+  rememberAnimeRoute(result);
   if(!result.animePlayers?.some(p=>p.provider==='hianime')){
    const hi=await refreshHiAnime(transport,{...item,...result}).catch(()=>null);
    if(hi)result={...result,animePlayers:mergeAnimePlayers(item.id,result.animePlayers,[hi])};

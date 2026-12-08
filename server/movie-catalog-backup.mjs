@@ -6,6 +6,7 @@ import {createAchcromaCatalog} from './movie-achcroma.mjs';
 import {mergeMovieShelves} from './movie-shelf-merge.mjs';
 import {resolveAnimeBackup} from './movie-anime-backup.mjs';
 const bounded=(promise,ms)=>new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),ms);promise.then(value=>{clearTimeout(timer);resolve(value)},()=>{clearTimeout(timer);resolve(null)})});
+export function mergeFreshAnimeEpisodes(base=[],fresh=[]){return fresh.map(e=>{const fallback=base.find(v=>v.number===e.number)||{};return {...fallback,...e,still:e.still||fallback.still||'',name:/^Episode \d+$/.test(e.name||'')?fallback.name||e.name:e.name}})}
 export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const animeProviders=createAnimeProviders(request,now),backup=createAchcromaCatalog(request),movy=createMovyCatalog(request),shuttle=createShuttleCatalog(request),cache=new Map();return async(req,res)=>{
  const p=new URL(req.url,'http://nova.local').searchParams,op=p.get('op')||'home',type=p.get('type')||'movie',id=p.get('id')||'',q=(p.get('q')||'').trim();
  if(!['GET','HEAD'].includes(req.method)||!['home','browse','anime','search','details','season','achcromaList'].includes(op)||op==='search'&&(!q||q.length>120)||['details','season'].includes(op)&&(!/^\d{1,9}$/.test(id)||!['movie','tv','anime'].includes(type))||op==='season'&&!/^\d{1,3}$/.test(p.get('season')||'1')||op==='browse'&&!['movie','tv'].includes(type))return primary(req,res);
@@ -28,14 +29,14 @@ export function withMovieBackup(primary,{request=fetch,now=Date.now}={}){const a
  if(op==='details'&&type==='anime'){
   const provider=animeProviders.details(id,{fresh});
   const live=await bounded(provider,4500),base=await bounded(original,live?100:500);
-  const data=live?{...(base||{}),...live,episodeItems:(live.episodeItems||[]).map(e=>{const fallback=(base?.episodeItems||[]).find(v=>v.number===e.number)||{};return {...fallback,...e,still:e.still||fallback.still||'',name:/^Episode \d+$/.test(e.name||'')?fallback.name||e.name:e.name}})}:base||old?.data||await animeSnapshot(id);
+  const data=live?{...(base||{}),...live,episodeItems:mergeFreshAnimeEpisodes(base?.episodeItems,live.episodeItems)}:base||old?.data||await animeSnapshot(id);
   if(!data)return reply(502,{error:'This anime could not connect. Please retry.'});
-  const mapped=await bounded(resolveAnimeBackup(data,backup),1200);let result=mapped?{...data,playbackBackup:mapped}:data;
+  const mapped=await bounded(resolveAnimeBackup(data,backup),1200);let result={...(mapped?{...data,playbackBackup:mapped}:data),...(!live?{cached:true}: {})};
   if(!result.animePlayers?.length){const saved=await animeSnapshot(id);if(saved?.animePlayers?.length)result={...result,animePlayers:saved.animePlayers};}
   if(mapped?.type==='tv'){const segment=mapped.segments?.[0];if(segment){const seasonData=await bounded(backup('season',new URLSearchParams({id:String(mapped.id),type:'tv',season:String(segment.season)})),1600);if(seasonData?.episodes){result={...result,episodeItems:Array.from({length:data.episodes},(_,i)=>{const original=(data.episodeItems||[]).find(e=>e.number===i+1)||{number:i+1},extra=seasonData.episodes.find(e=>(e.number||e.episode)===i+1)||{};return {...original,name:extra.name||extra.title||original.name,overview:original.overview||extra.overview||'',still:original.still||extra.still||extra.still_path||'',runtime:original.runtime||extra.runtime}})}}}}
 
   cache.set(key,{data:result,until:now()+(result.cached?15000:60000)});
-  provider.then(value=>{cache.set(key,{data:{...result,...value,episodeItems:result.episodeItems},until:now()+60000})},()=>{});
+  provider.then(value=>{cache.set(key,{data:{...result,...value,episodeItems:mergeFreshAnimeEpisodes(result.episodeItems,value.episodeItems)},until:now()+60000})},()=>{});
   if(cache.size>100)cache.delete(cache.keys().next().value);return reply(200,result);
  }
  // AniList IDs are never sent to a TMDB player or title endpoint.

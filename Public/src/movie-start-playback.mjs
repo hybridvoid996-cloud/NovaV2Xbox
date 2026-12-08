@@ -14,7 +14,9 @@ export function createMovieStartPlayback({root=document,now=Date.now,onBlocked=(
    state.attempts++;state.pending=true;
    Promise.resolve().then(()=>video.play()).catch(error=>{if(error?.name==='NotAllowedError'){state.attempts=2;onBlocked()}}).finally(()=>{state.pending=false});
   }
-  if(videos.length)return;
+  // Some providers create an empty video first and wait for their cover to be
+  // pressed before attaching a stream. A loading stream must be left alone.
+  if(videos.some(v=>!v.paused||v.readyState>=1||v.currentSrc||v.getAttribute?.('src')||v.querySelector?.('source[src]')))return;
   const control=[...root.querySelectorAll(selectors)].find(node=>visible(node)&&!controls.has(node));
   if(control){controls.add(control);control.click()}
  }

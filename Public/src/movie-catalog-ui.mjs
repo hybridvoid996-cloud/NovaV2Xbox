@@ -1,5 +1,5 @@
-import {loadAnimeWithProxy} from './movie-anime-refresh.mjs';
-import {installAnimeImageRecovery} from './movie-anime-images.mjs';
+import {loadAnimeWithProxy} from './movie-anime-refresh.mjs?v=20261208-artwork2';
+import {installAnimeImageRecovery} from './movie-anime-images.mjs?v=20261208-artwork2';
 import {musicConnection} from './nova-music-connection.mjs';
 import {mountMovieMotion} from './movie-ui-motion.mjs?v=20261203-smooth1';
 import {movieRatings} from './movie-ratings.mjs';
@@ -14,7 +14,7 @@ import {movieIcon} from './movie-icons.mjs?v=20261203-match5';
 import {movieMotionReduced} from './movie-motion.mjs?v=20261029-motion374';
 import {mountMovieSearch} from './movie-search.mjs?v=20261020-search231';
 import {createMovieRequest} from './movie-request.mjs?v=20261117-movies2';
-import {createTitleView} from './movie-title-view.mjs?v=20261206-recovery1';
+import {createTitleView} from './movie-title-view.mjs?v=20261208-artwork2';
 import {movieLibrary,movieKey,remainingMovieTime} from './movie-library.mjs';
 import {mountMovieHover} from './movie-hover.mjs?v=20261203-inline-hover1';
 export function movieItem(raw){if(!raw||typeof raw!=='object')return null;const id=String(raw.id||raw.tmdb_id||'');if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))return null;const image=v=>{if(typeof v!=='string'||!v)return '';if(v.startsWith('/'))v='https://image.tmdb.org/t/p/w780'+v;try{const u=new URL(v);return u.protocol==='https:'&&['image.tmdb.org','s4.anilist.co','ani.pm','anipm.pk','hianime.ms'].includes(u.hostname)?u.href:''}catch{return ''}};return {id,title:String(raw.title||raw.name||'Untitled'),type:raw.type==='tv'||raw.media_type==='tv'?'tv':raw.type==='anime'||raw.media_type==='anime'?'anime':'movie',year:String(raw.year||raw.release_date?.slice(0,4)||raw.first_air_date?.slice(0,4)||''),rating:String(raw.rating||raw.vote_average||''),overview:String(raw.overview||raw.synopsis||''),poster:image(raw.poster||raw.image||raw.poster_path),backdrop:image(raw.backdrop||raw.backdrop_path),logo:image(raw.logo),genres:Array.isArray(raw.genres)?raw.genres.map(g=>typeof g==='string'?g:g.name).filter(Boolean):[],countries:Array.isArray(raw.countries)?raw.countries.map(c=>typeof c==='string'?c:c.iso_3166_1||c.name).filter(Boolean):[],runtime:Number(raw.runtime)||0,trailer:raw.trailer,providers:raw.providers||{},latestEpisode:Number(raw.latestEpisode)||0,updatedAt:String(raw.updatedAt||''),episodes:Number(raw.episodes)||0,subEpisodes:Number(raw.subEpisodes)||0,dubEpisodes:Number(raw.dubEpisodes)||0,audioAvailabilityKnown:raw.audioAvailabilityKnown===true,season:Number(raw.season)||1,episode:Number(raw.episode)||1,position:Math.max(0,Number(raw.position)||0),duration:Math.max(0,Number(raw.duration)||0),playable:raw.playable!==false,playbackBackup:raw.playbackBackup,animePlayers:raw.animePlayers,isAnime:raw.isAnime===true,metadataSource:raw.metadataSource==='achcroma'?'achcroma':undefined,playbackSource:['cinejoy','youshows'].includes(raw.playbackSource)?raw.playbackSource:undefined}}

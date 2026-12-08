@@ -1,5 +1,5 @@
-import {bindAnimeImageFallback} from './movie-anime-images.mjs';
-import {loadAnimeDetailsWithRefresh} from './movie-anime-refresh.mjs';
+import {bindAnimeImageFallback} from './movie-anime-images.mjs?v=20261208-artwork2';
+import {loadAnimeDetailsWithRefresh} from './movie-anime-refresh.mjs?v=20261208-artwork2';
 import {musicConnection} from './nova-music-connection.mjs';
 import {movieRatings} from './movie-ratings.mjs';
 import {mountMovieUpNext} from './movie-up-next.mjs?v=20261122-next8';
