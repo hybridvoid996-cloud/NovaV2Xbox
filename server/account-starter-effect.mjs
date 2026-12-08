@@ -22,7 +22,7 @@ export async function accountStarterEffect({db,uid,account,b,now}){
  if(b.op==='claim'){
   if(!pool.some(i=>i.id===b.item))throw Error('Only common profile effects are available.');
   let failure;
-  const tx=await db.ref('novaControl').transaction(root=>{failure=null;try{return claimStarterEffect(root,uid,b.item,now)}catch(e){failure=e;return;}});
+  const tx=await db.ref('novaControl').transaction(root=>{failure=null;if(root===null)return root;try{return claimStarterEffect(root,uid,b.item,now)}catch(e){failure=e;return;}});
   if(failure||!tx.committed)throw failure||Error('Could not save your welcome effect.');
   if(!(tx.snapshot.val().inventory?.[uid]?.[b.item]?.count>0))throw Error('Your welcome effect was already claimed and is no longer in your collection.');
   await db.ref('novaChatV2/profiles/'+uid+'/effect').set(b.item);

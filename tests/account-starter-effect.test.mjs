@@ -1,7 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {claimStarterEffect} from '../server/account-starter-effect.mjs';
+import {claimStarterEffect,accountStarterEffect} from '../server/account-starter-effect.mjs';
+import {readFile} from 'node:fs/promises';
+import {setup} from './helpers/account-support-fixture.mjs';
 import {starterEffectPool} from '../Public/src/starter-effect-pool.mjs';
 const fresh=()=>({starterEffects:{user:{offers:['a','b','c','d']}},progress:{user:{coins:123}}});
+test('a cold Firebase transaction retries with the saved welcome offer instead of aborting',async()=>{const s=setup(),pool=starterEffectPool(JSON.parse(await readFile(new URL('../Public/profile-assets/catalog.json',import.meta.url),'utf8'))),id=pool[0].id;s.set('novaControl/starterEffects/one',{offers:pool.slice(0,4).map(p=>p.id),version:2});const result=await accountStarterEffect({db:s.db,uid:'one',account:{},b:{op:'claim',item:id},now:1});assert.equal(result.claimed,id);assert.equal(s.get('novaControl/inventory/one/'+id+'/count'),1);assert.equal(s.get('novaChatV2/profiles/one/effect'),id)});
 test('welcome choices exclude static artwork, banners, decorations and paid rarities',()=>{
  const animated={id:'animated',kind:'effect',rarity:'common',renderMode:'primary-animated-layer'};
  assert.deepEqual(starterEffectPool([animated,{...animated,id:'background',renderMode:undefined},{...animated,id:'banner',kind:'banner'},{...animated,id:'avatar-frame',kind:'decoration'},{...animated,id:'rare',rarity:'rare'}]),[animated]);
