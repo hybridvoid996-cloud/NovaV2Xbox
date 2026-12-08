@@ -1,3 +1,4 @@
+import {musicSharing} from '../server/music-sharing.mjs';
 import {updateMusicLibrary} from '../server/music-library.mjs';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {services} from '../server/voice-service.js';
@@ -18,6 +19,7 @@ export const createMusicHandler=(service=services,now=Date.now)=>async(req,res)=
   let b=req.body;if(!b){let raw='';for await(const c of req){raw+=c;if(Buffer.byteLength(raw)>250000)return reply(413,{error:'Request too large.'})}b=JSON.parse(raw||'{}')}if(typeof b==='string')b=JSON.parse(b);
   if(b.action==='createPlaylist')b.id=randomUUID();
   let action=b.action;const time=now(),libraryRef=db.ref('novaMusic/libraries/'+uid);
+  if(['createShare','openShare','sendShare'].includes(action)){try{return reply(200,await musicSharing({action,b,db,uid,account,time}))}catch(e){return reply(400,{error:e.message})}}
   if(action==='musicFriends'){
    const friends=(await db.ref('novaChatV2/friends/'+uid).get()).val()||{};
    const users=await Promise.all(Object.keys(friends).filter(id=>friends[id]&&validId(id)).slice(0,200).map(async id=>{const [a,c]=await Promise.all([db.ref('novaAccounts/'+id).get(),db.ref('novaChatV2/profiles/'+id).get()]);const p=a.val()||c.val();if(!p)return null;return {uid:id,name:p.name||'Nova friend',photo:p.photo||''};}));return reply(200,{friends:users.filter(Boolean)});
@@ -31,7 +33,7 @@ export const createMusicHandler=(service=services,now=Date.now)=>async(req,res)=
   if(action==='dismissPartyInvite'){if(!validId(b.id))return reply(400,{error:'Invalid invitation.'});await db.ref('novaMusic/invites/'+uid+'/'+b.id).remove();return reply(200,{ok:true})}
   if(action==='acceptPartyInvite'){if(!validId(b.id))return reply(400,{error:'Invalid invitation.'});const invite=(await db.ref('novaMusic/invites/'+uid+'/'+b.id).get()).val();if(!invite||invite.expiresAt<=time)return reply(410,{error:'Party ended or invitation expired.'});if(!pruneParty((await db.ref('novaMusic/parties/'+invite.code).get()).val(),time))return reply(410,{error:'Party ended.'});b.code=invite.code;b.action='joinParty';action='joinParty';}
   if(action==='library')return reply(200,{library:(await libraryRef.get()).val()||{liked:[],playlists:{}}});
-  if(['like','createPlaylist','renamePlaylist','pinPlaylist','deletePlaylist','playlistSong','playlistSongs','reorderSong'].includes(action)){
+  if(['like','likeSongs','createPlaylist','renamePlaylist','pinPlaylist','deletePlaylist','playlistSong','playlistSongs','reorderSong'].includes(action)){
    const initialLibrary=(await libraryRef.get()).val();let error='';const result=await libraryRef.transaction(current=>{try{error='';const lib=updateMusicLibrary(current||initialLibrary,b,time);
     return lib;
    }catch(e){error=e.message;return}});if(!result.committed)return reply(400,{error:error||'Could not update library.'});return reply(200,{library:result.snapshot.val(),...(action==='createPlaylist'?{playlistId:b.id}:{})});

@@ -92,6 +92,7 @@ export function createMessageList({host,api,path,canModerate,onReply,onEdit,welc
   else{const a=avatar(m.author,'md',{dot:false});a.tabIndex=0;a.onclick=()=>showMiniProfile(m.author,a);side.append(a)}
   const body=el('div','nm-body');
   if(!grouped){const head=el('header','nm-head'),n=nameNode(m.author);n.tabIndex=0;n.onclick=()=>showMiniProfile(m.author,n);head.append(n);if(isBot(m.author))head.append(botTag());else{const t=topRole(m.author);if(t)head.append(el('span','nm-role-tag '+t.toLowerCase(),t))}head.append(badges(m.author),el('time','',when(m.createdAt)));body.append(head)}
+  if(m.kind==='music-share'&&/^[a-f0-9]{40}$/.test(m.shareId||'')){const card=el('section','nm-music-share');card.append(el('small','','SHARED MUSIC'),el('strong','',m.subject||'Listen on Nova'),el('p','',m.text||'A friend shared music with you'));const link=el('a','','Listen · Save a copy');link.href='/music.html?share='+encodeURIComponent(m.shareId);link.target='_blank';link.rel='noopener';card.append(link);body.append(card);r.append(side,body);return r}
   const poll=parsePoll(m.text);
   if(poll)body.append(pollCard(poll,reactions[id],(i,mine)=>vote(id,i,mine)));
   else if(m.text&&!(m.media&&m.text==='Attachment')){const t=el('div','nm-text');formatText(t,m.text);if(m.edited)t.append(el('span','nm-edited','(edited)'));body.append(t)}

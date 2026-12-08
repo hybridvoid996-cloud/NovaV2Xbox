@@ -1264,3 +1264,5 @@ html.nova-low-power .nn-name.nn-glow{animation:none!important}
 .nc-inbox-empty .ni{width:36px;height:36px;opacity:.5}
 .nc-inbox-empty b{color:#e9ecf2;font-size:16px}
 @media (max-width:760px){.nc-ticket-body{padding-left:16px}.nc-inbox-search{width:100%}}
+
+.nm-music-share{max-width:320px;padding:18px;border:1px solid #ffffff24;border-radius:16px;background:linear-gradient(135deg,#ffffff12,#ffffff03);display:grid;gap:10px}.nm-music-share small{font-size:10px;letter-spacing:2px;color:#bbb}.nm-music-share a{padding:10px 16px;background:#fff;color:#111;border-radius:10px;text-decoration:none;font-weight:700;justify-self:start}
