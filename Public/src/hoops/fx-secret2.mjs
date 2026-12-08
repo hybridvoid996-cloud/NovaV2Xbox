@@ -8,7 +8,7 @@
 //                with a barrel roll, then does donuts until it drives back out through its portal
 // Song slots: drop a clip at /src/hoops/audio/<slot>.mp3 (abduct, flatline, rockstar, turbo) and it plays that
 // instead; the drop is then found from the clip itself.
-import {RAGE,rageEvents} from './audio.mjs?v=16';
+import {RAGE,rageEvents} from './audio.mjs?v=17';
 export function secretMakers2(K,renderer,sfx){
  const {THREE,V,rand,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,scene,camera,tex,burst,ring,pillar,L,S,bolt}=K;
  const PI=Math.PI,sin=Math.sin,cos=Math.cos,M={};

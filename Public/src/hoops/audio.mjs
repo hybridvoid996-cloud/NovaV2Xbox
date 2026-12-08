@@ -223,7 +223,9 @@ const RIFF={
  turbo:{root:43,lead:[12,15,17,19,22,19,17,15,12,15,17,19,24,22,19,17],bass:[0,0,-4,-2]},
  halo:{root:38,lead:[12,13,17,12,19,17,13,12,12,13,17,20,19,17,13,10],bass:[0,0,1,-2]},
  horizon:{root:45,lead:[12,19,24,19,15,19,22,19,12,19,24,27,26,22,19,15],bass:[0,-4,-2,-7]},
- totem:{root:42,lead:[24,24,22,24,27,24,22,19],bass:[0,0,-2,3]}};
+ totem:{root:42,lead:[24,24,22,24,27,24,22,19],bass:[0,0,-2,3]},
+ // Black Rackstar (owner): dark, low and minor, heavy distorted 808s
+ blackrack:{root:37,lead:[12,13,15,12,19,18,15,13,12,13,15,20,19,15,13,8],bass:[0,0,-4,-2]}};
 const E8=RAGE.beat/2;
 export function rageEvents(kind){const R=RIFF[kind]||RIFF.abduct,ev=[];
  for(let i=0;i<24;i++){const t=RAGE.lead+i*E8;ev.push([t,'lead',R.lead[i%R.lead.length]]);if(i%2===0)ev.push([t,'beat'])}
@@ -245,7 +247,10 @@ function lBeep(t,f,d,out,wet,v){const o=osc('sine',f),o2=osc('triangle',f*2),g=c
 function lPluck(t,f,d,out,wet,v){const ws=ctx.createWaveShaper(),k=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;k[i]=Math.tanh(x*8)}ws.curve=k;const lp=filt('lowpass',3200,1.2),g=ctx.createGain();lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(900,t+d);chain(ws,lp,g,out);g.connect(wet);
  for(const m of [1,1.5,2]){const o=osc('sawtooth',f*m);o.detune.value=(Math.random()-.5)*12;o.connect(ws);o.start(t);o.stop(t+d+.05)}env(g,.06*v,.003,d,t)}
 function lBell(t,f,d,out,wet,v){for(const [m,g0,dd] of [[1,.5,1.6],[2.01,.26,1.1],[2.76,.14,.8],[4.07,.08,.5],[.5,.12,1.4]]){const o=osc('sine',f*m),g=ctx.createGain();chain(o,g,out);g.connect(wet);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(g0*.3*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dd*Math.min(1.4,d*3));o.start(t);o.stop(t+dd*1.4+.05)}}
-const LEADS={abduct:lSaw,flatline:lBeep,rockstar:lPluck,turbo:lBell,halo:lSaw,horizon:lBell,totem:lBeep};
+// dark lead: detuned saws pushed through distortion, the filter opens up into the drop
+function lRack(t,f,d,out,wet,v,open){const ws=ctx.createWaveShaper(),k=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;k[i]=Math.tanh(x*4)}ws.curve=k;const lp=filt('lowpass',400+open*2600,3),g=ctx.createGain();chain(ws,lp,g,out);g.connect(wet);
+ for(const [ty,dt,m] of [['sawtooth',-14,1],['sawtooth',12,1],['square',0,.5]]){const o=osc(ty,f*m);o.detune.value=dt;o.frequency.setValueAtTime(f*m*1.02,t);o.frequency.exponentialRampToValueAtTime(f*m,t+.05);o.connect(ws);o.start(t);o.stop(t+d+.08)}env(g,.06*v,.004,d,t)}
+const LEADS={blackrack:lRack,abduct:lSaw,flatline:lBeep,rockstar:lPluck,turbo:lBell,halo:lSaw,horizon:lBell,totem:lBeep};
 // play a rage beat; returns {pos,dur,stop,riff:true} like playFile so the effect follows its clock
 export function rageSong(kind,v=1){if(!ctx)return null;const R=RIFF[kind]||RIFF.abduct,t0=T()+.04,bus=ctx.createGain(),wet=ctx.createGain();bus.gain.value=v;wet.gain.value=.5*v;bus.connect(master);wet.connect(verb());
  const lead=LEADS[kind]||lSaw,ev=rageEvents(kind);
@@ -253,7 +258,7 @@ export function rageSong(kind,v=1){if(!ctx)return null;const R=RIFF[kind]||RIFF.
  for(const [t,k,a] of ev){const at=t0+t,dropped=t>=RAGE.drop;
   if(k==='lead'){const open=dropped?1:Math.min(1,(t-RAGE.lead)/(RAGE.hush-RAGE.lead));lead(at,mtof(R.root+a),kind==='flatline'||kind==='totem'?.12:E8*.95,bus,wet,dropped?1.1:.8,open);
    if(!dropped&&t>=3.6){const i=Math.round((t-RAGE.lead)/E8);rHat(at,bus,i%2?.6:1);if(i%4===2)rClap(at,bus,wet,.7)}if(dropped)rHat(at,bus,.8)}
-  else if(k==='kick'){rKick(at,bus);r808(at,mtof(R.root-24+a),.42,bus)}
+  else if(k==='kick'){rKick(at,bus,kind==='blackrack'?1.15:1);r808(at,mtof(R.root-24+a),kind==='blackrack'?.62:.42,bus,kind==='blackrack'?1.25:1)}
   else if(k==='snare')rClap(at,bus,wet,1);
   else if(k==='roll')for(let i=1;i<4;i++)rHat(at+i*E8/4,bus,.7);
   else if(k==='drop'){const n=noise(white),f=filt('bandpass',4800,.5),g=ctx.createGain();chain(n,f,g,bus);g.connect(wet);env(g,.3,.003,1.3,at);n.start(at);n.stop(at+1.4);r808(at,mtof(R.root-24),1.2,bus,1.1)}}
@@ -263,5 +268,9 @@ export function rageSong(kind,v=1){if(!ctx)return null;const R=RIFF[kind]||RIFF.
  if(kind==='turbo'){for(let i=0;i<3;i++){const at=h+i*.24,o=osc('sawtooth',55),lp=filt('lowpass',900,4),g=ctx.createGain();o.frequency.setValueAtTime(55,at);o.frequency.exponentialRampToValueAtTime(190+i*40,at+.18);o.frequency.exponentialRampToValueAtTime(70,at+.24);chain(o,lp,g,bus);env(g,.2,.02,.2,at);o.start(at);o.stop(at+.26)}}
  if(kind==='rockstar'){const sh=ctx.createWaveShaper(),k2=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;k2[i]=Math.tanh(x*7)}sh.curve=k2;const lp=filt('lowpass',2600,.8),g=ctx.createGain();chain(sh,lp,g,bus);g.connect(wet);
   for(const m of [1,1.5,2]){const o=osc('sawtooth',mtof(R.root)*m);o.connect(sh);o.start(h);o.stop(h+.8)}g.gain.setValueAtTime(.0001,h);g.gain.exponentialRampToValueAtTime(.16,h+.01);g.gain.exponentialRampToValueAtTime(.0001,h+.78)}
+ // Black Rackstar: a tape-stop down into a sub drop, then silence before the hit
+ if(kind==='blackrack'){const sh=ctx.createWaveShaper(),k3=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;k3[i]=Math.tanh(x*5)}sh.curve=k3;const lp=filt('lowpass',1800,1),g=ctx.createGain();chain(sh,lp,g,bus);g.connect(wet);
+  for(const m of [1,1.01,.5]){const o=osc('sawtooth',mtof(R.root+12)*m);o.frequency.setValueAtTime(mtof(R.root+12)*m,h);o.frequency.exponentialRampToValueAtTime(mtof(R.root-12)*m,h+.6);o.connect(sh);o.start(h);o.stop(h+.66)}g.gain.setValueAtTime(.0001,h);g.gain.exponentialRampToValueAtTime(.14,h+.01);g.gain.setValueAtTime(.14,h+.5);g.gain.exponentialRampToValueAtTime(.0001,h+.64);
+  const sub=osc('sine',mtof(R.root-12)),sg=ctx.createGain();sub.frequency.setValueAtTime(mtof(R.root-12),h);sub.frequency.exponentialRampToValueAtTime(28,h+.75);chain(sub,sg,bus);env(sg,.5,.01,.72,h);sub.start(h);sub.stop(h+.8)}
  if(kind==='abduct'){const o=osc('sine',300),g=ctx.createGain(),l=osc('sine',9),lg=ctx.createGain();lg.gain.value=120;l.connect(lg);lg.connect(o.frequency);o.frequency.setValueAtTime(300,h);o.frequency.exponentialRampToValueAtTime(1400,h+.8);chain(o,g,bus);g.connect(wet);env(g,.08,.05,.7,h);o.start(h);o.stop(h+.8);l.start(h);l.stop(h+.8)}
  const dur=RAGE.end+.4,song={dur,riff:true,pos:()=>ctx.state==='running'?Math.max(0,ctx.currentTime-t0):null,stop:()=>{try{bus.gain.setTargetAtTime(.0001,T(),.08);wet.gain.setTargetAtTime(.0001,T(),.08)}catch{}}};return song}

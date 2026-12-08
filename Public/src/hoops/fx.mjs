@@ -10,13 +10,14 @@ import {xmasMakers2} from './fx-xmas2.mjs?v=10';
 import {makeBell,prewarmBells,starTex,bellIce,bellGem} from './bells.mjs?v=6';
 import {PACK,DUNK_PACK,AURAS,packMakers} from './fx-pack.mjs?v=11';
 import {PACK2,DUNK_PACK2,DANCES,packMakers2} from './fx-pack2.mjs?v=11';
-import {SECRETS,secretMakers} from './fx-secret.mjs?v=53';
+import {SECRETS,secretMakers} from './fx-secret.mjs?v=54';
 import {warriorMakers,WARRIOR_IDS,WARRIOR_PAL,DESTROYER_PAL} from './fx-warrior.mjs?v=9';
-import {secretMakers2} from './fx-secret2.mjs?v=5';
+import {secretMakers2} from './fx-secret2.mjs?v=6';
 import {secretMakers3} from './fx-secret3.mjs?v=19';
 import {skeletonMakers} from './fx-skeleton.mjs?v=4';
 import {cheMakers} from './fx-che.mjs?v=11';
 import {gynoMakers} from './fx-gyno.mjs?v=5';
+import {rackstarMakers} from './fx-rackstar.mjs?v=8';
 export {SECRETS};
 export {DANCES};
 import {FINISHERS,finishMakers} from './fx-finish.mjs?v=12';
@@ -84,6 +85,7 @@ function pal(id,opts){const L=PALETTES[id];const p=(L.find(x=>x[0]===opts?.color
 // owner-only: plays on a made 3 instead of the usual make effect
 export const OWNER_FX=[['owner_bells','Iced Out Bells',0,'Owner','Two iced-out diamond bells dance over the court, clash, and turn the whole sky green. Plays on 3-pointers.'],
  ['owner_gyno','Gynecologist',0,'Owner','Green rings rise round the court, a green beam slams the hoop and turns the sky green, then two iced-out chains (the YVL piece and the spiked pendant) dangle over the court and crash into the hoop. Plays on 3-pointers.'],
+ ['owner_rackstar','Black Rackstar',0,'Owner','The park goes black and red bass bars bounce round the court, then on the drop a red beam slams the hoop, the floor cracks red, laser fans sweep the court and a giant black star spins over it. Plays on 3-pointers.'],
  ['owner_che','Che',0,'Owner','A giant purple beam slams into the hoop, the sky and court turn purple, and two diamond-crowned chrome skulls circle the court to the bass, clash, spin and crash into the hoop. Plays on 3-pointers.'],
  ['owner_skeleton','Skeleton',0,'Owner','The sky bleeds red, red equalizer bars dance round the court, red stars crash down, and three pins circle the court before smashing into the hoop. Plays on 3-pointers.']];
 export const TIER_COLOR={Common:'#9aa3b5',Rare:'#3c9dff',Epic:'#a66bff',Legendary:'#ff7a2f',Mythic:'#ff3d5a',Secret:'#3dff4a',Bundle:'#ff5a1f',Holiday:'#e8363f',Owner:'#2bff88'};
@@ -762,7 +764,8 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
  const PKSK=skeletonMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
  const PKCHE=cheMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
  const PKGY=gynoMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
- function makeNow(id,court,opts){try{(PKSK.makers[id]||PKCHE.makers[id]||PKGY.makers[id]||PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
+ const PKRS=rackstarMakers({THREE,V,rand,ease,particles,flash,shake,add,remove,rimOf,RIM_X,nearPlayers,body,bolt,pl,freeL,scene,camera,tex:{soft:SOFT,star:starTex()},...PK.H},renderer,sfx);
+ function makeNow(id,court,opts){try{(PKRS.makers[id]||PKSK.makers[id]||PKCHE.makers[id]||PKGY.makers[id]||PKX.makers[id]||PKX2.makers[id]||MAKE[id]||PK.makers[id]||PK2.makers[id]||PKS.makers[id]||PKS2.makers[id]||PKS3.makers[id]||PKW.makers[id]||PKF.makers[id])?.(court,opts)}catch(e){console.warn('effect failed',e)}}
  const SKY_FX=new Set(['aurora','galaxysky','supernova','rainbow','thunder','meteors','quake','blackhole','tornado']);
 
  // ---- fireworks (owner) ----
@@ -781,7 +784,7 @@ export function createFx({scene,camera,sfx,shake,players,renderer,quality=()=>1,
   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3));pg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(3),3));
   for(const m of mats){const o=m.isPointsMaterial?new THREE.Points(pg,m):new THREE.Mesh(new THREE.PlaneGeometry(.1,.1),m);o.frustumCulled=false;g.add(o)}
   g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.1,.1,.1)),new THREE.LineBasicMaterial({color:0xffffff})));
-  scene.add(g);renderer?.compile?.(scene,camera);if(renderer?.initTexture){renderer.initTexture(tex);renderer.initTexture(starTex());renderer.initTexture(greenAurora());renderer.initTexture(energyTex());renderer.initTexture(bubbleTex());renderer.initTexture(codeTex());renderer.initTexture(coronaTex());renderer.initTexture(SOFT);renderer.initTexture(SQUARE)}scene.remove(g)}catch(e){console.warn('fx warm-up skipped',e)}}
+  scene.add(g);renderer?.compile?.(scene,camera);if(renderer?.initTexture){renderer.initTexture(tex);renderer.initTexture(starTex());renderer.initTexture(greenAurora());renderer.initTexture(energyTex());renderer.initTexture(bubbleTex());renderer.initTexture(codeTex());renderer.initTexture(coronaTex());renderer.initTexture(SOFT);renderer.initTexture(SQUARE)}scene.remove(g);PKRS.warm?.()}catch(e){console.warn('fx warm-up skipped',e)}}
  (window.requestIdleCallback||setTimeout)(warm,{timeout:2500});
  // one broken effect must never stop the game: drop it and carry on
  function tick(dt){if(pend.length){const [id,c,o]=pend.shift();makeNow(id,c,o)}try{sprayTick(dt)}catch(err){console.warn(err)}for(const e of live){e.t+=dt;const k=Math.min(1,e.t/e.dur);try{e.update?.(k,e.t,dt)}catch(err){console.warn('effect stopped',err);e.t=e.dur}if(e.t>=e.dur){live.delete(e);try{e.dispose?.()}catch{}}}try{tickBodies(dt)}catch(err){console.warn(err)}PK.auras.tick(dt)}

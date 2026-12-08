@@ -39,3 +39,10 @@ body .pk-copy{padding:8px 16px;color:#fff;cursor:pointer}
 .pk-offline{border:0;background:none;color:var(--faint);font:500 13px var(--body);text-decoration:underline;cursor:pointer}
 .pk-offline:hover{color:var(--mute)}
 @media (max-width:480px){.pk-server{grid-template-columns:auto 1fr;}.pk-load{grid-column:1/-1;text-align:left}.pk-server .pk-join{grid-column:1/-1}}
+.pk-made[hidden],.pk-host[hidden],.pk-note[hidden]{display:none}
+/* in-game private code chip (top-left, under the park name) */
+.hp-code{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin:5px 0 2px;padding:5px 10px;border:1px solid var(--line-hi);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font:600 12px var(--body);cursor:pointer}
+.hp-code b{font:800 18px/1 var(--disp)!important;letter-spacing:.22em!important}
+.hp-code i{font-style:normal;color:var(--mute);font-size:11px}
+.hp-code:hover{background:rgba(255,255,255,.12)}
+.hp-code[hidden]{display:none}

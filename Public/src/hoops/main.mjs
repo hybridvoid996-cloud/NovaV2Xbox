@@ -10,25 +10,25 @@ import {BUNDLES} from './xmas-shop.mjs?v=2';
 import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
 import {createTeamGame} from './team.mjs?v=36';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=130';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=114';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=137';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=121';
 import {buildLocker} from './locker.mjs?v=15';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=109';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=116';
 import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=94';
-import {createOwner} from './owner.mjs?v=99';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=101';
+import {createOwner} from './owner.mjs?v=106';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=10';
+import {initTrade} from './trade-ui.mjs?v=17';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=115';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=122';
 import {buildCasino} from './casino3d.mjs?v=18';
-import {openCasino,casinoView} from './casino-ui.mjs?v=123';
+import {openCasino,casinoView} from './casino-ui.mjs?v=130';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=27';
-import * as sfx from './audio.mjs?v=16';
+import * as sfx from './audio.mjs?v=17';
 import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL,potatoMaterials,cheapenGloss} from './perf.mjs?v=15';
 import {startPerfHud} from './perf-hud.mjs?v=6';
 import {watchGfx} from './gfx-tip.mjs?v=1';
@@ -487,7 +487,7 @@ const finGate=new Map();function groupOfPeer(id){if(!id)return null;if(id===R.ne
 async function onFinMsg(from,d){if((finGate.get(from)||0)>performance.now())return;finGate.set(from,performance.now()+4000);const id=String(d.id||'');if(!id.startsWith('fin_'))return;const p=await readPass(d.pass,from);if(!p||!p.fx.includes(id))return;const c=courtById(d.court);if(!c)return;
  const at=c.group.getWorldPosition(new THREE.Vector3()),mine=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at,playing=!!(G.mode&&court&&court.id===d.court);if(!playing&&at.distanceTo(mine)>140)return;
  const a=Array.isArray(d.at)&&d.at.length===3?d.at.map(Number):null;fx.make(id,c,{cam:playing,group:groupOfPeer(from),at:a&&a.every(Number.isFinite)?a:null,num:String(d.num??'').slice(0,3),score:String(d.score||'').slice(0,12)})}
-function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,owner_skeleton:13.6,owner_che:20.4,owner_gyno:20.4,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{color:getFxColor(id)})}
+function previewFx(id){if(id.startsWith('fin_')){S.preview={high:false,until:clock.elapsedTime+7.6,court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{cam:true,num:String(menu.look?.number??23)});return}S.preview={high:['owner_bells','owner_rackstar','energyclash','twinorbs','firebird','eclipse','coderain','dunk_galaxy','nebula','crimsonmoon','starfall','bigbang','heavensgate','prismcollapse','dragonstorm','kraken','timestop','planetfall','rifteye','thousandcuts','crystalspire','spiritkoi','celestial','cosmicbloom','goldenhour','dunk_titan','dunk_star'].includes(id)||/^(secret_|beast_|ani_|x_|dunk_beast|dunk_ani)/.test(id),until:clock.elapsedTime+({secret_toll:13.4,secret_2093:13,secret_halo:13,secret_horizon:13,secret_totem:13,secret_abduct:13,secret_flatline:13,secret_rockstar:13,secret_turbo:13,secret_3g:13.4,bigbang:7,heavensgate:6.5,abyss:6,dragonstorm:9.4,kraken:6.4,timestop:7.2,planetfall:7.6,rifteye:7,thousandcuts:5,crystalspire:6.2,spiritkoi:6.6,owner_bells:10,owner_skeleton:13.6,owner_che:20.4,owner_gyno:20.4,owner_rackstar:20.4,energyclash:7.2,beast_trex:7.4,beast_whale:8.2,beast_bronto:7,beast_turtle:7,beast_wolf:6.4,beast_kitsune:6,beast_mammoth:5.8,beast_gorilla:5.8,ani_gather:6.6,ani_domain:6,ani_crimson:5.6,x_bassdrop:6,x_ufo:6.5,x_tsunami:6.2,twinorbs:7.8,eclipse:8,firebird:6.6,fireflies:6.4,blizzard:6.2,coderain:6.2,dunk_split:5.6}[id]||5.6),court:park.courts[0]};sfx.initAudio();fx.make(id,park.courts[0],{color:getFxColor(id)})}
 const owner=createOwner({scene,camera,fx,sfx,wallet,ctx:{canvas,myId:()=>R.net?.id||null,myModel:()=>R.model,myFacing:()=>R.facing,myPos:()=>({x:+R.pos.x.toFixed(2),z:+R.pos.z.toFixed(2)}),
  players:()=>(R.world?.players||[]).filter(p=>p.id!==R.net?.id).map(p=>({id:p.id,name:p.name||'Player'})),groupOf:id=>id&&id===R.net?.id?R.model?.group:R.others.get(id)?.model.group,
  nameOf:id=>(R.world?.players||[]).find(p=>p.id===id)?.name||'Someone',shout:d=>R.net?.shout(d),leavePark:()=>{try{R.net?.close()}catch{}R.net=null;R.offline=true;R.world={players:[],courts:{}}},
@@ -709,11 +709,17 @@ function leaveCourt(){if(!court)return;vote?.close();vote=null;G.voting=false;S.
  // step out next to the court's entrance
  const exit=c.group.localToWorld(new THREE.Vector3(c.def.full?0:7,0,-COURT.W/2-3.4));R.pos.copy(exit);scene.add(R.model.group);scene.add(ball.mesh);scene.add(ball.shadow);ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);c.group.remove(camera);
  for(const o of R.model.group.children)if(o.isSprite)o.visible=true;court=null;me=null;opp=null;G.mode=null;G.horse=null;G.king=null;G.contest=null;G.link=null;G.peer=null;G.over=false;$('hp-over').hidden=true;$('hp-meter').hidden=true;S.meter=-1;document.body.classList.remove('in-game');camPos.copy(camera.position)}
+// Private games: a clear "Game code" chip under the park name; click to copy it for friends.
+function showCode(code){const park=$('hp-park');if(!park)return;let el=$('hp-code');
+ if(!el){el=document.createElement('button');el.type='button';el.id='hp-code';el.className='hp-code';el.title='Copy the game code';park.querySelector('b')?.after(el)}
+ el.hidden=!code;if(!code)return;el.replaceChildren('Game code',Object.assign(document.createElement('b'),{textContent:code}),Object.assign(document.createElement('i'),{textContent:'click to copy'}));
+ el.onclick=async e=>{e.stopPropagation();const i=el.querySelector('i');try{await navigator.clipboard.writeText(code);i.textContent='copied'}catch{i.textContent='tell friends: '+code}setTimeout(()=>i.textContent='click to copy',1800)}}
 async function enterPark(choice){const name=($('hp-name').value||'').trim().slice(0,16)||'Player'+Math.floor(Math.random()*900+100);R.name=name;try{localStorage.setItem('nova_hoops_name',name)}catch{}
  $('hp-lobby').hidden=true;document.body.classList.add('in-park');sfx.initAudio();sfx.setCrowd(.35);sfx.ambience();R.ball=createBall(scene);setInterval(drawMinimap,100);menu.hidePreview();R.model=createPlayer(scene,menu.look);const label=tag(name,'#c9bbff');R.model.group.add(label);label.position.y=2.35;
  camPos.set(0,4,-2);$('hp-park-status').textContent='Connecting to the park…';
  if(!choice||choice.offline){R.offline=true;$('hp-park-status').textContent='Offline · bots only';return}
  const room=choice.room||'PARK1';R.room=room;R.roomCode=choice.code||'';{const b=$('hp-park')?.querySelector('b');if(b)b.textContent=room==='PARK1'?'NOVA PARK · SERVER 1':'PRIVATE GAME · '+room}
+ showCode(room==='PARK1'?'':room);
  const opts={name,room,courtSizes:Object.fromEntries(park.courts.map(c=>[c.id,c.size])),on:{world:onWorld,status:t=>{$('hp-park-status').textContent=t},
    match:m=>{const c=park.courts.find(x=>x.id===m.court);if(c)playOnCourt(c,m)},move:(id,p)=>{if(!R.world||id===R.net?.id)return;const list=R.world.players||(R.world.players=[]);const e=list.find(x=>x.id===id);if(!e)return;if(p.s!=null&&e.s!=null&&p.s<=e.s)return;Object.assign(e,p)},relay:(from,d)=>{if(d?.t==='game'&&from===G.peer)onMessage(d.m);if(d?.t==='team')TG?.onMsg(from,d.m);if(from===R.net?.id)return;if(d?.t==='fx')onFxMsg(from,d);if(d?.t==='fin')onFinMsg(from,d);if(d?.t==='own')owner.onCommand(from,d.tok);if(typeof d?.t==='string'&&d.t.startsWith('trade')&&d.to===R.net?.id)trade.onMsg(d)}}};
  try{
