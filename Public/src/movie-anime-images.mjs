@@ -19,7 +19,7 @@ export async function readAnimeImage(transport,value){
 }
 export function bindAnimeImageFallback(image,value,{connect,onFailure=()=>{}}){
  const original=image.src;image.dataset.novaAnimeImageRecovery=original;
- let attempted=false,objectURL;
+ let attempted=false,objectURL;const fallback=async()=>{const id=image.dataset.novaAnimeId,episode=image.dataset.novaAnimeEpisode;if(!/^[1-9]\d{0,7}$/.test(id||''))throw Error('No alternate artwork');const url=new URL('/api/movies',original);url.search=new URLSearchParams({op:'anime-artwork',id,...(episode?{episode}: {})});const response=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!response.ok||!/^image\//.test(response.headers.get('content-type')||''))throw Error('Alternate artwork unavailable');const blob=await response.blob();if(blob.size>3000000)throw Error('Artwork too large');return blob;};
  const release=()=>{if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}};
  image.addEventListener('load',release);
  image.onerror=async()=>{
@@ -27,7 +27,7 @@ export function bindAnimeImageFallback(image,value,{connect,onFailure=()=>{}}){
   try{
    const key=animeRecoveryArtwork(value).href;
    let job=cache.get(key);if(!job){job=limited(async()=>readAnimeImage((await connect()).transport,key));cache.set(key,job);if(cache.size>24)cache.delete(cache.keys().next().value);job.catch(()=>{if(cache.get(key)===job)cache.delete(key)})}
-   const blob=await job;if(!image.isConnected||image.src!==original)return;objectURL=URL.createObjectURL(blob);image.src=objectURL;
+   const blob=await job.catch(fallback);if(!image.isConnected||image.src!==original)return;objectURL=URL.createObjectURL(blob);image.src=objectURL;
   }catch{if(image.isConnected&&image.src===original)onFailure()}
  };
  return ()=>{release();image.onerror=null;image.removeEventListener('load',release)};
