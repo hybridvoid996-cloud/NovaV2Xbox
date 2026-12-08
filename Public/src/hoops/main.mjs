@@ -3,13 +3,13 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
 import {buildPark} from './park.mjs?v=44';
-import {joinPark} from './net-park.mjs?v=44';
-import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=2';
-import {pickPark} from './park-picker.mjs?v=2';
+import {joinPark} from './net-park.mjs?v=45';
+import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=3';
+import {pickPark} from './park-picker.mjs?v=3';
 import {BUNDLES} from './xmas-shop.mjs?v=2';
 import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=35';
+import {createTeamGame} from './team.mjs?v=36';
 import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=130';
 import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=114';
 import {buildLocker} from './locker.mjs?v=15';
@@ -37,7 +37,9 @@ const $=id=>document.getElementById(id);
 const debug=/[?&]debug/.test(location.search);
 const canvas=$('hoops-canvas');
 // weak computers (school laptops): no antialiasing, lower resolution, cheaper or no shadows (see perf.mjs)
-const TIER=tier();let SHADOW_EVERY=1,shadowBase=1,shadowN=0,potatoOn=false,capLast=0;
+const TIER=tier();let SHADOW_EVERY=1,shadowBase=1,shadowN=0,potatoOn=false,capLast=0,frameAvg=16;
+// when the computer is already struggling, effects use fewer particles (1 at 60 FPS, down to 0.45 below 25 FPS)
+const fxStrain=()=>{const cap=+SETTINGS.fpsCap||0,ok=cap?1000/cap+4:20;return frameAvg<=ok?1:Math.max(.45,1-(frameAvg-ok)/40)};
 // shadow map size: smaller is cheaper every frame (a new size takes effect the next time the shadow is drawn)
 const shadowSize=n=>{const sh=park?.sun?.shadow;if(!sh||sh.mapSize.x===n)return;sh.mapSize.set(n,n);sh.map?.dispose();sh.map=null};
 const renderer=new THREE.WebGLRenderer({canvas,antialias:TIER==='high',powerPreference:'high-performance',preserveDrawingBuffer:debug});
@@ -134,7 +136,7 @@ function onMessage(m){if(!m||typeof m!=='object')return;
  if(m.t==='ankles'){if(me){me.stun=.95;me.move=null}callout('Ankles broken!','red');return}
  if(m.t==='co'){callout(m.text,m.cls);return}
  if(m.t==='fx'){dunkFx();return}
- if(m.t==='made'){myMake(m.k,m.p,typeof m.w==='string'?m.w.slice(0,12):null);return}
+ if(m.t==='made'){myMake(m.k,m.p,typeof m.w==='string'?m.w.slice(0,12):null,Array.isArray(m.ids)?m.ids:null);return}
  if(m.t==='mittv'||m.t==='mitt'){vote?.onMessage(m);return}
  if(m.t==='check'){G.over=false;$('hp-over').hidden=true;placeForCheck(m.off);hud();return}
  if(G.mode!=='host')return;
@@ -161,7 +163,7 @@ function scoreMade(){G.scored=true;swishNet(arena.hoop.net,1);const pts=G.shotPo
  const label=G.shotKind==='dunk'?'SLAM DUNK! +2':G.shotKind==='layup'?'LAYUP +2':pts===3?'THREE! +3':'BUCKET! +2';
  if(!multi()){if(pts===3&&S.cam3){S.cam3.made=now();S.cam3.until=now()+1500}myMake(G.shotKind,pts);G.score.host+=pts;G.made++;G.streak++;callout(label,'green');hud();return}
  if(!G.shotValid){both('No basket · take it back','red','No basket · take it back','red');setTimeout(()=>checkBall(other(who)),1200);return}
- G.score[who]+=pts;const fin=!G.king&&G.score[who]>=G.to?G.score[who]+'–'+G.score[other(who)]:null;if(who===G.role&&pts===3&&S.cam3){S.cam3.made=now();S.cam3.until=now()+1500}if(who===G.role){G.made++;myMake(G.shotKind,pts,fin)}else if(G.mode==='host')send({t:'made',k:G.shotKind,p:pts,w:fin});const good=label,bad=(G.shotKind==='dunk'?'Posterized · ':G.mode==='cpu'?'CPU scored ':'They scored ')+'+'+pts;
+ G.score[who]+=pts;const fin=!G.king&&G.score[who]>=G.to?G.score[who]+'–'+G.score[other(who)]:null;if(who===G.role&&pts===3&&S.cam3){S.cam3.made=now();S.cam3.until=now()+1500}if(who===G.role){G.made++;myMake(G.shotKind,pts,fin)}else if(G.mode==='host'){const pk=fin?null:fxPickFor(G.peer,G.shotKind,pts);send({t:'made',k:G.shotKind,p:pts,w:fin,ids:pk?.ids});if(pk)playFxFor(G.peer,pk)}const good=label,bad=(G.shotKind==='dunk'?'Posterized · ':G.mode==='cpu'?'CPU scored ':'They scored ')+'+'+pts;
  who===G.role?both(good,'green',bad,'red'):both(bad,'red',good,'green');
  hud();if(G.score[who]>=G.to){G.over=true;send({t:'g',h:null,c:true,o:true,s:[G.score.host,G.score.guest],b:[0,0,0,0,0,0]});setTimeout(gameOver,900);return}
  setTimeout(()=>checkBall(G.mitt?who:other(who)),1300)}
@@ -287,7 +289,7 @@ function clearCheck(){if(!multi()||G.clear||!G.holder)return;const a=actorFor(G.
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let netT=0;
 camera.position.set(2,5,8);camera.lookAt(10,1,0);
-function frame(){requestAnimationFrame(frame);const fnow=performance.now(),cap=+SETTINGS.fpsCap||0;if(cap&&fnow-capLast<1000/cap-2)return;capLast=fnow;lastFrame=fnow;try{AQ.frame(lastFrame)}catch{}update(Math.min(.033,clock.getDelta()))}
+function frame(){requestAnimationFrame(frame);const fnow=performance.now(),cap=+SETTINGS.fpsCap||0;if(cap&&fnow-capLast<1000/cap-2)return;capLast=fnow;if(lastFrame&&!document.hidden){const fd=Math.min(100,fnow-lastFrame);frameAvg+=(fd-frameAvg)*.04}lastFrame=fnow;try{AQ.frame(lastFrame)}catch{}update(Math.min(.033,clock.getDelta()))}
 // A window in the background (behind another window, minimised, another tab) may get no animation frames at all —
 // sometimes even while the browser still calls it visible — so its game would stop: a game it hosts freezes and other
 // players see it standing still. A worker ticks ~30 times a second; whenever no frame has run for a moment it runs the
@@ -446,7 +448,7 @@ const R={model:null,pos:new THREE.Vector3(0,0,4),vel:new THREE.Vector3(),facing:
 const courtById=id=>[...park.courts,park.practice,park.arena].find(c=>c.id===id);
 function allPlayers(){const out=[],w=new THREE.Vector3();const push=(id,g)=>{if(g?.parent&&g.visible!==false){g.getWorldPosition(w);out.push({id,group:g,pos:w.clone()})}};
  if(R.model)push(R.net?.id||'me',R.model.group);for(const [id,o] of R.others)push(id,o.model.group);if(opp)push('opp',opp.model.group);for(const a of TG?.actors||[])if(!a.me)push('a'+a.i,a.model.group);return out}
-const fx=createFx({knock:(g,from,power)=>knockHook(g,from,power),scene,camera,renderer,quality:()=>SETTINGS.quality==='auto'?Math.max(.4,tierScale()):({high:1,medium:.65,low:.4,potato:.25})[SETTINGS.quality]??1,sfx,shake:a=>{S.shake=Math.max(S.shake||0,a)},players:allPlayers});
+const fx=createFx({knock:(g,from,power)=>knockHook(g,from,power),scene,camera,renderer,quality:()=>(SETTINGS.quality==='auto'?Math.max(.4,tierScale()):({high:1,medium:.65,low:.4,potato:.25})[SETTINGS.quality]??1)*fxStrain(),sfx,shake:a=>{S.shake=Math.max(S.shake||0,a)},players:allPlayers});
 // my equipped effect goes off when I score (only effects Nova says I own; others check my signed pass)
 // celebration: plays after my make when I picked one (Character tab), or any time with C
 function celebrate(manual){const pick=menu.look?.cel&&menu.look.cel!=='off'?menu.look.cel:manual?'flex':null;if(!pick)return;celebrateAs(pick)}
@@ -454,7 +456,9 @@ function celebrateAs(pick){const cel={name:'cel_'+pick,until:0};
  if(G.mode==='team'&&TG?.me){cel.until=performance.now()+2400;TG.me.cel=cel;fx.dance(pick,TG.me.model?.group)}else if(G.mode&&me){cel.until=now()+2400;me.cel=cel;fx.dance(pick,me.model?.group)}else if(R.model){cel.until=performance.now()+2400;R.cel=cel;fx.dance(pick,R.model.group)}}
 function myGroupNow(){return G.mode==='team'?TG?.me?.model.group:G.mode&&me?me.model.group:R.model?.group}
 // the shot that wins the game: my equipped game winner takes over (camera for everyone on this court)
-function myMake(kind,pts,win){setTimeout(()=>celebrate(false),350);const c=court;if(!c)return;const owned=id=>wallet.owned.includes(id);
+function myMake(kind,pts,win,chosen){setTimeout(()=>celebrate(false),350);const c=court;if(!c)return;const owned=id=>wallet.owned.includes(id);
+ // the host already showed my effect to everyone: just play the same one here
+ if(!win&&Array.isArray(chosen)){for(const id of chosen.filter(x=>typeof x==='string'&&owned(x)).slice(0,5))fx.make(id,c,{color:getFxColor(id)});return}
  if(win){const fins=getFin().filter(owned);if(fins.length){const id=fins[(Math.random()*fins.length)|0],g=myGroupNow(),at=g?.parent?g.getWorldPosition(new THREE.Vector3()):null,num=String(menu.look?.number??23).slice(0,3),score=typeof win==='string'?win:'';
   fx.make(id,c,{cam:true,group:g,num,score});if(R.net&&wallet.pass)R.net.shout({t:'fin',id,court:c.id,pass:wallet.pass,at:at?[+at.x.toFixed(2),0,+at.z.toFixed(2)]:null,num,score});return}}
  // owner: the equipped owner effect (Iced Out Bells or Skeleton) takes over on a made 3
@@ -463,7 +467,21 @@ function myMake(kind,pts,win){setTimeout(()=>celebrate(false),350);const c=court
  // all-at-once: up to 5 on fast machines, 2 on Low graphics or on battery
  const ids=!dunks.length&&getFxMode()==='all'?list.slice(0,fxLite()?2:5):[list[Math.floor(Math.random()*list.length)]];
  for(const id of ids)fx.make(id,c,{color:getFxColor(id)});if(R.net&&wallet.pass)R.net.shout({t:'fx',ids,colors:Object.fromEntries(ids.map(id=>[id,getFxColor(id)])),court:c.id,pass:wallet.pass})}
-const fxGate=new Map();async function onFxMsg(from,d){if((fxGate.get(from)||0)>performance.now())return;fxGate.set(from,performance.now()+1500);const p=await readPass(d.pass,from);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).slice(0,5).filter(id=>p.fx.includes(id));const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;const lite=fxLite();if(at.distanceTo(me)<(lite?70:140)&&!(lite&&fx.load()>=6))for(const id of ids.slice(0,lite?2:5))fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
+// ---- effects for other players without the extra network trip ----
+// Everyone publishes the effects they have on (fxp). When the host of a game sees another player score, it picks
+// that player's effect, plays it, and tells the park straight away (before, the shooter heard about the basket
+// first and only then told everyone: two trips, about half a second later on school Wi-Fi).
+function myFxPicks(){const owned=id=>wallet.owned.includes(id),fxl=getFx().filter(owned).slice(0,8),dl=getDunkFx().filter(owned).slice(0,8),o=ownerFxId(),own=o&&owned(o)?o:'';
+ return {fx:fxl,dunk:dl,own,mode:getFxMode()==='all'?'all':'one',c:Object.fromEntries([...fxl,...dl,...(own?[own]:[])].map(id=>[id,String(getFxColor(id)||'').slice(0,20)]))}}
+setInterval(()=>{if(R.net&&wallet.pass)R.net.update({fxp:myFxPicks()})},2000);
+function fxPickFor(pid,kind,pts){const p=(R.world?.players||[]).find(x=>x.id===pid),f=p?.fxp;if(!f||typeof f!=='object'||!p.pass)return null;const arr=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,8):[],col=id=>String(f.c?.[id]||'').slice(0,20);
+ if(pts===3&&typeof f.own==='string'&&f.own)return {ids:[f.own],colors:{[f.own]:col(f.own)},pass:p.pass};
+ const dunks=kind==='dunk'?arr(f.dunk):[],list=dunks.length?dunks:arr(f.fx);if(!list.length)return null;
+ const ids=!dunks.length&&f.mode==='all'?list.slice(0,5):[list[Math.random()*list.length|0]];return {ids,colors:Object.fromEntries(ids.map(i=>[i,col(i)])),pass:p.pass}}
+function playFxFor(pid,pk){const c=court;if(!c||!pk)return;const lite=fxLite();for(const id of pk.ids.slice(0,lite?2:5))fx.make(id,c,{color:pk.colors[id]});R.net?.shout({t:'fx',by:pid,ids:pk.ids,colors:pk.colors,court:c.id,pass:pk.pass})}
+// check other players' passes as soon as they arrive, so their first effect isn't held up by the check
+const passSeen=new Set();function preCheckPasses(list){for(const p of list||[])if(p?.pass&&!passSeen.has(p.pass)){passSeen.add(p.pass);if(passSeen.size>300)passSeen.clear();readPass(p.pass,p.id).catch(()=>{})}}
+const fxGate=new Map();async function onFxMsg(from,d){const who=typeof d.by==='string'&&d.by?d.by:from;if(who===R.net?.id)return;if((fxGate.get(who)||0)>performance.now())return;fxGate.set(who,performance.now()+1500);const p=await readPass(d.pass,who);if(!p)return;const ids=(Array.isArray(d.ids)?d.ids:[d.id]).slice(0,5).filter(id=>p.fx.includes(id));const c=courtById(d.court);if(!c||!ids.length)return;const at=c.group.getWorldPosition(new THREE.Vector3()),me=R.model?R.model.group.getWorldPosition(new THREE.Vector3()):at;const lite=fxLite()||fxStrain()<.8;if(at.distanceTo(me)<(lite?70:140)&&!(lite&&fx.load()>=4))for(const id of ids.slice(0,lite?2:5))fx.make(id,c,{color:String(d.colors?.[id]||'').slice(0,20)})}
 // someone's game winner: verified against their signed pass; the camera only for players in a game on that court
 const finGate=new Map();function groupOfPeer(id){if(!id)return null;if(id===R.net?.id)return myGroupNow();if(G.peer===id&&opp)return opp.model.group;const a=G.mode==='team'?TG?.actors?.find(x=>x.id===id):null;return a?.model.group||R.others.get(id)?.model.group||null}
 async function onFinMsg(from,d){if((finGate.get(from)||0)>performance.now())return;finGate.set(from,performance.now()+4000);const id=String(d.id||'');if(!id.startsWith('fin_'))return;const p=await readPass(d.pass,from);if(!p||!p.fx.includes(id))return;const c=courtById(d.court);if(!c)return;
@@ -576,7 +594,7 @@ function syncOthers(dt){const list=R.world?.players||[];const seen=new Set();
 function dribbleAt(model,pos,facing,ph,speed,b,owner){const h=new THREE.Vector3();model.hand(h,'R');const side=new THREE.Vector3(Math.sin(facing),0,Math.cos(facing)),ahead=new THREE.Vector3(Math.cos(facing),0,-Math.sin(facing));
  const top=Math.max(.7,h.y-.06),y=BALL_R+(top-BALL_R)*Math.abs(Math.cos(ph*Math.PI));b.place(new THREE.Vector3(pos.x+side.x*.38+ahead.x*(.28+speed*.05),y,pos.z+side.z*.38+ahead.z*(.28+speed*.05)));b.spinAlong(ahead,.016*speed/BALL_R);
  if(owner){const was=owner.prevPh??ph;if(was<.5&&ph>=.5)sfx.bounce(.4+Math.min(.3,speed*.04));owner.prevPh=ph}}
-function onWorld(w){if(w.wx&&w.wx!==R.parkWeather){R.parkWeather=w.wx;applyWeather()}const old=new Map((R.world?.players||[]).map(p=>[p.id,p]));for(const p of w.players||[]){const o=old.get(p.id);if(o){if(p.look===undefined&&o.look)p.look=o.look;if(p.name===undefined&&o.name)p.name=o.name;if(p.pass===undefined&&o.pass)p.pass=o.pass}if(o&&o.s!=null&&(p.s==null||p.s<o.s)){const {look,name}=p;Object.assign(p,o,look?{look}:{},name?{name}:{})}}R.world=w;{const near=new URLSearchParams(location.search).get('near');if(near&&!R.nearDone&&R.model){const p=w.players?.find(x=>x.id===near);if(p){R.nearDone=true;R.pos.set(p.x+1.6,0,p.z+1.6);callout('You joined '+(p.name||'your friend'),'white')}}}$('hp-online').textContent=(w.players?.length||1)+' online';
+function onWorld(w){if(w.wx&&w.wx!==R.parkWeather){R.parkWeather=w.wx;applyWeather()}const old=new Map((R.world?.players||[]).map(p=>[p.id,p]));for(const p of w.players||[]){const o=old.get(p.id);if(o){if(p.look===undefined&&o.look)p.look=o.look;if(p.name===undefined&&o.name)p.name=o.name;if(p.pass===undefined&&o.pass)p.pass=o.pass;if(p.fxp===undefined&&o.fxp)p.fxp=o.fxp}if(o&&o.s!=null&&(p.s==null||p.s<o.s)){const {look,name}=p;Object.assign(p,o,look?{look}:{},name?{name}:{})}}R.world=w;preCheckPasses(w.players);{const near=new URLSearchParams(location.search).get('near');if(near&&!R.nearDone&&R.model){const p=w.players?.find(x=>x.id===near);if(p){R.nearDone=true;R.pos.set(p.x+1.6,0,p.z+1.6);callout('You joined '+(p.name||'your friend'),'white')}}}$('hp-online').textContent=(w.players?.length||1)+' online';
  for(const c of park.courts){const st=w.courts?.[c.id];for(const s of c.spots)s.taken=st?.spots?.[s.index]||null;if(!(G.mode&&court===c)){const n=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.sign.draw((c.def.label||c.id).toUpperCase(),'GAME ON','#ffb38a'):c.sign.draw((c.def.label||c.id).toUpperCase(),n?'WAITING '+n+'/'+c.size*2:'OPEN · '+c.size*2+' SPOTS',n?'#9fe3bd':'#ffffff')}
   {const n2=st?.spots?.filter(Boolean).length||0;st?.status==='playing'?c.mark('GAME ON','#ffb38a'):c.mark(n2?'WAITING '+n2+'/'+c.size*2:'OPEN','#9fe3bd')}}
  // the other player in my game left the park
@@ -683,7 +701,7 @@ function endContest(){G.over=true;let best=0;try{best=+localStorage.getItem('nov
 function playOnCourt(c,m){if(G.mode)return;if(c.size>1){court=c;R.mySpot=null;prompt('');document.body.classList.add('in-game');for(const o of R.model.group.children)if(o.isSprite)o.visible=false;if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;
   ball.setParent(c.group);c.group.add(camera);camPos.set(4,4,0);const myId=R.net&&!R.offline?R.net.id:'me',humans=m.spots.filter(Boolean),authId=humans[0];
   R.teamAuth=authId===myId;const tnet={authority:authId===myId,myId,spots:m.spots,send:d=>R.net?.relay(authId,{t:'team',m:d}),broadcast:d=>{for(const id of humans)if(id!==myId)R.net?.relay(id,{t:'team',m:d})}};
-  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w)=>myMake(k,p,w),onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
+  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w,ids)=>myMake(k,p,w,ids),pickFx:(id,k,p)=>{const pk=fxPickFor(id,k,p);if(pk)playFxFor(id,pk);return pk?.ids||null},onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
  court=c;R.mySpot=null;prompt('');if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;for(const o of R.model.group.children)if(o.isSprite)o.visible=false;document.body.classList.add('in-game');c.group.add(R.model.group);ball.setParent(c.group);c.group.add(camera);camPos.set(2,4,0);if(m.practice){G.peer=null;G.link=null;start('solo','host');callout('Shootaround · R gets the ball back','white');return}
  const myIdx=m.spots.indexOf(R.net?.id||'me');if(m.bots){G.peer=null;G.link=null;AI.lv=LEVELS[cpuLevel]||LEVELS.normal;start('cpu','host');return}
  const otherId=m.spots[myIdx===0?1:0];G.peer=otherId;G.link={send:d=>R.net.relay(otherId,{t:'game',m:d}),open:true};start(myIdx===0?'host':'guest',myIdx===0?'host':'guest')}

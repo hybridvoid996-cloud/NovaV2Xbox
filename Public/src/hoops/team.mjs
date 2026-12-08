@@ -104,7 +104,7 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
   if(G.holder&&!G.clear&&toRim(G.holder.pos)>COURT.THREE+.15){G.clear=true}
   if(G.holder)G.hold+=1/60}
  function scored(){G.scored=true;swishNet(court.hoop.net,1);const a=G.shooter;if(!G.shotValid){say('No basket · take it back',1-a.team);setTimeout(()=>{if(!G.over)setup(1-a.team)},1200);return}
-  G.score[a.team]+=G.shotPts;const fin=G.score[a.team]>=TO?G.score[a.team]+'–'+G.score[1-a.team]:null;if(a.me)o.onMake?.(G.kind,G.shotPts,fin);else if(a.id)net.broadcast({k:'made',i:a.i,kd:G.kind,pd:G.shotPts,w:fin});say(G.kind==='dunk'?'SLAM DUNK! +2':G.kind==='layup'?'LAYUP +2':G.shotPts===3?'THREE! +3':'BUCKET! +2',a.team);sfx.cheer(G.shotPts===3?1.3:1);
+  G.score[a.team]+=G.shotPts;const fin=G.score[a.team]>=TO?G.score[a.team]+'–'+G.score[1-a.team]:null;if(a.me)o.onMake?.(G.kind,G.shotPts,fin);else if(a.id){const ids=fin?null:o.pickFx?.(a.id,G.kind,G.shotPts);net.broadcast({k:'made',i:a.i,kd:G.kind,pd:G.shotPts,w:fin,ids})}say(G.kind==='dunk'?'SLAM DUNK! +2':G.kind==='layup'?'LAYUP +2':G.shotPts===3?'THREE! +3':'BUCKET! +2',a.team);sfx.cheer(G.shotPts===3?1.3:1);
   if(G.score[a.team]>=TO){G.over=true;net.broadcast({k:'end',score:G.score});end();return}setTimeout(()=>{if(!G.over)setup(1-a.team)},1300)}
  function end(){G.over=true;const mine=me?me.team:0,w=G.score[mine]>G.score[1-mine];sfx.buzzer();const $=id=>document.getElementById(id);$('hp-over').hidden=false;$('hp-over-title').textContent=w?'You win':'You lose';$('hp-over-score').textContent=G.score[mine]+' – '+G.score[1-mine];$('hp-over-note').textContent=isAuth?'':'The first player in the game starts the rematch.';onEnd?.(w)}
  // ---- bots ----
@@ -162,7 +162,7 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
  // ---- messages between players ----
  function onMsg(from,m){if(m.k==='p'){const a=actors[m.i];if(a&&!a.me&&a.id===from){a.net=m;heard(a.sm||(a.sm={}),m.x,m.z)}return}
   if(m.k==='co'){const mine=me?me.team===m.team:true;callout(m.text,mine?'green':'red');if(/DUNK/.test(m.text)){swishNet(court.hoop.net,1.8);sfx.slam()}else if(/BUCKET|THREE|LAYUP/.test(m.text)){swishNet(court.hoop.net,1);sfx.cheer(1)}return}
-  if(m.k==='made'){if(actors[m.i]?.me)o.onMake?.(m.kd,m.pd,typeof m.w==='string'?m.w.slice(0,12):null);return}
+  if(m.k==='made'){if(actors[m.i]?.me)o.onMake?.(m.kd,m.pd,typeof m.w==='string'?m.w.slice(0,12):null,Array.isArray(m.ids)?m.ids:null);return}
   if(m.k==='end'){G.score=m.score;end();return}
   if(m.k==='s'&&!isAuth){G.score=m.sc;G.clear=m.c;const h=m.h>=0?actors[m.h]:null;G.holder=h;ball.held=!!h;if(!h){const p=new THREE.Vector3(m.b[0],m.b[1],m.b[2]);if(ball.pos.distanceTo(p)>1)ball.pos.copy(p);else ball.pos.lerp(p,.35);ball.vel.set(m.b[3],m.b[4],m.b[5])}
    for(const [i,x,z,f,jy,an,st,dr,hand] of m.a){const a=actors[i];if(a.me)continue;a.net={x,z,f,jy,a:an,st,d:dr,h:hand};heard(a.sm||(a.sm={}),x,z)}if(m.restart){document.getElementById('hp-over').hidden=true;G.over=false}return}
