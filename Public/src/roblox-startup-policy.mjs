@@ -57,4 +57,4 @@ export async function selectGameRenderer({requested='',gpu,webgl,timeout=4000}){
  return {renderer:'webgl',fallback:true};
 }
 
-export function robloxResourceKind(target){const host=target.hostname;if(host==='gamejoin.roblox.com')return 'Game join';if(host==='assetdelivery.roblox.com'||host.endsWith('.rbxcdn.com'))return 'Game asset';if(['clientsettingscdn.roblox.com','clientsettings.roblox.com'].includes(host))return 'Game settings';return 'Roblox service'}
+export function robloxResourceKind(target){const host=target.hostname;if(host==='avatar.roblox.com')return 'Roblox avatar';if(host==='auth.roblox.com'||host==='users.roblox.com')return 'Roblox account';if(host==='apis.roblox.com')return 'Roblox API';if(host==='gamejoin.roblox.com')return 'Game join';if(host==='assetdelivery.roblox.com'||host.endsWith('.rbxcdn.com'))return 'Game asset';if(['clientsettingscdn.roblox.com','clientsettings.roblox.com'].includes(host))return 'Game settings';return 'Roblox service'}

@@ -106,14 +106,17 @@ async function novaEngineResource(event){
   event.waitUntil((async()=>{try{const page=await relayPage(event.clientId);page.postMessage({type:'nova-engine-resource',label,result,status,assetPath})}catch{}})());
  };
  const recover=async()=>{
-  if(relative!=='ExtraContent/models/InExperience/InExperience.rbxm')return null;
+  const fallback={
+   'ExtraContent/models/InExperience/InExperience.rbxm':{file:'InExperience.bin',size:15714082,hash:'2ce41ba662748e2622765f666b862327faa3c4c96cdd330995c37c4f97119bed'},
+   'ExtraContent/models/AvatarContextMenu/AvatarContextArrow.rbxm':{file:'AvatarContextArrow.bin',size:5220,hash:'0a69decf50c83fb9caeec3f7e9c26a0c4a5ef3338ca1a275a208df890a27787b'}
+  }[relative];if(!fallback)return null;
   try{
-   const backup=await fetch(new URL('startup/InExperience.bin',SCOPE).href,{cache:'no-cache',credentials:'same-origin'});
+   const backup=await fetch(new URL('startup/'+fallback.file,SCOPE).href,{cache:'no-cache',credentials:'same-origin'});
    if(!backup.ok||/text\/html/i.test(backup.headers.get('content-type')||''))return null;
    const bytes=await backup.arrayBuffer();
-   if(bytes.byteLength!==15714082)return null;
+   if(bytes.byteLength!==fallback.size)return null;
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
-   if(hash!=='2ce41ba662748e2622765f666b862327faa3c4c96cdd330995c37c4f97119bed')return null;
+   if(hash!==fallback.hash)return null;
    report('recovered',200);
    return new Response(bytes,{status:200,headers:{'content-type':'application/octet-stream','content-length':String(bytes.byteLength),'cross-origin-resource-policy':'same-origin'}});
   }catch{return null}
