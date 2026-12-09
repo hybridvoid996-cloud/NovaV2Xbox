@@ -1,10 +1,11 @@
+import {watchRobloxGameSession} from './roblox-session-watch.mjs';
 import {mountRobloxPerformance} from './roblox-performance.mjs';
 import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind} from './roblox-startup-policy.mjs';
 import {mountRobloxLoadingUI} from './roblox-loading-ui.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
- const performanceMode=mountRobloxPerformance();
+ const performanceMode=mountRobloxPerformance();if(new URL(location.href).searchParams.has('placeId'))watchRobloxGameSession();
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
  box.hidden=new URL(location.href).searchParams.get('debugRoblox')!=='1';

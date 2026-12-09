@@ -1,3 +1,4 @@
+import {readRobloxEntitlement} from './roblox-entitlements.mjs';
 import {createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import WebSocket,{WebSocketServer} from 'ws';
 import {services} from './voice-service.js';
@@ -45,7 +46,8 @@ async function authorize(req){
  if(status!==200||JSON.parse(body).allowed!==true)throw Error('Roblox access is required');
  return who.uid;
 }
-export function createGameGateway({env=process.env,authorizeUser=authorize,upstreamURL='ws://127.0.0.1:8792/game',request=fetch}={}){
+async function gameAccess(uid,issuedAt){const {db}=await services(false);const access=await readRobloxEntitlement(db,uid);return access.allowed&&access.kickAt<=issuedAt;}
+export function createGameGateway({env=process.env,authorizeUser=authorize,checkAccess=gameAccess,accessCheckMs=20000,upstreamURL='ws://127.0.0.1:8792/game',request=fetch}={}){
  const wss=new WebSocketServer({noServer:true,maxPayload:65536});
  const users=new Map(),tickets=new Map();let total=0;
  const key=()=>env.NOVA_GAME_TUNNEL_KEY;
@@ -75,11 +77,11 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
  function upgrade(req,socket,head){
   if(!key()||!gameOriginAllowed(req.headers.origin,env)||total>=15){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,client=>{
-   total++;let uid,upstream,finished=false,attached=false;
-   const finish=(cause='forward-closed')=>{if(finished)return;finished=true;console.info('Nova game gateway closed: '+cause);clearTimeout(firstTimer);clearTimeout(lifetime);total--;if(uid){const count=(users.get(uid)||1)-1;count?users.set(uid,count):users.delete(uid);}try{client.close(1011,String(cause).slice(0,100))}catch{}try{upstream?.close()}catch{}};
+   total++;let uid,upstream,finished=false,attached=false,accessTimer,checking=false;
+   const finish=(cause='forward-closed')=>{if(finished)return;finished=true;console.info('Nova game gateway closed: '+cause);clearTimeout(firstTimer);clearTimeout(lifetime);clearInterval(accessTimer);total--;if(uid){const count=(users.get(uid)||1)-1;count?users.set(uid,count):users.delete(uid);}try{client.close(1011,String(cause).slice(0,100))}catch{}try{upstream?.close()}catch{}};
    const firstTimer=setTimeout(()=>{client.close(1008,'Game authorization required');finish()},5000);
    const lifetime=setTimeout(()=>{client.close(1000,'Reconnect game relay');finish()},3600000);
-   client.once('message',(data,binary)=>{
+   client.once('message',async(data,binary)=>{
     clearTimeout(firstTimer);
     try{
      if(binary||data.length>8192)throw Error();
@@ -87,7 +89,9 @@ export function createGameGateway({env=process.env,authorizeUser=authorize,upstr
      if(message.type!=='connect')throw Error();
      const ticket=verifyGameTicket(message.auth,key());
      if((users.get(ticket.uid)||0)>=2)throw Error();
-     uid=ticket.uid;users.set(uid,(users.get(uid)||0)+1);
+     if(!await checkAccess(ticket.uid,ticket.iat)||finished)throw Error('Access ended');
+     if((users.get(ticket.uid)||0)>=2)throw Error('Session limit');uid=ticket.uid;users.set(uid,(users.get(uid)||0)+1);
+     accessTimer=setInterval(async()=>{if(checking||finished)return;checking=true;try{if(!await checkAccess(uid,ticket.iat))finish('access-ended')}catch{finish('access-check-unavailable')}finally{checking=false}},accessCheckMs);accessTimer.unref?.();
      upstream=new WebSocket(upstreamURL,{origin:req.headers.origin,handshakeTimeout:5000,maxPayload:65536,perMessageDeflate:false});
      upstream.once('open',()=>{
       if(finished)return upstream.close();

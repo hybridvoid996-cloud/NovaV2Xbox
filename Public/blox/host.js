@@ -540,7 +540,7 @@ async function boot() {
   // place id" and exits, so pick one here first.
   if (!placeId || !/^[1-9]\d{0,18}$/.test(placeId)) return showLauncher();
   say("Checking your Roblox session…");
-  await ensureSession();
+  await ensureSession();void robloxJson(SESSION_CHECK).then(profile=>{const identity={id:profile.id,name:profile.name};window.dispatchEvent(new CustomEvent("nova-roblox-identity",{detail:identity}));void robloxJson("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds="+profile.id+"&size=150x150&format=Png&isCircular=false").then(images=>window.dispatchEvent(new CustomEvent("nova-roblox-identity",{detail:{...identity,photo:images.data?.[0]?.imageUrl}}))).catch(()=>{})}).catch(()=>{})
   say("Starting…");
   // What Roblox's WasmLoader.js leaves behind for WasmPlayer.js. channel null
   // keeps the engine on the production flags and channel.

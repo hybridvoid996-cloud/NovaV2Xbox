@@ -2,6 +2,7 @@ import {patchRobloxSessionValidation} from './roblox-session-policy.mjs';
 // Adapt the installed engine host without modifying its downloaded engine files.
 export function prepareRobloxHost(source) {
  source=patchRobloxSessionValidation(source);
+ source=source.replace('await ensureSession();', 'await ensureSession();void robloxJson(SESSION_CHECK).then(profile=>{const identity={id:profile.id,name:profile.name};window.dispatchEvent(new CustomEvent("nova-roblox-identity",{detail:identity}));void robloxJson("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds="+profile.id+"&size=150x150&format=Png&isCircular=false").then(images=>window.dispatchEvent(new CustomEvent("nova-roblox-identity",{detail:{...identity,photo:images.data?.[0]?.imageUrl}}))).catch(()=>{})}).catch(()=>{})');
  if (!source.includes('async function robloxJson(') || !source.includes('boot().catch(')) throw Error('The installed Roblox host is incompatible with the Nova launcher.');
  // Keep WebClient's identity on gamejoin. Modern join replies include transport
  // capabilities, not just an address; requesting Darwin's configuration can

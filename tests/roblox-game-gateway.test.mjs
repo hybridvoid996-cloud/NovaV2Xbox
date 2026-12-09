@@ -28,10 +28,10 @@ test('game tickets reject changed signatures, wrong keys and expired grants',()=
 });
 test('gateway requires Nova authorization and strips its ticket before contacting QUIC',async()=>{
  const upstream=new WebSocketServer({port:0,host:'127.0.0.1'});await once(upstream,'listening');
- let connections=0,received;
+ let connections=0,received,approved=true;
  upstream.on('connection',ws=>{connections++;ws.once('message',data=>{received=JSON.parse(data);ws.send(JSON.stringify({type:'ready',maxDatagramSize:1024}))})});
  const gateway=createGameGateway({env:{NOVA_GAME_TUNNEL_KEY:key,NOVA_ALLOWED_ORIGINS:origin},
-  authorizeUser:async req=>{if(req.headers.authorization!=='Bearer approved')throw Error();return 'owner'},
+  checkAccess:async()=>approved,accessCheckMs:20,authorizeUser:async req=>{if(req.headers.authorization!=='Bearer approved')throw Error();return 'owner'},
   upstreamURL:`ws://127.0.0.1:${upstream.address().port}/game`,request:async()=>({ok:true})});
  const server=http.createServer(gateway.http);server.on('upgrade',gateway.upgrade);server.listen(0,'127.0.0.1');await once(server,'listening');
  const base=`http://127.0.0.1:${server.address().port}`;
@@ -46,7 +46,7 @@ test('gateway requires Nova authorization and strips its ticket before contactin
   const ready=once(allowed,'message');allowed.send(JSON.stringify({type:'connect',auth:ticket,url:'https://test.qdmux.roblox.com/game',options:{}}));
   assert.equal(JSON.parse((await ready)[0]).type,'ready');assert.equal(connections,1);
   assert.equal(received.auth,undefined);assert.equal(received.url,'https://test.qdmux.roblox.com/game');
-  allowed.close();await once(allowed,'close');
+  approved=false;const [endedCode,reason]=await once(allowed,'close');assert.equal(endedCode,1011);assert.equal(reason.toString(),'access-ended');
  }finally{gateway.close();server.closeAllConnections();await new Promise(r=>server.close(r));for(const ws of upstream.clients)ws.terminate();await new Promise(r=>upstream.close(r));}
 });
 test('proxy player uses the relayed engine by default',async()=>{

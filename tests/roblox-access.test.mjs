@@ -6,14 +6,14 @@ import {canUseRoblox,isRobloxItem} from '../Public/src/roblox-access-policy.mjs'
 async function access(action,{role='member',staff={},banned=false,anonymous=false,signedIn=true,payload={},writes=[]}={}){
  const uid='ordinary-roblox-access-test';
  const service=async()=>({auth:{verifyIdToken:async()=>{if(!signedIn)throw Error();return {uid,firebase:{sign_in_provider:anonymous?'anonymous':'password'}}}},
- db:{ref:p=>({set:async value=>writes.push({path:p,value}),push:async()=>{},get:async()=>{const value=p?.startsWith('novaAccounts/')?{name:'Player'}:p==='novaChatV2/roles/'+uid?role:p==='novaChatV2/staffAccess/'+uid?staff:p==='novaControl/siteBans/'+uid&&banned?{reason:'Suspended'}:null;return {val:()=>value,exists:()=>value!==null}}})}});
+ db:{ref:p=>({set:async value=>writes.push({path:p,value}),push:async()=>{},get:async()=>{const value=p==='novaControl/robloxPolicy/config'?{publicMode:'closed'}:p?.startsWith('novaAccounts/')?{name:'Player'}:p==='novaChatV2/roles/'+uid?role:p==='novaChatV2/staffAccess/'+uid?staff:p==='novaControl/siteBans/'+uid&&banned?{reason:'Suspended'}:null;return {val:()=>value,exists:()=>value!==null}}})}});
  let status,body;await createHandler(service)({method:'POST',headers:{authorization:'Bearer test'},body:{action,...payload}},
  {setHeader(){},end(value){status=this.statusCode;body=JSON.parse(value)}});
  return {status,body};
 }
 test('Roblox access is limited to staff and the RobloxAccess role',async()=>{
  assert.equal((await access('robloxAccess')).status,403);
- for(const role of ['owner','admin','moderator','RobloxAccess'])assert.deepEqual(await access('robloxAccess',{role}),{status:200,body:{allowed:true}});
+ for(const role of ['owner','admin','moderator','RobloxAccess']){const result=await access('robloxAccess',{role});assert.equal(result.status,200);assert.equal(result.body.allowed,true)};
  assert.equal((await access('robloxAccess',{staff:{administrator:true}})).status,200);
  assert.equal((await access('robloxAccess',{staff:{moderator:true}})).status,200);
  assert.equal((await access('robloxAccess',{role:'Buildgghacks'})).status,403);
