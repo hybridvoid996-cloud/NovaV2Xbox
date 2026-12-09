@@ -1,3 +1,4 @@
+import {robloxOnline} from '../server/roblox-online.mjs';
 import {robloxPoolAction} from '../server/roblox-account-pool.mjs';
 import {robloxControl,readRobloxEntitlement} from '../server/roblox-entitlements.mjs';
 import {holdCodeCoins} from '../server/code-coin-hold.mjs';
@@ -67,6 +68,7 @@ if(typeof action==='string'&&action.startsWith('movieParty'))return reply(200,aw
 if(['searchProxyStatus','searchProxySave','searchProxyDelete','searchProxyEnable','searchProxyTest','searchProxySession'].includes(action))return reply(200,await searchProxyAction({db,uid:who.uid,action,b,now}));
 if(['streakClaim','streakRestore','dailyRewardsStatus','streakProfile','friendInviteCreate','friendInviteClaim'].includes(action))return reply(200,await dailyRewards({db,auth,uid:who.uid,account,action,b,now}));
 if(['robloxPoolStatus','robloxPoolClaim'].includes(action))return reply(200,await robloxPoolAction({db,uid:who.uid,action,b,now}));
+if(action==='robloxOnline')return reply(200,await robloxOnline(db,now));
 if(action==='robloxAccess'){const result=await readRobloxEntitlement(db,who.uid,now,{role:role.val(),staff:access});return reply(result.allowed?200:403,{...result,...(!result.allowed?{error:result.paused?'Roblox is paused by the owner.':result.kicked?'The owner ended your Roblox session. Please wait five minutes before rejoining.':'Public Roblox access is closed. Open Roblox to purchase 30 days of access for 50M Nova Coins.'}:{})})}
 if(['robloxAccessStatus','robloxSubscribe','robloxSessionBeat','robloxAdminStatus','robloxAdminSave','robloxAdminKick'].includes(action))return reply(200,await robloxControl({db,uid:who.uid,role:role.val(),staff:access,b,action,now,isProtectedOwner}));
 if(action==='ownerStudioAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Owner Studio is available to owners and admins only.'});return reply(200,{allowed:true})}
