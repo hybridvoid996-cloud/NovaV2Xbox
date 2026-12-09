@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {playlistSource,parsePlaylistPage,readPlaylist} from '../server/music-playlist-import.mjs';
 import {matchImportedTrack,matchPlaylist,fallbackRecording} from '../Public/src/nova-music-import.mjs';
+test('an exposed empty playlist is a readable empty result so batch imports can skip it',async()=>{const page='<script>'+JSON.stringify({props:{pageProps:{state:{data:{entity:{type:'playlist',name:'Empty mix',trackList:[]}}}}}})+'</script>';const result=await readPlaylist('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M',{env:{},request:async()=>new Response(page)});assert.equal(result.empty,true);assert.equal(result.total,0);assert.deepEqual(result.tracks,[]);assert.equal(result.name,'Empty mix');});
 
 test('Noah recordings retain identity, metadata and source when imported and saved',async()=>{
  const source={title:'Song',artist:'Artist',duration:120,thumb:'https://i1.sndcdn.com/cover.jpg'};

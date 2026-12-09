@@ -54,6 +54,6 @@ export async function readPlaylist(value,{request=fetch,resolveSoundCloud,env=pr
   let size=0;const chunks=[];for await(const chunk of response.body){size+=chunk.length;if(size>4000000)throw Error('This playlist page is too large.');chunks.push(Buffer.from(chunk))}
   data=parsePlaylistPage(Buffer.concat(chunks).toString('utf8'),source.provider);
  }
- const tracks=(data.tracks||[]).filter(t=>t.title&&t.artist);if(!tracks.length)throw Error('No readable songs were found in this playlist.');
+ const tracks=(data.tracks||[]).filter(t=>t.title&&t.artist);if(!tracks.length){if(Array.isArray(data.tracks)&&data.tracks.length===0&&data.name)return {provider:source.provider,name:String(data.name).slice(0,80),tracks:[],partial:!!data.partial,total:0,empty:true};throw Error('No readable songs were found in this playlist.');}
  return {provider:source.provider,name:String(data.name||'Imported playlist').slice(0,80),tracks:tracks.slice(0,MAX_IMPORT),partial:!!data.partial||tracks.length>MAX_IMPORT,total:tracks.length};
 }
