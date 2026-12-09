@@ -24,7 +24,7 @@ const icons={Charts:'M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7',Marketplace:'M3 7h
 const svgIcon=path=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.5');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const line=document.createElementNS(svg.namespaceURI,'path');line.setAttribute('d',path);svg.append(line);return svg};
 let api,account,headshot='',page='Home',generation=0,connection,disposed=false,experiences,customAuth,emailSent=false,profileId,favorites,friendship;
 const report=text=>{status.textContent=text};
-mountRobloxLogin(login);
+mountRobloxLogin(login,{poolStatus:()=>novaControl('robloxPoolStatus'),claimPool:async()=>{const assigned=await novaControl('robloxPoolClaim',{confirm:true});const connected=await connect(assigned.token);if(!connected)throw Error('Your reserved account could not connect. It stays assigned to you; ask the owner to check its session.')}});
 applyRobloxPreferences();
 const photo=(url,alt='',className='')=>{const img=node('img','',className);img.alt=alt;img.loading='lazy';img.decoding='async';const fallback=className.includes('rb-face')||className.includes('rb-friend-game-art')?'/src/page-icons/roblox-avatar-fallback.svg':'';const src=robloxImage(url);if(src||fallback)img.src=src||fallback;else img.hidden=true;img.onerror=()=>{img.onerror=null;if(fallback){img.src=fallback;img.hidden=false}else img.hidden=true};return img};
 const json=url=>api.robloxJson(url);
