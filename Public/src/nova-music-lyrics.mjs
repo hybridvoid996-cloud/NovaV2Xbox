@@ -50,7 +50,7 @@ export function createLyricsView({container,request=fetch,seek,artwork=()=>'/Nov
  // ---- now playing card (left) ----
  const heading=el('div','nmc-lyrics-heading nmc-lyrics-card');
  const artWrap=el('div','nmc-lyrics-art'),ambient=el('img','nmc-lyrics-ambient'),cover=el('img','nmc-lyrics-cover');ambient.alt='';cover.alt='';ambient.setAttribute('aria-hidden','true');artWrap.append(ambient,cover);
- cover.addEventListener('load',()=>{if(!disposed)container.style.setProperty('--nmc-lyric-cover','url('+JSON.stringify(cover.currentSrc||cover.src)+')')});
+ cover.addEventListener('load',()=>{if(!disposed)import('./nova-music-ambience.mjs?v=20261209-palette').then(({applyArtworkColors})=>{if(!disposed)applyArtworkColors(cover,container)})});
  const eyebrow=el('small','nmc-lyrics-eyebrow','NOW PLAYING');
  const title=el('h1','nmc-lyrics-title','Lyrics'),subtitle=el('p','nmc-lyrics-artist');
  const progress=el('div','nmc-lyrics-progress'),bar=el('div','nmc-lyrics-bar'),fill=el('i'),times=el('div','nmc-lyrics-times'),elapsed=el('span','','0:00'),total=el('span','','0:00');

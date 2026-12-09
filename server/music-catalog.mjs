@@ -13,7 +13,7 @@ function sameRecording(a,b){
 }
 const covers=(...items)=>[...new Set(items.flatMap(item=>[item.thumb,...(Array.isArray(item.thumbs)?item.thumbs:[])]).filter(value=>typeof value==='string'&&value))].slice(0,6);
 const knownDate=(...items)=>items.map(item=>item.releaseDate).find(value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))||'';
-const priority=t=>String(t.id).startsWith('zenith:')?3:String(t.id).startsWith('void:')?3:String(t.id).startsWith('noah:')?2:1;
+const priority=t=>String(t.id).startsWith('zenith:')?3:String(t.id).startsWith('void:')?4:String(t.id).startsWith('noah:')?2:1;
 export function mergeMusicCatalog(primary={},extra={}){
  const tracks=[];
  for(const row of [...(primary.tracks||[]),...(extra.tracks||[])]){

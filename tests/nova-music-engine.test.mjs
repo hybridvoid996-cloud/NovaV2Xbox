@@ -148,3 +148,5 @@ test('destroying a playing engine does not schedule recovery from its final paus
 test('an explicit pause wins over queued unexpected-pause recovery',async()=>{
  const audio=new Audio();audio.readyState=4;const engine=new NovaMusicEngine({audio});await engine.load({id:'void:123',title:'Song',duration:120});audio.currentTime=20;audio.dispatchEvent(new Event('playing'));audio.pause();await engine.pause();await new Promise(r=>setImmediate(r));assert.equal(audio.paused,true);assert.equal(engine.shouldPlay,false);engine.destroy();
 });
+
+test('a Niche or Zenith queue identity starts the retained Void source without a lookup',async()=>{for(const id of ['niche:abcdefghijk','zenith:11']){const audio=new Audio(),engine=new NovaMusicEngine({audio,request:async()=>{throw Error('Unexpected lookup')}});try{await engine.load({id,title:'Song',artist:'Artist',duration:210,sources:[{id},{id:'void:99'}]});assert.equal(audio.currentSrc,'/api/soundcloud?op=alternate-audio&id=99');assert.equal(engine.track.id,id)}finally{engine.destroy()}}});

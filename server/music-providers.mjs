@@ -61,7 +61,9 @@ export function createMusicProviderHandler({primary,service,alternative,noah,ach
     const title=params.get('title'),artist=params.get('artist'),duration=Number(params.get('duration'));
     if(!title?.trim()||!artist?.trim()||title.length>200||artist.length>200||!Number.isFinite(duration)||duration<=0||duration>86400)return reply(400,{error:'A title, artist and duration are required to match alternative audio.'});
     const exclude=new Set((params.get('exclude')||'').split(','));
-    const providers=[...(community?['reading','tb','zenith','niche'].filter(source=>!exclude.has(source)).map(source=>()=>community.find(source,title,artist,duration)):[]),...(abstract&&!exclude.has('abs')?[()=>abstract.find(title,artist,duration)]:[]),...(achcroma&&!exclude.has('ach')?[()=>achcroma.find(title,artist,duration)]:[]),...(!exclude.has('void')?[()=>alternative.find(title,artist,duration)]:[]),...(!exclude.has('noah')?[()=>noah.find(title,artist,duration)]:[])];
+    let preferred={found:false};if(!exclude.has('void'))preferred=await bounded(Promise.resolve().then(()=>alternative.find(title,artist,duration)),4500).catch(()=>({found:false}));
+    if(preferred.found)return reply(200,preferred);
+    const providers=[...(community?['reading','tb','zenith','niche'].filter(source=>!exclude.has(source)).map(source=>()=>community.find(source,title,artist,duration)):[]),...(abstract&&!exclude.has('abs')?[()=>abstract.find(title,artist,duration)]:[]),...(achcroma&&!exclude.has('ach')?[()=>achcroma.find(title,artist,duration)]:[]),...(!exclude.has('noah')?[()=>noah.find(title,artist,duration)]:[])];
     const attempts=providers.map(async find=>{const data=await bounded(Promise.resolve().then(find),4500);if(!data.found)throw Error('No matching recording.');return data});
     let found=await Promise.any(attempts).catch(()=>({found:false}));if(!found.found&&!exclude.has('sc')&&service.search&&service.stream)found=await bounded(findPublicRecording(service,{title,artist,duration,id:params.get('id')}),5000).catch(()=>({found:false}));
     return reply(200,found);

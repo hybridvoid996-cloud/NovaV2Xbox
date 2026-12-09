@@ -10,12 +10,12 @@ class Audio extends EventTarget{
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
-test('a retained Zenith source receives recording metadata and recovers from a preview',async()=>{
+test('Void starts before retained Zenith and preview recovery keeps Zenith metadata',async()=>{
  const audio=new Audio(),engine=new NovaMusicEngine({audio,request:async()=>{throw Error('No lookup needed');}});
  try{
   await engine.load({id:'sc:1',title:'Song',artist:'Artist',duration:210,sources:[{id:'zenith:22'},{id:'void:33'}]});
-  const url=new URL(audio.currentSrc,'http://nova.local');assert.equal(url.searchParams.get('source'),'zenith');assert.equal(url.searchParams.get('title'),'Song');assert.equal(url.searchParams.get('duration'),'210');
-  audio.metadata(29);await tick();assert.match(audio.currentSrc,/alternate-audio&id=33/);assert.equal(engine.track.id,'sc:1');
+  assert.match(audio.currentSrc,/alternate-audio&id=33/);
+  audio.metadata(29);await tick();const url=new URL(audio.currentSrc,'http://nova.local');assert.equal(url.searchParams.get('source'),'zenith');assert.equal(url.searchParams.get('title'),'Song');assert.equal(url.searchParams.get('duration'),'210');assert.equal(engine.track.id,'sc:1');
  }finally{engine.destroy();}
 });
 test('preview detection preserves short songs, unknown durations and small mastering differences',()=>{

@@ -10,7 +10,13 @@ const voidStream=t=>({track:t,url:'/api/soundcloud?op=alternate-audio&id='+t.id.
 const directTrack=t=>/^(?:void|noah|ach|abs|reading|zenith|tb|niche):/.test(t.id);
 const absStream=t=>({track:t,url:'/api/soundcloud?'+new URLSearchParams({op:'abs-audio',id:t.id.slice(4),title:t.title,artist:t.artist,duration:String(t.duration)}),hls:false});
 const directStream=t=>isCommunityTrack(t)?{track:t,url:communityAudioURL(t),hls:false}:t.id.startsWith('abs:')?absStream(t):t.id.startsWith('ach:')?{track:t,url:'/api/soundcloud?op=ach-audio&id='+t.id.slice(4),hls:false}:t.id.startsWith('noah:')?{track:t,url:'/api/soundcloud?op=noah-audio&id='+t.id.slice(5),hls:false}:voidStream(t);
-function preferredStream(track){const source=directTrack(track)?track:(track.sources||[]).find(s=>/^abs:\d{1,20}$/.test(s.id))||(track.sources||[]).find(s=>/^zenith:\d{1,16}$/.test(s.id))||(track.sources||[]).find(s=>/^void:\d{1,20}$/.test(s.id))||(track.sources||[]).find(s=>/^(?:ach|tb|niche):[A-Za-z0-9_-]{11}$/.test(s.id))||(track.sources||[]).find(s=>/^noah:\d{1,20}$/.test(s.id))||(track.sources||[]).find(isCommunityTrack);return source?{...directStream({...track,...source}),track,direct:true,provider:isCommunityTrack(source)?source.id.split(':')[0]:source.id.startsWith('abs:')?'abs':source.id.startsWith('ach:')?'ach':source.id.startsWith('noah:')?'noah':'void'}:null}
+export function orderedMusicSources(track){
+ const sources=[track,...(track.sources||[])].filter(directTrack);
+ const rank=id=>['void','abs','zenith','ach','tb','niche','noah','reading'].indexOf(id.split(':')[0]);
+ return [...new Map(sources.map(source=>[source.id,source])).values()].sort((a,b)=>rank(a.id)-rank(b.id));
+}
+function preferredStream(track){const source=orderedMusicSources(track)[0];return source?{...directStream({...track,...source}),track,direct:true,provider:source.id.split(':')[0]}:null}
+
 export function safeTrack(t){if(!isMusicTrack(t))throw Error('This saved song uses the previous music provider. Find its SoundCloud version to play it.');return t}
 export function isIncompleteMusicAudio(expected,actual){
  expected=Number(expected);actual=Number(actual);
@@ -96,7 +102,7 @@ export class NovaMusicEngine extends EventTarget{
   this.fallbackGeneration=generation;clearTimeout(this.primaryTimer);this.primaryTimer=null;
   const work=(async()=>{let chosenProvider;this.busy=true;this.error='';this.emit();try{
    const query=new URLSearchParams({op:'fallback',id:String(track.id||''),title:track.title||'',artist:track.artist||'',duration:String(track.duration||this.snapshot.duration||0),exclude:[...this.attemptedProviders].join(',')});
-   const known=(track.sources||[]).find(source=>/^(?:(?:void|noah|abs|reading|zenith):\d{1,20}|(?:ach|tb|niche):[A-Za-z0-9_-]{11})$/.test(source.id)&&!this.attemptedProviders.has(source.id.split(':')[0]));const data=known?{found:true,url:isCommunityTrack(known)?communityAudioURL({...track,...known}):known.id.startsWith('abs:')?absStream({...track,id:known.id}).url:'/api/soundcloud?op='+(known.id.startsWith('ach:')?'ach-audio':known.id.startsWith('noah:')?'noah-audio':'alternate-audio')+'&id='+known.id.split(':')[1]}:await musicJSON(this.request,'/api/soundcloud?'+query,{signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(10000)])});
+   const known=orderedMusicSources(track).find(source=>/^(?:(?:void|noah|abs|reading|zenith):\d{1,20}|(?:ach|tb|niche):[A-Za-z0-9_-]{11})$/.test(source.id)&&!this.attemptedProviders.has(source.id.split(':')[0]));const data=known?{found:true,url:isCommunityTrack(known)?communityAudioURL({...track,...known}):known.id.startsWith('abs:')?absStream({...track,id:known.id}).url:'/api/soundcloud?op='+(known.id.startsWith('ach:')?'ach-audio':known.id.startsWith('noah:')?'noah-audio':'alternate-audio')+'&id='+known.id.split(':')[1]}:await musicJSON(this.request,'/api/soundcloud?'+query,{signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(10000)])});
    if(generation!==this.generation)return false;
    if(this.snapshot.playing&&this.snapshot.position>Number(position||0)+.25){this.fallbackGeneration=null;this.busy=false;this.emit();return true}
    if(data.found===false)for(const provider of ['void','noah','ach','abs','sc','reading','tb','zenith'])this.attemptedProviders.add(provider);const publicCopy=data.provider==='sc'&&/^\/api\/soundcloud\?op=asset&url=https%3A%2F%2F/i.test(data.url||'');if(!data.found||(!publicCopy&&!isCommunityAudio(data.url)&&!isAbstractAudio(data.url)&&!/^\/api\/soundcloud\?op=(?:(?:alternate-audio|noah-audio)&id=\d{1,20}|ach-audio&id=[A-Za-z0-9_-]{11})$/.test(data.url)))throw Error('No matching alternative audio.');

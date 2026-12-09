@@ -1,5 +1,5 @@
 import {mountMusicSharing} from './nova-music-sharing.mjs';
-const lyricReadingStyle=new URL('./music-lyrics-reading.css?v=20261207-reading1',import.meta.url).href;if(!document.querySelector('link[data-lyrics-reading]')){const l=document.createElement('link');l.rel='stylesheet';l.href=lyricReadingStyle;l.dataset.lyricsReading='';document.head.append(l)}
+const lyricReadingStyle=new URL('./music-lyrics-reading.css?v=20261209-atmosphere',import.meta.url).href;if(!document.querySelector('link[data-lyrics-reading]')){const l=document.createElement('link');l.rel='stylesheet';l.href=lyricReadingStyle;l.dataset.lyricsReading='';document.head.append(l)}
 const partyStyleUrl=new URL('./music-party-dialog.css?v=20261029-party398',import.meta.url).href;if(!document.querySelector('link[data-nova-party-dialog]')){const style=document.createElement('link');style.rel='stylesheet';style.href=partyStyleUrl;style.dataset.novaPartyDialog='';document.head.append(style)}
 import {mountMusicSkins} from './nova-music-skins.mjs?v=20261112-gallery4';
 import {partyPerson} from './music-party-people.mjs?v=20261029-party398';
@@ -7,14 +7,14 @@ import {recentArtwork,setRecentMusicCover} from './recent-artwork.mjs?v=20261027
 import {createMusicReleaseUpdates,isNewMusicRelease,musicReleaseTime} from './music-release-updates.mjs?v=20261023-releases282';
 import {createMusicSearchSession} from './nova-music-search-session.mjs?v=20261018-search156';
 import {createMusicPresentation} from './nova-music-presentation.mjs?v=20261027-stars340';
-import {applyArtworkColors,createLyricPreview} from './nova-music-ambience.mjs?v=20261112-skins2';
+import {applyArtworkColors,createLyricPreview} from './nova-music-ambience.mjs?v=20261209-palette';
 import {enableSongReorder} from './nova-music-reorder.mjs?v=20261017-drag125';
 import {matchPlaylist,fallbackRecording} from './nova-music-import.mjs?v=20261022-music253';
 import {createMusicSearch} from './nova-music-search.mjs?v=20261018-search156';
 import {renderPlaylist} from './nova-music-playlist.mjs?v=20261017-drag125';
-import {createLyricsView} from './nova-music-lyrics.mjs?v=20261121-lyrics2';
+import {createLyricsView} from './nova-music-lyrics.mjs?v=20261209-colors';
 import {key as songKey} from './music-core.mjs';
-import {NovaMusicEngine,isMusicTrack} from './nova-music-engine.mjs?v=20261202-zenith1';
+import {NovaMusicEngine,isMusicTrack} from './nova-music-engine.mjs?v=20261209-voidfirst';
 
 import {NovaMusicService,refreshMusicAccess} from './nova-music-service.mjs?v=20261029-party395';
 
