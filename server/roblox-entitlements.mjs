@@ -10,7 +10,7 @@ export function robloxEntitlement({config={},subscription,role,staff={},kickUnti
  const privileged=canUseRoblox(role,staff),free=config.publicMode==='open'||(config.publicMode!=='closed'&&now>=(config.start??ROBLOX_OPEN_DAY.start)&&now<(config.end??ROBLOX_OPEN_DAY.end));
  const paid=Number(subscription?.until)>now;
  const paused=config.paused===true&&role!=='owner';
- return {allowed:!paused&&kickUntil<=now&&(privileged||free||paid),publicOpen:free,paused,kicked:kickUntil>now,subscribedUntil:subscription?.until||0,price:ROBLOX_MONTH_PRICE,days:30};
+ return {allowed:!paused&&kickUntil<=now&&(privileged||free||paid),publicOpen:free,publicUntil:config.publicMode==='open'?null:(config.end??ROBLOX_OPEN_DAY.end),publicSince:config.start??ROBLOX_OPEN_DAY.start,paused,kicked:kickUntil>now,subscribedUntil:subscription?.until||0,price:ROBLOX_MONTH_PRICE,days:30};
 }
 export async function readRobloxEntitlement(db,uid,now=Date.now(),identity={}){
  const paths=['novaControl/robloxPolicy/config','novaControl/robloxSubscriptions/'+uid,'novaControl/robloxKicks/'+uid,'novaChatV2/roles/'+uid,'novaChatV2/staffAccess/'+uid,'novaControl/siteBans/'+uid];

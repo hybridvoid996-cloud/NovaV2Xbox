@@ -1,6 +1,7 @@
 // Keep Roblox outside Nova's iframe so its shared-memory engine stays isolated.
 import {findRobloxBrowser} from './roblox-browser-launch.mjs?v=20261122-launch2';
 import {watchRobloxAccess} from './roblox-access-watch.mjs';
+import {updateRobloxWelcome} from './roblox-free-day.mjs';
 const nav=document.querySelector('header nav');
 if(nav){
  const button=document.createElement('button');button.type='button';button.hidden=true;button.style.display='none';let allowed=false;
@@ -10,7 +11,7 @@ if(nav){
  let playerURL=new URL('/roblox.html?gameProxy=1',location.href).href;
  
  const sync=()=>{button.hidden=!allowed;button.style.display=allowed?'':'none'};
- watchRobloxAccess(value=>{allowed=value;window.NovaRobloxAccess=value;sync();dispatchEvent(new Event('nova-roblox-access-changed'))}).then(stop=>addEventListener('pagehide',stop,{once:true})).catch(()=>sync());
+ watchRobloxAccess((value,status)=>{updateRobloxWelcome(button,status);allowed=value;window.NovaRobloxAccess=value;sync();dispatchEvent(new Event('nova-roblox-access-changed'))}).then(stop=>addEventListener('pagehide',stop,{once:true})).catch(()=>sync());
  sync();
  button.onclick=()=>{
   if(!playerURL||!allowed)return;

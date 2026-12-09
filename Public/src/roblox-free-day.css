@@ -1,0 +1,20 @@
+[data-roblox-browser]{position:relative}
+[data-roblox-browser][data-public-open]::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#f16d78;border:2px solid #171717;box-shadow:0 0 0 1px #ffffff18}
+[data-roblox-browser][data-public-open=true]::after{background:#55e49b;box-shadow:0 0 10px #55e49b55}
+.nova-roblox-day{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;padding:36px;border:1px solid #ffffff28;border-radius:24px;color:#f6f6f6;background:radial-gradient(ellipse at 80% 0%,#1f342b88,transparent 65%),#101112;box-shadow:0 30px 100px #0009;font:14px/1.6 system-ui,sans-serif;animation:nrd-enter .45s cubic-bezier(.2,.8,.2,1)}
+.nova-roblox-day::backdrop{background:#0007;backdrop-filter:blur(8px)}
+.nova-roblox-day .nrd-close{position:absolute;right:16px;top:12px;padding:0;width:32px;height:32px;background:transparent;color:#aaa;border:0;font-size:24px;cursor:pointer}
+.nrd-label{font-size:10px;letter-spacing:2px;font-weight:700;color:#bce6cd;display:flex;align-items:center;gap:8px}
+.nrd-label i{width:6px;height:6px;background:#55e49b;border-radius:50%}
+.nrd-icon{margin:32px 0 18px;width:64px;height:64px;display:grid;place-items:center;font-size:48px;line-height:1;border:1px solid #ffffff25;border-radius:19px;background:#ffffff08;transform:rotate(-9deg)}
+.nova-roblox-day h2{font-size:36px;line-height:1.08;letter-spacing:-1.5px;margin:0 0 16px;font-weight:800}
+.nova-roblox-day p{color:#b4b7bb;margin:0 0 28px}
+.nrd-actions{display:flex;gap:10px;align-items:center}
+.nrd-actions button{border-radius:12px;padding:13px 16px;font:600 13px system-ui;border:1px solid #ffffff20;cursor:pointer;transition:transform .2s,background .2s}
+.nrd-actions button:hover{transform:translateY(-2px)}
+.nrd-play{background:#f3f5f4;color:#101412;flex:1;display:flex;justify-content:space-between}
+.nrd-later{background:transparent;color:#ccc}
+.nova-roblox-day small{display:block;margin-top:22px;font-size:11px;color:#8b9196}
+@keyframes nrd-enter{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nova-roblox-day{animation:none}.nrd-actions button{transition:none}}
+@media(max-width:480px){.nova-roblox-day{padding:28px}.nova-roblox-day h2{font-size:31px}}
