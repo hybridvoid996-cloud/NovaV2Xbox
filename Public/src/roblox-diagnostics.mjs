@@ -1,8 +1,10 @@
+import {mountRobloxPerformance} from './roblox-performance.mjs';
 import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind} from './roblox-startup-policy.mjs';
 import {mountRobloxLoadingUI} from './roblox-loading-ui.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
  if(instance)return instance;
+ const performanceMode=mountRobloxPerformance();
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
  box.hidden=new URL(location.href).searchParams.get('debugRoblox')!=='1';
@@ -74,7 +76,7 @@ export async function startRobloxDiagnostics(){
   if(gameVisible){record('game-visible','Game screen opened');observer.disconnect();clearInterval(timer);return}
   if(!stalled&&Date.now()-lastProgress>90000){stalled=true;record('stalled','STARTUP STALLED: '+startupWaitReason(seen),{error:true})}
  },5000);
- addEventListener('pagehide',()=>{clearInterval(timer);observer.disconnect();diagnostics?.close();loadingUI.dispose();restores.forEach(restore=>restore())},{once:true});
+ addEventListener('pagehide',()=>{performanceMode.dispose();clearInterval(timer);observer.disconnect();diagnostics?.close();loadingUI.dispose();restores.forEach(restore=>restore())},{once:true});
  const problem=browserRequirements(window);if(problem){record('browser-blocked',problem,{error:true});throw Error(problem)}
  record('graphics-check','Checking graphics compatibility');
  try{
