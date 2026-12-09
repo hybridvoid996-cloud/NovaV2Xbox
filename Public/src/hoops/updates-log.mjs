@@ -37,6 +37,11 @@ const markSeen=()=>{try{localStorage.setItem(KEY,UPDATES[0].id)}catch{}};
 
 // fills the Updates panel and puts the NEW badge on its tab until it's opened
 export function initUpdates(){const box=document.getElementById('hm-updates'),tab=document.querySelector('.hm-nav button[data-tab="updates"]');if(!box)return;
+ // an X (and Esc) to close the log and go back to Play
+ const panel=box.closest('.hm-panel'),back=()=>document.querySelector('.hm-nav button[data-tab="play"]')?.click();
+ if(panel&&!panel.querySelector('.up-x')){const x=el('button','up-x','✕');x.type='button';x.title='Close (Esc)';x.setAttribute('aria-label','Close updates');x.onclick=back;panel.prepend(x);
+  const go=el('button','hm-cta up-play','Back to Play');go.type='button';go.onclick=back;panel.append(go);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden&&panel.offsetParent!==null&&panel.getClientRects().length){e.stopPropagation();back()}},true)}
  const fresh=UPDATES[0]&&seen()!==UPDATES[0].id,last=seen(),lastIdx=UPDATES.findIndex(u=>u.id===last);
  box.replaceChildren(...UPDATES.map((u,i)=>{const a=el('article','up-entry');if(fresh&&(lastIdx<0?i===0:i<lastIdx))a.classList.add('is-new');
   const h=el('header','up-head');h.append(el('span','up-tag',u.tag),el('h3',null,u.title),el('time',null,u.date));

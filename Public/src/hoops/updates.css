@@ -11,3 +11,7 @@
 .up-list{margin:0;padding-left:18px;display:grid;gap:5px;color:rgba(255,255,255,.82);font:500 14px/1.45 var(--body)}
 .up-list li::marker{color:var(--acc,#ff7a2f)}
 .hm-nav button .up-badge{position:absolute;top:4px;right:4px;padding:2px 5px;border-radius:4px;background:var(--acc,#ff7a2f);color:#fff;font:800 9px/1 var(--body);font-style:normal;letter-spacing:.12em}
+.hm-panel[data-panel=updates]{position:relative}
+.up-x{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font:600 18px/1 var(--body);cursor:pointer}
+.up-x:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}
+body .up-play{margin-top:14px;width:100%}
