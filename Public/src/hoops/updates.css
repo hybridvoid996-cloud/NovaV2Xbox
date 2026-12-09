@@ -1,0 +1,13 @@
+/* Updates tab (updates-log.mjs) */
+.up-log{display:grid;gap:12px;max-height:min(58vh,560px);overflow:auto;padding-right:6px;margin-top:10px}
+.up-entry{padding:14px 16px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:8px;background:rgba(255,255,255,.03)}
+.up-entry.is-new{border-color:rgba(255,122,47,.55);background:rgba(255,122,47,.07)}
+.up-entry.was-new{transition:border-color 1.2s,background 1.2s}
+.up-head{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:10px;margin-bottom:6px}
+.up-head h3{margin:0;font:800 21px/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:#fff}
+.up-head time{font:600 12px var(--body);color:var(--mute,rgba(255,255,255,.55));white-space:nowrap}
+.up-tag{padding:3px 7px;border-radius:4px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.75);font:700 10px var(--body);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.up-entry.is-new .up-tag{background:var(--acc,#ff7a2f);color:#fff}
+.up-list{margin:0;padding-left:18px;display:grid;gap:5px;color:rgba(255,255,255,.82);font:500 14px/1.45 var(--body)}
+.up-list li::marker{color:var(--acc,#ff7a2f)}
+.hm-nav button .up-badge{position:absolute;top:4px;right:4px;padding:2px 5px;border-radius:4px;background:var(--acc,#ff7a2f);color:#fff;font:800 9px/1 var(--body);font-style:normal;letter-spacing:.12em}

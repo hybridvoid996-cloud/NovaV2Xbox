@@ -18,6 +18,8 @@ import {buildShop} from './shop3d.mjs?v=12';
 import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=103';
 import {createOwner} from './owner.mjs?v=107';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
+import {initUpdates} from './updates-log.mjs?v=1';
+try{initUpdates()}catch(e){console.warn('updates',e)}
 import {makeMusicTag,readNowPlaying,onNowPlayingChange,songData,cleanSong} from './music-tag.mjs?v=2';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
 import {initTrade} from './trade-ui.mjs?v=18';
