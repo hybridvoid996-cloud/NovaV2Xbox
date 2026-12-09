@@ -31,7 +31,7 @@ async function tick(){
  catch{schedule(state?.state==='waiting'?WAIT_POLL:ACTIVE_BEAT)}
 }
 function apply(next){
- const was=state?.state;state=next;
+ const was=state?.state;state=next;window.dispatchEvent(new CustomEvent('nova-queue-status',{detail:{enabled:next.enabled,max:next.max}}));
  if(next.state==='none'){schedule(1500);return}
  if(next.state==='waiting'){showQueue(next);schedule(WAIT_POLL)}
  else{if(was==='waiting')hideQueue(true);schedule(next.staff&&panel&&!panel.hidden?STAFF_POLL:ACTIVE_BEAT)}
