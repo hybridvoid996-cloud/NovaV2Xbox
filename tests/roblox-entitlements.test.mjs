@@ -16,3 +16,5 @@ test('monthly purchase is atomic, repeat safe and charges only Nova coins',()=>{
 test('members cannot manage sessions or change public access',async()=>{
  for(const action of ['robloxAdminStatus','robloxAdminSave','robloxAdminKick'])await assert.rejects(robloxControl({db:{},uid:'u',role:'member',action,b:{},now:1}),/Only owners/);
 });
+
+test('owner kick protects owner accounts and records a five-minute suspension',async()=>{const values={'novaChatV2/roles/target':'member'},get=p=>values[p]??null,db={ref:p=>({get:async()=>({val:()=>get(p)}),set:async v=>{values[p]=v},push:async()=>{}})};await robloxControl({db,uid:'owner',role:'owner',action:'robloxAdminKick',b:{uid:'target'},now:500,isProtectedOwner:()=>false});assert.deepEqual(values['novaControl/robloxKicks/target'],{at:500,until:300500});values['novaChatV2/roles/target']='owner';await assert.rejects(robloxControl({db,uid:'owner',role:'owner',action:'robloxAdminKick',b:{uid:'target'},now:600,isProtectedOwner:()=>false}),/protected/);});
