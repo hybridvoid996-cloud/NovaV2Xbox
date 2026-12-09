@@ -17,8 +17,9 @@ const id='recovery-retry-20261208-v1',now=Date.now(),invite={id,at:now,until:now
 console.log(JSON.stringify({date:'2026-12-08',timezone:'America/New_York',closedRooms:rooms.length,approvals:approvals.length,approvedAccounts:accounts.length,apply:args.includes('--apply')}));
 if(args.includes('--apply')){
  let roomInvitations=0,accountInvitations=0;
- for(const [room] of rooms){const tx=await db.ref('novaAccountSupport/rooms/'+room).transaction(r=>{if(!r||r.status!=='closed'||r.retryInvite?.id===id)return;return {...r,expiresAt:Math.max(r.expiresAt||0,invite.until),retryInvite:invite}});if(tx.committed)roomInvitations++}
+ for(const [room] of rooms){const tx=await db.ref('novaAccountSupport/rooms/'+room).transaction(r=>{if(!r)return r;if(r.status!=='closed'||r.retryInvite?.id===id)return;return {...r,expiresAt:Math.max(r.expiresAt||0,invite.until),retryInvite:invite}});if(tx.committed)roomInvitations++}
  for(const uid of accounts){const tx=await db.ref('novaAccountSupport/retryInvites/'+uid).transaction(v=>v?.id===id?undefined:invite);if(tx.committed)accountInvitations++}
  console.log(JSON.stringify({roomInvitations,accountInvitations,automaticApprovals:0,automaticSignIns:0}));
 }
 process.exit(0);
+
