@@ -1,17 +1,17 @@
 // Pointer capture is explicitly requested by the player, never by canvas clicks.
 // Preserve every native game mouse event and Roblox's own mouse-mode decisions.
-export function mountRobloxCursorCapture({document:doc=globalThis.document,canvas=doc?.getElementById('canvas'),button,onStatus=()=>{},MouseEventClass=globalThis.MouseEvent}={}){
+export function mountRobloxCursorCapture({document:doc=globalThis.document,canvas=doc?.getElementById('canvas'),button,onStatus=()=>{},MouseEventClass=globalThis.MouseEvent,now=()=>performance.now()}={}){
  if(!canvas||!button)return {dispose(){}};
- let position=null;
+ let position=null,rect=null,measuredAt=-Infinity;
  const forwarded=new WeakSet();
  const focus=()=>canvas.focus({preventScroll:true});
- const update=()=>{const locked=doc.pointerLockElement===canvas;button.textContent=locked?'Unlock cursor · Esc':'Lock cursor';button.setAttribute('aria-pressed',String(locked));position=null;if(locked)focus()};
+ const update=()=>{const locked=doc.pointerLockElement===canvas;button.textContent=locked?'Unlock cursor · Esc':'Lock cursor';button.setAttribute('aria-pressed',String(locked));position=null;rect=null;if(locked)focus()};
  // The native engine consumes both client coordinates (GUI cursor) and movement
  // deltas (camera). Pointer lock freezes clientX/Y. Supply moving coordinates
  // while retaining the original deltas, buttons and modifiers, exactly once.
  const move=event=>{
   if(doc.pointerLockElement!==canvas||forwarded.has(event)||event.isTrusted===false||!MouseEventClass)return;
-  const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const stamp=now();if(!rect||stamp-measuredAt>=16||event.type!=='mousemove'){rect=canvas.getBoundingClientRect();measuredAt=stamp}if(!rect.width||!rect.height)return;
   position=advanceCapturedCursor(position,rect,event.type==='mousemove'?event.movementX:0,event.type==='mousemove'?event.movementY:0);
   const bridged=new MouseEventClass(event.type,{bubbles:true,cancelable:true,view:doc.defaultView,clientX:position.x,clientY:position.y,screenX:event.screenX,screenY:event.screenY,movementX:event.movementX,movementY:event.movementY,button:event.button,buttons:event.buttons,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,metaKey:event.metaKey});
   // Chromium supports movementX/Y in MouseEventInit; retain them explicitly for

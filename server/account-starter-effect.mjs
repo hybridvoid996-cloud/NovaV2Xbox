@@ -9,6 +9,16 @@ export function claimStarterEffect(root,uid,item,now){
  if(!(root.inventory[uid][item]?.count>0))root.inventory[uid][item]={count:1,unlockedAt:now};
  gift.claimed=item;return root;
 }
+// A permanent per-inventory receipt lets retries finish without granting the
+// same gift again after a trade. Avoid transactions over the busy store root.
+export function claimStarterInventory(value,gift,item,now){
+ if(!gift?.offers?.includes(item))throw Error('Choose one of your four welcome effects.');
+ const inventory=structuredClone(value||{}),receipt=inventory._welcomeEffect;
+ if(gift.claimed&&gift.claimed!==item||receipt&&receipt.item!==item)throw Error('Your free welcome effect has already been chosen.');
+ if(receipt||gift.claimed){if(!(inventory[item]?.count>0))throw Error('Your welcome effect was already claimed and is no longer in your collection.');}
+ else if(!(inventory[item]?.count>0))inventory[item]={count:1,unlockedAt:now};
+ inventory._welcomeEffect=receipt||{item,at:now};return inventory;
+}
 export async function accountStarterEffect({db,uid,account,b,now}){
  const catalog=JSON.parse(await readFile(new URL('../Public/profile-assets/catalog.json',import.meta.url),'utf8'));
  const pool=starterEffectPool(catalog);
@@ -22,11 +32,11 @@ export async function accountStarterEffect({db,uid,account,b,now}){
  if(b.op==='claim'){
   if(!pool.some(i=>i.id===b.item))throw Error('Only common profile effects are available.');
   let failure;
-  const tx=await db.ref('novaControl').transaction(root=>{failure=null;if(root===null)return root;try{return claimStarterEffect(root,uid,b.item,now)}catch(e){failure=e;return;}});
+  const tx=await db.ref('novaControl/inventory/'+uid).transaction(value=>{failure=null;try{return claimStarterInventory(value,gift,b.item,now)}catch(e){failure=e;return;}});
   if(failure||!tx.committed)throw failure||Error('Could not save your welcome effect.');
-  if(!(tx.snapshot.val().inventory?.[uid]?.[b.item]?.count>0))throw Error('Your welcome effect was already claimed and is no longer in your collection.');
+  await ref.update({claimed:b.item});
   await db.ref('novaChatV2/profiles/'+uid+'/effect').set(b.item);
-  gift=tx.snapshot.val().starterEffects[uid];
+  gift={...gift,claimed:b.item};
  }else if(b.op!=='offers')throw Error('Invalid welcome effect action.');
  return {items:gift.offers.map(id=>pool.find(i=>i.id===id)).filter(Boolean),claimed:gift.claimed||null};
 }

@@ -66,6 +66,7 @@ if(action==='robloxAccess'){if(!canUseRoblox(role.val(),access))return reply(403
 if(action==='ownerStudioAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Owner Studio is available to owners and admins only.'});return reply(200,{allowed:true})}
 if(action==='ownerGrantRank'){if(!owner)return reply(403,{error:'Only owners can give ranks.'});return reply(200,await ownerGrantRank({db,owner,actor:who.uid,uid:b.uid,rankId:b.rank,now}))}
 if(['rankPulse','rankProfile','rankMusic','rankMovie','rankBoard'].includes(action))return reply(200,await rankAction(db,who.uid,action,b,now));
+if(action==='accountProfile')return reply(200,{uid:who.uid,account});
 if(action==='accountStarterEffect')return reply(200,await accountStarterEffect({db,uid:who.uid,account,b,now}));
 if(action==='quizSessionControl')return reply(200,await quizSessionControl({db,uid:who.uid,account,owner,b,now}));
 if(['buyHack','hackAccess','hackAvailability'].includes(action))return reply(200,await hackShopAction({db,uid:who.uid,action,b,now,initial}));

@@ -189,3 +189,13 @@ html body.nova-main .main-notifications-window:not(#sg-x) .main-notice-open{bord
 .main-notice-react-note{flex-basis:100%;font-size:11px;color:#ffb4b4}
 .main-notice-react-note:empty{display:none}
 @media (prefers-reduced-motion:reduce){.main-notice-react button.pop svg{animation:none}}
+
+/* Keep the header and tabs from shrinking over one another on laptop windows. */
+html body.nova-main .main-personal-window:not(#sg-x)>.main-popup-body{overflow-y:auto!important;overflow-x:hidden!important}
+html body.nova-main .main-personal-window:not(#sg-x) .main-popup-body>*{flex-shrink:0}
+html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home{height:auto!important;min-height:120px!important;box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:14px!important}
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs{position:relative!important;top:auto!important;max-width:100%;flex-wrap:wrap}
+@media(max-width:1100px){html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home{grid-template-columns:minmax(0,1fr) auto!important;padding:16px!important}html body.nova-main .main-personal-window:not(#sg-x) .nova-personal-home>div:first-child{grid-column:1/-1}html body.nova-main .main-personal-window:not(#sg-x) .nova-stat{min-width:0!important}}
+@media(max-height:760px){html body.nova-main .main-personal-window:not(#sg-x){height:min(620px,calc(100dvh - 100px))!important}html body.nova-main .main-personal-window:not(#sg-x)>.main-popup-body{padding:16px!important;gap:14px!important}}
+
+html body.nova-main .main-personal-window:not(#sg-x) .main-personal-tabs button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;white-space:nowrap!important}

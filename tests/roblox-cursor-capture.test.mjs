@@ -9,14 +9,14 @@ test('captured movement reaches the engine once with moving coordinates and inta
  const doc={pointerLockElement:null,defaultView:null,addEventListener:(type,fn)=>handlers.set(type,fn),removeEventListener:(type)=>handlers.delete(type)};
  const button={setAttribute(){},addEventListener(){},removeEventListener(){}};
  class InputEvent{constructor(type,init){this.type=type;Object.assign(this,init);this.isTrusted=false}}
- const canvas={focus(){},getBoundingClientRect:()=>({left:10,top:20,width:800,height:600}),dispatchEvent(event){handlers.get(event.type)?.(event);received.push(event);return true}};
- const capture=mountRobloxCursorCapture({document:doc,canvas,button,MouseEventClass:InputEvent});
+ let measurements=0;const canvas={focus(){},getBoundingClientRect:()=>{measurements++;return {left:10,top:20,width:800,height:600}},dispatchEvent(event){handlers.get(event.type)?.(event);received.push(event);return true}};
+ const capture=mountRobloxCursorCapture({document:doc,canvas,button,MouseEventClass:InputEvent,now:()=>0});
  const native=(type,dx=0,dy=0)=>({type,isTrusted:true,movementX:dx,movementY:dy,buttons:1,button:0,ctrlKey:true,screenX:500,screenY:400,stopImmediatePropagation(){stopped++},preventDefault(){}});
  handlers.get('mousemove')(native('mousemove',20,-10));assert.equal(received.length,0);assert.equal(stopped,0);
  doc.pointerLockElement=canvas;handlers.get('pointerlockchange')();
  handlers.get('mousemove')(native('mousemove',20,-10));
  assert.equal(received.length,1);assert.equal(stopped,1);assert.equal(received[0].clientX,430);assert.equal(received[0].clientY,310);assert.equal(received[0].movementX,20);assert.equal(received[0].movementY,-10);assert.equal(received[0].buttons,1);assert.equal(received[0].ctrlKey,true);
- handlers.get('mousemove')(native('mousemove',15,5));assert.equal(received[1].clientX,445);assert.equal(received[1].clientY,315);
+ handlers.get('mousemove')(native('mousemove',15,5));assert.equal(received[1].clientX,445);assert.equal(received[1].clientY,315);assert.equal(measurements,1);
  handlers.get('mousedown')(native('mousedown'));assert.equal(received[2].clientX,445);assert.equal(received[2].type,'mousedown');
  doc.pointerLockElement=null;handlers.get('pointerlockchange')();handlers.get('mousemove')(native('mousemove',20,20));assert.equal(received.length,3);
  capture.dispose();assert.equal(handlers.size,0);
