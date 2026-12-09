@@ -8,8 +8,8 @@ export function renderMarkdown(host, source) {
     let end=0;
     for(const match of text.matchAll(/\uE000(\d+)\uE001/g)){
       parent.append(doc.createTextNode(text.slice(end,match.index)));
-      const expression=math[Number(match[1])],span=node('span');span.className=expression.display?'ai-math display':'ai-math';
-      if(globalThis.katex){try{globalThis.katex.render(expression.source,span,{displayMode:expression.display,throwOnError:false,trust:false,strict:'warn',maxExpand:300,maxSize:20})}catch{span.textContent=expression.source}}
+      const expression=math[Number(match[1])],span=node('span');span.className=expression.display?'ai-math display':'ai-math';span.setAttribute('role','math');span.setAttribute('aria-label',expression.source);
+      if(globalThis.katex){try{globalThis.katex.render(expression.source,span,{displayMode:expression.display,output:'html',throwOnError:false,trust:false,strict:'warn',maxExpand:300,maxSize:20})}catch{span.textContent=expression.source}}
       else span.textContent=expression.source;
       parent.append(span);end=match.index+match[0].length;
     }

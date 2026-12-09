@@ -4,7 +4,7 @@ import {openScreenHelp} from './src/ai-screen-launch.mjs?v=20261122-screen1';
 import {mountWorkspace} from './src/ai-chat-account.mjs?v=20261204-space1';
 import {boundedAIHistory} from './src/ai-context.mjs?v=20261029-ai387';
 import {answerMode} from './src/ai-answer-modes.mjs';
-import {renderMarkdown} from './nova-ai-markdown.js?v=20261107';
+import {renderMarkdown} from './nova-ai-markdown.js?v=20261209-math';
 import {screenAssistant} from './nova-ai-screen.js?v=20261204-clean2';
 const $=id=>document.getElementById(id);
 const thread=$('conversation');thread.tabIndex=0;thread.setAttribute('role','region');thread.setAttribute('aria-label','Conversation');

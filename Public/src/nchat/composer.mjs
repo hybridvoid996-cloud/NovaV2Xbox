@@ -96,7 +96,10 @@ export function createComposer({host,api,path,placeholder,locked,lockedText,ctx,
   else{const x=h('button',{type:'button',class:'nc-icon-btn sm','aria-label':'Remove attachment'},icon('trash'));x.onclick=()=>{media=null;paintAttach()};card.append(x)}
   attachBar.append(card);
  }
- fileImage.onchange=task(async()=>{const f=fileImage.files[0];fileImage.value='';if(!f)return;media=await prepareImage(f);paintAttach();input.focus()});
+ let preparingImage=false;
+ const attachImage=task(async f=>{if(locked||uploading||preparingImage||!f)return;preparingImage=true;try{media=await prepareImage(f);paintAttach();input.focus()}finally{preparingImage=false}});
+ fileImage.onchange=()=>{const f=fileImage.files[0];fileImage.value='';void attachImage(f)};
+ input.addEventListener('paste',event=>{const item=[...(event.clipboardData?.items||[])].find(item=>item.kind==='file'&&/^image\/(png|jpeg|webp|gif)$/.test(item.type));if(!item||locked)return;const file=item.getAsFile();if(!file)return;event.preventDefault();void attachImage(file)});
  fileVideo.onchange=task(async()=>{const f=fileVideo.files[0];fileVideo.value='';if(!f)return;
   if(f.size>MAX_VIDEO_BYTES)throw Error('Videos can be up to 100 MB.');const secs=await videoDuration(f);if(secs>MAX_VIDEO_SECONDS)throw Error('Videos can be up to 5 minutes long.');
   if(ctx.preview){media={type:'video',name:f.name.slice(0,100),url:URL.createObjectURL(f)};paintAttach();return}
@@ -117,7 +120,7 @@ export function createComposer({host,api,path,placeholder,locked,lockedText,ctx,
 
  // ---- send ----
  form.onsubmit=async e=>{
-  e.preventDefault();if(locked||uploading)return;
+  e.preventDefault();if(locked||uploading||preparingImage)return;
   let text=input.value.trim();
   try{
    if(editing){if(!text)return;await api.patch({[path+'/'+editing+'/text']:encode(text),[path+'/'+editing+'/edited']:true});input.value='';clearBars();grow();return}
