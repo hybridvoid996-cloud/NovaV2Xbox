@@ -1,3 +1,4 @@
+import {checkCoinTransfer} from './code-coin-hold.mjs';
 // Nova Shop gifts: a player sends a crate opening, one of their cosmetics, or a daily-shop
 // cosmetic to another player. The sender pays (or gives up the item) when the gift is sent;
 // the recipient receives the cosmetics when they open the gift. Crate rewards are rolled when
@@ -45,6 +46,7 @@ export function settleGift(root,uid,b,plan,{now,initial,fromName}){
  const pending=Object.values(root.shopGifts?.[b.to]||{}).filter(g=>!g.opened).length;if(pending>=50)throw Error('That player has too many unopened gifts.');
  const coins=root.progress?.[uid]?.coins??initial().coins;
  if(plan.cost&&!(Number.isSafeInteger(coins)&&coins>=plan.cost))throw Error('You need '+plan.cost.toLocaleString()+' Nova Coins.');
+ if(plan.cost)checkCoinTransfer(root.progress?.[uid],plan.cost,now);
  const owned=root.inventory?.[uid]?.[plan.items[0]];
  if(plan.type==='item'&&!(owned?.count>0))throw Error('You no longer own this cosmetic.');
  if(plan.type==='daily'){
