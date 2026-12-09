@@ -20,5 +20,5 @@ export function updateRobloxWelcome(button,status){
  dialog.addEventListener('close',()=>{dialog.remove();active=null;try{localStorage.setItem(key,'1')}catch{}},{once:true});
  // Wait for startup and other welcome dialogs so announcements never stack.
  active=dialog;document.body.append(dialog);
- const show=()=>{if(!dialog.isConnected)return;if(document.hidden||document.querySelector('dialog[open],#nova-home-boot')){setTimeout(show,1000);return}dialog.showModal()};show();
+ const show=()=>{if(!dialog.isConnected)return;if(document.hidden||document.querySelector('dialog[open],#nova-home-boot:not([hidden])')){setTimeout(show,1000);return}dialog.showModal()};show();
 }
