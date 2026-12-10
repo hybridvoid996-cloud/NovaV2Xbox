@@ -27,7 +27,8 @@ export function createRobloxFriends({request,upstream,account}){
    const rows=new Map();for(const person of [...(exact?.data||[]),...(broad?.data||[])])if(person.id&&!person.isBanned&&!rows.has(person.id))rows.set(person.id,person);
    return {data:[...rows.values()],nextPageCursor:broad?.nextPageCursor||null};
   },
-  async statuses(ids){const clean=[...new Set(ids.map(userId))].filter(id=>id!==Number(account.id)),map=new Map();for(let i=0;i<clean.length;i+=50){const r=await request(FRIENDS+'/users/'+userId(account.id)+'/friends/statuses?userIds='+clean.slice(i,i+50).join(','));for(const p of r.data||[])map.set(Number(p.id),Number(p.status))}return map},
+  async requests(cursor=''){const result=await request(FRIENDS+'/my/friends/requests?limit=100'+(cursor?'&cursor='+encodeURIComponent(cursor):'')+'&sortOrder=Desc');if(!Array.isArray(result?.data))throw Error('Roblox could not load incoming friend requests.');return {...result,data:result.data.map(row=>row.user||row).filter(p=>Number.isSafeInteger(Number(p.id))&&Number(p.id)>0).map(p=>({...p,id:Number(p.id)}))}},
+  async statuses(ids){const clean=[...new Set(ids.map(userId))].filter(id=>id!==Number(account.id)),map=new Map();for(let i=0;i<clean.length;i+=50){const r=await request(FRIENDS+'/users/'+userId(account.id)+'/friends/statuses?userIds='+clean.slice(i,i+50).join(','));for(const p of r.data||[]){const id=Number(p.id??p.userId),status=Number(p.status);if(clean.includes(id)&&Number.isInteger(status)&&status>=0&&status<=3)map.set(id,status)}}return map},
   send:id=>write(id,'request-friendship'),accept:id=>write(id,'accept-friend-request'),decline:id=>write(id,'decline-friend-request')
  };
 }
