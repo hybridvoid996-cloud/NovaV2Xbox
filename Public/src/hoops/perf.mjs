@@ -82,7 +82,7 @@ export function compactGroups(root,{exclude=[]}={}){const ex=new Set();for(const
 // ---- Auto: watch the real frame time and trade resolution (then shadows, then grass) for smoothness ----
 export function autoQuality({renderer,resize,steps}){
  const dpr=devicePixelRatio||1,t=tier(),soft=softwareGL(),max=Math.min(dpr,soft?.6:t==='high'?1.5:t==='medium'?1:.85),min=Math.min(max,soft?.4:.55);
- let pr=max,acc=0,n=0,last=0,good=0,bad=0,stage=0,on=false,quietUntil=0,mul=1;
+ let pr=max,acc=0,n=0,last=0,good=0,bad=0,stage=0,on=false,quietUntil=0,mul=1,ups=0;
  const set=v=>{pr=Math.max(min,Math.min(max,v));renderer.setPixelRatio(pr*mul);resize()};
  return {get stage(){return stage},get pr(){return pr},
   // while a big effect plays on a weaker computer, draw at a bit lower resolution (effects fill the screen with glow)
@@ -93,7 +93,8 @@ export function autoQuality({renderer,resize,steps}){
    // every resolution change rebuilds the drawing buffer (a hitch), so only change on a clear trend: two slow
    // windows in a row to go down, ten good ones (15 s) to go back up
    if(avg>22.5){good=0;if(++bad<2&&avg<33)return;bad=0;if(pr>min+.01){set(pr*(avg>33?.75:.87))}else if(stage<steps.length){steps[stage++].on();quietUntil=now+2500;if(stage>=2&&t!=='low')rememberTier(t==='high'?'medium':'low')}}
-   else{bad=0;if(avg<18){if(++good>=10){good=0;if(pr<max-.01)set(pr+.1)}}else good=0}}}}
+   else{bad=0;// each step back up waits twice as long as the last, so a borderline computer settles instead of flip-flopping
+   if(avg<18){if(++good>=10<<Math.min(3,ups)){good=0;if(pr<max-.01){set(pr+.1);ups++}}}else good=0}}}}
 
 // ---- shader warm-up: compile the material kinds effects use, a few at a time while the game is idle, so the
 //      first time an effect plays it doesn't freeze while the graphics card compiles its shaders ----
