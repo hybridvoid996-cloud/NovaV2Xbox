@@ -9,5 +9,5 @@ export function mountRobloxLoadingUI(){
  const overlay=document.getElementById('loading-overlay');
  const update=()=>{const playing=!!overlay&&(overlay.hidden||getComputedStyle(overlay).display==='none'||overlay.classList.contains('loading-exiting'));button.hidden=!playing;if(playing)cue.hidden=true};
  const observer=new MutationObserver(update);if(overlay)observer.observe(overlay,{attributes:true,attributeFilter:['hidden','style','class']});update();
- return {preparing(){cue.hidden=false;update()},dispose(){capture.dispose();observer.disconnect();cue.remove();button.remove()}};
+ return {button,preparing(){cue.hidden=false;update()},dispose(){capture.dispose();observer.disconnect();cue.remove();button.remove()}};
 }
