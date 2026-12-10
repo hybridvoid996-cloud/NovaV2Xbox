@@ -1,0 +1,62 @@
+// Your progress and settings. Saved in this browser.
+import { EMOTES, ALL, byId, TITLES, SEASON, tierItems, DAILY, SEASONAL } from './items.mjs?v=1';
+const KEY = 'nbg.save';
+export const DEFAULTS = {
+  autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,
+  sound: true, vol: 0.6,
+  blood: true, marks: true, shake: true, numbers: true, names: true, players: true,
+  fast: false, potato: false, vfx: 1, fps: false,
+  menu: 8, fov: 70, camH: 0, turn: 1,
+  ring: true, ringSize: 1, slX: 2, slY: 0,
+};
+const zero = () => ({ kos: 0, best: 0, streak: 0, dmg: 0, hits: 0, uppercuts: 0, slams: 0, slings: 0, dashHits: 0, clashes: 0, clashWins: 0, awakens: 0, moves: 0, emotes: 0, time: 0 });
+export const today = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+// three challenges a day, the same three for everyone
+export function dailySet(day) { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const p = [...DAILY], o = []; for (let i = 0; i < 3; i++) { h = (h * 1103515245 + 12345) >>> 0; o.push(p.splice((h >>> 8) % p.length, 1)[0]); } return o; }
+
+export class Save {
+  constructor() {
+    let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* broken save: start fresh */ }
+    const old = {}; if (!d.set) { if (localStorage.getItem('nbg.low') === '1') old.fast = true; if (localStorage.getItem('nbg.blood') === '0') old.blood = false; if (localStorage.getItem('nbg.mute') === '1') old.sound = false; const v = parseFloat(localStorage.getItem('nbg.vol')); if (v >= 0 && v <= 1) old.vol = v; }
+    this.set = { ...DEFAULTS, ...old }; for (const k in DEFAULTS) if (d.set && typeof d.set[k] === typeof DEFAULTS[k]) this.set[k] = d.set[k];
+    this.chars = { dragon: { ...zero(), ...(d.chars && d.chars.dragon) } }; this.chars.dragon.streak = 0;
+    this.owned = new Set((Array.isArray(d.owned) ? d.owned : []).filter((i) => byId[i]));
+    this.wheel = Array.from({ length: 8 }, (_, i) => { const w = d.wheel ? d.wheel[i] : ['e_wave', null, 'e_flex', null, 'e_sit', null, 'e_bow', null][i]; return byId[w] && this.has(w) ? w : null; });
+    this.gear = {}; for (const s in d.gear || {}) if (byId[d.gear[s]] && this.has(d.gear[s])) this.gear[s] = d.gear[s];
+    this.aura = this.has(d.aura) ? d.aura : 'a_violet'; this.title = this.has(d.title) ? d.title : 't_rookie';
+    this.xp = d.xp | 0; this.rolls = d.rolls | 0; this.tierGot = d.tierGot | 0; this.done = d.done || {}; this.day = d.day && d.day.d === today() ? d.day : { d: today(), n: {}, done: {} };
+    this.session = 0; this.on = () => {}; this.t = 0;
+    addEventListener('pagehide', () => this.write()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.write(); });
+  }
+  has(id) { const i = byId[id]; return !!i && (!!i.free || this.owned.has(id)); }
+  write() {
+    clearTimeout(this.t); this.t = 0;
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day })); } catch { /* storage full or blocked */ }
+  }
+  soon() { if (!this.t) this.t = setTimeout(() => this.write(), 1500); }
+  get s() { return this.chars.dragon; }
+  get kos() { return this.s.kos; }
+  get tier() { return Math.min(SEASON.tiers, Math.floor(this.xp / SEASON.xp)); }
+  get nextEmote() { return (this.rolls + 1) * 10 - this.kos; }
+  give(id, why) { if (!byId[id] || this.has(id)) return false; this.owned.add(id); this.on('item', byId[id], why); this.soon(); return true; }
+  roll(why) { const left = EMOTES.filter((e) => e.roll && !this.has(e.id)); if (!left.length) return false; return this.give(left[Math.floor(Math.random() * left.length)].id, why); }
+
+  // something happened in a fight
+  add(stat, n = 1) {
+    const s = this.s; s[stat] += n; if (stat !== 'time') { this.day.n[stat] = (this.day.n[stat] || 0) + n; }
+    if (stat === 'kos') { s.streak++; this.session++; if (s.streak > s.best) s.best = s.streak; this.xp += 20; }
+    if (stat === 'dmg') this.xp += n / 3;
+    if (stat !== 'time') this.check();
+    this.soon();
+  }
+  check() {
+    if (this.day.d !== today()) this.day = { d: today(), n: {}, done: {} };
+    const s = this.s;
+    for (const [id, text, stat, n, xp] of dailySet(this.day.d)) if (!this.day.done[id] && (this.day.n[stat] || 0) >= n) { this.day.done[id] = 1; this.xp += xp; this.on('challenge', text, xp); }
+    for (const [id, text, stat, n, xp] of SEASONAL) if (!this.done[id] && s[stat] >= n) { this.done[id] = 1; this.xp += xp; this.on('challenge', text, xp); }
+    while (this.kos >= (this.rolls + 1) * 10) { this.rolls++; this.roll('10 KOs'); }
+    for (const i of ALL) if (i.kos && s.kos >= i.kos) this.give(i.id, i.kos + ' KOs');
+    for (const i of TITLES) if (i.stat && s[i.stat[0]] >= i.stat[1]) this.give(i.id, i.how);
+    while (this.tierGot < this.tier) { this.tierGot++; const r = tierItems[this.tierGot]; if (r.id === 'x_roll') this.roll('Tier 7'); else this.give(r.id, 'Tier ' + this.tierGot); }
+  }
+}

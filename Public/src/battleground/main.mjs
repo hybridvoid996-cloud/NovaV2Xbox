@@ -1,0 +1,893 @@
+// Nova BattleGround: the game itself. Menus live in ui.mjs, progress in save.mjs.
+import * as THREE from '/vendor/three/three.module.min.js';
+import { loadParts, Fighter } from './rig.mjs?v=19';
+import { Ragdoll } from './ragdoll.mjs?v=1';
+import { Blood } from './blood.mjs?v=1';
+import { Scars } from './scars.mjs?v=2';
+import { STYLES } from './anims.mjs?v=8';
+import { ClashFX } from './clash-fx.mjs?v=3';
+import { FX, PURPLE, PALE } from './fx.mjs?v=13';
+import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=2';
+import { MoveFX } from './fx-moves.mjs?v=2';
+import { AwakeFX } from './fx-awake.mjs?v=1';
+import { NamePlate } from './nameplate.mjs?v=1';
+import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
+import { Trail } from './trail.mjs?v=5';
+import { Sound } from './sound.mjs?v=4';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
+import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=11';
+import { Save } from './save.mjs?v=2';
+import { createUI } from './ui.mjs?v=3';
+import { POSES } from './emotes.mjs?v=1';
+import { Wear } from './wear.mjs?v=1';
+import { byId } from './items.mjs?v=1';
+
+const $ = id => document.getElementById(id);
+// loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
+const loading = window.nbgLoad, nextPaint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 80); });
+const step = (p, text) => { loading.to(p, text); return nextPaint(); };
+const canvas = $('bg-canvas');
+const save = new Save(), set = save.set;
+let ui = null, low = set.fast || set.potato;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+const SHADOW = 78;                // how far around the player real shadows reach
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(HORIZON);
+scene.fog = new THREE.Fog(HORIZON, 170, 1450);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.4, 1800);
+
+const hemi = new THREE.HemisphereLight(0xc3d2ea, 0x6c6872, 1.3);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e2, 2.7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -SHADOW, right: SHADOW, top: SHADOW, bottom: -SHADOW, near: 1, far: 320 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
+scene.add(sun, sun.target);
+
+// The arena
+await step(52, 'Building the arena');
+const map = buildMap(scene, low);
+
+function applyQuality() {
+  renderer.setPixelRatio(set.potato ? 0.42 : low ? 0.6 : Math.min(devicePixelRatio, 1.5));
+  camera.far = set.potato ? 800 : 1800; scene.fog.far = set.potato ? 760 : 1450;
+  sun.castShadow = !low;
+  if (fx) { fx.low = low; fx.amt = set.vfx * (low ? 0.5 : 1); blood.low = low || set.vfx < 0.6; }
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  resize();
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// ---------- input ----------
+const keys = new Set(), keyOf = e => /^Digit[1-4]$/.test(e.code) ? e.code[5] : e.key.toLowerCase();
+let clickBuf = 0, camYaw = 0, camPitch = 0.3, camD = 17, camExtra = 0, dragging = false, lastX = 0, lastY = 0, slow = false;
+addEventListener('keydown', e => {
+  if (!ui || e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;      // picking something in a menu with the keyboard
+  const k = keyOf(e);
+  if (!keys.has(k)) {
+    if (k === 'shift' && set.shiftLock && !(ui && ui.open)) setShiftLock(!shiftLock);
+    if (k === 'c') toggleLock();
+    if (k === 'w' || k === 'arrowup') { const n = performance.now(); sprint = n - lastW < 300; lastW = n; }
+    if (k === ' ') jumpBuf = 0.15;
+    if (k === 'q') dashBuf = 0.15;
+    if (k >= '1' && k <= '4') { abilityBuf = 0.25; abilityKey = k - 1; }
+    if (k === 'g') awakeBuf = 0.25;
+    if (k === 'e') { eBuf = 0.2; humanMash(); }
+    if (k === 't') { slow = !slow; }
+    if (k === 'm') { set.sound = !set.sound; save.soon(); setting('sound'); if (ui) { ui.redraw(); ui.toast(set.sound ? 'Sound on' : 'Sound off'); } }
+    if (k === 'r') resetDummies();
+  }
+  keys.add(k);
+  if (k === ' ') e.preventDefault();
+});
+addEventListener('keyup', e => { const k = keyOf(e); keys.delete(k); if (k === 'w' || k === 'arrowup') sprint = false; });
+addEventListener('blur', () => { keys.clear(); held = false; sprint = false; });
+canvas.addEventListener('mousedown', e => {
+  if (ui && ui.open && e.button === 0) { ui.close(); return; }          // clicking the game closes the menu first
+  if (e.button === 0) { clickBuf = 0.32; held = true; humanMash(); }
+  if (e.button === 2) { dragging = true; lastX = e.clientX; lastY = e.clientY; }
+});
+addEventListener('mouseup', e => { if (e.button === 0) held = false; if (e.button === 2) dragging = false; });
+addEventListener('mousemove', e => {
+  if (shiftLock) {
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = 0.7;
+    camYaw -= e.movementX * 0.0034 * set.turn;
+    camPitch = Math.min(1.3, Math.max(-0.35, camPitch + e.movementY * 0.0028 * set.turn));
+    return;
+  }
+  if (!dragging) return;
+  camHands = 0.7;
+  camYaw -= (e.clientX - lastX) * 0.006 * set.turn;
+  camPitch = Math.min(1.3, Math.max(-0.35, camPitch + (e.clientY - lastY) * 0.005 * set.turn));
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { camD = Math.min(40, Math.max(7, camD * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
+let held = false, jumpBuf = 0, dashBuf = 0, abilityBuf = 0, abilityKey = 0, awakeBuf = 0, eBuf = 0, sprint = false, lastW = 0;
+
+// ---------- shift lock: mouse turns the camera, the fighter always faces where you look ----------
+let shiftLock = false, hadPointer = false, camHands = 0;      // camHands: time left where the player's own mouse wins over lock-on
+function setShiftLock(v) {
+  shiftLock = v; hadPointer = false; dragging = false;
+  document.body.classList.toggle('shiftlock', v);
+  if (v) { try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* still works, the cursor just stays visible */ } }
+  else if (document.pointerLockElement) document.exitPointerLock();
+}
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) hadPointer = true;
+  else if (hadPointer && shiftLock) setShiftLock(false);      // Esc
+});
+
+// ---------- lock-on: hit someone and you stay on them ----------
+let lock = null;                  // { d, t, hard }
+const LOCK = { time: 5, range: 55 };
+function lockOn(d, hard) { lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard) }; }
+function toggleLock() {
+  if (lock) { lock = null; return; }
+  let best = null, bd = LOCK.range;
+  for (const d of dummies) { const r = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z); if (!d.ko && r < bd) { bd = r; best = d; } }
+  if (best) lockOn(best, true);
+}
+function stepLock(dt) {
+  camHands -= dt;
+  if (!lock) return;
+  const { d } = lock, dx = me.pos.x - d.pos.x, dz = me.pos.z - d.pos.z, r = Math.hypot(dx, dz);
+  if (!clash && !me.move) lock.t -= dt;
+  if (d.ko || r > LOCK.range || (!lock.hard && lock.t <= 0)) { lock = null; return; }
+  // swing the camera around behind you, a little over one shoulder so you don't hide them
+  if (camHands <= 0 && !dragging && !cine && r > 2.2 && (lock.hard || (!shiftLock && fighting()))) camYaw += wrap(Math.atan2(dx, dz) + 0.24 - camYaw) * (1 - Math.exp(-dt * (lock.hard ? Math.min(5.5, r * 0.9) : 2.2)));
+}
+// Hitting someone only keeps you turned to them while you stay on them. Run off and you run normally.
+// Pressing C (hard) always keeps you facing them.
+const fighting = () => lock && (lock.hard || me.attack || (lock.t > LOCK.time - 0.9 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < 9 && (lock.d.pos.x - me.pos.x) * dir.x + (lock.d.pos.z - me.pos.z) * dir.z >= -0.5));
+const faceLock = () => lock && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) > 0.4 ? Math.atan2(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) : null;
+let clash = null;
+// ---------- sound ----------
+const sfx = new Sound(), ear = { pos: null, yaw: 0 };
+const say = (name, v, rate, p) => { ear.pos = me.pos; ear.yaw = camYaw; sfx.play(name, v, rate, p && p !== me.pos ? p : null, ear); };
+// moves tick off their moments (leap, dive, impact...) as they happen; each one has a sound
+const CUES = {
+  flurry: { jump: ['rise', 0.7] },
+  ghost: { stomp: ['dash', 1, 0.7], slam: ['slam', 0.9, 1.1] },
+  sling: { charge: ['swingBig', 0.6], launch: ['heavy', 0.8, 1.1], hang: ['rise', 0.7], dive: ['dash', 0.9, 0.8], impact: ['slam', 1, 0.9], land: ['land', 0.7], g: ['swingBig', 0.5] },
+  drop: { charge: ['swing', 0.5], spring: ['slam', 0.9, 1.25], hang: ['charge', 0.6, 1.4], impact: ['slam', 1, 0.8], land: ['land', 0.7], g: ['swingBig', 0.5] },
+  wall: { charge: ['charge', 0.9, 1.1], rip: ['slam', 1, 0.9], g: ['swingBig', 0.6] },
+  claws: { charge: ['dash', 1, 0.8], impact: ['slam', 1, 0.85], g: ['swingBig', 0.6] },
+  maw: { charge: ['charge', 1, 0.8], burst: ['slam', 1, 0.85], g: ['swingBig', 0.6] },
+  awaken: {},
+  slam: { hop: ['jump', 0.5], swing: ['swingBig', 0.7, 0.9], hit: ['slam', 0.85, 1.12] },
+};
+let cueMove = null, cueSeen = null, cueClash = null, cueBeat = -1, cuePhase = '', footN = 0, wasAir = false, fallV = 0;
+function stepSound() {
+  const m = me.move;
+  if (m) {
+    if (m !== cueMove) { cueMove = m; cueSeen = {}; }
+    const C = CUES[m.kind] || {};
+    for (const k in m.done) if (!cueSeen[k]) { cueSeen[k] = true; const q = C[k]; if (q) say(...q); }
+  }
+  if (clash !== cueClash) { cueClash = clash; cueBeat = -1; cuePhase = ''; if (clash) say('charge', 0.8, 0.9); }
+  if (clash) {
+    if (clash.beat !== cueBeat) { cueBeat = clash.beat; say('hit', 0.55, 0.9 + (cueBeat % 4) * 0.09); }
+    const ph = clash.phase === 'clash' && clash.locked ? 'locked' : clash.phase;
+    if (ph !== cuePhase) { cuePhase = ph; if (ph === 'clash') say('heavy', 0.8); if (ph === 'locked') say('slam', 0.9, 1.1); if (ph === 'out') say('slam', 1, 0.85); }
+  }
+  sfx.hum(clash && cuePhase === 'locked' && !paused ? 0.15 + Math.abs(clash.power) * 0.85 : 0);
+  // footsteps land when a foot does, louder the faster you go
+  const sp = Math.hypot(me.vel.x, me.vel.z), n = Math.floor(me.f.phase * 2 + 0.06);
+  if (n !== footN) { footN = n; if (me.grounded && sp > 4 && !m && !clash && me.dashT <= 0 && me.down <= 0) say('step', 0.1 + Math.min(1, sp / 34) * 0.2); }
+  if (!me.grounded) { wasAir = true; fallV = Math.min(fallV, me.vel.y); }
+  else if (wasAir) { if (!m && !clash && fallV < -12) say('land', Math.min(0.7, -fallV / 60)); wasAir = false; fallV = 0; }
+}
+function humanMash() { if (clash && me) { if (clash.def === me) mash(clash, +1); else if (clash.att === me) mash(clash, -1); } }
+
+// ---------- combat tuning ----------
+const MOVE = { walk: 21, sprint: 34, block: 7, accel: 17, airAccel: 6, gravity: 125, jump: 42, hop: 25, dash: 64, dashT: 0.26, dashCd: 0.85, rush: 76, rushT: 0.46, rushCd: 1.4 };
+// Stamina: dashing and sprinting use it up, anything else lets it come back after a short breather.
+// Under "low" you get slower bit by bit: walk, sprint and dash are the speeds left when it's empty
+const STAM = { max: 100, rush: 28, dash: 18, sprint: 13, regen: 24, wait: 0.7, low: 40, walk: 0.8, run: 0.62, dashK: 0.5 };
+const tired = (e, least) => least + (1 - least) * Math.min(1, e.stam / STAM.low);
+const spend = (e, n) => { e.stam = Math.max(0, e.stam - n); e.stamWait = STAM.wait; };
+// M4 in the air: camera tilted up past this = uppercut, otherwise slam down
+const LOOK_UP = 0.22;
+const PUNCH = [
+  // at = when it lands (0..1 of the swing), key = where the contact pose sits in the animation.
+  // Landing early and holding the pose is what makes a punch snap
+  { dur: 0.46, at: 0.24, key: 0.40, dmg: 3, push: 5 },
+  { dur: 0.46, at: 0.26, key: 0.42, dmg: 3, push: 5 },
+  { dur: 0.50, at: 0.28, key: 0.42, dmg: 4, push: 6 },
+  { dur: 0.66, at: 0.28, key: 0.45, dmg: 7, push: 34, lift: 18, fling: 1.6 },      // M4 on the ground: knocks them away
+  { dur: 0.68, at: 0.36, key: 0.45, dmg: 6, push: 9, lift: 46, fling: 1.6 },       // M4 jumping, looking up: uppercut
+  { dur: 0.48, at: 0.22, key: 0.40, dmg: 4, push: 14 },                            // end of a forward dash
+];
+const CHAIN = 0.66;               // how far through a hit the next one can cut in
+// Nobody can be held in a combo forever. These rules sit on whoever is being hit, so no button order gets around them:
+// - a dash that lands on someone you're already hitting knocks them away (it can open a combo, not restart one)
+// - so does the light hit after `max` light hits in a row (dash + M1 M2 M3 is the longest string before M4)
+// - punches can't touch someone who is knocked down, or for `guard` seconds after they get up
+const STRING = { max: 4, reset: 1.1, guard: 0.8 };
+const KNOCK = { push: 28, lift: 15, fling: 1.3 };
+const safe = d => d.down > 0 || d.guard > 0;
+const REACH = 5.4, COMBO_WINDOW = 0.9, COMBO_CD = 0.45;
+
+function makeEntity(f, x, z) {
+  f.rag = new Ragdoll(f); scene.add(f.root);
+  return { f, scars: new Scars(f), pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0, grounded: true,
+    hp: 100, stam: STAM.max, stamWait: 0, hurtT: 0, hurtMax: 0.35, stanceT: 0, attack: null, combo: 0, comboT: 0, cd: 0, str: 0, strT: 0, guard: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector3(), ko: 0, home: new THREE.Vector3(x, 0, z),
+    spinX: 0, lie: 0, down: 0, locked: false, override: null, move: null, cds: [[0, 0, 0, 0], [0, 0, 0, 0]], cdMax: [[1, 1, 1, 1], [1, 1, 1, 1]], again: null, aw: 0, awT: 0 };
+}
+
+let me = null;
+const dummies = [];
+let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, trail = null, trail2 = null, plate = null, blood = null;
+
+// ---------- emotes ----------
+// An emote poses the whole body until it ends or you do anything else
+function startEmote(id) {
+  const p = POSES[id], e = me;
+  if (!p || !save.has(id) || clash || e.ko || e.down > 0 || e.locked || e.move || e.attack || e.dashT > 0 || !e.grounded) return false;
+  stopEmote(e); const em = e.emote = { id, t: 0, dur: p.dur || 0, pose: null }; em.pose = (P) => p.f(P, em.t); e.override = em.pose;
+  e.combo = 0; sprint = false; if (lock && !lock.hard) lock = null; save.add('emotes');
+  // KO emotes are for showing off next to someone you just knocked out
+  const down = byId[id].ko && dummies.find(d => d.ko > 0 && !d.shown && Math.hypot(d.pos.x - e.pos.x, d.pos.z - e.pos.z) < 14);
+  if (down) { down.shown = true; down.ko = Math.max(down.ko, 2.5); save.xp += 10; save.soon(); ui.toast('Style points', '+10 XP'); fx.big.whirl(e.pos, 6, 0.5); fx.ring(e.pos, 8, 0.45, e.f.style.glow); }
+  return true;
+}
+function stopEmote(e) { if (!e.emote) return; if (e.override === e.emote.pose) e.override = null; e.emote = null; }
+
+function dress() { wear.set(save.gear); wear.aura(save.aura); mfx.flameM.material.uniforms.c.value.setHex(byId[save.aura].c); me.f.style.glow = save.aura === 'a_violet' ? 0x8a4dff : byId[save.aura].c; titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); }
+
+function resetDummies() {
+  if (!me) return;
+  for (const e of [me, ...dummies]) if (e) e.scars.clear();
+  blood.clear();
+  for (const d of dummies) { d.f.rag.stop(); d.pos.copy(d.home); d.vel.set(0, 0, 0); d.hp = 100; d.ko = 0; d.shown = false; d.hurtT = 0; d.lie = 0; d.down = 0; d.spinX = 0; d.tumble = 0; d.guard = 0; d.str = 0; d.strT = 0; d.yaw = Math.PI / 2; d.luck = undefined; if (!d.locked) d.override = null; }
+}
+
+// ---------- damage numbers + hp bars (DOM, pooled) ----------
+const pops = [];
+for (let i = 0; i < 10; i++) { const el = document.createElement('div'); el.className = 'pop'; $('ui').appendChild(el); pops.push({ el, t: 0, p: new THREE.Vector3() }); }
+let popI = 0;
+function popup(text, p, big) {
+  if (!set.numbers && typeof text === 'number') return;
+  const o = pops[popI++ % pops.length];
+  o.el.textContent = text; o.el.classList.toggle('big', !!big);
+  o.p.copy(p); o.t = 0.8;
+}
+const v3 = new THREE.Vector3();
+function toScreen(p) {
+  v3.copy(p).project(camera);
+  return [(v3.x * 0.5 + 0.5) * innerWidth, (-v3.y * 0.5 + 0.5) * innerHeight, v3.z < 1];
+}
+
+// ---------- update ----------
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), dir = new THREE.Vector3(), tmp = new THREE.Vector3();
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function startAttack(e, kind, gap = 0) {
+  e.attack = { kind, t: 0, hit: false };
+  e.stanceT = 1.4;
+  // locked on: the punch carries you to them. Otherwise a short step
+  const home = kind !== 5 && gap > 3.6 && gap < 9, step = gap && gap <= 3.6 ? 0 : kind === 3 ? 13 : kind === 5 ? 0 : 7;
+  e.attack.home = home ? lock.d : null;
+  e.vel.addScaledVector(tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw)), step);
+  if (kind === 4) say('rise', 0.7); else say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1 - (kind < 3 ? kind * 0.05 : 0));
+  const st = e.f.style, limb = st.limb[kind];
+  if (limb !== 'legR') fx.glow(limb === 'armL' ? e.f.hand.L : e.f.hand.R, kind >= 3 ? 0.34 : 0.2, kind >= 3 ? 1.9 : 1.2);
+  e.attack.limb = limb;
+}
+function endAttack(e) {
+  const k = e.attack.kind, ender = e.attack.ender; e.attack = null; trail.stop();
+  if (ender) { e.combo = 0; e.cd = COMBO_CD; return; }
+  if (k === 5) { e.combo = 0; return; }
+  e.combo = k + 1;
+  if (e.combo > 3) { e.combo = 0; e.cd = COMBO_CD; } else e.comboT = COMBO_WINDOW;
+}
+
+// a move that started on thin air but caught someone costs its full recharge
+function endMove(e, m) {
+  const M = (m.set ? AWAKE_MOVES : MOVES)[m.slot], T = m.T;
+  if (T && e.cdMax[m.set][m.slot] < M.cd) { e.cds[m.set][m.slot] += M.cd - M.miss; e.cdMax[m.set][m.slot] = M.cd; lockOn(T); }
+  if (M.twice && T && m.landed && !T.ko) e.again = { T, t: M.twice };
+}
+function charge(e, n) { if (e !== me || e.awT > 0 || (e.move && e.move.kind === 'awaken')) return; const was = e.aw; e.aw = Math.min(AWAKEN.max, e.aw + n); if (was < AWAKEN.max && e.aw >= AWAKEN.max) say('charge', 0.8, 1.3); }
+function sleepAgain(e) { e.awT = 0; e.aw = 0; mfx.flames(null); document.body.classList.remove('awake'); say('land', 0.5, 0.7); }
+
+function stepPlayer(dt) {
+  const e = me;
+  fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+  right.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+  dir.set(0, 0, 0)
+    .addScaledVector(fwd, (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0))
+    .addScaledVector(right, (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0));
+  const moving = dir.lengthSq() > 0;
+  if (moving) dir.normalize();
+  // timers
+  clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;
+  if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
+  e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < 4; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; e.hurtT -= dt; e.stamWait -= dt;
+  if (e.stamWait <= 0) e.stam = Math.min(STAM.max, e.stam + STAM.regen * dt);
+  if (e.awT > 0) {                        // awakened: never out of breath, slowly heals, burns the bar down
+    if (!e.move || e.move.kind !== 'awaken') e.awT -= dt; e.stam = STAM.max; if (!(e.ko > 0)) e.hp = Math.min(100, e.hp + AWAKEN.heal * dt);
+    e.aw = Math.max(0, e.awT / AWAKEN.time * AWAKEN.max); if (e.awT <= 0 || e.ko > 0) sleepAgain(e);
+  }
+  if (held && set.holdPunch && clickBuf < 0.05) clickBuf = 0.05;                  // holding click keeps the combo going
+  if (set.autoRun) sprint = keys.has('w') || keys.has('arrowup');
+  if (e.ko > 0) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.vel.set(0, 0, 0); e.pos.set(map.spawn[0], 0, map.spawn[1]); e.pos.y = map.groundY(e.pos.x, e.pos.z); e.scars.clear(); } }
+  if (e.emote) {
+    const em = e.emote; em.t += dt;
+    if (moving || jumpBuf > 0 || dashBuf > 0 || clickBuf > 0 || abilityBuf > 0 || awakeBuf > 0 || keys.has('f') || e.hurtT > 0 || e.down > 0 || e.locked || (em.dur && em.t >= em.dur)) stopEmote(e);
+    else { e.vel.x *= Math.exp(-dt * 14); e.vel.z *= Math.exp(-dt * 14); e.block = false; e.stanceT = 0; physics(e, dt); return; }
+  }
+
+  if (!(e.down > 0)) e.luck = undefined;
+  eBuf -= dt;
+  if (e.locked) { e.block = false; return; }          // in a clash
+  // knocked down: lie there; press E to Clash if health is low
+  if (e.down > 0) {
+    e.down -= dt; e.attack = null; e.block = false;
+    if (e.grounded) { const fr = Math.exp(-dt * 7); e.vel.x *= fr; e.vel.z *= fr; }
+    physics(e, dt);
+    e.lie += ((e.grounded ? 1 : 0) - e.lie) * (1 - Math.exp(-dt * 12));
+    if (eBuf > 0 && canClash(e, e.lastHitBy)) { eBuf = 0; clash = startClash(e, e.lastHitBy, [PURPLE, RED]); }
+    return;
+  }
+  e.lie += (0 - e.lie) * (1 - Math.exp(-dt * 8));
+  // running a move: it controls everything until it ends
+  if (e.move) {
+    const m = e.move;
+    if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) { e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
+    e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
+    e.block = false;
+    return;
+  }
+  // G: awaken once the red bar is full
+  if (awakeBuf > 0 && e.aw >= AWAKEN.max && e.awT <= 0 && !e.attack && e.dashT <= 0 && e.grounded) {
+    awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null;
+    e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove('awaken', e, null, false, camYaw); return;
+  }
+  // moves 1 to 4. While awakened each one is swapped for its stronger version
+  if (abilityBuf > 0 && !e.attack && e.dashT <= 0) {
+    const i = abilityKey, aw = e.awT > 0 ? 1 : 0, M = (aw ? AWAKE_MOVES : MOVES)[i], ag = e.again, again = !aw && i === 1 && ag && !ag.T.ko && !ag.T.locked && ag.T.pos.distanceTo(e.pos) < 60;
+    if (again || (e.grounded && e.cds[aw][i] <= 0)) {
+      abilityBuf = 0;
+      const near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
+      if (fl !== null) e.yaw = fl; else if (shiftLock) e.yaw = camYaw + Math.PI; else if (moving) e.yaw = Math.atan2(dir.x, dir.z);
+      if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
+      const T = findTarget(e, dummies, M.range, lock && lock.d, M.kind === 'sling');
+      e.move = startMove(M.kind, e, T, !!aw, camYaw, { slot: i, set: aw }); e.again = null; e.combo = 0;
+      e.cds[aw][i] = e.cdMax[aw][i] = T ? M.cd : M.miss;
+      save.add('moves'); if (T) { if (M.stat) save.add(M.stat); lockOn(T); }
+      return;
+    }
+  }
+  const block = keys.has('f') && !e.attack && e.dashT <= 0;
+  if (e.comboT <= 0 && !e.attack && e.grounded) e.combo = 0;
+
+  // dash
+  // a dash waits for your punch to land first: it can't cancel one, and the punch still counts toward the combo
+  if (dashBuf > 0 && e.dashCd <= 0 && (!e.attack || (e.attack.hit && e.attack.t >= PUNCH[e.attack.kind].dur * CHAIN))) {
+    if (e.attack) endAttack(e);
+    fx.big.dust(e.pos, 5, 1.5, 7, 2.6);
+    dashBuf = 0;
+    e.dashDir.copy(moving ? dir : tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw)));
+    // forward = a long charge that ends in a hit. Sideways and back stay short
+    const fl = lock && lock.hard ? faceLock() : null, face = fl !== null ? fl : shiftLock ? camYaw + Math.PI : null;
+    e.rush = e.grounded && (face === null || Math.cos(Math.atan2(e.dashDir.x, e.dashDir.z) - face) > 0.5);
+    e.dashK = tired(e, STAM.dashK); spend(e, e.rush ? STAM.rush : STAM.dash);      // a tired dash is slower and shorter
+    say('dash', (e.rush ? 0.75 : 0.5) * e.dashK, (e.rush ? 0.95 : 1.25) * (0.75 + 0.25 * e.dashK));
+    e.dashCd = e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0;
+    if (e.rush) { const y = Math.atan2(e.dashDir.x, e.dashDir.z); v3.set(e.pos.x, e.pos.y + 2.8, e.pos.z); trail.gate(v3.addScaledVector(e.dashDir, -0.8), y); }
+    if (!(lock && lock.hard) && !shiftLock) e.yaw = Math.atan2(e.dashDir.x, e.dashDir.z);
+  }
+
+  // punches. The 4th hit has three versions: on the ground it knocks them away; with a small jump
+  // your camera picks, look up = uppercut, look down = slam down
+  const chain = e.attack && e.attack.kind < 3 && e.attack.hit && e.attack.t >= PUNCH[e.attack.kind].dur * CHAIN;
+  if (clickBuf > 0 && chain) endAttack(e);
+  if (clickBuf > 0 && !e.attack && e.cd <= 0 && !block && e.dashT <= 0) {
+    clickBuf = 0;
+    // aim help: swing at whoever is right in front of you
+    const face = moving && !shiftLock ? dir : fwd;
+    if (!lock) { const y = e.yaw; e.yaw = Math.atan2(face.x, face.z); const t = findSlamTarget(e, dummies, null); e.yaw = y; if (t) lockOn(t); }
+    else if (!lock.hard && moving && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
+    const fl = faceLock(), gap = fl === null ? 0 : Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z);
+    e.yaw = fl !== null && gap < (lock.hard ? 16 : 10) ? fl : Math.atan2(face.x, face.z);
+    const air = e.combo === 3 && (!e.grounded || keys.has(' ') || jumpBuf > 0);
+    if (air && camPitch >= LOOK_UP) {
+      jumpBuf = 0; e.combo = 0; e.cd = COMBO_CD;
+      const target = findSlamTarget(e, dummies, lock && lock.d);
+      e.move = startSlam(e, target, dummies, map.groundY);
+      if (target) lockOn(target);
+      return;
+    }
+    startAttack(e, air ? 4 : e.combo, gap);
+    if (air) { jumpBuf = 0; const h = e.pos.y - map.groundY(e.pos.x, e.pos.z); e.vel.y = Math.max(0, 15 - h * 4); e.grounded = false; e.pos.y += 0.06; }
+  }
+
+  // movement
+  const hm = e.attack && !e.attack.hit && e.attack.home;
+  if (hm) {
+    // slide in so the fist arrives exactly when the hit lands
+    const dx = hm.pos.x - e.pos.x, dz = hm.pos.z - e.pos.z, g = Math.hypot(dx, dz) || 1, P = PUNCH[e.attack.kind], v = Math.min(58, Math.max(0, g - 3.4) / Math.max(0.03, P.dur * P.at - e.attack.t));
+    e.vel.x = dx / g * v; e.vel.z = dz / g * v; e.yaw = Math.atan2(dx, dz);
+  } else if (e.dashT > 0) {
+    e.dashT -= dt;
+    if (e.rush) {
+      // charge: you can steer it a little, it kicks up the ground, and it ends in a hit
+      const want = lock && lock.hard && faceLock() !== null ? faceLock() : moving ? Math.atan2(dir.x, dir.z) : shiftLock ? camYaw + Math.PI : e.yaw;
+      e.yaw += wrap(want - e.yaw) * (1 - Math.exp(-dt * 5)); e.dashDir.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+      if ((e.trailT -= dt) <= 0) { e.trailT = 0.045; fx.big.puff(e.pos.x, e.pos.y + 0.35, e.pos.z, -e.dashDir.x * 6, 1.6, -e.dashDir.z * 6, 1.5, 0.42, 0xc9c6cc, 0.38, 0.9); }
+      let close = false;
+      for (const d of dummies) { if (d.ko || safe(d) || d.lie > 0.5 || Math.abs(d.pos.y - e.pos.y) > 4) continue; const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, r = Math.hypot(dx, dz); if (r < 5 && (dx * e.dashDir.x + dz * e.dashDir.z) / (r || 1) > 0.5) close = true; }
+      // hits whoever you run into, or swings early if you click. Otherwise you just keep running
+      if (close || clickBuf > 0.06) { clickBuf = 0; e.dashT = 0; e.rush = false; startAttack(e, 5); e.vel.x *= close ? 0.3 : 0.7; e.vel.z *= close ? 0.3 : 0.7; }
+    }
+    if (e.dashT > 0) { const v = e.dashK * (e.rush ? MOVE.rush : MOVE.dash) * (0.38 + 0.62 * Math.sin(Math.min(1, e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) * 1.35) * Math.PI / 2));          // fast out of the gate, slides to a stop
+    e.vel.x = e.dashDir.x * v; e.vel.z = e.dashDir.z * v; }
+  } else {
+    let sp = (e.awT > 0 ? AWAKEN.speed : 1) * (block ? MOVE.block : sprint ? MOVE.sprint * tired(e, STAM.run) : MOVE.walk * tired(e, STAM.walk));
+    if (sprint && moving && !block && !e.attack && e.grounded) spend(e, STAM.sprint * dt);
+    if (e.attack) sp = e.attack.kind === 5 ? 0 : Math.min(sp, MOVE.walk) * (e.attack.kind >= 3 ? 0.25 : 0.5);
+    const a = 1 - Math.exp(-dt * (!e.grounded ? MOVE.airAccel : e.attack && e.attack.kind === 5 ? 7 : MOVE.accel));
+    e.vel.x += (dir.x * sp - e.vel.x) * a;
+    e.vel.z += (dir.z * sp - e.vel.z) * a;
+  }
+  // after the 3rd hit you can hop straight into an uppercut or slam. It's a small jump, just off the floor
+  const combo3 = e.attack ? e.attack.kind === 2 && e.attack.hit && e.attack.t > PUNCH[2].dur * 0.5 : e.combo === 3;
+  if (jumpBuf > 0 && e.grounded && (!e.attack || combo3)) { if (e.attack) endAttack(e); say('jump', 0.4); jumpBuf = 0; e.vel.y = combo3 ? MOVE.hop : MOVE.jump; e.grounded = false; e.dashT = 0; }
+  if (!e.attack && e.dashT <= 0) {
+    const fl = sprint || !fighting() ? null : faceLock(), to = fl !== null ? fl : shiftLock ? camYaw + Math.PI : moving ? Math.atan2(dir.x, dir.z) : null;
+    if (to !== null) e.yaw += wrap(to - e.yaw) * (1 - Math.exp(-dt * (shiftLock && fl === null ? 30 : 17)));
+  }
+
+  // punch progress + hit check
+  const at = e.attack;
+  if (at) {
+    const P = PUNCH[at.kind];
+    if (!(e.hold > 0)) at.t += dt;
+    if (!at.trail && at.t > P.dur * P.at * 0.3) { at.trail = true; trail.start(e.f, at.limb, e.f.style.glow, at.kind >= 3 && at.kind < 5 ? 1.7 : 1); }
+    if (at.trail && at.t > P.dur * P.at + 0.09) trail.stop();
+    if (at.kind === 4) e.vel.y += MOVE.gravity * 0.62 * dt;                  // hang for a moment behind the fist
+    if (!at.hit && at.t >= P.dur * P.at) {
+      at.hit = true;
+      if (at.home) { e.vel.x *= 0.08; e.vel.z *= 0.08; }
+      tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+      fx.arc(v3.set(e.pos.x, e.pos.y + H * (at.kind === 4 ? 0.5 : 0.62), e.pos.z).addScaledVector(tmp, 0.6), e.yaw, at.kind === 4 || at.kind === 1, at.limb === 'armL' ? -1 : 1, e.f.style.glow);
+      if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32); fx.ring(e.pos, 6, 0.3, PALE); }
+      for (const d of dummies) {
+        if (d.ko) continue;
+        const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz);
+        if (dist > REACH || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < 0.35) || Math.abs(d.pos.y - e.pos.y) > 4) continue;
+        if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
+        hitDummy(d, P, at.kind === 3 || at.kind === 4);
+      }
+    }
+    // once the pose has landed you can walk out of it instead of waiting for it to finish
+    if (e.attack && (at.t >= P.dur || (moving && clickBuf <= 0 && at.t > P.dur * (at.kind === 5 ? 0.6 : at.kind >= 3 ? 0.68 : 0.8)))) endAttack(e);
+  }
+
+  // fighters are solid: you stop at them instead of sliding past, and stay at arm's length mid-punch
+  for (const d of dummies) {
+    if (d.ko || d.lie > 0.4 || Math.abs(d.pos.y - e.pos.y) > 4) continue;
+    const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, g = Math.hypot(dx, dz) || 1, into = (e.vel.x * dx + e.vel.z * dz) / g;
+    if (g < (e.attack ? 3.3 : 2.5) && into > 0) {
+      e.vel.x -= dx / g * into; e.vel.z -= dz / g * into;
+      if (e.attack) { e.vel.x *= 0.4; e.vel.z *= 0.4; }
+    }
+  }
+  // don't stand inside each other
+  for (const d of dummies) {
+    if (d.ko || d.lie > 0.4 || Math.abs(d.pos.y - e.pos.y) > 4) continue;
+    const dx = e.pos.x - d.pos.x, dz = e.pos.z - d.pos.z, g = Math.hypot(dx, dz);
+    if (g < 2.3 && g > 0.01) { const k = (2.3 - g) / g * Math.min(1, dt * 18); e.pos.x += dx * k; e.pos.z += dz * k; }
+  }
+  // kicked-up dust while sprinting
+  if (sprint && moving && e.grounded && Math.floor(e.f.phase * 2 - 0.5) !== e.stepN) { e.stepN = Math.floor(e.f.phase * 2 - 0.5); fx.big.puff(e.pos.x, e.pos.y + 0.4, e.pos.z, -dir.x * 4, 1.5, -dir.z * 4, 1.9, 0.5, 0xc9c6cc, 0.4, 0.9); }
+  physics(e, dt);
+  e.block = block;
+}
+
+const bloodDir = new THREE.Vector3();
+function damage(d, dmg, big) {
+  const real = Math.min(d.hp, dmg); d.hp = Math.max(0, d.hp - dmg);
+  d.f.flash();
+  popup(dmg, v3.copy(d.pos).setY(d.pos.y + 5.4), big);
+  fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, big ? PURPLE : PALE);
+  // blood flies away from whoever hit them, and marks show up on the side that got hit
+  const by = d === me ? d.lastHitBy : me;
+  if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
+  if (d === me) charge(me, real * AWAKEN.hurt);
+  if (by) {
+    const dx = d.pos.x - by.pos.x, dz = d.pos.z - by.pos.z, r = Math.hypot(dx, dz) || 1, a = wrap(Math.atan2(-dx, -dz) - d.yaw);
+    blood.spray(v3.copy(d.pos).setY(d.pos.y + H * (d.lie > 0.5 ? 0.2 : 0.7)), bloodDir.set(dx / r, 0, dz / r), d.hp <= 0 ? 1 : big ? 0.7 : 0.15);
+    if (set.marks) d.scars.hurt(dmg, Math.abs(a) < 0.8 ? 'f' : Math.abs(a) > 2.35 ? 'b' : a > 0 ? 'l' : 'r', blood.on);
+  }
+  if (d.hp <= 0 && !d.ko) {
+    if (by === me && d !== me) save.add('kos'); else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
+    d.shown = false; if (ui) ui.drawPeople();
+    d.ko = d === me ? 3 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
+}
+function hitDummy(d, P, finisher) {
+  lockOn(d); save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
+  const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
+  if (!finisher && (inString >= STRING.max || (P === PUNCH[5] && inString > 0))) { P = KNOCK; finisher = true; if (me.attack) me.attack.ender = true; }
+  d.str = finisher ? 0 : inString + 1; d.strT = finisher ? 0 : STRING.reset;
+  if (finisher) say('heavy', 1, P === PUNCH[4] ? 1.12 : 1, d.pos); else say('hit', 0.8, P === PUNCH[2] ? 0.88 : P === PUNCH[5] ? 0.8 : 1, d.pos);
+  d.hurtMax = d.hurtT = finisher ? 0.7 : 0.35;
+  d.vel.addScaledVector(tmp, P.push);
+  if (P.lift) { d.vel.y = P.lift; d.grounded = false; d.pos.y += 0.1; }
+  if (P.fling) { d.down = P.fling; d.tumble = 1; d.lastHitBy = me; fx.ring(d.pos, 9, 0.35, PALE); fx.cracks(d.pos, 0.6); fx.debris(d.pos, 8, 0.7); }
+  fx.big.spark(v3.copy(d.pos).setY(d.pos.y + H * 0.62).addScaledVector(tmp, -0.9), finisher ? 6 : 3.2);
+  d.yaw = Math.atan2(-tmp.x, -tmp.z);
+  damage(d, dmg, finisher);
+  // light hits hold just the two fighters for a moment; only finishers stop the whole game
+  if (finisher) hitstop = 0.09; else { me.hold = d.hold = 0.055; kick = 0.16; }
+  if (finisher) { shake = 0.5; map.rattle(d.pos, 26); }
+}
+const moveCtx = {
+  get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return dummies; }, say: (n, v, r, p) => say(n, v, r, p),
+  find: r => findTarget(me, dummies, r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
+  awake: () => { me.awT = AWAKEN.time; me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
+  hit: (d, dmg, big, by) => { if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && me.move.kind === 'slam') save.add('slams'); } damage(d, dmg, big); },
+  shake: v => { shake = Math.max(shake, v); },
+  hitstop: v => { hitstop = Math.max(hitstop, v); },
+  flash: v => { flashV = Math.max(flashV, v); },
+  slowmo: (dur, scale) => { tsT = dur; tsScale = scale; },
+  cine: v => { cine = v; },
+  trail: (e, limb, w) => trail.start(e.f, limb, e.f.style.glow, w), trail2: (e, limb, w) => trail2.start(e.f, limb, e.f.style.glow, w), trailEnd: () => { trail.stop(); trail2.stop(); },
+  ground: (x, z) => map.groundY(x, z),
+  slam: (p, r, power) => map.slam(p, r, power),
+  get clashFx() { return clashFx; }, get low() { return low; },
+  dim: v => { dimT = v; },
+  // one hard black-and-white frame at the moment of impact
+  impact: () => { if (!calm) impactT = 0.07; },
+};
+const RED = 0xff4a3d, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
+const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
+function stepMood(real) {
+  if (!clash && !(me.move && me.move.kind === 'awaken')) dimT = 0;
+  if (Math.abs(dimT - dimV) > 0.001) {
+    dimV += (dimT - dimV) * (1 - Math.exp(-real * 9)); if (Math.abs(dimT - dimV) < 0.004) dimV = dimT;
+    sun.intensity = 2.7 * (1 - 0.74 * dimV); hemi.intensity = 1.3 * (1 - 0.6 * dimV);
+    scene.fog.color.lerpColors(fogDay, fogStorm, dimV); map.dim = dimV;
+    fx.big.shade = 1 - 0.8 * dimV;     // smoke goes dark with the sky
+  }
+  const f = impactT > 0 ? 'grayscale(1) contrast(3.2) brightness(.8)' : '';
+  if (canvas.style.filter !== f) canvas.style.filter = f;
+  impactT -= real;
+}
+let flashV = 0, tsT = 0, tsScale = 1, cine = null;
+
+function physics(e, dt) {
+  e.vel.y -= MOVE.gravity * dt;
+  e.pos.addScaledVector(e.vel, dt);
+  const hit = map.collide(e.pos);
+  // knocked into something hard: it breaks
+  if (hit && (e.hurtT > 0 || e.down > 0)) {
+    const sp = Math.hypot(e.vel.x, e.vel.z);
+    if (sp > 15 && map.smash(hit, e, sp)) {
+      const k = hit === 'cliff' ? -0.3 : 0.35; e.vel.x *= k; e.vel.z *= k;
+      shake = Math.max(shake, 0.7); hitstop = Math.max(hitstop, 0.07);
+    }
+  }
+  const g = map.groundY(e.pos.x, e.pos.z);
+  // stick to slopes (crater sides, bridge ramps) instead of hopping down them
+  if (e.grounded && e.vel.y <= 0 && e.pos.y - g < 1.2) e.pos.y = g;
+  if (e.pos.y <= g) {
+    e.pos.y = g;
+    if (e.vel.y < 0) e.vel.y = 0;
+    e.grounded = true;
+  } else e.grounded = e.pos.y - g < 0.05 && e.vel.y <= 0;
+}
+
+// test option: dummies circle you with their guard up
+let walkers = false;
+function strollDummy(d, dt) {
+  d.walk = d.grounded && !d.ko && d.down <= 0 && d.hurtT <= 0 && d.lie < 0.1;
+  if (!d.walk) return;
+  const dx = me.pos.x - d.pos.x, dz = me.pos.z - d.pos.z, r = Math.hypot(dx, dz) || 1, s = d === dummies[0] ? 1 : -1, far = Math.max(-1, Math.min(1, (r - 11) / 4));
+  const vx = (dx / r * far - dz / r * s * 0.7) * 11, vz = (dz / r * far + dx / r * s * 0.7) * 11, k = 1 - Math.exp(-dt * 8);
+  d.vel.x += (vx - d.vel.x) * k; d.vel.z += (vz - d.vel.z) * k;
+  d.yaw += wrap(Math.atan2(dx, dz) - d.yaw) * (1 - Math.exp(-dt * 10)); d.stanceT = r < 16 ? 1 : 0;
+}
+
+function stepDummy(d, dt) {
+  d.hurtT -= dt; d.strT -= dt;
+  if (d.down > 0) d.guard = STRING.guard; else d.guard -= dt;
+  if (d.locked) return;                 // someone's move is moving them
+  if (walkers) strollDummy(d, dt);
+  if (d.grounded && !d.walk) { const fr = Math.exp(-dt * 7); d.vel.x *= fr; d.vel.z *= fr; }
+  physics(d, dt);
+  // sent flying: tumble, bounce once, then slide to a stop on their back
+  if (d.tumble) {
+    if (!d.grounded) { if (d.tumble === 1) d.vel.y += 42 * dt; d.spinX -= dt * 13; d.down = Math.max(d.down, 1.5); }
+    else {
+      fx.big.dust(d.pos, 6, 1.5, 9, 3.2); fx.debris(d.pos, 6, 0.5);
+      say('land', d.tumble === 1 ? 0.9 : 0.5, 0.85, d.pos);
+      d.f.rag.jolt = d.tumble === 1 ? 15 : 0; if (d.ko && blood.on) blood.mark(d.pos.x, d.pos.z, 1.8);
+      if (d.tumble === 1) { d.tumble = 2; d.vel.y = 17; d.grounded = false; shake = Math.max(shake, 0.25); }
+      else { d.tumble = 0; d.spinX = 0; d.lie = 1; }
+    }
+  }
+  d.down -= dt; if (d.down <= 0) d.luck = undefined;
+  // computer "presses E" a moment after landing if its health is low
+  if (!clash && d.down > 0 && d.down < DOWN - 0.5 && d.grounded && canClash(d, d.lastHitBy)) {
+    clash = startClash(d, d.lastHitBy, [RED, PURPLE]);
+    return;
+  }
+  const lieTo = (d.ko || d.down > 0) && d.grounded ? 1 : 0;
+  d.lie += (lieTo - d.lie) * (1 - Math.exp(-dt * (lieTo ? 12 : 7)));
+  if (d.ko) {
+    d.ko -= dt;
+    if (d.ko <= 0) { d.f.rag.stop(); d.ko = 0; d.hp = 100; d.shown = false; d.lie = 0; d.down = 0; d.guard = 0; d.strT = 0; d.tumble = 0; d.spinX = 0; d.pos.copy(d.home); d.vel.set(0, 0, 0); }
+  }
+}
+
+const turnTo = (a, b, k) => a + wrap(b - a) * k;
+const swing = (P, u) => u < P.at ? u / P.at * P.key : P.key + (1 - P.key) * ((u - P.at) / (1 - P.at)) ** 1.35;
+// knocked down = limp. The body drops from the pose it was in, then eases back into control just before getting up
+function stepRag(e, dt) {
+  const g = e.f.rag, limp = (e.down > 0 || e.ko > 0) && !e.locked && !e.move && !e.override;
+  if (limp && !g.on) {
+    const v = Math.hypot(e.vel.x, e.vel.z);
+    if (v > 4) tmp.set(e.vel.x / v, 0, e.vel.z / v); else tmp.set(-Math.sin(e.yaw), 0, -Math.cos(e.yaw));
+    g.start(e.vel, tmp, e.lie > 0.5 ? 0 : e.tumble ? 8 : 4);
+  }
+  if (!g.on) return;
+  const up = !limp || (e.down < 0.35 && !e.ko);
+  g.w = Math.max(0, Math.min(1, g.w + (up ? -dt / (e.locked || e.move ? 0.1 : 0.6) : dt / 0.07)));
+  if (!limp && g.w <= 0) { g.stop(); return; }
+  g.step(dt, e.pos, e.grounded, e.tumble === 1 ? MOVE.gravity - 42 : MOVE.gravity, map.groundY);
+  if (limp && g.up && Math.abs(g.up.y) < 0.85) e.yaw = e.vyaw = Math.atan2(-g.up.x, -g.up.z);      // so they get up the way they landed
+}
+
+function syncFighter(e, dt) {
+  stepRag(e, dt); e.scars.update(dt);
+  e.f.root.position.copy(e.pos);
+  e.f.root.position.y += (0.55 - H / 2) * e.lie;
+  // the body swings round to a new direction instead of popping to it
+  e.vyaw = e.vyaw === undefined || e.locked || e.move ? e.yaw : turnTo(e.vyaw, e.yaw, 1 - Math.exp(-dt * 34));
+  e.f.root.rotation.y = e.vyaw;
+  const slowed = e.hold > 0 ? 0.06 : 1; e.hold = (e.hold || 0) - dt;
+  // character glow: soft at rest, brighter while fighting, blazing during moves and clashes
+  if (e.f.auraTarget !== undefined) e.f.auraTarget = clash && (clash.def === e || clash.att === e) ? 1.9 : e.move ? (e.awT > 0 ? 2.4 : 1.5) : e.awT > 0 ? 1.9 : (e.attack || e.stanceT > 0 ? 2 : 1) * e.f.auraRest;
+  e.f.spin.rotation.set(e.spinX - Math.PI / 2 * e.lie, 0, 0);
+  const P = e.attack && PUNCH[e.attack.kind];
+  e.f.update(dt * slowed, {
+    speed: e.locked ? 0 : Math.hypot(e.vel.x, e.vel.z), rel: wrap(Math.atan2(e.vel.x, e.vel.z) - e.vyaw), lie: e.lie, grounded: e.grounded || e.locked, vy: e.vel.y,
+    attack: e.attack ? { kind: e.attack.kind, u: swing(P, e.attack.t / P.dur) } : null,
+    block: !!e.block, dash: e.dashT > 0, dashU: e.dashT > 0 ? 1 - e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) : 0, stance: e.stanceT > 0, override: e.override, emote: !!e.emote, hurt: e.hurtT > 0 ? Math.min(1, e.hurtT / e.hurtMax * 1.5) : 0,
+  });
+}
+
+// ---------- hud ----------
+const flashEl = $('flash'), clashEl = $('clash'), clashKnob = clashEl.querySelector('.knob'), clashL = clashEl.querySelector('.l'), promptEl = $('prompt');
+const slotsEl = $('slots'), slots = MOVES.map((M, i) => {
+  const el = document.createElement('div'); el.className = 'slot'; el.innerHTML = '<i class="fill"></i><span class="key"></span><span class="slotname"></span><span class="time"></span><small hidden>Press again</small>';
+  const q = c => el.querySelector(c); q('.key').textContent = i + 1; slotsEl.appendChild(el);
+  return { el, fill: q('.fill'), name: q('.slotname'), time: q('.time'), more: q('small'), shown: '' };
+});
+const awEl = $('awake'), awBox = awEl.parentNode, awHint = $('awhint'), hpEl = $('myhp'), hpBox = $('vital'), hpNum = hpBox.querySelector('b'); let awShown = -1, awOn = null;
+const hpColor = h => h > 50 ? '#46d184' : h > 25 ? '#f08a35' : '#ee3f36';
+const aimEl = $('aim'), hpBars = [], reticle = $('reticle'), clashWord = clashEl.querySelector('b');
+const stamEl = $('stam'), stamBox = stamEl.parentNode; let stamShown = -1;
+const titleEl = document.createElement('div'); titleEl.className = 'htitle'; $('ui').appendChild(titleEl);
+let wasClash = false, m4Shown = -1, wear = null;
+let fpsN = 0, fpsT = 0, hpShown = -1;
+function hud(dt) {
+  fpsN++; fpsT += dt;
+  if (fpsT >= 0.5) { ui.fps(Math.round(fpsN / fpsT)); fpsN = 0; fpsT = 0; }
+  const stm = Math.round(me.stam * 2) / 2;
+  if (stm !== stamShown) { stamShown = stm; stamEl.style.transform = 'scaleX(' + stm / STAM.max + ')'; stamBox.classList.toggle('low', stm < STAM.low); stamBox.classList.toggle('full', stm >= STAM.max); stamBox.setAttribute('aria-valuenow', Math.round(stm)); }
+  const hp = Math.ceil(me.hp); if (hp !== hpShown) { hpShown = hp; hpEl.style.transform = 'scaleX(' + hp / 100 + ')'; hpEl.style.background = hpColor(hp); hpNum.textContent = hp; hpBox.setAttribute('aria-valuenow', hp); hpBox.classList.toggle('bad', hp <= 25); }
+  // awakening bar: fills as you fight, drains while you're awakened
+  const aw = Math.round(me.aw * 2) / 2, on = me.awT > 0, full = !on && aw >= AWAKEN.max;
+  if (aw !== awShown || on !== awOn) { awShown = aw; awOn = on; awEl.style.transform = 'scaleX(' + aw / AWAKEN.max + ')'; awBox.classList.toggle('full', full); awBox.setAttribute('aria-valuenow', Math.round(aw)); awHint.hidden = !full; }
+  plate.update(dt, on, low);
+  const L = on ? AWAKE_MOVES : MOVES, ci = on ? 1 : 0;
+  for (let i = 0; i < 4; i++) {
+    const S = slots[i], c = Math.max(0, me.cds[ci][i]), again = !on && i === 1 && !!me.again && !me.again.T.ko, text = c > 0 && !again && set.cooldowns ? (c >= 1 ? Math.ceil(c) : c.toFixed(1)) : '';
+    if (S.shown !== L[i].name) { S.shown = L[i].name; S.name.textContent = S.shown; }
+    S.fill.style.transform = 'scaleY(' + (again ? me.again.t / MOVES[1].twice : Math.min(1, c / me.cdMax[ci][i])) + ')';
+    if (S.time.textContent !== String(text)) S.time.textContent = text;
+    if (S.more.hidden === again) { S.more.hidden = !again; S.el.classList.toggle('again', again); }
+  }
+  // M4 hint: shows which finisher your camera is aiming right now, lit up when it's ready
+  const m4 = !!(me.combo === 3 || (me.attack && me.attack.kind === 2 && me.attack.hit)), up = camPitch < LOOK_UP, key = (m4 ? 1 : 0) + (up ? 2 : 0);
+  if (key !== m4Shown) { m4Shown = key; aimEl.hidden = !m4; aimEl.classList.toggle('up', up); }
+  const inClash = !!clash;
+  if (inClash !== wasClash) { wasClash = inClash; document.body.classList.toggle('cinema', inClash); if (inClash) { const [l, r] = clashEl.querySelectorAll('.names span'); const foe = clash.att === me ? clash.def : clash.att; l.textContent = me.f.style.name; r.textContent = foe.f.style.name; } }
+  // marker on whoever you're locked onto
+  const lk = lock && !clash ? lock.d : null;
+  if (reticle.hidden === !!lk) reticle.hidden = !lk;
+  if (lk) { const [x, y, on] = toScreen(v3.copy(lk.pos).setY(lk.pos.y + (lk.lie > 0.5 ? 0.8 : 3))); reticle.style.transform = `translate(${x}px,${y}px)`; reticle.style.opacity = on ? 1 : 0; reticle.classList.toggle('hard', lock.hard); }
+  const showClash = !!clash && clash.phase === 'clash';
+  if (clashEl.hidden === showClash) clashEl.hidden = !showClash;
+  if (showClash) {
+    // left = you, right = them; the knob moves toward whoever is losing
+    const mine = clash.att === me ? -clash.power : clash.power;
+    const p = 50 + mine * 50;
+    clashKnob.style.left = p + '%'; clashL.style.width = p + '%';
+    clashEl.classList.toggle('danger', mine < -0.45); clashEl.classList.toggle('winning', mine > 0.45);
+    const word = clash.locked ? 'PUSH' : 'CLASH'; if (clashWord.textContent !== word) { clashWord.textContent = word; clashWord.style.animation = 'none'; void clashWord.offsetWidth; clashWord.style.animation = ''; }
+  }
+  const canE = me.down > 0 && canClash(me, me.lastHitBy);
+  if (promptEl.hidden === canE) promptEl.hidden = !canE;
+  // your title floats over your head
+  if (set.names && !clash && !me.ko && ui.open !== 'emotes') { const [x, y, on] = toScreen(v3.copy(me.pos).setY(me.pos.y + (me.lie > 0.5 ? 2 : 6.1))); titleEl.style.display = on ? '' : 'none'; titleEl.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } else titleEl.style.display = 'none';
+  dummies.forEach((d, i) => {
+    const [x, y, on] = toScreen(v3.copy(d.pos).setY(d.pos.y + 6.3));
+    const b = hpBars[i];
+    b.style.display = on && !d.ko && !clash ? '' : 'none';
+    b.style.transform = `translate(${x - 30}px,${y}px)`;
+    if (b.hp !== d.hp) { b.hp = d.hp; b.firstChild.style.width = d.hp + '%'; b.firstChild.style.background = hpColor(d.hp); }
+  });
+  for (const o of pops) {
+    if (o.t <= 0) { o.el.style.display = 'none'; continue; }
+    o.t -= dt;
+    o.p.y += dt * 2.5;
+    const [x, y, on] = toScreen(o.p);
+    o.el.style.display = on ? '' : 'none';
+    o.el.style.opacity = Math.min(1, o.t * 3);
+    o.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
+}
+
+// Shadows follow the player, leaning toward where the camera looks. Moving in whole
+// shadow pixels stops the edges from shimmering.
+const sunR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIR).normalize(), sunU = new THREE.Vector3().crossVectors(SUN_DIR, sunR), sunT = new THREE.Vector3();
+function aimSun() {
+  sunT.set(me.pos.x - Math.sin(view.yaw) * 34, 0, me.pos.z - Math.cos(view.yaw) * 34);
+  const px = SHADOW * 2 / sun.shadow.mapSize.x, r = sunT.dot(sunR), u = sunT.dot(sunU);
+  sunT.addScaledVector(sunR, Math.round(r / px) * px - r).addScaledVector(sunU, Math.round(u / px) * px - u);
+  sun.target.position.copy(sunT);
+  sun.position.copy(sunT).addScaledVector(SUN_DIR, 170);
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = new THREE.Vector3();
+let shoulder = 0, roll = 0, lastCut = 0;
+const view = { yaw: 0, pitch: 0.3, dist: 17 };
+const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+let paused = false, playT = 0;
+function frame() {
+  if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
+  let dt = Math.min(clock.getDelta(), 0.05);
+  const real = dt;
+  if (slow) dt *= 0.25;
+  if (tsT > 0) { tsT -= real; dt *= tsScale; }
+  if (paused) dt = 0;
+  if (hitstop > 0) { hitstop -= real; dt = 0; }
+  if (dt > 0) {
+    CLASH.rest -= dt;
+    stepPlayer(dt);
+    for (const d of dummies) stepDummy(d, dt);
+    if (clash && stepClash(clash, dt, moveCtx, { def: clash.def === me ? 0 : 6.5, att: clash.att === me ? 0 : 6.5 })) { save.add('clashes'); if (clash.winner === me) save.add('clashWins'); clash = null; }
+    if ((playT += dt) >= 5) { save.add('time', playT); playT = 0; }
+  }
+  if (dt > 0) stepSound();
+  syncFighter(me, dt);
+  for (const d of dummies) syncFighter(d, dt);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); mfx.update(dt); awk.update(dt);
+  map.update(dt, me.pos);
+  clashFx.update(dt, camera);
+  stepMood(real);
+  stepLock(real);
+
+  // camera: follows the player, or a move's cinematic shot (cine), blending smoothly between them
+  // a cut jumps straight to the new shot
+  const cut = cine && cine.cut && cine.cut !== lastCut; if (cine && cine.cut) lastCut = cine.cut;
+  const kc = cut ? 1 : 1 - Math.exp(-real * (cine ? cine.cut ? 11 : 7 : 5));
+  const want = cine ? cine.look : tmp.set(me.pos.x, me.pos.y + 4.2 + set.camH + (shiftLock ? set.slY : 0), me.pos.z);
+  if (!cine && lock && (lock.hard || fighting())) { lockV.set(lock.d.pos.x - me.pos.x, (lock.d.pos.y - me.pos.y) * 0.6, lock.d.pos.z - me.pos.z).multiplyScalar(0.3).clampLength(0, 5); lockS.lerp(lockV, 1 - Math.exp(-real * 6)); }
+  else lockS.multiplyScalar(Math.exp(-real * 6));
+  // shift lock sits over the right shoulder
+  shoulder += ((shiftLock && !cine ? set.slX : 0) - shoulder) * (1 - Math.exp(-real * 10));
+  if (!cine) { want.add(lockS); want.x += Math.cos(view.yaw) * shoulder; want.z -= Math.sin(view.yaw) * shoulder; }
+  camT.lerp(want, cine ? kc : 1 - Math.exp(-real * 28));
+  view.yaw += wrap((cine ? cine.yaw : camYaw) - view.yaw) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
+  view.pitch += ((cine ? cine.pitch : camPitch) - view.pitch) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
+  view.dist += ((cine ? cine.dist : camD) - view.dist) * kc;
+  const fovT = cine && cine.fov ? cine.fov : sprint && Math.hypot(me.vel.x, me.vel.z) > 26 ? set.fov + 9 : me.dashT > 0 ? set.fov + 4 : set.fov;
+  if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * kc; camera.updateProjectionMatrix(); }
+  const t = camT, camDist = view.dist;
+  camera.position.set(
+    t.x + Math.sin(view.yaw) * Math.cos(view.pitch) * camDist,
+    t.y + Math.sin(view.pitch) * camDist,
+    t.z + Math.cos(view.yaw) * Math.cos(view.pitch) * camDist);
+  map.clampCamera(camera.position);
+  // shake is a fast wobble that dies away, and light hits nudge the view forward
+  shakeT += real;
+  if (shake > 0) { shake -= real; const s = set.shake ? Math.max(0, shake) * 0.5 : 0; camera.position.x += Math.sin(shakeT * 71) * s * Math.cos(view.yaw); camera.position.z -= Math.sin(shakeT * 71) * s * Math.sin(view.yaw); camera.position.y += Math.sin(shakeT * 89 + 1) * s * 0.8; }
+  if (kick > 0.002) { kick *= Math.exp(-real * 13); camera.position.lerp(t, kick * 0.16); }
+  camera.lookAt(t);
+  roll += ((cine && cine.roll || 0) - roll) * kc;
+  if (Math.abs(roll) > 0.0005) camera.rotateZ(roll);
+  map.see(camera, me.pos);
+  aimSun();
+
+  renderer.render(scene, camera);
+  if (flashV > 0.01) { flashV *= Math.exp(-real * 7); flashEl.style.opacity = Math.min(1, flashV).toFixed(3); } else if (flashEl.style.opacity !== '0') flashEl.style.opacity = '0';
+  hud(real);
+}
+
+// ---------- start ----------
+// a setting changed in the menu
+function setting(k) {
+  if (k === 'sound' || k === 'vol') { sfx.set(set.vol, !set.sound); if (k === 'vol' && me) say('hit', 0.8); }
+  if (k === 'fast' || k === 'potato' || k === 'vfx') { low = set.fast || set.potato; applyQuality(); }
+  if (k === 'blood') { blood.set(set.blood); if (!set.blood) for (const f of [me, ...dummies]) f.scars.noBlood(); }
+  if (k === 'marks' && !set.marks) for (const f of [me, ...dummies]) f.scars.clear();
+  if (k === 'shiftLock' && !set.shiftLock && shiftLock) setShiftLock(false);
+  if (k === 'ring' || k === 'ringSize') { const c = $('cross'); c.style.display = set.ring ? '' : 'none'; c.style.scale = set.ringSize; }
+  if (k === 'players' && ui) ui.drawPeople();
+  if (k === 'autoRun' && !set.autoRun) sprint = false;
+}
+// buttons in Settings > Training. peek = only report how it's set now
+function tool(name, peek) {
+  if (name === 'walk') { if (peek) return walkers; walkers = !walkers; for (const d of dummies) d.walk = false; }
+  if (name === 'slow') { if (peek) return slow; slow = !slow; }
+  if (name === 'style') { if (peek) return me.f.style.name; me.f.style = me.f.style === STYLES.dragon ? STYLES.brawler : STYLES.dragon; }
+  if (peek) return undefined;
+  if (name === 'reset') { resetDummies(); ui.toast('Dummies reset'); }
+  if (name === 'awaken') { if (me.awT <= 0) me.aw = AWAKEN.max; ui.toast('Awakening ready', 'Press G'); }
+  if (name === 'clash') { for (const d of dummies) d.hp = CLASH.maxHp; CLASH.force = true; ui.toast('Knock a dummy down to clash'); }
+}
+let lockBack = false;
+const hooks = {
+  setting, tool, look: dress, emote: startEmote,
+  // menus need the mouse, so shift lock lets go and comes back after
+  menu: open => { held = false; if (open) { if (shiftLock) { lockBack = true; setShiftLock(false); } } else if (lockBack) { lockBack = false; setShiftLock(true); } },
+  players: () => [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
+};
+
+await step(70, 'Calling in the fighters');
+loadParts().then(async parts => {
+  await step(80, 'Getting the effects ready');
+  H = parts.dims.H;
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera;
+  blood = new Blood(scene, map.groundY); blood.low = low;
+  fx.ground = map.baseY; fx.dent = map.groundY;
+  map.fx = fx;
+  clashFx = new ClashFX(scene, low);
+  map.onShake = (x, z, v) => { const d = Math.hypot(x - me.pos.x, z - me.pos.z); if (d < 60) shake = Math.max(shake, v * (1 - d / 60)); };
+  const hero = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon);
+  dressDragonSlayer(hero);
+  me = makeEntity(hero, map.spawn[0], map.spawn[1]);
+  me.pos.y = map.groundY(me.pos.x, me.pos.z);
+  me.yaw = Math.PI;
+  for (const [x, z] of map.dummySpots.slice(0, 2)) {
+    const d = makeEntity(new Fighter(parts, { skin: 0xb9bec6, shirt: 0x7a3434, pants: 0x3a3d45 }, STYLES.brawler), x, z);
+    addAura(d.f, RED, 0xffb3a6, 0);
+    d.yaw = Math.PI / 2;   // face the middle of the crater
+    dummies.push(d);
+    const bar = document.createElement('div'); bar.className = 'hp'; bar.appendChild(document.createElement('i'));
+    $('ui').appendChild(bar); hpBars.push(bar);
+  }
+  await step(88, 'Suiting up Dragon Slayer');
+  wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
+  ui = createUI({ save, renderer, parts, hooks }); dress(); save.check();
+  plate = new NamePlate($('plate'), DRAGON_SLAYER.name);
+  renderer.compile(scene, camera);      // get every effect ready now, so the first move doesn't stutter
+  await step(95, 'Stepping into the square');
+  frame();                    // the first frame is the slow one, so it happens behind the loading screen
+  await nextPaint(); await nextPaint(); loading.done();
+}).catch(err => {
+  console.error(err);
+  loading.fail('Could not load the fighters. Check your internet.');
+});

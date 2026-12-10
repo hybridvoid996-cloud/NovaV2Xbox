@@ -1,0 +1,95 @@
+/* Loading screen. Everything that moves only uses transform and opacity, so it keeps running
+   smoothly while the game is busy building the map behind it. */
+#load{--t:2.6s;position:fixed;inset:0;z-index:50;overflow:hidden;background:#0c0716;color:#fff;font-family:"Nova Inter",system-ui,"Segoe UI",sans-serif;user-select:none;cursor:default}
+#load i{position:absolute;display:block;pointer-events:none}
+#load .stage{position:absolute;inset:-3%;animation:ldShake var(--t) linear infinite}
+/* his side violet, the rival's side red, cut by a slanted line */
+#load .side{inset:0;background:linear-gradient(105deg,#2b1263 0,#1a0c3d 30%,#0e0820 49.8%,#1d0810 50.2%,#4a0f16 74%,#7a1a1c 100%)}
+#load .lines{left:50%;top:52%;width:240vmax;height:240vmax;margin:-120vmax;opacity:.5;background:repeating-conic-gradient(from 0deg,rgba(190,160,255,.34) 0 .5deg,transparent .9deg 4.1deg,rgba(255,255,255,.2) 4.3deg 4.6deg,transparent 5deg 9.4deg);-webkit-mask:radial-gradient(circle,transparent 11%,#000 34%);mask:radial-gradient(circle,transparent 11%,#000 34%);animation:ldLines .48s steps(3) infinite}
+#load .dots{inset:0;opacity:.2;background:radial-gradient(circle,#000 34%,transparent 38%) 0 0/9px 9px;-webkit-mask:linear-gradient(0deg,#000,transparent 60%);mask:linear-gradient(0deg,#000,transparent 60%)}
+
+/* the fighters */
+#load .f{position:absolute;bottom:-9%;width:min(104vh,74vw);height:min(104vh,74vw)}
+#load .hero{left:calc(50% - min(100vh,66vw));animation:ldHero var(--t) infinite}
+#load .foe{right:calc(50% - min(100vh,66vw));animation:ldFoe var(--t) infinite}
+#load .f img{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,transparent,#000 9% 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9% 91%,transparent)}
+#load .a{animation:ldA var(--t) infinite}
+#load .b{opacity:0;animation:ldB var(--t) infinite}
+
+/* impact bursts: one on him, one on the rival */
+#load .boom{width:46vmin;height:46vmin;margin:-23vmin;opacity:0}
+#load .boom::before,#load .boom::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,56% 31%,76% 9%,68% 37%,100% 33%,73% 51%,96% 70%,66% 65%,71% 97%,52% 71%,34% 100%,35% 68%,5% 79%,28% 54%,0 40%,32% 38%,20% 10%,44% 32%)}
+#load .boom::before{background:var(--c)}
+#load .boom::after{inset:20%;background:#fff;rotate:14deg}
+#load .b1{--c:#8d5cff;left:78%;top:57%;animation:ldBoom1 var(--t) infinite}
+#load .b2{--c:#ff4a36;left:22%;top:57%;animation:ldBoom2 var(--t) infinite}
+#load .cut{left:50%;top:50%;width:150vmax;height:1.1vmin;margin:-.5vmin -75vmax;background:linear-gradient(90deg,transparent,#fff 45% 55%,transparent);opacity:0}
+#load .c1{animation:ldCut1 var(--t) infinite}
+#load .c2{animation:ldCut2 var(--t) infinite}
+#load .flash{inset:0;background:#fff;opacity:0}
+
+/* sparks drifting up */
+#load .sp{bottom:-4%;width:.7vmin;height:1.9vmin;background:#b79cff;opacity:0;animation:ldUp 3s linear infinite}
+#load .sp.r{background:#ff7a5e}
+
+/* middle */
+#load .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,88vw);text-align:center}
+#load .shade{left:50%;top:50%;width:min(760px,120vw);height:390px;translate:-50% -50%;background:radial-gradient(closest-side,rgba(8,4,18,.88) 35%,rgba(8,4,18,.55) 68%,transparent)}
+#load h1{margin:0;font-style:italic;font-weight:900;line-height:.86;letter-spacing:-.03em;text-transform:uppercase;font-size:clamp(38px,8.6vmin,78px);text-shadow:.06em .06em 0 #3a1a8c,.1em .1em 0 #0b0518}
+#load h1 small{display:block;margin-bottom:.1em;font-size:.46em;letter-spacing:.02em;color:#c9b4ff}
+#load .track{position:relative;height:20px;margin:26px 8px 9px;background:rgba(6,3,14,.9);border:2px solid #fff;transform:skewX(-24deg);overflow:hidden}
+#load .fill{inset:0;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#5b2fe0,#a582ff);transition:transform .25s linear}
+#load .shine{top:0;bottom:0;left:0;width:26%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:ldShine 1.3s linear infinite}
+#load .info{display:flex;justify-content:space-between;margin:0 4px;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000}
+#load .info b{font-variant-numeric:tabular-nums}
+#load .tip{margin:20px 0 0;min-height:2.7em;font-size:14px;line-height:1.35;font-weight:500;color:#d8d2e8;text-shadow:0 1px 3px #000}
+#load .tip kbd{padding:1px 6px;background:#fff;color:#170c2c;font:700 12px/1.4 "Nova Inter",system-ui,sans-serif}
+#load button{margin-top:14px;padding:10px 28px;border:0;background:#7250ea;color:#fff;font:800 15px/1.2 "Nova Inter",system-ui,sans-serif;cursor:pointer}
+#load button:hover{background:#8565f5}
+#load button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#load [hidden]{display:none}
+#load.bad .track,#load.bad .tip,#load.bad .info b{display:none}
+#load.bad .info{justify-content:center;margin-top:24px;font-size:16px}
+
+/* done: both swing at once, one white hit, and you're in the game */
+#load.done{pointer-events:none;animation:ldOut .55s cubic-bezier(.5,0,.9,.6) forwards}
+#load.done .hero{animation:ldInL .55s forwards}
+#load.done .foe{animation:ldInR .55s forwards}
+#load.done .a{animation:none;opacity:1}
+#load.done .b{animation:none;opacity:0}
+#load.done .flash{animation:ldFlash .55s forwards}
+#load.done .mid{opacity:0;transition:opacity .16s}
+
+@keyframes ldA{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+@keyframes ldB{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+/* 0% = he hits, 50% = the rival hits back */
+@keyframes ldHero{0%{transform:translateX(-9%) scale(.97)}4%{transform:translateX(7%) scale(1.06)}44%{transform:translateX(2%) scale(1.02)}49.9%{transform:translateX(-3%)}50%{transform:translateX(0)}54%{transform:translateX(-11%) rotate(-5deg)}70%,96%{transform:translateX(-6%) rotate(-1deg)}100%{transform:translateX(-9%) scale(.97)}}
+@keyframes ldFoe{0%{transform:translateX(0)}4%{transform:translateX(12%) rotate(8deg)}44%{transform:translateX(7%) rotate(4deg)}49.9%{transform:translateX(9%)}50%{transform:translateX(9%) scale(.97)}54%{transform:translateX(-7%) scale(1.06)}94%{transform:translateX(-2%) scale(1.02)}100%{transform:translateX(0)}}
+@keyframes ldBoom1{0%,2%{opacity:0;transform:scale(.25) rotate(-20deg)}5%{opacity:1;transform:scale(1.1) rotate(0)}13%{opacity:.9;transform:scale(1.22) rotate(6deg)}19%,100%{opacity:0;transform:scale(1.5) rotate(10deg)}}
+@keyframes ldBoom2{0%,52%{opacity:0;transform:scale(.25) rotate(20deg)}55%{opacity:1;transform:scale(1.1) rotate(0)}63%{opacity:.9;transform:scale(1.22) rotate(-6deg)}69%,100%{opacity:0;transform:scale(1.5) rotate(-10deg)}}
+@keyframes ldCut1{0%,2%{opacity:0;transform:rotate(-19deg) scaleX(.1)}5%{opacity:.95;transform:rotate(-19deg) scaleX(1)}15%,100%{opacity:0;transform:rotate(-19deg) scale(1,.1)}}
+@keyframes ldCut2{0%,52%{opacity:0;transform:rotate(21deg) scaleX(.1)}55%{opacity:.95;transform:rotate(21deg) scaleX(1)}65%,100%{opacity:0;transform:rotate(21deg) scale(1,.1)}}
+@keyframes ldShake{0%,3%,14%,53%,64%,100%{transform:none}5%{transform:translate(1.1%,-.7%)}7%{transform:translate(-.9%,.6%)}9%{transform:translate(.5%,.4%)}11%{transform:translate(-.3%,-.2%)}55%{transform:translate(-1.1%,-.7%)}57%{transform:translate(.9%,.6%)}59%{transform:translate(-.5%,.4%)}61%{transform:translate(.3%,-.2%)}}
+@keyframes ldLines{to{transform:rotate(14.1deg)}}
+@keyframes ldUp{0%{opacity:0;transform:translate(0,0) rotate(20deg)}12%{opacity:1}75%{opacity:.8}100%{opacity:0;transform:translate(7vw,-105vh) rotate(160deg)}}
+@keyframes ldShine{from{transform:translateX(-110%)}to{transform:translateX(420%)}}
+@keyframes ldOut{0%,45%{opacity:1}100%{opacity:0}}
+@keyframes ldInL{30%,100%{transform:translateX(24%) scale(1.3)}}
+@keyframes ldInR{30%,100%{transform:translateX(-24%) scale(1.3)}}
+@keyframes ldFlash{0%,14%{opacity:0}30%,100%{opacity:.9}}
+
+/* square-ish windows: keep the faces clear of the title */
+@media (max-aspect-ratio:3/2){#load .f{bottom:-15%;width:66vw;height:66vw}#load .hero{left:-13vw}#load .foe{right:-13vw}#load .boom{top:66%}}
+/* phones held upright: fighters sit above and below the bar */
+@media (max-aspect-ratio:4/5){
+ #load .f{width:112vw;height:112vw}
+ #load .hero{left:-34vw;bottom:-6%}
+ #load .foe{right:-34vw;bottom:auto;top:-2%}
+ #load .boom.b1{left:72%;top:26%}#load .boom.b2{left:28%;top:74%}
+ #load .side{background:linear-gradient(-14deg,#2b1263 0,#1a0c3d 30%,#0e0820 49.8%,#1d0810 50.2%,#4a0f16 74%,#7a1a1c 100%)}
+}
+@media (max-height:420px){#load .tip{display:none}#load .track{margin-top:16px}}
+@media (prefers-reduced-motion:reduce){
+ #load :is(.stage,.lines,.f,.a,.b,.boom,.cut,.sp,.shine),#load.done,#load.done *{animation:none!important}
+ #load.done{opacity:0;transition:opacity .3s}
+}

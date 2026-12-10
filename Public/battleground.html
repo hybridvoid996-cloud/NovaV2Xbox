@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova BattleGround</title>
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;background:#1b1e24;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8eaee}
+ #bg-canvas{display:block;width:100%;height:100%;outline:none}
+ #ui{position:fixed;inset:0;pointer-events:none}
+ .credit{position:fixed;left:12px;bottom:10px;font-size:11px;color:rgba(255,255,255,.6)}
+ .credit a{color:inherit}
+ .hp{position:absolute;left:0;top:0;width:60px;height:6px;background:rgba(0,0,0,.55);border-radius:3px;overflow:hidden}
+ .hp i{display:block;height:100%;width:100%;background:#4cc28a;transition:width .12s}
+ .pop{position:absolute;left:0;top:0;display:none;font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6)}
+ .pop.big{font-size:26px;color:#ff6b5e}
+ .bar{position:fixed;left:50%;bottom:16px;translate:-50%;display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:"Nova Inter",system-ui,sans-serif}
+ #plate{width:400px;height:96px;margin-bottom:-27px;position:relative;z-index:1;display:block}
+ .awbar{position:relative;width:332px;height:15px;background:rgba(10,10,14,.8);border:2px solid #0a0b0e;transform:skewX(-24deg);overflow:hidden}
+ .awbar i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#f0564c,#b3201c);transition:transform .15s}
+ .awbar.full{border-color:#ffb3a8;animation:awpulse .7s ease-in-out infinite alternate}
+ .awbar.full i{background:linear-gradient(#ff8d7d,#e0302a)}
+ .awake .awbar i{background:linear-gradient(90deg,#6a2bf0,#c06bff 60%,#f4e2ff)}
+ @keyframes awpulse{from{box-shadow:0 0 2px 1px rgba(255,80,60,.5)}to{box-shadow:0 0 16px 5px rgba(255,80,60,.85)}}
+ #awhint{position:absolute;bottom:100%;margin-bottom:-14px;white-space:nowrap;font-weight:800;font-size:14px;text-shadow:0 1px 3px #000,0 0 3px #000}
+ #awhint[hidden]{display:none}
+ #awhint kbd{display:inline-block;padding:1px 8px;margin-right:5px;border-radius:3px;background:#fff;color:#1a1030;font:800 14px/1.3 system-ui,sans-serif}
+ #vital{position:fixed;right:12px;top:12px;width:290px;height:22px;box-sizing:border-box;background:rgba(10,10,14,.85);border:2px solid #0a0b0e;border-radius:5px;overflow:hidden;pointer-events:none}
+ #vital i{position:absolute;inset:0;transform-origin:left;background:#46d184;transition:transform .15s,background .25s}
+ #vital b{position:absolute;inset:0;display:grid;place-items:center;font:800 13px/1 "Nova Inter",system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
+ #vital.bad{animation:hurtp .5s ease-in-out infinite alternate}
+ @keyframes hurtp{to{border-color:#ff5a50;box-shadow:0 0 12px 2px rgba(255,60,50,.7)}}
+ @media (max-width:1000px){#vital{width:220px}}
+ .stam{width:300px;height:6px;margin-top:3px;background:rgba(10,10,14,.85);border:2px solid #0a0b0e;transform:skewX(-24deg);overflow:hidden;transition:opacity .3s}
+ .stam.full{opacity:0}
+ .stam i{display:block;height:100%;background:#dfe6f2;transform-origin:left;transition:background .25s}
+ .stam.low i{background:#7f8796}.stam.low{border-color:#8a2f2a;animation:tired .7s ease-in-out infinite alternate}
+ @keyframes tired{to{border-color:#e0574c}}
+ .slots{display:flex;gap:6px;margin-top:8px}
+ .slot{position:relative;width:74px;height:74px;box-sizing:border-box;background:rgba(14,14,18,.62);border:2px solid rgba(255,255,255,.16);overflow:hidden}
+ .slot .key{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:13px;line-height:1;font-weight:800;text-shadow:0 1px 2px #000;z-index:1}
+ .slot .slotname{position:absolute;inset:14px 2px 0;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.15;font-weight:700;text-shadow:0 1px 2px #000,0 0 4px #000}
+ .slot .fill{position:absolute;inset:0;background:linear-gradient(#e5484d,#a8282d);transform-origin:bottom;transform:scaleY(0)}
+ .slot .time{position:absolute;right:4px;bottom:3px;font-weight:800;font-size:12px;line-height:1;text-shadow:0 1px 2px #000,0 0 2px #000;font-variant-numeric:tabular-nums}
+ .slot small{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10px;font-weight:800;text-transform:uppercase;text-shadow:0 1px 2px #000}
+ .slot small[hidden]{display:none}
+ .slot.again{border-color:#fff}.slot.again .fill,.awake .slot .fill{background:linear-gradient(#9b5cff,#5a1fd0)}
+ .slot.again .slotname{inset:10px 2px 10px}
+ .awake .slot{border-color:#a56bff;background:rgba(44,18,92,.72)}
+ #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0%,#f4f1fb 45%,rgba(214,205,240,.7) 100%);mix-blend-mode:screen}
+ #clash{position:fixed;inset:0;pointer-events:none}
+ #clash[hidden],#prompt[hidden],#reticle[hidden]{display:none}
+ #clash b{position:absolute;left:50%;top:15%;font:italic 900 clamp(56px,11vw,120px)/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:-.02em;color:#fff;transform:translate(-50%,-50%) rotate(-5deg);text-shadow:5px 5px 0 #2a1259,0 0 34px rgba(150,100,255,.8);opacity:0;animation:clashWord .8s cubic-bezier(.1,.9,.2,1) forwards}
+ @keyframes clashWord{0%{opacity:0;transform:translate(-50%,-50%) rotate(-5deg) scale(3.2)}18%{opacity:1;transform:translate(-50%,-50%) rotate(-5deg) scale(1)}70%{opacity:1;transform:translate(-50%,-50%) rotate(-5deg) scale(.96)}100%{opacity:0;transform:translate(-50%,-50%) rotate(-5deg) scale(.9)}}
+ #clash .meter{position:absolute;left:50%;bottom:calc(9vh + 16px);width:min(560px,82vw);transform:translateX(-50%)}
+ #clash .names{display:flex;justify-content:space-between;margin:0 4px 5px;font:italic 800 15px/1 system-ui,sans-serif;text-shadow:0 1px 3px #000}
+ #clash .names span:first-child{color:#cdb9ff}#clash .names span:last-child{color:#ffb3a8}
+ #clash .tug{position:relative;height:20px;transform:skewX(-18deg);background:linear-gradient(90deg,#a3261c,#ff5a4a);border:2px solid #0b0814}
+ #clash .tug::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(8,5,18,.45) calc(10% - 2px) 10%)}
+ #clash .tug .l{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#a582ff,#5b2fe0)}
+ #clash .tug .knob{position:absolute;z-index:1;top:-9px;width:7px;height:38px;margin-left:-3px;left:50%;background:#fff;box-shadow:0 0 14px 3px rgba(220,200,255,.9)}
+ #clash small{display:block;margin-top:12px;text-align:center;font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+ #clash kbd{display:inline-block;margin-right:4px;padding:3px 10px;border-radius:4px;background:#fff;color:#1a1030;font:800 16px/1.2 system-ui,sans-serif;box-shadow:0 4px 0 #8d7fb5;animation:mash .16s steps(2,jump-none) infinite}
+ @keyframes mash{to{transform:translateY(3px);box-shadow:0 1px 0 #8d7fb5}}
+ #clash.danger .meter{animation:rattle .07s infinite alternate}
+ @keyframes rattle{from{margin-left:-2px}to{margin-left:2px}}
+ #clash.winning .knob{box-shadow:0 0 22px 7px rgba(160,120,255,.95)}
+ .bar,#vital,.people,.topbar,.hp{transition:opacity .2s}.shot .bar,.shot #vital,.shot .people,.shot .topbar,.shot .hp,.shot #reticle,.shot #cross{opacity:0!important}
+ .cine{position:fixed;left:0;right:0;height:9vh;background:#000;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ .cine.top{top:0;transform:translateY(-100%)}.cine.bot{bottom:0;transform:translateY(100%)}
+ .cinema .cine{transform:none}.cinema .bar,.cinema #vital,.cinema .credit,.cinema #cross{visibility:hidden}
+ #aim{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:18px 0 0 -13px;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}#aim[hidden]{display:none}#aim.up{margin-top:-44px;rotate:180deg}
+ #cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.4);opacity:0;pointer-events:none}
+ .shiftlock #cross{opacity:.95}
+ #reticle{position:fixed;left:0;top:0;pointer-events:none}
+ #reticle i{position:absolute;width:11px;height:11px;border:solid #b89cff;border-width:3px 0 0 3px;filter:drop-shadow(0 0 3px rgba(60,20,140,.9));animation:lockIn .22s ease-out}
+ #reticle i:nth-child(1){left:-30px;top:-34px}#reticle i:nth-child(2){left:19px;top:-34px;rotate:90deg}#reticle i:nth-child(3){left:19px;top:23px;rotate:180deg}#reticle i:nth-child(4){left:-30px;top:23px;rotate:270deg}
+ #reticle.hard i{border-color:#fff}
+ @keyframes lockIn{from{opacity:0;scale:2.6}}
+ @media (prefers-reduced-motion:reduce){.stam.low,.awbar.full,#vital.bad,#clash kbd,#clash.danger .meter{animation:none}}
+ #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
+ #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
+</style>
+<link rel="stylesheet" href="/src/battleground/ui.css?v=3">
+<link rel="stylesheet" href="/src/battleground/loading.css?v=2">
+</head>
+<body>
+<canvas id="bg-canvas" tabindex="0" aria-label="Nova BattleGround test area"></canvas>
+<div id="load">
+ <div class="stage" aria-hidden="true">
+  <i class="side"></i><i class="lines"></i><i class="dots"></i>
+  <div class="f foe"><img class="b" src="/Img/battleground/load-foe-hit.webp" alt="" draggable="false"><img class="a" src="/Img/battleground/load-foe-hurt.webp" alt="" draggable="false"></div>
+  <div class="f hero"><img class="a" src="/Img/battleground/load-hero-hit.webp" alt="" draggable="false"><img class="b" src="/Img/battleground/load-hero-guard.webp" alt="" draggable="false"></div>
+  <i class="shade"></i><i class="boom b1"></i><i class="boom b2"></i><i class="cut c1"></i><i class="cut c2"></i>
+  <i class="sp" style="left:1%;animation-delay:-0.00s;animation-duration:2.10s"></i><i class="sp" style="left:38%;animation-delay:-0.83s;animation-duration:2.71s"></i><i class="sp r" style="left:75%;animation-delay:-1.66s;animation-duration:3.32s"></i><i class="sp" style="left:12%;animation-delay:-2.49s;animation-duration:2.23s"></i><i class="sp r" style="left:49%;animation-delay:-0.32s;animation-duration:2.84s"></i><i class="sp r" style="left:86%;animation-delay:-1.15s;animation-duration:3.45s"></i><i class="sp" style="left:23%;animation-delay:-1.98s;animation-duration:2.36s"></i><i class="sp r" style="left:60%;animation-delay:-2.81s;animation-duration:2.97s"></i><i class="sp" style="left:-3%;animation-delay:-0.64s;animation-duration:3.58s"></i><i class="sp" style="left:34%;animation-delay:-1.47s;animation-duration:2.49s"></i><i class="sp r" style="left:71%;animation-delay:-2.30s;animation-duration:3.10s"></i><i class="sp" style="left:8%;animation-delay:-0.13s;animation-duration:3.71s"></i><i class="sp" style="left:45%;animation-delay:-0.96s;animation-duration:2.62s"></i><i class="sp r" style="left:82%;animation-delay:-1.79s;animation-duration:3.23s"></i><i class="sp" style="left:19%;animation-delay:-2.62s;animation-duration:2.14s"></i><i class="sp r" style="left:56%;animation-delay:-0.45s;animation-duration:2.75s"></i>
+ </div>
+ <div class="mid">
+  <h1><small>Nova</small>BattleGround</h1>
+  <div class="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i class="fill"></i><i class="shine"></i></div>
+  <div class="info"><span role="status">Loading the game</span><b>0%</b></div>
+  <p class="tip"></p>
+  <button type="button" hidden>Try again</button>
+ </div>
+ <i class="flash" aria-hidden="true"></i>
+</div>
+<script>
+// Loading screen. The game calls nbgLoad.to(percent, text) as it finishes each step.
+(function () {
+  var box = document.getElementById('load'), fill = box.querySelector('.fill'), track = box.querySelector('.track'), txt = box.querySelector('.info span'), pct = box.querySelector('.info b'), tip = box.querySelector('.tip'), again = box.querySelector('button');
+  var TIPS = [
+    [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Stand close before you use it.'], ['2', 'is Ghost Kick. Press it again while they fly to slam them down.'], ['G', 'awakens you when the red bar is full. Every move gets stronger.'], ['Q', 'dashes. Run into someone to start a combo.'],
+    ['F', 'blocks. Hold it when you see a swing coming.'], ['Shift', 'locks your camera so you always face where you look.'], ['B', 'opens your emotes. KO emotes next to a knocked out fighter give bonus XP.'],
+    [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], [null, 'You unlock a new emote every 10 KOs.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
+  ];
+  var at = 0, goal = 45, real = false, t0 = performance.now(), n = Math.floor(Math.random() * TIPS.length), tick, tips;
+  function showTip() { var t = TIPS[n++ % TIPS.length]; tip.textContent = t[1]; if (t[0]) { var k = document.createElement('kbd'); k.textContent = t[0]; tip.prepend(k, ' '); } }
+  function draw() { fill.style.transform = 'scaleX(' + at / 100 + ')'; var p = Math.round(at); pct.textContent = p + '%'; track.setAttribute('aria-valuenow', p); }
+  // while files download the bar creeps up; after that it follows the real steps
+  tick = setInterval(function () { at += (goal - at) * (real ? 0.3 : 0.018); draw(); }, 50);
+  tips = setInterval(showTip, 4200); showTip();
+  function stop() { clearInterval(tick); clearInterval(tips); removeEventListener('error', oops); }
+  function fail(msg) { if (box.classList.contains('done') || !box.isConnected) return; stop(); box.classList.add('bad'); txt.textContent = msg; again.hidden = false; }
+  function oops(e) { if (e.message) fail('Something went wrong while loading.'); }
+  addEventListener('error', oops);
+  again.onclick = function () { location.reload(); };
+  window.nbgLoad = {
+    to: function (p, text) { real = true; goal = Math.max(goal === 45 ? 0 : goal, p); if (text) txt.textContent = text; },
+    fail: fail,
+    // give the art a moment on fast computers, then swing into the game
+    done: function () {
+      setTimeout(function () { stop(); at = 100; draw(); txt.textContent = 'Fight!'; setTimeout(function () { box.classList.add('done'); setTimeout(function () { box.remove(); }, 600); }, 220); }, Math.max(0, 1500 - (performance.now() - t0)));
+    }
+  };
+})();
+</script>
+<div id="ui"></div>
+<div id="flash"></div>
+<i class="cine top"></i><i class="cine bot"></i>
+<div id="cross"></div>
+<svg id="aim" viewBox="0 0 26 26" aria-hidden="true" hidden><path d="M4 8 L13 18 L22 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div id="reticle" hidden><i></i><i></i><i></i><i></i></div>
+<div id="clash" hidden><b>CLASH</b><div class="meter"><div class="names"><span></span><span></span></div><div class="tug"><i class="l"></i><span class="knob"></span></div><small><kbd>E</kbd> or click, as fast as you can</small></div></div>
+<div id="prompt" hidden><kbd>E</kbd>Clash back!</div>
+<div id="vital" role="progressbar" aria-label="Your health" aria-valuemin="0" aria-valuemax="100"><i id="myhp"></i><b>100</b></div>
+<div class="bar">
+ <div id="awhint" hidden><kbd>G</kbd>Awaken</div>
+ <canvas id="plate" role="img" aria-label="Dragon Slayer"></canvas>
+ <div class="awbar" role="progressbar" aria-label="Awakening" aria-valuemin="0" aria-valuemax="100"><i id="awake"></i></div>
+ <div class="stam full" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><i id="stam"></i></div>
+ <div class="slots" id="slots"></div>
+</div>
+<div id="menus"></div>
+<div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+<script type="module" src="/src/battleground/main.mjs?v=54" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+</body>
+</html>
