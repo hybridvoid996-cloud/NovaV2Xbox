@@ -3,10 +3,10 @@
 // coordinates match the game engine (midcourt line at x=0, the hoop you attack at +X), so matches run inside it.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,hoop} from './arena.mjs?v=5';
-import {createNature,groundTex,upgradeGround} from './nature.mjs?v=21';
-import {buildDecor} from './decor.mjs?v=11';
-import {buildXmas,createSnowfall,snowify} from './xmas.mjs?v=10';
-import {tier,tierScale} from './perf.mjs?v=15';
+import {createNature,groundTex,upgradeGround} from './nature.mjs?v=22';
+import {buildDecor} from './decor.mjs?v=12';
+import {buildXmas,createSnowfall,snowify} from './xmas.mjs?v=11';
+import {tier,tierScale} from './perf.mjs?v=16';
 // the whole park is laid out this much wider than it first was (more room between everything)
 export const SPREAD=1.35;
 let NAT=null;
