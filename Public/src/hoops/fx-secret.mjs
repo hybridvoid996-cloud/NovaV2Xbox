@@ -5,7 +5,7 @@
 // Music: if a song file is in the song slot (SONG_URL) it plays that, timed by SONG_CUE. Without a file it plays the
 // original riff in audio.mjs (tollSong).
 import {SECRETS} from './fx-list2.mjs?v=12';
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 import {TOLL} from './audio.mjs?v=17';
 export {SECRETS};
 export const SONG_URL='/src/hoops/audio/toxic-toll.mp3';

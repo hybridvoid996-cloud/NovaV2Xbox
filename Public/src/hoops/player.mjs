@@ -5,7 +5,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import {FBXLoader} from '/vendor/three/addons/loaders/FBXLoader.js';
 import {mergeGeometries} from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 // laptops: jersey textures at half size (a quarter of the memory and upload time per player)
 const JS=tier()==='high'?1:.5;
 
