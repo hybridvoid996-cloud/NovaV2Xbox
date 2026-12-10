@@ -1,4 +1,5 @@
 import {createCompatibleRenderer} from './graphics-policy.mjs';
+import {waitForOptionalModels} from './startup-policy.mjs';
 // Nova Weed: an original first-person grow-and-sell game made for Nova.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {modelsReady,qReady,setLodCamera} from './models.mjs?v=13';
@@ -36,10 +37,12 @@ const logo=()=>h('div',{class:'nw-logo',html:LEAF+'<small>NOVA</small><b>WEED</b
 
 // ---------- settings + save ----------
 const SET_KEY='novaweed-settings',SAVE_KEY='novaweed-save';
+// Start conservatively even with an older expensive preset. Settings stay adjustable.
+const safeGraphics=new URLSearchParams(location.search).get('graphics')!=='quality';
 const settings={sensitivity:1,fov:75,volume:.7,renderScale:1,autoQuality:true,shadows:true,invertY:false,viewBob:true,showFps:false,effects:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SET_KEY)||'{}'))}catch{}
 // A one-launch compatibility option never clears the player's saved game.
-if(new URLSearchParams(location.search).get('graphics')==='safe')Object.assign(settings,{post:false,shadows:false,renderScale:.75});
+if(safeGraphics)Object.assign(settings,{post:false,shadows:false,renderScale:.75});
 const SLOT_KEY=i=>'novaweed-slot-'+i;
 try{if(!localStorage.getItem(SLOT_KEY(1))&&localStorage.getItem(SAVE_KEY)){const old=JSON.parse(localStorage.getItem(SAVE_KEY));if(old?.version===1){old.slot=1;old.name=old.name||'Island 1';old.created=old.created||Date.now();localStorage.setItem(SLOT_KEY(1),JSON.stringify(old))}}}catch{}
 const readSlots=()=>[1,2,3,4,5].map(i=>{try{const s=JSON.parse(localStorage.getItem(SLOT_KEY(i))||'null');return s?.version===1?{...newSave(),...s,slot:i}:null}catch{return null}});
@@ -47,7 +50,7 @@ const loadSave=()=>readSlots().filter(Boolean).sort((a,b)=>(b.lastPlayed||0)-(a.
 
 // ---------- renderer ----------
 const canvas=h('canvas',{id:'nw-canvas'});document.body.append(canvas);
-const {renderer,compatible}=createCompatibleRenderer(THREE.WebGLRenderer,canvas,new URLSearchParams(location.search).get('graphics')==='safe');
+const {renderer,compatible}=createCompatibleRenderer(THREE.WebGLRenderer,canvas,safeGraphics);
 if(compatible)Object.assign(settings,{post:false,shadows:false,renderScale:.75});
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=settings.shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
@@ -55,7 +58,7 @@ const camera=new THREE.PerspectiveCamera(settings.fov,innerWidth/innerHeight,.05
 const post=createPost(renderer,{enabled:settings.post!==false});
 // perf.level is set by the adaptive quality governor in the game loop (0 = full quality).
 const perf={avg:60,low:0,high:0,level:0,frame:0};
-function resize(){renderer.setPixelRatio(Math.min(1.5,devicePixelRatio)*settings.renderScale*[1,1,.8,.65][perf.level]);renderer.setSize(innerWidth,innerHeight,false);const v=renderer.getDrawingBufferSize(new THREE.Vector2());post.setSize(v.x,v.y);post.enabled=settings.post!==false&&perf.level<3;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){renderer.setPixelRatio(Math.min(safeGraphics?1:1.5,devicePixelRatio)*settings.renderScale*[1,1,.8,.65][perf.level]);renderer.setSize(innerWidth,innerHeight,false);const v=renderer.getDrawingBufferSize(new THREE.Vector2());post.setSize(v.x,v.y);post.enabled=settings.post!==false&&perf.level<3;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 
 // ---------- game context shared with the UI ----------
@@ -78,7 +81,7 @@ const loading=h('div',{class:'nw-loading'},h('div',{class:'smoke'},...Array.from
  h('div',{class:'nw-load-box'},logo(),h('div',{class:'nw-bar'},h('i')),h('div',{class:'nw-load-text'},'Starting…'),h('div',{class:'nw-tip'},'Tip: mix your product at home. More effects means customers pay more.')));
 document.body.append(loading);
 const TIPS=['Tip: water your plants. Dry plants grow slower and lose quality.','Tip: police patrol the main streets. Sell where nobody is watching.','Tip: regulars text you orders. Bring what they like for a bonus.','Tip: sleep in your bed at night to skip to morning.','Tip: Fertilizer makes plants grow faster and yield more.','Tip: price too high and customers walk away.'];
-const step=async(text,pct)=>{loading.querySelector('.nw-load-text').textContent=text;loading.querySelector('.nw-bar i').style.width=pct+'%';loading.querySelector('.nw-tip').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];await new Promise(r=>setTimeout(r,120));await new Promise(requestAnimationFrame)};
+const step=async(text,pct)=>{loading.querySelector('.nw-load-text').textContent=text;loading.querySelector('.nw-bar i').style.width=pct+'%';loading.querySelector('.nw-tip').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];await new Promise(requestAnimationFrame)};
 
 // ---------- HUD ----------
 const hud=h('div',{class:'nw-hud',hidden:true});
@@ -105,7 +108,7 @@ G.message=(from,text)=>{G.S.messages.push({from,text,day:G.S.day,read:false});if
 let world,sky,player,graph,fx,action,rides,menuSet,life,shops,gps,homes,buyerFx,pots=[];
 async function build(){
  await step('Starting engine…',8);resize();
- await step('Loading 3D models…',18);await modelsReady;await qReady;await step('Building Nova City…',25);world=buildWorld(scene);G.world=world;graph=walkGraph();Walker.walls=world.colliders.filter(c=>c.h>1.2);Walker.noGo=[{minX:-32.4,maxX:-11.6,minZ:-26.4,maxZ:-10.6}];
+ await step('Loading 3D models…',18);await waitForOptionalModels([modelsReady,qReady]);await step('Building Nova City…',25);world=buildWorld(scene);G.world=world;graph=walkGraph();Walker.walls=world.colliders.filter(c=>c.h>1.2);Walker.noGo=[{minX:-32.4,maxX:-11.6,minZ:-26.4,maxZ:-10.6}];
  await step('Lighting the streets…',45);sky=makeSky(scene,renderer);fx=createFx(scene);G.fx=fx;menuSet=buildMenuSet(scene);
  await step('Waking up the locals…',62);setLodCamera(camera);
  const customers=makeCustomers(16);
@@ -127,7 +130,7 @@ async function build(){
  gps=createGPS(G,{scene,player,graph,camera,hud,h});
  homes=createHomes(G,{scene,world,sfx,h,money,addPotSlots:(slots)=>{for(const s of slots){world.potSlots.push(s);pots.push(makePot(s))}G.refreshPots()}});buyerFx=createBuyerFx(G,{fx,player});createFishing(G,{scene,camera,player,fx,sfx,h,money});createTraffic(G,{scene,world,player,fx,sfx});createAircraft(G,{scene,camera,player,world,sfx,engine,h,hud});createBoom(G,{scene,fx,sfx,camera,player});createPursuit(G,{scene,world,player,sfx});createGarage(G,{scene,world,h,money,openModal,closeModal,sfx,makePerson,randomLook});createBoats(G,{scene,camera,player,fx,sfx,engine,h,hud});buildProps(scene,world);G.sleep=()=>sleep();G.openPhoneApp=a=>openPhone(G,a);
  await step('Rolling up…',92);
- batchStatic(scene);sky.update(19*60,{x:0,z:0},world);renderer.compile(scene,camera);
+ batchStatic(scene);sky.update(19*60,{x:0,z:0},world); // Compile only visible objects on their first frame, not the entire island.
  await step('Ready',100);
 }
 
@@ -357,7 +360,7 @@ function loop(now){
   sky.update(G.mode==='intro'?23*60+40:22*60+40,{x:camera.position.x,z:camera.position.z},world);
   for(const n of G.npcs)if(!n.dead)n.w.update(dt,t);for(const o of G.police)if(!o.dead)o.w.update(dt,t);(G.traffic?G.traffic.update(dt,performance.now()/1000):moveCars(dt));
   smokeFx(dt,t,G.mode==='intro'?23*60+40:22*60+40);
-  post.render(scene,camera);return;
+  governQuality(dt);shadowFrame();cullFar(dt);post.render(scene,camera);return;
  }
  if(G.mode!=='play')return;
  const S=G.S;

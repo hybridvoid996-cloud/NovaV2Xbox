@@ -14,4 +14,4 @@ shell.querySelector('[data-compatible]').onclick=()=>{const url=new URL(location
 addEventListener('error',event=>{if(starting&&event.error)showFailure(event)});
 addEventListener('webglcontextlost',event=>{event.preventDefault();showFailure(event)},true);
 addEventListener('novaweed-startup-failed',showFailure);
-import('./main.mjs?v=44').then(()=>{starting=false;if(!shell.dataset.failed){shell.hidden=true;if(new URL(location.href).searchParams.get('graphics')==='safe')try{localStorage.setItem(graphicsKey,'1')}catch{}}}).catch(error=>{console.error('[novaweed] Game startup failed',error);showFailure({error})});
+import('./main.mjs?v=45').then(()=>{starting=false;if(!shell.dataset.failed){shell.hidden=true;if(new URL(location.href).searchParams.get('graphics')==='safe')try{localStorage.setItem(graphicsKey,'1')}catch{}}}).catch(error=>{console.error('[novaweed] Game startup failed',error);showFailure({error})});
