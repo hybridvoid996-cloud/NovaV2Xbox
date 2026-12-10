@@ -564,12 +564,12 @@ G.loadSave=loadSave;G.newSave=newSave;G.watchLobbies=(cb,err)=>{let stop=()=>{};
 // ---------- boot ----------
 (async()=>{
  setVolume(settings.volume);
- try{await build()}catch(e){console.error(e);loading.hidden=true;dispatchEvent(new CustomEvent('novaweed-startup-failed',{detail:{kind:/webgl|graphics|context|framebuffer/i.test(String(e.message||e))?'graphics':'startup'}}));return}
+ try{await build()}catch(e){console.error(e);loading.hidden=true;dispatchEvent(new CustomEvent('novaweed-startup-failed',{detail:{kind:/webgl|graphics|context|framebuffer/i.test(String(e.message||e))?'graphics':'startup',message:String(e.message||e),stage:loading.querySelector('.nw-load-text')?.textContent||'Preparing game'}}));return}
  G.applySettings();
- G.mode='menu';showMenu();requestAnimationFrame(loop);
+ G.mode='menu';showMenu();requestAnimationFrame(loop);dispatchEvent(new Event('novaweed-ready'));
  {let code=new URLSearchParams(location.search).get('room');try{code=code||sessionStorage.getItem('novaweed-join');sessionStorage.removeItem('novaweed-join')}catch{}if(code)joinFromInvite(code)}
  addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.novaAction==='novaWeedJoin'&&e.data.code&&G.mode==='menu')joinFromInvite(e.data.code)});
 function joinFromInvite(code){G.toast('Joining session '+code+'…');G.joinSession(code,G.loadSave()||G.newSave()).catch(e=>{G.toast(e.message||'Could not join.','bad');openCoopMenu(G,code)})}
  setTimeout(()=>{loading.classList.add('done');setTimeout(()=>loading.remove(),900)},300);
-})();
+})().catch(error=>{console.error(error);loading.hidden=true;dispatchEvent(new CustomEvent('novaweed-startup-failed',{detail:{kind:'startup',message:String(error.message||error),stage:'Opening game menu'}}))});
 addEventListener('beforeunload',()=>{G.coop?.leave();if(G.mode==='play'&&G.S){G.S.pos={x:player.pos.x,z:player.pos.z,yaw:player.yaw};G.save()}});

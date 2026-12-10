@@ -25,3 +25,6 @@ docs/game-audit/
 Public/content/local-schedule-i/
 Public/content/schedule-i/Build/
 Public/content/schedule-i/StreamingAssets/
+
+# Generated Nova Weed startup bundle
+/Public/src/novaweed/island-runtime.js
