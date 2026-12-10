@@ -1,3 +1,6 @@
+import {ownerQueueView,queueActivity} from './queue-owner-view.mjs';
+import {db} from './account-firebase.js';
+import {ref,onValue} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 import {mountQueueChat} from './queue-chat.mjs';
 // Nova player queue (browser side). Keeps Nova to a set number of players at once.
 // The server decides who is in; this file heartbeats, shows the queue screen, and gives
@@ -9,6 +12,7 @@ const previewOnly=['localhost','127.0.0.1'].includes(location.hostname)&&new URL
 const ACTIVE_BEAT=55000,WAIT_POLL=12000,STAFF_POLL=8000;
 const tab=(()=>{try{let t=sessionStorage.getItem('nova-queue-tab');if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);sessionStorage.setItem('nova-queue-tab',t)}return t}catch{return 'tab'+Math.random().toString(36).slice(2,14)}})();
 let disposeQueueChat,disposeOwnerChat,ownerChat;
+let queueBusy=false,signalTimer=0,stopSignal=()=>{},stopOwner=()=>{},ownerWatching=false,ownerLive=false;
 let state=null,timer=0,hiddenAt=document.hidden?Date.now():0,token='',overlay=null,panel=null,pill=null,closing=false;
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -26,15 +30,15 @@ async function call(action,extra={}){
 }
 function schedule(ms){clearTimeout(timer);timer=setTimeout(tick,ms)}
 async function tick(){
- if(closing||previewOnly)return;
+ if(closing||previewOnly||queueBusy)return;queueBusy=true;
  try{apply(await call(state?.state==='none'?'queueJoin':'queueBeat'))}
- catch{schedule(state?.state==='waiting'?WAIT_POLL:ACTIVE_BEAT)}
+ catch{schedule(state?.state==='waiting'?WAIT_POLL:ACTIVE_BEAT)}finally{queueBusy=false}
 }
-function apply(next){
- const was=state?.state;state=next;window.dispatchEvent(new CustomEvent('nova-queue-status',{detail:{enabled:next.enabled,max:next.max}}));
+function apply(next){if(Number(next.revision)<Number(state?.revision))return;
+ const was=state?.state;state=next;if(next.staff&&!ownerWatching&&!previewOnly){ownerWatching=true;stopOwner=onValue(ref(db,'novaQueue'),snap=>{ownerLive=true;apply(ownerQueueView(snap.val()||{},auth.currentUser?.uid||''))},()=>{ownerLive=false})}if(!next.staff&&ownerWatching){stopOwner();ownerWatching=false;ownerLive=false;pill?.remove();pill=null;panel?.remove();panel=null}window.dispatchEvent(new CustomEvent('nova-queue-status',{detail:{enabled:next.enabled,max:next.max}}));
  if(next.state==='none'){schedule(1500);return}
  if(next.state==='waiting'){showQueue(next);schedule(WAIT_POLL)}
- else{if(was==='waiting')hideQueue(true);schedule(next.staff&&panel&&!panel.hidden?STAFF_POLL:ACTIVE_BEAT)}
+ else{if(was==='waiting')hideQueue(true);schedule(next.staff&&panel&&!panel.hidden&&!ownerLive?STAFF_POLL:ACTIVE_BEAT)}
  if(next.staff){showPill(next);if(panel&&!panel.hidden)paintPanel(next)}
 }
 
@@ -80,12 +84,12 @@ function showPill(s){
  pill.replaceChildren(el('i','dot'+(s.online>=s.max?' full':'')),el('span',null,s.online+'/'+s.max+' online'),s.waiting?el('b',null,s.waiting+' waiting'):'');
 }
 function togglePanel(){
- if(!panel){panel=el('div','nq-panel');panel.hidden=true;document.body.append(panel)}
+ if(!panel){panel=el('div','nq-panel');panel.setAttribute('aria-label','Owner queue manager');panel.hidden=true;panel.addEventListener('focusout',()=>setTimeout(()=>{if(!panel?.hidden)paintPanel(state)},0));document.body.append(panel)}
  panel.hidden=!panel.hidden;if(!panel.hidden){paintPanel(state);tick()}
 }
 async function admin(op,uid,extra={}){try{apply(await control('queueAdmin',{op,uid,...extra}))}catch(e){alert(e.message||'That didn’t work.')}}
 function paintPanel(s){
- if(!panel||!s?.config)return;panel.replaceChildren();
+ if(!panel||!s?.config)return;const people=new Map((window.novaOSMembers||[]).map(p=>[p.key,p]));const signature=JSON.stringify([s.config,s.activeList.map(p=>[p.uid,p.name,p.photo,p.staff,p.hiddenSince,queueActivity(people.get(p.uid))]),s.waitingList]);if(panel.novaPaintKey===signature)return;if(panel.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))return;panel.novaPaintKey=signature;const oldScroll=panel.scrollTop;panel.replaceChildren();
  const head=el('header');head.append(el('b',null,'Nova queue'),el('span','nq-badge',s.config.enabled?'On':'Off'));const x=el('button','nq-x','×');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>{panel.hidden=true};head.append(x);panel.append(head);const chat=el('button','nq-btn ghost','Open queue chat ↗');chat.onclick=()=>{if(ownerChat){ownerChat.remove();ownerChat=null;disposeOwnerChat?.();return}ownerChat=el('section','nq-owner-room');const close=el('button','nq-x','×');close.setAttribute('aria-label','Close queue chat');close.onclick=()=>{disposeOwnerChat?.();ownerChat.remove();ownerChat=null};const room=el('div');ownerChat.append(close,room);document.body.append(ownerChat);disposeOwnerChat=mountQueueChat(room,{preview:previewOnly})};panel.append(chat);
  // settings
  const set=el('div','nq-set');
@@ -95,26 +99,28 @@ function paintPanel(s){
  // online
  panel.append(el('p','nq-label',`Online · ${s.online}/${s.max} players`));
  const on=el('ul','nq-list');
- for(const p of s.activeList){const li=el('li');li.append(avatar(p,'sm'));const t=el('div','nq-who');t.append(el('b',null,p.name),el('small',null,(p.staff?'Staff · ':'')+'on for '+since(p.since)+(p.hiddenSince?' · away '+since(p.hiddenSince):'')));li.append(t);
+ for(const p of s.activeList){const li=el('li');li.append(avatar(p,'sm'));const t=el('div','nq-who');t.append(el('b',null,p.name),el('span','nq-activity',queueActivity(people.get(p.uid))),el('small',null,(p.staff?'Owner · ':'')+'on for '+since(p.since)+(p.hiddenSince?' · away '+since(p.hiddenSince):'')));li.append(t);
   if(!p.staff){const b=el('button','nq-btn small ghost','Send to queue');b.type='button';b.onclick=()=>admin('toQueue',p.uid);li.append(b)}on.append(li)}
  if(!s.activeList.length)on.append(el('li','nq-empty','Nobody online.'));panel.append(on);
  // waiting
  panel.append(el('p','nq-label',`Waiting · ${s.waitingList.length}`));
  const wl=el('ul','nq-list');
- for(const p of s.waitingList){const li=el('li');li.append(el('span','nq-rank','#'+p.position),avatar(p,'sm'));const t=el('div','nq-who');t.append(el('b',null,p.name),el('small',null,'waiting '+since(p.joinedAt)+(p.reason==='idle'?' · was away':p.reason==='owner'?' · moved by staff':'')));li.append(t);
+ for(const p of s.waitingList){const li=el('li');li.append(el('span','nq-rank','#'+p.position),avatar(p,'sm'));const t=el('div','nq-who');t.append(el('b',null,p.name),el('span','nq-activity','Waiting for a spot'),el('small',null,'waiting '+since(p.joinedAt)+(p.reason==='idle'?' · was away':p.reason==='owner'?' · moved by staff':'')));li.append(t);
   const tools=el('div','nq-tools');for(const [label,op,title] of [['↑','up','Move up'],['↓','down','Move down'],['⤒','front','Move to front']]){const b=el('button','nq-icon',label);b.type='button';b.title=title;b.setAttribute('aria-label',title+': '+p.name);b.onclick=()=>admin(op,p.uid);tools.append(b)}
   const ok=el('button','nq-btn small','Let in');ok.type='button';ok.onclick=()=>admin('admit',p.uid);const rm=el('button','nq-icon danger','×');rm.type='button';rm.title='Remove from line';rm.setAttribute('aria-label','Remove '+p.name+' from the line');rm.onclick=()=>admin('remove',p.uid);tools.append(ok,rm);li.append(tools);wl.append(li)}
- if(!s.waitingList.length)wl.append(el('li','nq-empty','No one is waiting.'));panel.append(wl);
+ if(!s.waitingList.length)wl.append(el('li','nq-empty','No one is waiting.'));panel.append(wl);panel.scrollTop=oldScroll;
 }
 
 // ---------- lifecycle ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{hiddenAt=0;if(state)tick()}});
-addEventListener('pagehide',()=>{closing=true;clearTimeout(timer);disposeQueueChat?.();disposeOwnerChat?.();if(!token)return;try{fetch('/api/owner-control',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'queueLeave',tab})})}catch{}});
+addEventListener('nova-guide-data',()=>{if(state?.staff&&panel&&!panel.hidden)paintPanel(state)});
+addEventListener('pagehide',()=>{closing=true;stopSignal();stopOwner();clearTimeout(signalTimer);clearTimeout(timer);disposeQueueChat?.();disposeOwnerChat?.();if(!token)return;try{fetch('/api/owner-control',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'queueLeave',tab})})}catch{}});
 addEventListener('pageshow',e=>{if(e.persisted){closing=false;state={state:'none'};tick()}});
 
 (async()=>{
  if(previewOnly)return;
  try{const ok=await window.novaAccountReady;if(ok===false)return;await auth.authStateReady();if(!auth.currentUser||auth.currentUser.isAnonymous)return}catch{return}
+ let firstSignal=true;stopSignal=onValue(ref(db,'novaQueueSignal'),()=>{if(firstSignal){firstSignal=false;return}clearTimeout(signalTimer);signalTimer=setTimeout(()=>{if(!document.hidden)tick()},250)},()=>{});
  try{apply(await call('queueJoin'))}catch{/* queue unavailable: keep Nova open */state={state:'active'};schedule(ACTIVE_BEAT)}
 })();
 // Local design preview only: http://localhost:8780/home.html?queue-preview

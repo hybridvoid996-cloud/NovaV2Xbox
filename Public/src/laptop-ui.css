@@ -1,0 +1,25 @@
+/* Keep native scrolling and skip painting cards outside the viewport. */
+.main-library-card{content-visibility:auto;contain-intrinsic-size:auto 220px}
+.nm-row{content-visibility:auto;contain-intrinsic-size:auto 76px}
+.nm-scroll,.main-dm-log{overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;overflow-anchor:auto}
+html.nova-low-power .main-library :is(.main-library-card,.main-library-launch,.main-library-launch img){animation:none!important;transition:opacity .12s!important;filter:none!important;backdrop-filter:none!important;will-change:auto!important}
+html.nova-low-power .main-library-launch img{transform:none!important;box-shadow:0 3px 10px #0003!important}
+html.nova-low-power :is(.nc-app,.main-popup,.owner-studio) :is(.nn-name,.na-face,.na-deco,.nm-row){animation:none!important}
+html.nova-low-power .nc-bg{filter:blur(8px)!important}
+/* Explicit grid tracks stop later glass styles from expanding the entire log. */
+html body.nova-main dialog#nova-update-log-window.main-notifications-window[open]{display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;height:min(680px,calc(100dvh - 64px))!important;max-height:calc(100dvh - 32px)!important;overflow:hidden!important}
+html body.nova-main #nova-update-log-window.main-notifications-window>.main-popup-body{display:grid!important;grid-template-rows:auto minmax(0,1fr)!important;min-height:0!important;height:100%!important;overflow:hidden!important;gap:12px;padding:clamp(12px,2vw,20px)}
+#nova-update-log-window .main-notice-tabs{margin-bottom:0!important}
+#nova-update-log-window .main-notice-layout{height:100%;min-height:0!important;grid-template-rows:minmax(0,1fr);overflow:hidden}
+#nova-update-log-window :is(.main-notice-feed,.main-notice-index){height:100%;max-height:100%;min-height:0;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scroll-behavior:auto}
+/* Owner Studio keeps its own independent, visible scrolling areas on laptops. */
+body.owner-studio{grid-template-columns:200px minmax(0,1fr)}
+body.owner-studio>main{min-height:0;padding:0 24px 24px;scroll-behavior:auto;scrollbar-width:thin;overscroll-behavior:contain}
+body.owner-studio>aside{padding:18px 12px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+body.owner-studio>main>header{min-height:78px;gap:12px}
+body.owner-studio :is(.card,.player-row){content-visibility:auto;contain-intrinsic-size:auto 100px;backdrop-filter:none!important}
+body.owner-studio nav button{min-height:36px;padding:9px 10px}
+body.owner-studio #content{min-width:0}
+body.owner-studio :is(input,select,textarea){max-width:100%;min-width:0}
+@media(max-width:1100px){body.owner-studio{grid-template-columns:174px minmax(0,1fr)}body.owner-studio>main{padding:0 16px 20px}body.owner-studio .stats{grid-template-columns:repeat(2,minmax(0,1fr))}body.owner-studio :is(.dashboard-layout,.owner-overview-grid){grid-template-columns:minmax(0,1fr)}body.owner-studio .brand{margin-bottom:18px}body.owner-studio h1{font-size:24px}}
+@media(max-width:680px){body.owner-studio{grid-template-columns:136px minmax(0,1fr)}body.owner-studio>aside{padding:12px 6px}body.owner-studio>main{padding:0 10px 16px}body.owner-studio nav button{font-size:10px;gap:7px;padding:8px 6px}body.owner-studio .brand{margin:0 5px 14px}body.owner-studio :is(.stats,.form-grid,.account-progress-form){grid-template-columns:minmax(0,1fr)}}

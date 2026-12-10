@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 export async function queueChat({db,uid,account,role,b={},now=Date.now()}){
- const staff=['owner','admin'].includes(role);
+ const staff=role==='owner';
  const [queue,ban,mute]=await Promise.all(['novaQueue','novaChatV2/bans/'+uid,'novaChatV2/mutes/'+uid].map(path=>db.ref(path).get()));
  const q=queue.val()||{};
  if(ban.exists())throw Error('Your chat access is suspended.');

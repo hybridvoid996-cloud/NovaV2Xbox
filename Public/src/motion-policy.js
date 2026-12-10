@@ -10,7 +10,7 @@ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.no
 /* Low-power mode: on weak devices (or with Lighter effects / Reduce motion) load low-power.css for lighter glass and decoration. "Full effects" always wins. */
 (()=>{'use strict';try{if(window.NovaLowPower||typeof document.createElement!=='function')return;const root=document.documentElement,nav=globalThis.navigator||{};let link=null;
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
-const weakHardware=()=>(nav.hardwareConcurrency>0&&nav.hardwareConcurrency<=4)||(nav.deviceMemory>0&&nav.deviceMemory<=4);
+const weakHardware=()=>(nav.hardwareConcurrency>0&&nav.hardwareConcurrency<=8)||(nav.deviceMemory>0&&nav.deviceMemory<=8);
 function decide(){const mode=get('nova_performance_mode');if(mode==='false')return false;return mode==='true'||get('nova_reduce_motion')==='true'||get('nova_low_power_measured')==='true'||weakHardware()}
 function apply(){const mode=get('nova_performance_mode');if(mode==='false'&&get('nova_low_power_measured'))put('nova_low_power_measured',null);const on=decide();root.classList.toggle('nova-low-power',on);if(on&&!link){link=document.createElement('link');link.rel='stylesheet';link.href='/src/low-power.css?v=20261112-lowpower1';(document.head||root).append(link)}window.dispatchEvent(new CustomEvent('nova-low-power-changed',{detail:{on}}));return on}
 /* Devices that report strong hardware but still drop frames on idle UI are measured once per session, after loading settles. */

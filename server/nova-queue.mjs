@@ -12,7 +12,7 @@
 
 export const QUEUE_DEFAULTS={enabled:true,max:15,idleMinutes:20};
 export const STALE_MS=150000;
-const STAFF=new Set(['owner','admin']);
+const STAFF=new Set(['owner']);
 const TAB=/^[A-Za-z0-9_-]{8,40}$/;
 
 const clean=value=>JSON.parse(JSON.stringify(value??null));
@@ -34,7 +34,7 @@ export function settle(q,now){
 export function view(q,uid,{staff=false}={}){
  const cfg=config(q.config),order=line(q),index=order.findIndex(([id])=>id===uid);
  const pick=i=>order[i]?{name:order[i][1].name,photo:order[i][1].photo||'',position:i+1}:null;
- const out={state:q.active?.[uid]?'active':index>=0?'waiting':'none',online:players(q),max:cfg.max,enabled:cfg.enabled,idleMinutes:cfg.idleMinutes,waiting:order.length,staff};
+ const out={state:q.active?.[uid]?'active':index>=0?'waiting':'none',online:players(q),max:cfg.max,enabled:cfg.enabled,idleMinutes:cfg.idleMinutes,waiting:order.length,staff,revision:Number(q.revision)||0};
  if(index>=0){out.position=index+1;out.ahead=pick(index-1);out.me=pick(index);out.behind=pick(index+1);out.reason=order[index][1].reason||null}
  if(staff){
   out.config=cfg;
@@ -50,11 +50,11 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
  const staff=STAFF.has(role);
  const tab=TAB.test(String(b.tab||''))?String(b.tab):null;
  const name=String(account?.name||account?.username||'Nova player').slice(0,40),photo=typeof account?.photo==='string'&&account.photo.length<500?account.photo:'';
- if(action==='queueAdmin'&&!staff)throw Error('Only Nova owners and admins can manage the queue.');
+ if(action==='queueAdmin'&&!staff)throw Error('Only Nova owners can manage the queue.');
  if(['queueJoin','queueBeat','queueLeave'].includes(action)&&!tab)throw Error('Missing tab id.');
- let notice=null;
+ let notice=null,changed=false;const digest=q=>JSON.stringify([config(q.config),Object.entries(q.active||{}).map(([id,p])=>[id,!!p.staff]).sort(),line(q).map(([id])=>id)]);
  const result=await db.ref('novaQueue').transaction(raw=>{
-  const pre=clean(raw)||{};notice=null;
+  const pre=clean(raw)||{};notice=null;const before=digest(pre);
   // The caller is clearly alive: refresh their tab before stale tabs are swept.
   if(action==='queueJoin'||action==='queueBeat')for(const group of [pre.active,pre.waiting])if(group?.[uid]){group[uid].tabs={...group[uid].tabs,[tab]:now}}
   const q=settle(pre,now);
@@ -62,7 +62,7 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
    const hidden=Number(b.hiddenFor)||0;
    if(q.active[uid]){
     q.active[uid].tabs={...q.active[uid].tabs,[tab]:now};q.active[uid].name=name;q.active[uid].photo=photo;
-    if(staff)q.active[uid].staff=true;
+    q.active[uid].staff=staff;
     q.active[uid].hiddenSince=hidden>0?now-hidden:null;
     // Away on another tab for too long while people are waiting: give the slot up.
     if(!staff&&hidden>=q.config.idleMinutes*60000&&line(q).length){const entry=q.active[uid];delete q.active[uid];toWaitingEnd(q,uid,entry,now,'idle');notice='idle'}
@@ -86,8 +86,9 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
    if(op==='remove'&&index>=0)delete q.waiting[target];
    if(op==='toQueue'&&q.active[target]&&!q.active[target].staff){const e=q.active[target];delete q.active[target];toWaitingEnd(q,target,e,now,'owner')}
   }
-  return settle(q,now);
+  const final=settle(q,now);final.revision=(Number(pre.revision)||0)+1;changed=digest(final)!==before;return final;
  },undefined,false);
  const q=result.snapshot.val()||{};
+ if(changed)await db.ref('novaQueueSignal').set({at:now,enabled:q.config.enabled,max:q.config.max,online:players(q),waiting:line(q).length}).catch(()=>{});
  return {...view(q,uid,{staff}),notice};
 }

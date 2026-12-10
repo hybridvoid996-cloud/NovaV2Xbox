@@ -44,7 +44,7 @@ function applyBackground(){
  bg.classList.remove('plain');bg.style.setProperty('--blur',(localStorage.getItem('nova_chat_bg_blur')||'22')+'px');
  let grad=null;try{grad=JSON.parse(localStorage.getItem('nova_grad')||'null')}catch{}
  const src=localStorage.getItem('nova_wallpaper_upload')||localStorage.getItem('nova_wallpaper')||'';
- if(src&&/\.(mp4|webm)(\?|$)|^data:video/i.test(src)&&!lowPower()){const v=el('video');Object.assign(v,{src,muted:true,loop:true,autoplay:true,playsInline:true});v.setAttribute('muted','');bg.append(v);v.play?.().catch(()=>{})}
+ if(src&&/\.(mp4|webm)(\?|$)|^data:video/i.test(src)){const v=el('video');Object.assign(v,{src,muted:true,loop:false,autoplay:false,playsInline:true,preload:'auto'});v.setAttribute('muted','');v.addEventListener('loadeddata',()=>v.pause(),{once:true});bg.append(v)}
  else if(src&&!/\.(mp4|webm)(\?|$)|^data:video/i.test(src))bg.style.backgroundImage='url("'+src.replace(/"/g,'')+'")';
  else if(grad?.colors)bg.style.backgroundImage='linear-gradient('+(grad.angle||135)+'deg,'+grad.colors.join(',')+')';
  else bg.classList.add('default');
@@ -164,8 +164,9 @@ function paintUserPanel(){
 let membersFrame=0;
 function paintMembers(){cancelAnimationFrame(membersFrame);membersFrame=requestAnimationFrame(paintMembersNow)}
 function memberRow(id){const r=h('button',{type:'button',class:'nc-member'+(online(id)?'':' off')});const plate=asset(person(id).chatBanner);if(plate&&online(id))r.style.setProperty('--plate','url("'+plate.src+'")'),r.classList.add('plated');r.append(avatar(id,'sm'),h('span',{class:'nc-member-copy'},h('span',{class:'nc-member-name'},nameNode(id,'span'),isBot(id)?botTag():''),el('small','',activityText(id))));r.onclick=()=>showMiniProfile(id,r);return r}
+let memberPaintKey=[];
 function paintMembersNow(){
- const v=state.view;members.replaceChildren();
+ const v=state.view;const idsForPaint=v.type==='dm'?[v.id]:v.type==='group'?Object.keys(state.groups[v.id]?.members||{}):v.type==='channel'?Object.keys(state.profiles):[];const key=[v.type,v.id,offlineShown,document.body.classList.contains('nc-hide-members'),state.customRoles,state.memberRoles,...idsForPaint.flatMap(id=>{const p=person(id);return [id,p.name,p.photo,p.decoration,p.effect,p.chatBanner,p.usernameFont,p.nitroAnimation,online(id),role(id),activityText(id)]})];if(key.length===memberPaintKey.length&&key.every((value,i)=>Object.is(value,memberPaintKey[i])))return;memberPaintKey=key;members.replaceChildren();
  if(document.body.classList.contains('nc-hide-members')&&v.type==='channel'){members.hidden=true;return}
  if(v.type==='dm'){members.hidden=false;members.classList.add('dm');members.append(dmPanel(v.id));return}
  members.classList.remove('dm');
@@ -291,10 +292,10 @@ function watchKey(path,key,onChange){return new Promise((resolve,reject)=>{let f
 const stops=[];
 // Presence changes constantly (song positions, heartbeats). Only rebuild when something people can see changed.
 const presenceSig=()=>{let out='';for(const [id,p]of Object.entries(state.presence||{}))out+=id+(online(id)?'1':'0')+(p?.status||'')+(p?.activity||'')+'|'+(p?.music?.name||'')+';';return out};
-let repaintTimer=0,repaintDue=0,lastPresence='';const repaint=key=>{
+const repaintKeys=new Set();let repaintTimer=0,repaintDue=0,lastPresence='';const repaint=key=>{
  if(key==='presence'){const sig=presenceSig();if(sig===lastPresence&&!repaintDue)return;lastPresence=sig}
- if(repaintTimer)return;repaintDue=1;
- repaintTimer=setTimeout(()=>{repaintTimer=0;repaintDue=0;if(document.hidden){addEventListener('visibilitychange',()=>repaint(),{once:true});return}lastPresence=presenceSig();paintRail();paintChannels();paintMembers();paintUserPanel();if(state.view.type==='friends')friendsRef?.repaint();if(['dm','bot'].includes(state.view.type))topbarFor()},350)};
+ repaintKeys.add(key||'all');if(repaintTimer)return;repaintDue=1;
+ repaintTimer=setTimeout(()=>{repaintTimer=0;repaintDue=0;if(document.hidden){addEventListener('visibilitychange',()=>repaint(),{once:true});return}lastPresence=presenceSig();const presenceOnly=repaintKeys.size===1&&repaintKeys.has('presence');repaintKeys.clear();if(!presenceOnly){paintRail();paintChannels();paintUserPanel()}paintMembers();if(state.view.type==='friends')friendsRef?.repaint();if(['dm','bot'].includes(state.view.type))topbarFor()},350)};
 async function boot(){
  applyPreferences();
  document.body.classList.toggle('nc-compact',localStorage.getItem('nova_chat_compact')==='true');

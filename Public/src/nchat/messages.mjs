@@ -1,3 +1,4 @@
+import {reconcileMessageNodes} from '../chat-message-render.mjs';
 // Message list: grouping, rich formatting, mentions, replies, reactions, media and polls.
 // Rows are keyed and only rebuilt when that message (or its reactions) changes.
 import {state,el,h,icon,avatar,nameNode,person,isBot,botTag,badges,topRole,isStaff,when,fail,task,popover,toast} from './core.mjs?v=10';
@@ -66,7 +67,8 @@ function pollCard(poll,reactions,vote){
 // ---------- list ----------
 export function createMessageList({host,api,path,canModerate,onReply,onEdit,welcome}){
  const scroller=el('div','nm-scroll'),list=el('div','nm-list');scroller.append(list);host.append(scroller);
- let messages={},reactions={},rows=new Map(),stick=true,first=true;
+ let messages={},reactions={},rows=new Map(),stick=true,first=true,renderFrame=0,disposed=false;
+ const scheduleRender=()=>{if(disposed||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;if(!disposed)render()})};
  const jump=h('button',{class:'nm-jump',type:'button',hidden:true},icon('chev'),'Jump to latest');jump.onclick=()=>{scroller.scrollTo({top:scroller.scrollHeight,behavior:'smooth'})};host.append(jump);
  scroller.addEventListener('scroll',()=>{stick=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<80;jump.hidden=stick},{passive:true});
  let pinning=false;const pin=()=>{if(!stick||pinning)return;pinning=true;requestAnimationFrame(()=>{pinning=false;if(stick)scroller.scrollTop=scroller.scrollHeight})};const ro=typeof ResizeObserver==='function'?new ResizeObserver(pin):null;ro?.observe(list);
@@ -118,20 +120,20 @@ export function createMessageList({host,api,path,canModerate,onReply,onEdit,welc
   const ids=Object.keys(messages).sort((a,b)=>(messages[a].createdAt||0)-(messages[b].createdAt||0));
   const near=stick;const seen=new Set();let prev=null,prevId=null;const frag=[];
   for(const id of ids){
-   const m=messages[id];const sig=JSON.stringify([m.text,m.edited,m.media?.url?.length,m.replyTo&&messages[m.replyTo]?.text,reactions[id],prevId&&messages[prevId]?.author,prevId&&Math.floor((m.createdAt-(messages[prevId].createdAt||0))/3e5)]);
-   let entry=rows.get(id);if(!entry||entry.sig!==sig){const node=row(id,m,prev);if(entry)entry.node.replaceWith(node);entry={node,sig};rows.set(id,entry)}
+   const m=messages[id];const sig=[m.text,m.edited,m.media?.url,m.replyTo&&messages[m.replyTo]?.text,JSON.stringify(reactions[id]||{}),prevId&&messages[prevId]?.author,prevId&&Math.floor((m.createdAt-(messages[prevId].createdAt||0))/3e5)];
+   let entry=rows.get(id);if(!entry||entry.sig.length!==sig.length||!entry.sig.every((value,i)=>Object.is(value,sig[i]))){const node=row(id,m,prev);if(entry)entry.node.replaceWith(node);entry={node,sig};rows.set(id,entry)}
    seen.add(id);frag.push(entry.node);prev=m;prevId=id;
   }
   for(const [id,e]of rows)if(!seen.has(id)){e.node.remove();rows.delete(id)}
   // Re-append only when order differs (cheap check), avoiding a full DOM rebuild.
   const current=[...list.children].filter(n=>n.classList.contains('nm-row'));
-  if(current.length!==frag.length||current.some((n,i)=>n!==frag[i]))list.replaceChildren(...(ids.length?[]:[welcome?.()].filter(Boolean)),...frag);
+  if(current.length!==frag.length||current.some((n,i)=>n!==frag[i]))reconcileMessageNodes(list,[...(ids.length?[]:[welcome?.()].filter(Boolean)),...frag]);
   else if(!ids.length&&welcome&&!list.firstChild)list.append(welcome());
   if(first||near){requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight});first=false}
  }
  const stops=[
-  api.watch(path,v=>{messages=v||{};render()},e=>{list.replaceChildren(el('p','nm-error','Messages could not load. '+(e?.message||'')));},100),
-  api.watch('reactions/'+path,v=>{reactions=v||{};render()},()=>{})
+  api.watch(path,v=>{messages=v||{};scheduleRender()},e=>{list.replaceChildren(el('p','nm-error','Messages could not load. '+(e?.message||'')));},100),
+  api.watch('reactions/'+path,v=>{reactions=v||{};scheduleRender()},()=>{})
  ];
- return {stop(){ro?.disconnect();stops.forEach(s=>s?.())},get messages(){return messages},scrollToBottom(){scroller.scrollTop=scroller.scrollHeight}};
+ return {stop(){disposed=true;cancelAnimationFrame(renderFrame);ro?.disconnect();stops.forEach(s=>s?.())},get messages(){return messages},scrollToBottom(){scroller.scrollTop=scroller.scrollHeight}};
 }

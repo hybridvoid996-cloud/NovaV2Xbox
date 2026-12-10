@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import {queueAction,STALE_MS} from '../server/nova-queue.mjs';
 
 // Tiny stand-in for the Admin SDK: one node, transactions run immediately.
-function fakeDb(){let data=null;return {get data(){return data},set data(v){data=v},ref(){return {transaction:async fn=>{const next=fn(data==null?null:JSON.parse(JSON.stringify(data)));if(next!==undefined)data=next;return {committed:true,snapshot:{val:()=>data}}}}}}}
+function fakeDb(){let data=null;return {get data(){return data},set data(v){data=v},ref(path){if(path==='novaQueueSignal')return {set:async()=>{}};return {transaction:async fn=>{const next=fn(data==null?null:JSON.parse(JSON.stringify(data)));if(next!==undefined)data=next;return {committed:true,snapshot:{val:()=>data}}}}}}}
 const acct=n=>({name:n});
 const join=(db,uid,{role='member',tab='tab-'+uid+'-0001',now=1e6,hiddenFor=0}={})=>queueAction({db,uid,account:acct(uid),role,action:'queueJoin',b:{tab,hiddenFor},now});
+
+test('admins and moderators cannot inspect or change the owner queue',async()=>{
+ for(const role of ['admin','moderator','member']){const db=fakeDb();await assert.rejects(queueAction({db,uid:'not-owner',account:acct('Player'),role,action:'queueAdmin',b:{op:'config',config:{max:500}},now:1e6}),/Only Nova owners/);const state=await join(db,'not-owner',{role});assert.equal(state.staff,false);assert.equal(state.activeList,undefined);assert.equal(state.config,undefined)}
+});
 
 test('default capacity is 15 and a saved old default migrates once',async()=>{
  const db=fakeDb();
@@ -28,12 +32,12 @@ test('lets people in up to the cap, then queues the rest in order',async()=>{
  assert.equal(c.online,2);assert.equal(c.max,2);
 });
 
-test('owners and admins skip the line and do not take a player slot',async()=>{
+test('only owners skip the line and do not take a player slot',async()=>{
  const db=fakeDb();db.data={config:{max:1}};
  await join(db,'a');
  const boss=await join(db,'boss',{role:'owner'});
  assert.equal(boss.state,'active');assert.equal(boss.online,1);
- const mod=await join(db,'adm',{role:'admin'});assert.equal(mod.state,'active');
+ const mod=await join(db,'adm',{role:'admin'});assert.equal(mod.state,'waiting');assert.equal(mod.staff,false);
  assert.equal((await join(db,'b')).state,'waiting');
 });
 
