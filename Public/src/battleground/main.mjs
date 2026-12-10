@@ -8,9 +8,10 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=13';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=4';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, FIN_DMG } from './moves.mjs?v=5';
 import { MoveFX } from './fx-moves.mjs?v=4';
 import { AwakeFX } from './fx-awake.mjs?v=1';
+import { ArtCard } from './fx-art.mjs?v=1';
 import { NamePlate } from './nameplate.mjs?v=1';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { Trail } from './trail.mjs?v=5';
@@ -18,11 +19,11 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=5';
+import { createUI } from './ui.mjs?v=6';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
-import { Online } from './online.mjs?v=2';
+import { Online } from './online.mjs?v=3';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -232,7 +233,7 @@ function makeEntity(f, x, z) {
 
 let me = null;
 const dummies = [];
-let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
+let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
@@ -424,6 +425,7 @@ function stepPlayer(dt) {
     if (air && camPitch >= LOOK_UP) {
       jumpBuf = 0; e.combo = 0; e.cd = COMBO_CD;
       const target = findSlamTarget(e, foes(), lock && lock.d);
+      if (target && target.hp <= SLAM.dmg) { startFinish(target, 6); return; }
       e.move = startSlam(e, target, foes(), map.groundY);
       if (target) lockOn(target);
       return;
@@ -487,7 +489,7 @@ function stepPlayer(dt) {
         const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz);
         if (dist > REACH || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < 0.35) || Math.abs(d.pos.y - e.pos.y) > 4) continue;
         if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
-        hitDummy(d, P, at.kind === 3 || at.kind === 4);
+        hitDummy(d, P, at.kind === 3 || at.kind === 4); if (e.move) return;
       }
     }
     // once the pose has landed you can walk out of it instead of waiting for it to finish
@@ -516,6 +518,7 @@ function stepPlayer(dt) {
 }
 
 const bloodDir = new THREE.Vector3();
+function spiritOut(p) { const q = new THREE.Vector3(p.x, p.y + 3, p.z); mfx.spirit(q, new THREE.Vector3(p.x, p.y + 15, p.z), 1, 4, 13, moveCtx.camRight({ x: Math.sin(me.yaw), z: Math.cos(me.yaw) })); awk.star(q, 8, 0.32); mfx.spin.wave(q, new THREE.Vector3(0, 1, 0), 1.5, 10, 0.5, 0x9a4dff); }
 function damage(d, dmg, big) {
   // another player's health belongs to them: show the hit now, their game has the last word
   const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
@@ -535,11 +538,19 @@ function damage(d, dmg, big) {
     if (by === me && d !== me) save.add('kos'); else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
     if (d === me && by && by.remote) online.koed(by);
     d.shown = false; if (ui) ui.drawPeople();
+    if (!(by && by.move && by.move.kind === 'fin')) spiritOut(d.pos);
     d.ko = d === me ? 3 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
+}
+const facing = d => Math.cos(Math.atan2(-tmp.x, -tmp.z) - (d.vyaw === undefined ? d.yaw : d.vyaw)) > 0.1;
+// v = which punch it was: 0 to 3, 4 = uppercut, 5 = dash, 6 = slam down
+function startFinish(d, v) {
+  trail.stop(); me.attack = null; me.combo = 0; me.cd = COMBO_CD; me.dashT = 0; me.rush = false; me.again = null; d.str = d.strT = 0; d.hurtT = 0; d.lastHitBy = me;
+  me.pos.y = map.groundY(me.pos.x, me.pos.z); me.move = startMove('fin', me, d, me.awT > 0, camYaw, { v }); lockOn(d);
 }
 function hitDummy(d, P, finisher) {
   lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
+  if (dmg >= d.hp && dmg <= FIN_DMG && !(d.remote && d.block && !finisher && facing(d))) { startFinish(d, me.attack ? me.attack.kind : PUNCH.indexOf(P)); return; }
   if (!finisher && (inString >= STRING.max || (P === PUNCH[5] && inString > 0))) { P = KNOCK; finisher = true; if (me.attack) me.attack.ender = true; }
   d.str = finisher ? 0 : inString + 1; d.strT = finisher ? 0 : STRING.reset;
   if (finisher) say('heavy', 1, P === PUNCH[4] ? 1.12 : 1, d.pos); else say('hit', 0.8, P === PUNCH[2] ? 0.88 : P === PUNCH[5] ? 0.8 : 1, d.pos);
@@ -560,7 +571,7 @@ const moveCtx = {
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
   steer: () => wish, find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   awake: () => { me.awT = AWAKEN.time; me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
-  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && me.move.kind === 'slam') save.add('slams'); } damage(d, dmg, big); },
+  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6)) save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
   hitstop: v => { hitstop = Math.max(hitstop, v); },
   flash: v => { flashV = Math.max(flashV, v); },
@@ -571,17 +582,19 @@ const moveCtx = {
   slam: (p, r, power) => map.slam(p, r, power),
   get clashFx() { return clashFx; }, get low() { return low; },
   dim: v => { dimT = v; },
+  // the painted dragon panel behind a finishing blow
+  art: (look, dur, who, at, f) => { if (!calm) card.play(look, dur, who, at, moveCtx.camRight(f)); },
   // one hard black-and-white frame at the moment of impact
   impact: () => { if (!calm) impactT = 0.07; },
 };
 // ---------- other players ----------
 // the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
 function ctxFor(r) {
-  let m = null; const mine = () => !!m && (m.T || m.target) === me, film = () => mine() && m.kind === 'maw', near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
+  let m = null; const mine = () => !!m && (m.T || m.target) === me, film = () => mine() && (m.kind === 'maw' || m.kind === 'fin'), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
     begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
-    flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
+    flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
     trail: (e, limb, w) => trailR.start(e.f, limb, e.f.style.glow, w), trail2: (e, limb, w) => trailR2.start(e.f, limb, e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
   };
   const c = Object.create(moveCtx, Object.getOwnPropertyDescriptors(own));
@@ -614,7 +627,7 @@ function makeOnline(parts) {
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { if (a === me || (m.T || m.target) === me) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); },
+    endShot(a, m) { if (a === me || (m.T || m.target) === me) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); if (m.kind === 'fin' && (a === me || m.T === me)) card.stop(); },
     swing: swingR, attack: attackR, dust: r => { fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -831,7 +844,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get card() { return card; }, finish(v, d = dummies[0]) { startFinish(d, v); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
@@ -851,7 +864,7 @@ function frame() {
   if (dt > 0) stepSound(); online.send();
   syncFighter(me, dt);
   for (const d of dummies) syncFighter(d, dt);
-  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); card.update(real, camera);
   map.update(dt, me.pos);
   clashFx.update(dt, camera);
   stepMood(real);
@@ -930,7 +943,7 @@ await step(70, 'Calling in the fighters');
 loadParts().then(async parts => {
   await step(80, 'Getting the effects ready');
   H = parts.dims.H;
-  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera;
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; card = new ArtCard(scene);
   blood = new Blood(scene, map.groundY); blood.low = low;
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;

@@ -111,7 +111,7 @@
   var TIPS = [
     [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the red bar is full. Every move gets stronger.'], ['Q', 'dashes. Run into someone to start a combo.'],
     ['F', 'blocks. Hold it when you see a swing coming.'], ['Shift', 'locks your camera so you always face where you look.'], ['B', 'opens your emotes. KO emotes next to a knocked out fighter give bonus XP.'],
-    [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], [null, 'You unlock a new emote every 10 KOs.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
+    [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], [null, 'You unlock a new emote every 10 KOs.'], [null, 'Land the last punch for a finisher. Every punch has a different one.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
   ];
   var at = 0, goal = 45, real = false, t0 = performance.now(), n = Math.floor(Math.random() * TIPS.length), tick, tips;
   function showTip() { var t = TIPS[n++ % TIPS.length]; tip.textContent = t[1]; if (t[0]) { var k = document.createElement('kbd'); k.textContent = t[0]; tip.prepend(k, ' '); } }
@@ -152,6 +152,6 @@
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=56" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=57" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>
