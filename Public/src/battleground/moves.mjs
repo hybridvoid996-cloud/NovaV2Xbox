@@ -5,15 +5,15 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=13';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
 import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=2';
-import { stepGhost, stepSling } from './moves-spin.mjs?v=1';
-import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=2';
+import { stepGhost, stepSling } from './moves-spin.mjs?v=2';
+import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=3';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
 // free = he goes for it whether or not anyone is there (aim is only who he heads for). full = always costs the whole recharge
 export const MOVES = [
   { kind: 'flurry', name: 'Fang Flurry', cd: 9, miss: 4, range: 8 },
-  { kind: 'ghost', name: 'Ghost Kick', cd: 11, miss: 4, range: 34, twice: 3, free: true },
+  { kind: 'ghost', name: 'Ghost Kick', cd: 11, miss: 4, range: 70, twice: 3, free: true },
   { kind: 'sling', name: 'Dragon Sling', cd: 12, miss: 12, range: 30, stat: 'slings', free: true, full: true },
   { kind: 'drop', name: 'Sky Drop', cd: 18, miss: 3, range: 8 },
 ];

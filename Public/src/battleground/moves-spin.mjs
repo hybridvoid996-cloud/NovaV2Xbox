@@ -8,31 +8,43 @@ const UP = V(0, 1, 0), turn = (from, to, max) => { const d = Math.atan2(Math.sin
 const follow = (m, A, dt) => { const k = 1 - Math.exp(-dt * 22); A.x += (m.at.x - A.x) * k; A.z += (m.at.z - A.z) * k; };
 
 // ---------- 2: Ghost Kick ----------
-// Burst into a full sprint and run them down. Reach someone in front of you and he leaps into a flying kick;
+// Burst into a full sprint, shift up a gear halfway and run them down. Reach someone in front of you and he leaps into a flying kick;
 // reach nobody and he digs his heels in and skids to a stop. m.hit and m.second are the two that follow.
+// c = where his feet are in the stride, k = how fast he's going (0 to 1): arms pump to begin with, then stream out behind him
+const runPose = (c, k, lean) => { const q = Math.sin(c), z = Math.cos(c), g = (P) => {
+  P.bob = -0.42 - 0.3 * k + Math.abs(z) * 0.34; P.bx = 0.12 + 0.1 * k; P.bz = lean; P.torso.x = 0.5 + 0.35 * k; P.torso.y = 0.28 * q * (1 - k * 0.5); P.by = -0.14 * q; P.head.x = -0.55 - 0.2 * k; P.head.y = -0.2 * q * (1 - k * 0.5);
+  P.legL.x = -0.35 - q * 1.35; P.legR.x = -0.35 + q * 1.35; P.legL.b = 0.35 + 1.45 * Math.max(0, z) ** 1.4; P.legR.b = 0.35 + 1.45 * Math.max(0, -z) ** 1.4;
+  P.armL.x = lerp(q * 1.25, 1.12 + q * 0.14, k); P.armR.x = lerp(-q * 1.25, 1.12 - q * 0.14, k); P.armL.z = lerp(0.12, 0.42, k); P.armR.z = -P.armL.z; P.armL.b = P.armR.b = lerp(1.5, 0.22, k);
+}; g.run = true; return g; };
 export function stepGhost(m, a, dt, ctx, once) {
   if (m.second) return stepGhost2(m, a, dt, ctx, once); if (m.hit) return stepKick(m, a, dt, ctx, once);
-  const { fx, mfx, awk } = ctx, t = m.t, A = a.pos, TV = 0.13, TR = TV + 0.9, TE = TR + 0.58, TOP = 47; m.glide = true;
+  const { fx, mfx, awk } = ctx, t = m.t, A = a.pos, TV = 0.11, TG = TV + 0.42, TR = TV + 1.42, TE = TR + 0.6, TOP = 72; m.glide = true;
   if (t < TV) {                                // drop low like a sprinter on the blocks
     if (once('set')) { fx.glow(a.f.spin, 0.3, 2.4); mfx.spin.wave(V(A.x, A.y + 0.5, A.z), UP, 7, 1.5, 0.16, 0xb07aff, { thick: 0.2 }); }
     const u = ease(t / TV); a.override = (P) => { P.bob = -1.15 * u; P.bx = 0.12 * u; P.torso.x = 0.85 * u; P.head.x = -0.75 * u; P.legL.x = -1.35 * u; P.legR.x = 0.95 * u; P.armL.x = 0.95 * u; P.armR.x = -0.9 * u; P.armL.b = 0.4; P.armR.b = 0.7; }; return false;
   }
   if (t < TR) {
-    const f = m.f; a.override = null;          // the same running animation as always, so the feet really push off the ground
-    if (once('stomp')) { mfx.blast(A, 11); fx.ring(A, 10, 0.35, 0xffffff); fx.big.dust(A, 9, 2, 15, 3.4); fx.cracks(A, 0.9); ctx.shake(0.4); ctx.trail(a, 'legR', 1.5); ctx.trail2(a, 'legL', 1.5); m.fov = 16; m.n = 0; m.gt = 0; mfx.spin.wave(V(A.x, A.y + 2.8, A.z), f, 1.5, 6.5, 0.34, 0xc9a2ff); }
+    const f = m.f, gear = seg(t, TG, TG + 0.12), yaw0 = a.yaw;
+    if (once('stomp')) { mfx.blast(A, 11); fx.ring(A, 10, 0.35, 0xffffff); fx.big.dust(A, 9, 2, 15, 3.4); fx.cracks(A, 0.9); ctx.shake(0.4); ctx.trail(a, 'legR', 1.5); ctx.trail2(a, 'legL', 1.5); m.fov = 13; m.c = 0.6; m.ft = 0; m.lean = 0; m.gt = 0; mfx.spin.wave(V(A.x, A.y + 2.8, A.z), f, 1.5, 6.5, 0.34, 0xc9a2ff); }
+    if (t > TG && once('gear')) { const p = V(A.x, A.y + 2.8, A.z); m.fov = 24; mfx.blast(A, 13); mfx.shock(A, 15, 0.35); fx.ring(A, 13, 0.35, 0xffffff); fx.cracks(A, 1.1); fx.big.dust(A, 10, 2, 17, 4); mfx.spin.wave(p, f, 1.5, 11, 0.38, 0xffffff, { thick: 0.2 }); mfx.spin.wave(p, f, 1, 7.5, 0.42, 0x9a4dff, { wait: 0.04 }); awk.star(p, 6, 0.22, 0x7a35ff); fx.glow(a.f.spin, 0.9, 3); fx.speedLines(a.f.spin, 0.5); ctx.shake(0.55); }
     if (m.at) { follow(m, A, dt); a.yaw = turn(a.yaw, m.at.yaw, dt * 12); }
     else {
       const T = m.aim, go = T && !T.ko && !T.locked ? Math.atan2(T.pos.x - A.x, T.pos.z - A.z) : null, s = ctx.steer ? ctx.steer() : null;
-      if (go !== null && Math.cos(go - a.yaw) > 0.2) a.yaw = turn(a.yaw, go, dt * 3.4); else if (s !== null) a.yaw = turn(a.yaw, s, dt * 2.4);
+      if (go !== null && Math.cos(go - a.yaw) > 0.2) a.yaw = turn(a.yaw, go, dt * 3.4); else if (s !== null) a.yaw = turn(a.yaw, s, dt * 2.8);
     }
-    f.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); m.yaw = a.yaw; const v = TOP * lerp(0.5, 1, out(seg(t, TV, TV + 0.16)));
+    f.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); m.yaw = a.yaw; const v = TOP * (lerp(0.4, 0.68, out(seg(t, TV, TV + 0.2))) + 0.32 * out(gear));
     a.vel.set(f.x * v, 0, f.z * v); if (!m.at) { A.x += f.x * v * dt; A.z += f.z * v * dt; ctx.collide(A); } A.y = ctx.ground(A.x, A.z);
-    const k = Math.floor((t - TV) / 0.075); if (k !== m.gt) { m.gt = k; mfx.spin.ghost(a.f, 0.34, 0x6a2cff, 0.75); fx.big.dust(A, 2, 0.8, 5, 2.4); const i = k % 2 ? 1 : -1; awk.streak(V(A.x - f.x * 2 + f.z * i * 1.6, A.y + 1.2 + (k % 3) * 1.5, A.z - f.z * 2 - f.x * i * 1.6), V(-f.x, 0, -f.z), 10, 0.28, 0.2, 0x8a55ff); }
-    if (!m.at && t > TV + 0.05) { const T = ctx.find(5.4); if (T && (T.pos.x - A.x) * f.x + (T.pos.z - A.z) * f.z > 0) { a.vel.set(0, 0, 0); m.next = T; return true; } }
+    // the feet keep up with the ground, and he leans into the turns
+    const rate = dt > 0 ? Math.atan2(Math.sin(a.yaw - yaw0), Math.cos(a.yaw - yaw0)) / dt : 0; m.lean += (Math.max(-0.5, Math.min(0.5, -rate * 0.16)) - m.lean) * (1 - Math.exp(-dt * 10)); m.c += dt * lerp(17, 25, gear); a.override = runPose(m.c, c01((t - TV) / (TG - TV) * 0.45 + gear * 0.55), m.lean);
+    const st = Math.floor(m.c / Math.PI); if (st !== m.ft) { m.ft = st; const i = st % 2 ? 1 : -1, p = V(A.x + f.z * i * 0.7, A.y, A.z - f.x * i * 0.7); fx.ring(p, gear ? 5 : 3.5, 0.25, i > 0 ? 0xb07aff : PALE); fx.big.dust(p, 3, 0.8, 8, 2.8); if (gear && i > 0) fx.cracks(p, 0.5); ctx.say('step', 1, 0.8); if (gear) ctx.shake(0.12); }
+    const k = Math.floor((t - TV) / 0.06); if (k !== m.gt) { m.gt = k; mfx.spin.ghost(a.f, gear ? 0.42 : 0.3, k % 2 ? 0x6a2cff : 0xa05cff, 0.5, f.clone().multiplyScalar(-16)); const i = k % 2 ? 1 : -1; awk.streak(V(A.x - f.x * 2 + f.z * i * 1.6, A.y + 1.2 + (k % 3) * 1.5, A.z - f.z * 2 - f.x * i * 1.6), V(-f.x, 0, -f.z), gear ? 17 : 10, 0.3, 0.22, k % 3 ? 0x8a55ff : 0xffffff); }
+    if (!m.at && t > TV + 0.05) { const T = ctx.find(6.2); if (T && (T.pos.x - A.x) * f.x + (T.pos.z - A.z) * f.z > 0) { a.vel.set(0, 0, 0); m.next = T; return true; } }
+    // from the side and low down, so you see the legs go (aimed ahead of him, because the camera trails behind at this speed)
+    { const s = ease(seg(t, TV, TV + 0.3)); const q = s * (v / 7 + 4); ctx.cine(look(V(A.x + f.x * q, 0, A.z + f.z * q), A.y + lerp(4.2, 3, s), a.yaw + Math.PI + m.side * lerp(0.1, 0.92, s), lerp(0.2, 0.1, s), lerp(14, 9.5 + gear, s), 70 + 14 * gear)); }
     return false;
   }
   // nobody there: heels in, lean back, slide to a stop
-  if (once('skid')) { ctx.trailEnd(); m.fov = 0; m.v = TOP; fx.ring(A, 6, 0.3, PALE); m.gt = -1; }
+  if (once('skid')) { ctx.cine(null); ctx.trailEnd(); m.fov = 0; m.v = TOP; fx.ring(A, 6, 0.3, PALE); m.gt = -1; }
   const f = m.f, u = seg(t, TR, TR + 0.36), up = ease(seg(t, TR + 0.32, TE)); m.v = TOP * (1 - out(u)) * 0.85; a.vel.set(0, 0, 0);
   if (m.at) follow(m, A, dt); else { A.x += f.x * m.v * dt; A.z += f.z * m.v * dt; ctx.collide(A); } A.y = ctx.ground(A.x, A.z);
   const k = Math.floor((t - TR) / 0.05); if (u < 0.75 && k !== m.gt) { m.gt = k; fx.big.dust(V(A.x + f.x * 1.6, A.y, A.z + f.z * 1.6), 3, 0.9, 9, 2.8); fx.burst(V(A.x + f.x * 1.8, A.y + 0.3, A.z + f.z * 1.8), 3, 9, PALE, 4); }
@@ -126,6 +138,7 @@ export function stepSling(m, a, dt, ctx, once) {
     if (once('hang')) { ctx.trailEnd(); w.wave(mid(), UP, 3, 13, 0.5, 0xffffff, { thick: 0.16 }); fx.glow(a.f.spin, 0.5, 4.2); ctx.slowmo(0.16, 0.45); fx.ring(X, 12, 0.5, 0xb06bff); }
     const u = seg(t, TU, TF); A.y = g + top + Math.sin(Math.PI * u) * 1.2; a.yaw = m.yaw; a.spinX = 0.9 * ease(u);
     a.override = (P) => { P.torso.x = 0.75 * u; P.head.x = 0.35 * u; P.legL.x = lerp(-1.25, -1.7, u); P.legR.x = lerp(0.1, -1.5, u); P.legL.b = lerp(1.75, 1.6, u); P.legR.b = lerp(0.25, 1.5, u); P.armL.x = P.armR.x = lerp(0, -2.3, u); P.armL.z = lerp(1.5, 0.25, u); P.armR.z = -lerp(1.5, 0.25, u); P.armL.b = P.armR.b = 0.5 * u; };
+    if (!m.at && u > 0.6 && ctx.last) { let b = 7.5, n = null; for (const d of ctx.others) { const q = Math.hypot(d.pos.x - A.x, d.pos.z - A.z); if (q < b && !d.ko && !d.locked && !(d.down > 0) && !(d.guard > 0) && d.pos.y - ctx.ground(d.pos.x, d.pos.z) < 5 && ctx.last(9, d, 20)) { b = q; n = d; } } if (n) { m.next = n; m.fin = 9; return true; } }
   } else if (t < TI) {                         // and down, rolling over and over like a blade
     if (once('dive')) { awk.wheel(A, 6.4, TI - TF + 0.02, 0x9a3dff, 0.5, -1, a.f.spin); mfx.beam(a.f.spin, TI - TF + 0.05, 20, false, 2.8); m.side3 = V(f.z, 0, -f.x); fx.speedLines(a.f.spin, 0.25); m.gt = -1; }
     const u = seg(t, TF, TI); A.y = g + top * (1 - u ** 1.9); a.yaw = m.yaw; a.spinX = 0.9 + (TAU * 4 - 0.9) * u;

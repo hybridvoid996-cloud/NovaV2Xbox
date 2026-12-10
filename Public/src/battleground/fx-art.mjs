@@ -14,6 +14,10 @@ const LOOKS = [
   { ang: 1.5, line: 1, d: [0.28, 0.02, 1.02, -0.8] },          // straight up
   { ang: 0.25, line: 1, d: [0.3, 0.08, 1, 0.15] },        // charge
   { ang: -1.5, line: 0, d: [0.12, 0.2, 1, 0.6] },          // straight down
+  { ang: 0.9, line: 0, d: [-0.28, 0.08, 1.02, 0.1], ink: 1 },   // swarm
+  { ang: 0.05, line: 1, d: [0.3, 0.06, 1.05, 0], ink: 2, cut: 1 },   // outrun
+  { ang: -0.35, line: 2, d: [0.26, 0.1, 1.04, 0.2] },           // hammer throw
+  { ang: -1.5, line: 0, d: [-0.2, 0.16, 1.1, 0.7], ink: 2 },     // meteor
 ];
 
 export class ArtCard {
