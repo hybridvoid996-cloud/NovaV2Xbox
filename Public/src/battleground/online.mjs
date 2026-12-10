@@ -3,7 +3,7 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, AWAKEN } from './moves.mjs?v=3';
+import { startMove, stepMove, AWAKEN } from './moves.mjs?v=4';
 import { startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { finish } from './move-util.mjs?v=1';
 import { joinServer, MAX } from './net.mjs?v=1';
@@ -75,7 +75,7 @@ export class Online {
   }
   sendMove(m) {
     const T = m.T || m.target, p = m.a0; m.n = ++this.mn;
-    this.net.send({ k: 'mv', m: m.kind, n: m.n, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.second ? 1 : 0, w: m.aw ? 1 : 0 });
+    this.net.send({ k: 'mv', m: m.kind, n: m.n, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.second ? 1 : m.hit ? 2 : 0, w: m.aw ? 1 : 0 });
   }
   hit(d, o) { if (this.net && d.id) this.net.send({ k: 'hit', to: d.id, ...o }); }
   koed(by) { if (this.net) { this.net.send({ k: 'ko', by: by && by.id || 0 }); this.net.info(); } }
@@ -98,15 +98,15 @@ export class Online {
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && e.T === mine && mine) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
     let T = e.T === mine && mine ? me : this.all.get(e.T) || null;
     if (T === me) {
-      const floorOk = e.m === 'sling' || e.s, far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' ? 60 : 24);
+      const floorOk = e.s === 1, far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' ? 60 : 24);
       // both grabbed each other at the same moment: the same one wins on both screens
       const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.n; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
       if (me.ko > 0 || me.locked || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
       g.grabbed();
     } else if (T && (T.move || T.locked)) T = null;
-    if (r.move) this.cancel(r);
+    const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, e.s ? { second: true } : undefined); r.move.n = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : undefined); if (was && e.s === 2) { r.move.a0.copy(was); r.pos.copy(was); } r.move.n = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // everyone a fighter's move could catch
   around(r) { const me = this.g.me, o = []; for (const d of this.g.dummies) if (d !== r && !d.move) o.push(d); if (r !== me && !me.move && !(me.ko > 0) && !me.emoteSafe) o.push(me); return o; }
@@ -135,7 +135,7 @@ export class Online {
     r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = 0.8; else r.guard -= dt;
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
-    if (r.move) { const m = r.move; g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
+    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling') { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
     if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 11) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {

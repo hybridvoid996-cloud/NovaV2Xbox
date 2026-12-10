@@ -4,6 +4,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 import { crescent } from './fx-big.mjs?v=9';
+import { SpinFX } from './fx-spin.mjs?v=1';
 
 const outCubic = (v) => 1 - (1 - v) ** 3, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
@@ -14,7 +15,7 @@ const ADD = { blending: THREE.AdditiveBlending };
 
 export class MoveFX {
   constructor(scene, fx, low) {
-    this.low = low;
+    this.low = low; this.spin = new SpinFX(scene, low);
     this.fx = fx; this.scene = scene; this.t = 0; this.v = new THREE.Vector3();
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; scene.add(m); return m; };
 
@@ -116,10 +117,10 @@ export class MoveFX {
     this.tongueM.visible = n > 0; if (n) { this.tongueM.geometry.instanceCount = n * this.FN; this.tA.needsUpdate = true; }
   }
   flames(obj, f) { this.flameObj = obj; if (obj) { this.flameM.visible = true; this.flameF = f; } }
-  stop() { this.coilT = Math.min(this.coilT, 0.12); this.beamT = Math.min(this.beamT, 0.06); this.galeT = Math.min(this.galeT, 0.15); }
+  stop() { this.spin.stop(); this.coilT = Math.min(this.coilT, 0.12); this.beamT = Math.min(this.beamT, 0.06); this.galeT = Math.min(this.galeT, 0.15); }
 
   update(dt) {
-    this.t += dt; const v = this.v, T = this.t;
+    this.t += dt; const v = this.v, T = this.t; this.spin.update(dt);
     if (this.coilG.visible) {
       this.coilT -= dt; const u = 1 - c01(this.coilT / this.coilD), o = Math.min(1, u * 7) * c01(this.coilT * 8);
       this.coilObj.getWorldPosition(this.coilG.position); this.coilG.position.y -= 0.6; this.coilG.scale.setScalar(this.coilS * (0.8 + 0.25 * u));

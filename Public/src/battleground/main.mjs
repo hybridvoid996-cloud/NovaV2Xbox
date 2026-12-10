@@ -8,8 +8,8 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=13';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=3';
-import { MoveFX } from './fx-moves.mjs?v=3';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=4';
+import { MoveFX } from './fx-moves.mjs?v=4';
 import { AwakeFX } from './fx-awake.mjs?v=1';
 import { NamePlate } from './nameplate.mjs?v=1';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
@@ -18,11 +18,11 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=4';
+import { createUI } from './ui.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
-import { Online } from './online.mjs?v=1';
+import { Online } from './online.mjs?v=2';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -162,8 +162,8 @@ const say = (name, v, rate, p) => { ear.pos = me.pos; ear.yaw = camYaw; sfx.play
 // moves tick off their moments (leap, dive, impact...) as they happen; each one has a sound
 const CUES = {
   flurry: { jump: ['rise', 0.7] },
-  ghost: { stomp: ['dash', 1, 0.7], slam: ['slam', 0.9, 1.1] },
-  sling: { charge: ['swingBig', 0.6], launch: ['heavy', 0.8, 1.1], hang: ['rise', 0.7], dive: ['dash', 0.9, 0.8], impact: ['slam', 1, 0.9], land: ['land', 0.7], g: ['swingBig', 0.5] },
+  ghost: { stomp: ['dash', 1, 0.7], skid: ['land', 0.8, 0.8], leap: ['swingBig', 0.8, 1.2], kick: ['heavy', 1, 0.95], land: ['land', 0.5], slam: ['slam', 0.9, 1.1] },
+  sling: { charge: ['swingBig', 0.6, 0.8], launch: ['dash', 1, 0.8], hang: ['rise', 0.7], dive: ['dash', 0.9, 0.8], impact: ['slam', 1, 0.9], land: ['land', 0.7], g: ['swingBig', 0.5] },
   drop: { charge: ['swing', 0.5], spring: ['slam', 0.9, 1.25], hang: ['charge', 0.6, 1.4], impact: ['slam', 1, 0.8], land: ['land', 0.7], g: ['swingBig', 0.5] },
   wall: { charge: ['charge', 0.9, 1.1], rip: ['slam', 1, 0.9], g: ['swingBig', 0.6] },
   claws: { charge: ['dash', 1, 0.8], impact: ['slam', 1, 0.85], g: ['swingBig', 0.6] },
@@ -301,7 +301,7 @@ function endAttack(e) {
 function endMove(e, m) {
   const M = (m.set ? AWAKE_MOVES : MOVES)[m.slot], T = m.T;
   if (T && e.cdMax[m.set][m.slot] < M.cd) { e.cds[m.set][m.slot] += M.cd - M.miss; e.cdMax[m.set][m.slot] = M.cd; lockOn(T); }
-  if (M.twice && T && m.landed && !T.ko) e.again = { T, t: M.twice };
+  if (M.twice && T && m.hit && m.landed && !T.ko) e.again = { T, t: M.twice };
 }
 function charge(e, n) { if (e !== me || e.awT > 0 || (e.move && e.move.kind === 'awaken')) return; const was = e.aw; e.aw = Math.min(AWAKEN.max, e.aw + n); if (was < AWAKEN.max && e.aw >= AWAKEN.max) say('charge', 0.8, 1.3); }
 function sleepAgain(e) { e.awT = 0; e.aw = 0; mfx.flames(null); document.body.classList.remove('awake'); say('land', 0.5, 0.7); }
@@ -311,6 +311,7 @@ function spot(e) { e.pos.set(map.spawn[0] + (Math.random() - 0.5) * 34, 0, map.s
 // everyone you could grab. Nobody can be pulled out of a move they're in the middle of
 const foes = () => online && online.on ? dummies.filter(d => !d.move) : dummies;
 
+let wish = null;          // the way the keys are pushing right now, for moves you can steer
 function stepPlayer(dt) {
   const e = me;
   fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
@@ -323,6 +324,7 @@ function stepPlayer(dt) {
   if (e.down > 0) e.guard = STRING.guard; else e.guard -= dt;
   const moving = dir.lengthSq() > 0;
   if (moving) dir.normalize();
+  wish = moving ? Math.atan2(dir.x, dir.z) : null;
   // timers
   clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;
   if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
@@ -357,7 +359,10 @@ function stepPlayer(dt) {
   // running a move: it controls everything until it ends
   if (e.move) {
     const m = e.move;
-    if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) { e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
+    if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
+      // the run reached somebody: straight into the kick
+      if (m.next) { const T = m.next; e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
     e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
     e.block = false;
     return;
@@ -372,13 +377,14 @@ function stepPlayer(dt) {
     const i = abilityKey, aw = e.awT > 0 ? 1 : 0, M = (aw ? AWAKE_MOVES : MOVES)[i], ag = e.again, again = !aw && i === 1 && ag && !ag.T.ko && !ag.T.locked && ag.T.pos.distanceTo(e.pos) < 60;
     if (again || (e.grounded && e.cds[aw][i] <= 0)) {
       abilityBuf = 0;
-      const near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
-      if (fl !== null) e.yaw = fl; else if (shiftLock) e.yaw = camYaw + Math.PI; else if (moving) e.yaw = Math.atan2(dir.x, dir.z);
+      // moves go where you're looking or walking. Someone you fought earlier only counts if they're on that side of you
+      const want = moving && !shiftLock ? Math.atan2(dir.x, dir.z) : camYaw + Math.PI, near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
+      e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
-      const T = findTarget(e, foes(), M.range, lock && lock.d, M.kind === 'sling');
-      e.move = startMove(M.kind, e, T, !!aw, camYaw, { slot: i, set: aw }); e.again = null; e.combo = 0;
-      e.cds[aw][i] = e.cdMax[aw][i] = T ? M.cd : M.miss;
-      save.add('moves'); if (T) { if (M.stat) save.add(M.stat); lockOn(T); }
+      let T = findTarget(e, foes(), M.range, lock && lock.d); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
+      e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw }); e.again = null; e.combo = 0;
+      e.cds[aw][i] = e.cdMax[aw][i] = M.full || (T && !M.free) ? M.cd : M.miss;
+      save.add('moves'); if (M.stat && (T || M.full)) save.add(M.stat); if (T) lockOn(T);
       return;
     }
   }
@@ -552,7 +558,7 @@ function hitDummy(d, P, finisher) {
 }
 const moveCtx = {
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
-  find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
+  steer: () => wish, find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   awake: () => { me.awT = AWAKEN.time; me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
   hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && me.move.kind === 'slam') save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
@@ -573,7 +579,7 @@ const moveCtx = {
 function ctxFor(r) {
   let m = null; const mine = () => !!m && (m.T || m.target) === me, film = () => mine() && m.kind === 'maw', near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
-    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true,
+    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
     flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
     trail: (e, limb, w) => trailR.start(e.f, limb, e.f.style.glow, w), trail2: (e, limb, w) => trailR2.start(e.f, limb, e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
@@ -865,7 +871,7 @@ function frame() {
   view.yaw += wrap((cine ? cine.yaw : camYaw) - view.yaw) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
   view.pitch += ((cine ? cine.pitch : camPitch) - view.pitch) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
   view.dist += ((cine ? cine.dist : camD) - view.dist) * kc;
-  const fovT = cine && cine.fov ? cine.fov : sprint && Math.hypot(me.vel.x, me.vel.z) > 26 ? set.fov + 9 : me.dashT > 0 ? set.fov + 4 : set.fov;
+  const fovT = cine && cine.fov ? cine.fov : me.move && me.move.fov ? set.fov + me.move.fov : sprint && Math.hypot(me.vel.x, me.vel.z) > 26 ? set.fov + 9 : me.dashT > 0 ? set.fov + 4 : set.fov;
   if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * kc; camera.updateProjectionMatrix(); }
   const t = camT, camDist = view.dist;
   camera.position.set(
