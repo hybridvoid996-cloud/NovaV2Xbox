@@ -30,8 +30,8 @@ export function buildShop(scene,park,{pos=[-67.6,12.2],rot=Math.PI/2}={}){
  // sign
  const S=canvasTex(1024,256,()=>{}),sign=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.35),new THREE.MeshBasicMaterial({map:S.t,transparent:true}));sign.position.set(1.66,4.25,0);sign.rotation.y=Math.PI/2;g.add(sign);
  function drawSign(t){const x=S.g;x.clearRect(0,0,1024,256);x.fillStyle='rgba(8,12,18,.92)';x.beginPath();x.roundRect(8,8,1008,240,28);x.fill();x.lineWidth=6;x.strokeStyle='#3ce0ff';x.stroke();
-  x.font='italic 900 150px "Barlow Condensed",system-ui';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#38ff7a';x.shadowBlur=30;x.fillStyle='#ffffff';x.fillText('NOVA SHOP',512,124);x.shadowBlur=0;
-  const sx=((t*.35+.5)%1.6-.3)*1024,gr=x.createLinearGradient(sx-120,0,sx+120,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');x.globalCompositeOperation='source-atop';x.fillStyle=gr;x.fillRect(0,0,1024,256);x.globalCompositeOperation='source-over';S.t.needsUpdate=true}
+  x.font='italic 900 150px "Barlow Condensed",system-ui';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#38ff7a';x.shadowBlur=still?0:30;x.fillStyle='#ffffff';x.fillText('NOVA SHOP',512,124);x.shadowBlur=0;
+  if(!still){const sx=((t*.35+.5)%1.6-.3)*1024,gr=x.createLinearGradient(sx-120,0,sx+120,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');x.globalCompositeOperation='source-atop';x.fillStyle=gr;x.fillRect(0,0,1024,256);x.globalCompositeOperation='source-over'}S.t.needsUpdate=true}
  // shelves of crates on the back wall
  const shelfM=std(0x2a3040,{metalness:.5,roughness:.3}),crates=[];
  for(const [row,y] of [[0,1.05],[1,2.15]]){const sh=new THREE.Mesh(new THREE.BoxGeometry(.7,.08,4.6),shelfM);sh.position.set(-1,y-.04,0);g.add(sh);const lg=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,4.6),trim);lg.position.set(-.64,y-.02,0);g.add(lg);
@@ -43,12 +43,15 @@ export function buildShop(scene,park,{pos=[-67.6,12.2],rot=Math.PI/2}={}){
  const spot=new THREE.Vector3(2.9,0,0),ring=new THREE.Mesh(new THREE.RingGeometry(.55,.7,48),glow(0x7dd8ff,{transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(spot.x,.03,0);g.add(ring);
  const disc=new THREE.Mesh(new THREE.CircleGeometry(.55,48),glow(0x7dd8ff,{transparent:true,opacity:.18}));disc.rotation.x=-Math.PI/2;disc.position.set(spot.x,.025,0);g.add(disc);
  g.updateMatrixWorld(true);for(const z of [0,1.8,-1.8]){const w=g.localToWorld(new THREE.Vector3(-.3,0,z));park.addCircle(w.x,w.z,z?1.4:2.2)}
- const world=g.localToWorld(spot.clone());let tSign=0;
+ const world=g.localToWorld(spot.clone());let tSign=0,still=false,drawn=false;const signW=new THREE.Vector3();
  return {group:g,stations:[{kind:'shop',world,ring,title:'Nova Shop',mesh:g}],
   view:{pos:g.localToWorld(new THREE.Vector3(9,4.5,-6)),look:g.localToWorld(new THREE.Vector3(0,2.2,4))},
   // a crate is being opened: the counter crate becomes that crate and rattles
   opening(crateId){const i=CRATES.findIndex(c=>c[0]===crateId);if(i>=0&&i!==heroIdx){const old=hero.material,nm=crateMesh(CRATES[i],.75);hero.material=nm.material;nm.geometry.dispose();nm.children[0].material.dispose();heroIdx=i;for(const m of old){m.map?.dispose?.();m.dispose()}}shake=1.6},
+  setStill(v){if(still!==!!v){still=!!v;drawn=false}},
   heroWorld:()=>hero.getWorldPosition(new THREE.Vector3()),
-  tick(t,dt){tSign-=dt;if(tSign<=0){tSign=.15;drawSign(t)}ring.material.opacity=.55+.4*Math.sin(t*3);
+  // the sign is a 1024x256 canvas sent to the graphics card each redraw: only animate it while someone is close
+  // enough to see it, and on weaker computers (still) draw it once and leave it
+  tick(t,dt,cam){tSign-=dt;if(tSign<=0){tSign=.15;if(still){if(!drawn){drawn=true;drawSign(0)}}else{if(cam)sign.getWorldPosition(signW);if(!cam||signW.distanceTo(cam)<45||!drawn){drawn=true;drawSign(t)}}}ring.material.opacity=.55+.4*Math.sin(t*3);
    for(const m of crates){m.rotation.y=.4+Math.sin(t*.8+m.userData.ph)*.25;m.position.y+=Math.sin(t*2+m.userData.ph)*.0008}
    heroT+=dt;shake=Math.max(0,shake-dt);const s=shake>0?Math.sin(t*60)*.06*Math.min(1,shake):0;hero.position.y=1.65+Math.sin(heroT*1.6)*.06;hero.rotation.set(s,heroT*.7,s*.6);ringH.rotation.z=t;ringH.scale.setScalar(1+Math.sin(t*2)*.05)}}}

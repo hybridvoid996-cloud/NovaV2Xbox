@@ -13,7 +13,7 @@
 //  17.05  the chains snap: the YVL pendant whips into the hoop (17.80), then the spiked one (18.54): gems shatter,
 //         smoke blasts, star bursts, shockwaves, lightning
 //  19.22  a giant glowing YVL rises over the hoop; 19.71 / 19.91 last hits, then the day comes back (20.2)
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 export const GYNO_SONG='/src/hoops/audio/gyno.mp3';
 const END=20.2;
 const INTRO=[0.12,0.45,0.65,0.87,1.08,1.45,1.85,2.2,2.54,2.96,3.3,3.56,3.88,4.07,4.29,4.78,5.15,5.62,5.86,6.05,6.25,6.65,6.9,7.21];
