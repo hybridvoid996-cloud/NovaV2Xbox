@@ -14,7 +14,7 @@
 //  14-17 they grow huge and spin round each other inside gyro rings, a cone of light down to a glowing ring, comets
 //  16.95 the first one jumps and crashes into the hoop at 17.40, the second at 17.85 (diamonds shatter everywhere)
 //  17.9-19.75 a purple orb is left in the rim pulsing on the kicks, then bursts; 20.2 the day comes back
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 export const CHE_SONG='/src/hoops/audio/che.mp3';
 const FROM=.086,END=20.2;
 const KICKS=[0.04,0.29,0.49,0.72,0.92,1.17,1.4,1.97,2.21,2.48,2.68,3.37,3.55,3.82,4.18,4.45,4.68,4.87,5.29,5.96,6.14,6.32,6.7,6.88,7.33,7.51,7.96,8.23,8.56,9.06,9.29,9.55,9.73,9.98,10.21,10.41,10.61,10.79,10.99,11.24,11.52,12.01,12.67,12.86,13.03,13.26,13.44,13.62,13.89,14.25,14.52,14.75,14.94,15.11,15.4,15.72,16.03,16.24,16.44,16.67,16.95,17.4,17.85,18.08,18.31,18.6,19.06,19.3,19.75,19.95];
