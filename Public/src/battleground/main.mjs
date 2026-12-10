@@ -19,7 +19,7 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=6';
+import { createUI } from './ui.mjs?v=7';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -91,6 +91,7 @@ addEventListener('keydown', e => {
     if (k === 't' && !online.on) { slow = !slow; }
     if (k === 'm') { set.sound = !set.sound; save.soon(); setting('sound'); if (ui) { ui.redraw(); ui.toast(set.sound ? 'Sound on' : 'Sound off'); } }
     if (k === 'r' && !online.on) resetDummies();
+    if (k === 'p') nextPractice();
   }
   keys.add(k);
   if (k === ' ') e.preventDefault();
@@ -425,7 +426,7 @@ function stepPlayer(dt) {
     if (air && camPitch >= LOOK_UP) {
       jumpBuf = 0; e.combo = 0; e.cd = COMBO_CD;
       const target = findSlamTarget(e, foes(), lock && lock.d);
-      if (target && target.hp <= SLAM.dmg) { startFinish(target, 6); return; }
+      if (target && target.hp <= SLAM.dmg && mayFinish(6)) { startFinish(target, 6); return; }
       e.move = startSlam(e, target, foes(), map.groundY);
       if (target) lockOn(target);
       return;
@@ -521,7 +522,7 @@ const bloodDir = new THREE.Vector3();
 function spiritOut(p) { const q = new THREE.Vector3(p.x, p.y + 3, p.z); mfx.spirit(q, new THREE.Vector3(p.x, p.y + 15, p.z), 1, 4, 13, moveCtx.camRight({ x: Math.sin(me.yaw), z: Math.cos(me.yaw) })); awk.star(q, 8, 0.32); mfx.spin.wave(q, new THREE.Vector3(0, 1, 0), 1.5, 10, 0.5, 0x9a4dff); }
 function damage(d, dmg, big) {
   // another player's health belongs to them: show the hit now, their game has the last word
-  const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
+  const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote || (d !== me && practicing() && PRACTICE[practice][2] >= 0 && !(me.move && me.move.kind === 'fin')) ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
   d.f.flash();
   popup(dmg, v3.copy(d.pos).setY(d.pos.y + 5.4), big);
   fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, big ? PURPLE : PALE);
@@ -535,13 +536,26 @@ function damage(d, dmg, big) {
     if (set.marks) d.scars.hurt(dmg, Math.abs(a) < 0.8 ? 'f' : Math.abs(a) > 2.35 ? 'b' : a > 0 ? 'l' : 'r', blood.on);
   }
   if (d.hp <= 0 && !d.ko) {
-    if (by === me && d !== me) save.add('kos'); else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
+    if (by === me && d !== me) { if (!practicing()) save.add('kos'); } else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
     if (d === me && by && by.remote) online.koed(by);
     d.shown = false; if (ui) ui.drawPeople();
     if (!(by && by.move && by.move.kind === 'fin')) spiritOut(d.pos);
-    d.ko = d === me ? 3 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
+    d.ko = d === me ? 3 : practicing() ? 2.2 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
 }
 const facing = d => Math.cos(Math.atan2(-tmp.x, -tmp.z) - (d.vyaw === undefined ? d.yaw : d.vyaw)) > 0.1;
+// finisher practice: the dummies always have one hit left. Pick a finisher and only that hit ends it, so you can do the whole combo first
+const PRACTICE = [['Any punch', 'Just hit a dummy', -1], ['M1', 'Land your first punch', 0], ['M2', 'Punch twice', 1], ['M3', 'Punch three times', 2], ['M4', 'Punch four times, stay on the ground', 3], ['Uppercut', 'Punch three times, then hold Space, look up and click', 4], ['Slam down', 'Punch three times, then hold Space, look down and click', 6], ['Dash hit', 'Back up, then press Q to dash into a dummy', 5]], ONE_HIT = 3;
+let practice = -1, pracEl = null;
+const practicing = () => practice >= 0 && !online.on, mayFinish = v => !practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === v;
+function setPractice(n) { practice = n; resetDummies(); if (n >= 0) for (const d of dummies) beside(d); }
+function nextPractice() { if (online.on) { tool('practice'); return; } if (me.move || me.ko || clash) return; setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); if (ui && ui.open === 'settings') ui.redraw(); }
+// dummies get back up close to you instead of back in the middle
+function beside(d) { const s = dummies.indexOf(d) ? 1 : -1, w = camYaw + Math.PI + s * 0.32; d.pos.set(me.pos.x + Math.sin(w) * 13, 0, me.pos.z + Math.cos(w) * 13); map.collide(d.pos); d.pos.y = map.groundY(d.pos.x, d.pos.z); d.yaw = Math.atan2(me.pos.x - d.pos.x, me.pos.z - d.pos.z); }
+function practiceLabel() {
+  if (!pracEl) { pracEl = document.createElement('div'); pracEl.id = 'prac'; pracEl.setAttribute('role', 'status'); document.body.append(pracEl); }
+  const t = practicing() ? practice : -1; if (pracEl.n === t) return; pracEl.n = t; pracEl.hidden = t < 0; if (t < 0) return;
+  const b = document.createElement('b'), p = document.createElement('span'), k = document.createElement('kbd'); b.textContent = 'Finisher practice: ' + PRACTICE[t][0]; p.textContent = PRACTICE[t][1] + '. '; k.textContent = 'P'; p.append(k, t + 1 < PRACTICE.length ? ' next one' : ' turn off'); pracEl.replaceChildren(b, p);
+}
 // v = which punch it was: 0 to 3, 4 = uppercut, 5 = dash, 6 = slam down
 function startFinish(d, v) {
   trail.stop(); me.attack = null; me.combo = 0; me.cd = COMBO_CD; me.dashT = 0; me.rush = false; me.again = null; d.str = d.strT = 0; d.hurtT = 0; d.lastHitBy = me;
@@ -550,7 +564,8 @@ function startFinish(d, v) {
 function hitDummy(d, P, finisher) {
   lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
-  if (dmg >= d.hp && dmg <= FIN_DMG && !(d.remote && d.block && !finisher && facing(d))) { startFinish(d, me.attack ? me.attack.kind : PUNCH.indexOf(P)); return; }
+  const which = me.attack ? me.attack.kind : PUNCH.indexOf(P);
+  if (dmg >= d.hp && dmg <= FIN_DMG && mayFinish(which) && !(d.remote && d.block && !finisher && facing(d))) { startFinish(d, which); return; }
   if (!finisher && (inString >= STRING.max || (P === PUNCH[5] && inString > 0))) { P = KNOCK; finisher = true; if (me.attack) me.attack.ender = true; }
   d.str = finisher ? 0 : inString + 1; d.strT = finisher ? 0 : STRING.reset;
   if (finisher) say('heavy', 1, P === PUNCH[4] ? 1.12 : 1, d.pos); else say('hit', 0.8, P === PUNCH[2] ? 0.88 : P === PUNCH[5] ? 0.8 : 1, d.pos);
@@ -700,21 +715,22 @@ function stepDummy(d, dt) {
   d.hurtT -= dt; d.strT -= dt;
   if (d.down > 0) d.guard = STRING.guard; else d.guard -= dt;
   if (d.locked) return;                 // someone's move is moving them
+  if (practicing() && !d.ko) d.hp = ONE_HIT;
   if (walkers) strollDummy(d, dt);
   if (d.grounded && !d.walk) { const fr = Math.exp(-dt * 7); d.vel.x *= fr; d.vel.z *= fr; }
   physics(d, dt);
   stepTumble(d, dt);
   d.down -= dt; if (d.down <= 0) d.luck = undefined;
   // computer "presses E" a moment after landing if its health is low
-  if (!clash && d.down > 0 && d.down < DOWN - 0.5 && d.grounded && canClash(d, d.lastHitBy)) {
+  if (!clash && !practicing() && d.down > 0 && d.down < DOWN - 0.5 && d.grounded && canClash(d, d.lastHitBy)) {
     clash = startClash(d, d.lastHitBy, [RED, PURPLE]);
     return;
   }
   const lieTo = (d.ko || d.down > 0) && d.grounded ? 1 : 0;
   d.lie += (lieTo - d.lie) * (1 - Math.exp(-dt * (lieTo ? 12 : 7)));
   if (d.ko) {
-    d.ko -= dt;
-    if (d.ko <= 0) { d.f.rag.stop(); d.ko = 0; d.hp = 100; d.shown = false; d.lie = 0; d.down = 0; d.guard = 0; d.strT = 0; d.tumble = 0; d.spinX = 0; d.pos.copy(d.home); d.vel.set(0, 0, 0); }
+    d.ko -= dt; if (d.ko <= 0 && practicing() && me.move) d.ko = 0.1;      // not in the middle of your finisher
+    if (d.ko <= 0) { d.f.rag.stop(); d.ko = 0; d.hp = 100; d.shown = false; d.lie = 0; d.down = 0; d.guard = 0; d.strT = 0; d.tumble = 0; d.spinX = 0; d.pos.copy(d.home); d.vel.set(0, 0, 0); if (practicing()) beside(d); }
   }
 }
 
@@ -770,6 +786,7 @@ const titleEl = document.createElement('div'); titleEl.className = 'htitle'; $('
 let wasClash = false, m4Shown = -1, wear = null;
 let fpsN = 0, fpsT = 0, hpShown = -1;
 function hud(dt) {
+  practiceLabel();
   fpsN++; fpsT += dt;
   if (fpsT >= 0.5) { ui.fps(Math.round(fpsN / fpsT)); fpsN = 0; fpsT = 0; }
   const stm = Math.round(me.stam * 2) / 2;
@@ -923,6 +940,7 @@ function setting(k) {
 function tool(name, peek) {
   if (!peek && online.on) { ui.toast('Only while you are alone', 'Training tools are off with other players here'); return undefined; }
   if (name === 'walk') { if (peek) return walkers; walkers = !walkers; for (const d of dummies) d.walk = false; }
+  if (name === 'practice') { if (peek) return practice < 0 ? 'Off' : PRACTICE[practice][0]; if (!me.move) setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); }
   if (name === 'slow') { if (peek) return slow; slow = !slow; }
   if (name === 'style') { if (peek) return me.f.style.name; me.f.style = me.f.style === STYLES.dragon ? STYLES.brawler : STYLES.dragon; }
   if (peek) return undefined;

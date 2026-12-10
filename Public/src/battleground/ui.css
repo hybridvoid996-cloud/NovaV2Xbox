@@ -203,3 +203,10 @@
 @media (max-height:640px){.whead{bottom:calc(100% + 10px)}.panel{top:55%;max-height:calc(100vh - 190px)}#menus .card{min-height:112px}.card canvas{width:70px;height:70px}.spoke canvas{width:66px;height:66px}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}#menus .spoke{transition:none}}
 @media (max-height:720px){.bar{scale:.82;transform-origin:50% 100%;bottom:8px}body:has(.layer:is(.is-emotes,.is-wear,.is-season,.is-gifts,.is-stats)) .bar{visibility:hidden}}
+#prac{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:3;display:grid;gap:3px;justify-items:center;max-width:min(440px,90vw);padding:9px 16px;border-radius:8px;background:rgba(14,14,18,.8);color:#fff;font-size:13px;text-align:center;pointer-events:none;transition:opacity .2s}
+#prac[hidden]{display:none}
+#prac b{font-size:15px}
+#prac span{color:#dadbe2}
+#prac kbd{font:inherit;font-weight:700;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.16);color:#fff}
+.shot #prac{opacity:0}
+body:has(#prac:not([hidden])) .toasts{top:134px}
