@@ -67,7 +67,7 @@ if(ban.exists()&&!protectedOwner)return reply(403,{error:'Your Nova access is su
 if(typeof action==='string'&&action.startsWith('movieParty'))return reply(200,await moviePartyAction({db,uid:who.uid,account,b,now}));
 if(['searchProxyStatus','searchProxySave','searchProxyDelete','searchProxyEnable','searchProxyTest','searchProxySession'].includes(action))return reply(200,await searchProxyAction({db,uid:who.uid,action,b,now}));
 if(['streakClaim','streakRestore','dailyRewardsStatus','streakProfile','friendInviteCreate','friendInviteClaim'].includes(action))return reply(200,await dailyRewards({db,auth,uid:who.uid,account,action,b,now}));
-if(['robloxPoolStatus','robloxPoolClaim'].includes(action))return reply(200,await robloxPoolAction({db,uid:who.uid,action,b,now}));
+if(['robloxPoolStatus','robloxPoolClaim','robloxPoolRelease'].includes(action))return reply(200,await robloxPoolAction({db,uid:who.uid,action,b,now}));
 if(action==='robloxOnline')return reply(200,await robloxOnline(db,now));
 if(action==='robloxAccess'){const result=await readRobloxEntitlement(db,who.uid,now,{role:role.val(),staff:access});return reply(result.allowed?200:403,{...result,...(!result.allowed?{error:result.paused?'Roblox is paused by the owner.':result.kicked?'The owner ended your Roblox session. Please wait five minutes before rejoining.':'Roblox is available to staff and members with the RobloxAccess role. Ask the owner for access.'}:{})})}
 if(['robloxAccessStatus','robloxSubscribe','robloxSessionBeat','robloxAdminStatus','robloxAdminSave','robloxAdminKick'].includes(action))return reply(200,await robloxControl({db,uid:who.uid,role:role.val(),staff:access,b,action,now,isProtectedOwner}));

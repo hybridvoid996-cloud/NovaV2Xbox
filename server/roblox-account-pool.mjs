@@ -11,9 +11,14 @@ export async function requirePoolPrivacy(db){
 export function poolSummary(pool){const accounts=Object.values(pool?.accounts||{});return {available:accounts.filter(a=>!a.assignedTo&&!a.disabled).length,total:accounts.length}}
 export function assignPoolAccount(pool,uid,now){
  if(!pool?.enabled)throw Error('The Nova Roblox account pool is currently unavailable.');
- const saved=pool.assignments?.[uid];if(saved){if(pool.accounts?.[saved]?.assignedTo!==uid||pool.accounts[saved].disabled)throw Error('Your assigned account needs attention from the owner.');return saved}
+ const saved=pool.assignments?.[uid];if(saved){if(pool.accounts?.[saved]?.assignedTo!==uid||pool.accounts[saved].disabled)throw Error('Your assigned account needs attention from the owner.');pool.accounts[saved].leaseId||=randomBytes(16).toString('hex');return saved}
  const id=Object.keys(pool.accounts||{}).find(id=>!pool.accounts[id].assignedTo&&!pool.accounts[id].disabled);if(!id)throw Error('No Nova Roblox accounts are available right now.');
- pool.accounts[id].assignedTo=uid;pool.accounts[id].assignedAt=now;pool.assignments||={};pool.assignments[uid]=id;pool.summary=poolSummary(pool);return id;
+ pool.accounts[id].assignedTo=uid;pool.accounts[id].assignedAt=now;pool.accounts[id].leaseId=randomBytes(16).toString('hex');pool.assignments||={};pool.assignments[uid]=id;pool.summary=poolSummary(pool);return id;
+}
+export function releasePoolAccount(pool,uid,accountId,leaseId){
+ const id=pool?.assignments?.[uid],entry=pool?.accounts?.[id];
+ if(!entry||entry.assignedTo!==uid||String(entry.profile?.id)!==String(accountId)||(entry.leaseId||'legacy:'+entry.assignedAt)!==leaseId)return false;
+ delete entry.assignedTo;delete entry.assignedAt;delete entry.leaseId;delete pool.assignments[uid];pool.summary=poolSummary(pool);return true;
 }
 export async function robloxPoolAction({db,uid,action,b,now,key=process.env.NOVA_ROBLOX_POOL_KEY}){
  let secret;try{secret=poolKey(key)}catch{if(action==='robloxPoolStatus')return {ready:false,available:0,assigned:null};throw Error('The Nova Roblox account pool is not configured.')}
@@ -21,12 +26,19 @@ export async function robloxPoolAction({db,uid,action,b,now,key=process.env.NOVA
  if(action==='robloxPoolStatus'){
   const [enabled,summary,assignment]=await Promise.all(['enabled','summary','assignments/'+uid].map(p=>ref.child(p).get().then(s=>s.val())));
   const entry=assignment?(await ref.child('accounts/'+assignment).get()).val():null;
-  return {ready:enabled===true,available:summary?.available||0,assigned:entry?.assignedTo===uid&&!entry.disabled?entry.profile:null};
+  const assigned=entry?.assignedTo===uid&&!entry.disabled;
+  return {ready:enabled===true,available:summary?.available||0,assigned:assigned?entry.profile:null,leaseId:assigned?(entry.leaseId||'legacy:'+entry.assignedAt):null};
+ }
+ if(action==='robloxPoolRelease'){
+  if(!Number.isSafeInteger(Number(b.accountId))||Number(b.accountId)<1||typeof b.leaseId!=='string')throw Error('Choose the Nova Roblox account to return.');
+  let released=false;const tx=await ref.transaction(pool=>{released=false;if(!pool)return pool;released=releasePoolAccount(pool,uid,b.accountId,b.leaseId);return pool});
+  if(!tx.committed)throw Error('The account could not be returned. Please retry.');
+  return {returned:released,available:poolSummary(tx.snapshot.val()).available};
  }
  if(action!=='robloxPoolClaim'||b.confirm!==true)throw Error('Choose to claim your Nova Roblox account.');
  const access=await readRobloxEntitlement(db,uid,now);if(!access.allowed)throw Error('Roblox access is closed or paused for your account.');
  let failure;const tx=await ref.transaction(pool=>{failure=null;if(!pool)return pool;try{assignPoolAccount(pool,uid,now)}catch(e){failure=e.message}return pool});
  if(failure||!tx.committed)throw Error(failure||'The account could not be reserved. Please retry.');
  const pool=tx.snapshot.val(),id=pool?.assignments?.[uid],entry=pool?.accounts?.[id];if(!entry||entry.assignedTo!==uid||entry.disabled)throw Error('No account is available. Please retry later.');
- return {profile:entry.profile,token:openPoolToken(entry.token,secret),available:poolSummary(pool).available};
+ return {profile:entry.profile,leaseId:entry.leaseId,token:openPoolToken(entry.token,secret),available:poolSummary(pool).available};
 }
