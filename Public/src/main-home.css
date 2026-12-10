@@ -247,3 +247,9 @@ body.nova-main #home-continue.nova-liquid-lens{backdrop-filter:var(--liquid-lens
 
 /* Slightly roomier home navigation on desktop screens. */
 @media(min-width:1441px){body.nova-main>header:not(.main-popup header){height:74px;min-height:74px;padding:9px 12px;border-radius:38px}body.nova-main>header nav{min-height:52px;gap:6px}body.nova-main>header nav button{width:50px!important;min-width:50px!important;height:50px!important;flex-basis:50px;padding:12px!important;border-radius:15px!important}body.nova-main>header nav button svg{width:26px!important;height:26px!important}}
+
+/* Keep long update histories inside their utility window. */
+body.nova-main .main-notifications-window>.main-popup-body{flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+body.nova-main .main-notifications-window>header,.main-notifications-window .main-notice-tabs{flex-shrink:0}
+.main-notifications-window .main-notice-layout{min-height:0;min-width:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
+.main-notifications-window :is(.main-notice-feed,.main-notice-index){min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
