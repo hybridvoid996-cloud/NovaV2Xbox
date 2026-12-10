@@ -135,9 +135,10 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   }
   async #send(data){
    await this.ready;if(this.#done)throw failure('Game connection is closed');
-   const start=Date.now();
+   let lastProgress=Date.now(),lastBuffered=this.#ws.bufferedAmount;
    while(this.#ws.bufferedAmount>262144){
-    if(this.#done||Date.now()-start>10000){const error=failure('Game relay send buffer stalled');this.#abort(error);throw error;}
+    const buffered=this.#ws.bufferedAmount;if(buffered<lastBuffered)lastProgress=Date.now();lastBuffered=buffered;
+    if(this.#done||Date.now()-lastProgress>10000){const error=failure('Game relay send buffer stalled');this.#abort(error);throw error;}
     await new Promise(resolve=>setTimeout(resolve,10));
    }
    this.#ws.send(data);

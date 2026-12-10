@@ -30,11 +30,11 @@ export function forwardGameFrame(source,target,packet,binary,onFailure){
  if(target.readyState!==WebSocket.OPEN)return onFailure('downstream-closed');
  target.send(packet,{binary});
  if(target.bufferedAmount<=1048576||pausedSources.has(source))return;
- source.pause();let timer;const started=Date.now();
+ source.pause();let timer,lastProgress=Date.now(),lastBuffered=target.bufferedAmount;
  const resume=()=>{clearInterval(timer);pausedSources.delete(source);source.removeListener('close',resume);if(source.readyState===WebSocket.OPEN)source.resume()};
  pausedSources.set(source,resume);
  source.once('close',resume);
- timer=setInterval(()=>{if(target.readyState!==WebSocket.OPEN||Date.now()-started>10000){resume();onFailure('buffer-stalled');}else if(target.bufferedAmount<262144)resume()},10);
+ timer=setInterval(()=>{const buffered=target.bufferedAmount;if(buffered<lastBuffered)lastProgress=Date.now();lastBuffered=buffered;if(target.readyState!==WebSocket.OPEN||Date.now()-lastProgress>10000){resume();onFailure('buffer-stalled');}else if(buffered<262144)resume()},10);
  timer.unref?.();
 }
 async function authorize(req){
