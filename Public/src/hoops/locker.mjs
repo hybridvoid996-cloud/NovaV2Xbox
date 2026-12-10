@@ -1,7 +1,7 @@
 // The Nova Locker: a stall in the plaza where you equip and buy everything without leaving the park,
 // by the practice hoop on the way to the casino (previews play on that hoop), plus animated billboards around the park promoting shop items.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 // redrawing a canvas and sending it to the graphics card is slow on laptops: only boards on screen are redrawn,
 // and on weaker computers one board at a time and without the blurred glow
 let rr=0;const LITE=tier()!=="high",FR=new THREE.Frustum(),PM=new THREE.Matrix4(),BS=new THREE.Sphere();
