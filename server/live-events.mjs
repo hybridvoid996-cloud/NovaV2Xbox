@@ -1,11 +1,23 @@
 import {services} from './voice-service.js';
+import {relayOriginAllowed} from './relay-origin.mjs';
+export function liveEventCors(req,res){
+ if(!req.headers?.origin)return true;
+ if(!relayOriginAllowed(req)){res.statusCode=403;res.end();return false}
+ res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+ res.setHeader('Vary','Origin');
+ res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Authorization');
+ return true;
+}
 // Send only invalidation signals. Authorized feed endpoints still decide which
 // announcements, poll results and vote choices each account may see.
 export function attachLiveSignals(db,emit){
- const subscriptions=['novaControl/live','novaControl/liveVotes','novaControl/polls','novaChatV2/channels/announcements/messages'].map(path=>{const ref=db.ref(path);const listener=()=>emit();ref.on('value',listener,()=>emit());return ()=>ref.off('value',listener)});
+ const subscriptions=['novaControl/live','novaControl/liveVotes','novaControl/polls','novaControl/updates','novaControl/events','novaChatV2/channels/announcements/messages'].map(path=>{const ref=db.ref(path);const listener=()=>emit();ref.on('value',listener,()=>emit());return ()=>ref.off('value',listener)});
  return ()=>subscriptions.forEach(stop=>stop());
 }
 export default async function handler(req,res){
+ if(!liveEventCors(req,res))return;
+ if(req.method==='OPTIONS'){res.statusCode=204;return res.end()}
  if(req.method!=='GET'){res.statusCode=405;return res.end()}
  let backend,who;
  try{backend=await services(false);who=await backend.auth.verifyIdToken((req.headers.authorization||'').replace(/^Bearer /,''),true);

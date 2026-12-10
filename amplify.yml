@@ -4,7 +4,7 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm ci --ignore-scripts --include=dev
+        - npm ci --ignore-scripts --include=dev --cache .npm --prefer-offline
     build:
       commands:
         - npm run build
@@ -16,4 +16,4 @@ frontend:
       - '**/*'
   cache:
     paths:
-      - node_modules/**/*
+      - .npm/**/*

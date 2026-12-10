@@ -2,6 +2,11 @@ name: Publish main to Nova
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "tests/**"
+      - "artifacts/**"
+      - "**/*.md"
   workflow_dispatch:
 permissions:
   contents: write

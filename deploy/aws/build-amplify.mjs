@@ -22,6 +22,12 @@ if(process.env.NOVA_WISP_URL){
  const marker="new URL('/api/wisp/',location.origin)";
  if(!source.includes(marker))throw Error('Game relay configuration marker missing.');
  await writeFile(connection,source.replace(marker,'new URL('+JSON.stringify(relay.href)+')'));
+ const liveFile=path.join(staticRoot,'src/live-update-stream.mjs');
+ const liveSource=await readFile(liveFile,'utf8');
+ const liveMarker="const STREAM_URL='/api/live-events';";
+ if(!liveSource.includes(liveMarker))throw Error('Live relay configuration marker missing.');
+ const liveURL=new URL('/api/live-events',relay);liveURL.protocol='https:';
+ await writeFile(liveFile,liveSource.replace(liveMarker,'const STREAM_URL='+JSON.stringify(liveURL.href)+';'));
 }
 await stampAppAssets(staticRoot,process.env.AWS_COMMIT_ID||String(Date.now()));
 for(const name of ['server','api','api-handlers','lib','scripts','package.json','package-lock.json','.npmrc'])await cp(name,path.join(compute,name),{recursive:true});
@@ -29,7 +35,7 @@ for(const name of ['src','profile-assets/catalog.json','content/cinema-series.js
  await mkdir(path.dirname(path.join(compute,'Public',name)),{recursive:true});
  await cp(path.join('Public',name),path.join(compute,'Public',name),{recursive:true});
 }
-execFileSync(process.platform==='win32'?'npm.cmd':'npm',['ci','--omit=dev','--ignore-scripts'],{cwd:compute,stdio:'inherit',shell:process.platform==='win32'});
+execFileSync(process.platform==='win32'?'npm.cmd':'npm',['ci','--omit=dev','--ignore-scripts','--cache',path.resolve('.npm'),'--prefer-offline'],{cwd:compute,stdio:'inherit',shell:process.platform==='win32'});
 execFileSync(process.execPath,['scripts/patch-wisp.mjs'],{cwd:compute,stdio:'inherit'});
 const config=Object.fromEntries(runtimeKeys.filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
 if(!config.FIREBASE_SERVICE_ACCOUNT_JSON)throw Error('Firebase runtime credential is missing; refusing an account-server deployment.');
