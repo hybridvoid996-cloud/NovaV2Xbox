@@ -8,20 +8,22 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=13';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=2';
-import { MoveFX } from './fx-moves.mjs?v=2';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove } from './moves.mjs?v=3';
+import { MoveFX } from './fx-moves.mjs?v=3';
 import { AwakeFX } from './fx-awake.mjs?v=1';
 import { NamePlate } from './nameplate.mjs?v=1';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
-import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=11';
+import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=3';
+import { createUI } from './ui.mjs?v=4';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
+import { Online } from './online.mjs?v=1';
+import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -85,9 +87,9 @@ addEventListener('keydown', e => {
     if (k >= '1' && k <= '4') { abilityBuf = 0.25; abilityKey = k - 1; }
     if (k === 'g') awakeBuf = 0.25;
     if (k === 'e') { eBuf = 0.2; humanMash(); }
-    if (k === 't') { slow = !slow; }
+    if (k === 't' && !online.on) { slow = !slow; }
     if (k === 'm') { set.sound = !set.sound; save.soon(); setting('sound'); if (ui) { ui.redraw(); ui.toast(set.sound ? 'Sound on' : 'Sound off'); } }
-    if (k === 'r') resetDummies();
+    if (k === 'r' && !online.on) resetDummies();
   }
   keys.add(k);
   if (k === ' ') e.preventDefault();
@@ -230,7 +232,7 @@ function makeEntity(f, x, z) {
 
 let me = null;
 const dummies = [];
-let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, trail = null, trail2 = null, plate = null, blood = null;
+let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
@@ -246,7 +248,7 @@ function startEmote(id) {
 }
 function stopEmote(e) { if (!e.emote) return; if (e.override === e.emote.pose) e.override = null; e.emote = null; }
 
-function dress() { wear.set(save.gear); wear.aura(save.aura); mfx.flameM.material.uniforms.c.value.setHex(byId[save.aura].c); me.f.style.glow = save.aura === 'a_violet' ? 0x8a4dff : byId[save.aura].c; titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); }
+function dress() { wear.set(save.gear); wear.aura(save.aura); mfx.flameM.material.uniforms.c.value.setHex(byId[save.aura].c); me.f.style.glow = save.aura === 'a_violet' ? 0x8a4dff : byId[save.aura].c; titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); if (online && online.net) online.net.info(); }
 
 function resetDummies() {
   if (!me) return;
@@ -304,6 +306,11 @@ function endMove(e, m) {
 function charge(e, n) { if (e !== me || e.awT > 0 || (e.move && e.move.kind === 'awaken')) return; const was = e.aw; e.aw = Math.min(AWAKEN.max, e.aw + n); if (was < AWAKEN.max && e.aw >= AWAKEN.max) say('charge', 0.8, 1.3); }
 function sleepAgain(e) { e.awT = 0; e.aw = 0; mfx.flames(null); document.body.classList.remove('awake'); say('land', 0.5, 0.7); }
 
+// back to the middle of the square, not always on the exact same spot
+function spot(e) { e.pos.set(map.spawn[0] + (Math.random() - 0.5) * 34, 0, map.spawn[1] + (Math.random() - 0.5) * 14); map.collide(e.pos); e.pos.y = map.groundY(e.pos.x, e.pos.z); }
+// everyone you could grab. Nobody can be pulled out of a move they're in the middle of
+const foes = () => online && online.on ? dummies.filter(d => !d.move) : dummies;
+
 function stepPlayer(dt) {
   const e = me;
   fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
@@ -311,6 +318,9 @@ function stepPlayer(dt) {
   dir.set(0, 0, 0)
     .addScaledVector(fwd, (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0))
     .addScaledVector(right, (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0));
+  // rocked by a hit from another player: no swinging or running until it passes
+  if (e.stun > 0) { e.stun -= dt; dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; }
+  if (e.down > 0) e.guard = STRING.guard; else e.guard -= dt;
   const moving = dir.lengthSq() > 0;
   if (moving) dir.normalize();
   // timers
@@ -324,7 +334,7 @@ function stepPlayer(dt) {
   }
   if (held && set.holdPunch && clickBuf < 0.05) clickBuf = 0.05;                  // holding click keeps the combo going
   if (set.autoRun) sprint = keys.has('w') || keys.has('arrowup');
-  if (e.ko > 0) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.vel.set(0, 0, 0); e.pos.set(map.spawn[0], 0, map.spawn[1]); e.pos.y = map.groundY(e.pos.x, e.pos.z); e.scars.clear(); } }
+  if (e.ko > 0 && !e.locked) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.tumble = e.spinX = e.stun = 0; e.vel.set(0, 0, 0); spot(e); e.guard = online.on ? 2.5 : 0; e.scars.clear(); } }
   if (e.emote) {
     const em = e.emote; em.t += dt;
     if (moving || jumpBuf > 0 || dashBuf > 0 || clickBuf > 0 || abilityBuf > 0 || awakeBuf > 0 || keys.has('f') || e.hurtT > 0 || e.down > 0 || e.locked || (em.dur && em.t >= em.dur)) stopEmote(e);
@@ -338,7 +348,7 @@ function stepPlayer(dt) {
   if (e.down > 0) {
     e.down -= dt; e.attack = null; e.block = false;
     if (e.grounded) { const fr = Math.exp(-dt * 7); e.vel.x *= fr; e.vel.z *= fr; }
-    physics(e, dt);
+    physics(e, dt); stepTumble(e, dt);
     e.lie += ((e.grounded ? 1 : 0) - e.lie) * (1 - Math.exp(-dt * 12));
     if (eBuf > 0 && canClash(e, e.lastHitBy)) { eBuf = 0; clash = startClash(e, e.lastHitBy, [PURPLE, RED]); }
     return;
@@ -365,7 +375,7 @@ function stepPlayer(dt) {
       const near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
       if (fl !== null) e.yaw = fl; else if (shiftLock) e.yaw = camYaw + Math.PI; else if (moving) e.yaw = Math.atan2(dir.x, dir.z);
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
-      const T = findTarget(e, dummies, M.range, lock && lock.d, M.kind === 'sling');
+      const T = findTarget(e, foes(), M.range, lock && lock.d, M.kind === 'sling');
       e.move = startMove(M.kind, e, T, !!aw, camYaw, { slot: i, set: aw }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = T ? M.cd : M.miss;
       save.add('moves'); if (T) { if (M.stat) save.add(M.stat); lockOn(T); }
@@ -400,15 +410,15 @@ function stepPlayer(dt) {
     clickBuf = 0;
     // aim help: swing at whoever is right in front of you
     const face = moving && !shiftLock ? dir : fwd;
-    if (!lock) { const y = e.yaw; e.yaw = Math.atan2(face.x, face.z); const t = findSlamTarget(e, dummies, null); e.yaw = y; if (t) lockOn(t); }
+    if (!lock) { const y = e.yaw; e.yaw = Math.atan2(face.x, face.z); const t = findSlamTarget(e, foes(), null); e.yaw = y; if (t) lockOn(t); }
     else if (!lock.hard && moving && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
     const fl = faceLock(), gap = fl === null ? 0 : Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z);
     e.yaw = fl !== null && gap < (lock.hard ? 16 : 10) ? fl : Math.atan2(face.x, face.z);
     const air = e.combo === 3 && (!e.grounded || keys.has(' ') || jumpBuf > 0);
     if (air && camPitch >= LOOK_UP) {
       jumpBuf = 0; e.combo = 0; e.cd = COMBO_CD;
-      const target = findSlamTarget(e, dummies, lock && lock.d);
-      e.move = startSlam(e, target, dummies, map.groundY);
+      const target = findSlamTarget(e, foes(), lock && lock.d);
+      e.move = startSlam(e, target, foes(), map.groundY);
       if (target) lockOn(target);
       return;
     }
@@ -467,7 +477,7 @@ function stepPlayer(dt) {
       fx.arc(v3.set(e.pos.x, e.pos.y + H * (at.kind === 4 ? 0.5 : 0.62), e.pos.z).addScaledVector(tmp, 0.6), e.yaw, at.kind === 4 || at.kind === 1, at.limb === 'armL' ? -1 : 1, e.f.style.glow);
       if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32); fx.ring(e.pos, 6, 0.3, PALE); }
       for (const d of dummies) {
-        if (d.ko) continue;
+        if (d.ko || d.move) continue;
         const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz);
         if (dist > REACH || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < 0.35) || Math.abs(d.pos.y - e.pos.y) > 4) continue;
         if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
@@ -501,12 +511,13 @@ function stepPlayer(dt) {
 
 const bloodDir = new THREE.Vector3();
 function damage(d, dmg, big) {
-  const real = Math.min(d.hp, dmg); d.hp = Math.max(0, d.hp - dmg);
+  // another player's health belongs to them: show the hit now, their game has the last word
+  const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
   d.f.flash();
   popup(dmg, v3.copy(d.pos).setY(d.pos.y + 5.4), big);
   fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, big ? PURPLE : PALE);
   // blood flies away from whoever hit them, and marks show up on the side that got hit
-  const by = d === me ? d.lastHitBy : me;
+  const by = d === me || d.remote ? d.lastHitBy : me;
   if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
   if (d === me) charge(me, real * AWAKEN.hurt);
   if (by) {
@@ -516,11 +527,12 @@ function damage(d, dmg, big) {
   }
   if (d.hp <= 0 && !d.ko) {
     if (by === me && d !== me) save.add('kos'); else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
+    if (d === me && by && by.remote) online.koed(by);
     d.shown = false; if (ui) ui.drawPeople();
     d.ko = d === me ? 3 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
 }
 function hitDummy(d, P, finisher) {
-  lockOn(d); save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
+  lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
   if (!finisher && (inString >= STRING.max || (P === PUNCH[5] && inString > 0))) { P = KNOCK; finisher = true; if (me.attack) me.attack.ender = true; }
   d.str = finisher ? 0 : inString + 1; d.strT = finisher ? 0 : STRING.reset;
@@ -531,16 +543,18 @@ function hitDummy(d, P, finisher) {
   if (P.fling) { d.down = P.fling; d.tumble = 1; d.lastHitBy = me; fx.ring(d.pos, 9, 0.35, PALE); fx.cracks(d.pos, 0.6); fx.debris(d.pos, 8, 0.7); }
   fx.big.spark(v3.copy(d.pos).setY(d.pos.y + H * 0.62).addScaledVector(tmp, -0.9), finisher ? 6 : 3.2);
   d.yaw = Math.atan2(-tmp.x, -tmp.z);
+  if (d.remote) online.hit(d, { d: dmg, x: +tmp.x.toFixed(2), z: +tmp.z.toFixed(2), p: P.push, l: P.lift || 0, w: P.fling || 0, b: finisher ? 1 : 0 });
+  if (d.remote && d.block && !finisher && d.f && Math.cos(d.yaw - d.vyaw) > 0.1) { popup('Blocked', v3.copy(d.pos).setY(d.pos.y + 5.4), false); d.hurtT = 0; return; }
   damage(d, dmg, finisher);
   // light hits hold just the two fighters for a moment; only finishers stop the whole game
   if (finisher) hitstop = 0.09; else { me.hold = d.hold = 0.055; kick = 0.16; }
   if (finisher) { shake = 0.5; map.rattle(d.pos, 26); }
 }
 const moveCtx = {
-  get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return dummies; }, say: (n, v, r, p) => say(n, v, r, p),
-  find: r => findTarget(me, dummies, r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
+  get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
+  find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   awake: () => { me.awT = AWAKEN.time; me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
-  hit: (d, dmg, big, by) => { if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && me.move.kind === 'slam') save.add('slams'); } damage(d, dmg, big); },
+  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && me.move.kind === 'slam') save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
   hitstop: v => { hitstop = Math.max(hitstop, v); },
   flash: v => { flashV = Math.max(flashV, v); },
@@ -554,6 +568,51 @@ const moveCtx = {
   // one hard black-and-white frame at the moment of impact
   impact: () => { if (!calm) impactT = 0.07; },
 };
+// ---------- other players ----------
+// the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
+function ctxFor(r) {
+  let m = null; const mine = () => !!m && (m.T || m.target) === me, film = () => mine() && m.kind === 'maw', near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
+  const own = {
+    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true,
+    awake: () => { r.awT = 1; flames(r, true); }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
+    flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
+    trail: (e, limb, w) => trailR.start(e.f, limb, e.f.style.glow, w), trail2: (e, limb, w) => trailR2.start(e.f, limb, e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
+  };
+  const c = Object.create(moveCtx, Object.getOwnPropertyDescriptors(own));
+  Object.defineProperty(c, 'others', { get: () => online.around(r) }); Object.defineProperty(c, 'watching', { get: film }); return c;
+}
+const flames = (r, on) => { if (on) { mfx.wild.add(r.f); say('charge', 0.7, 0.8, r.pos); } else mfx.wild.delete(r.f); };
+// somebody's punch landed on you
+function hurtMe(by, h) {
+  const n = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), big = !!h.b, gap = Math.hypot(me.pos.x - by.pos.x, me.pos.z - by.pos.z);
+  if (me.ko > 0 || me.down > 0 || me.guard > 0 || me.locked || me.move || gap > 17) return;
+  let x = n(h.x, -1, 1), z = n(h.z, -1, 1); const l = Math.hypot(x, z) || 1; x /= l; z /= l; let dmg = Math.round(n(h.d, 0, 13));
+  if (me.emote) stopEmote(me); me.lastHitBy = by; me.stanceT = 1.4;
+  if (me.block && !big && Math.cos(Math.atan2(-x, -z) - me.yaw) > 0.1) { me.vel.x += x * 4; me.vel.z += z * 4; say('hit', 0.45, 0.7); popup('Blocked', v3.copy(me.pos).setY(me.pos.y + 5.4), false); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2.4, 0xffffff); return; }
+  if (me.attack) { trail.stop(); me.attack = null; } me.combo = 0; me.dashT = 0; me.hold = big ? 0 : 0.055;
+  const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : 0.35; me.stun = big ? 0.5 : 0.3;
+  if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
+  say(big ? 'heavy' : 'hit', big ? 1 : 0.8); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), big ? 6 : 3.2); damage(me, dmg, big); shake = Math.max(shake, big ? 0.5 : 0.14);
+}
+function swingR(r, kind) { const limb = r.f.style.limb[kind]; r.attack = { kind, t: 0, hit: true, limb }; say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1, r.pos); if (limb !== 'legR') fx.glow(limb === 'armL' ? r.f.hand.L : r.f.hand.R, 0.22, 1.4); }
+function attackR(r, dt) {
+  const at = r.attack, P = PUNCH[at.kind]; if (!(r.hold > 0)) at.t += dt;
+  if (!at.trail && at.t > P.dur * P.at * 0.3) { at.trail = true; trailR.start(r.f, at.limb, r.f.style.glow, at.kind >= 3 && at.kind < 5 ? 1.7 : 1); } if (at.trail && at.t > P.dur * P.at + 0.09) trailR.stop();
+  if (at.t >= P.dur) r.attack = null;
+}
+function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
+function makeOnline(parts) {
+  return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
+    info: () => ({ k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * 7); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
+    makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressDragonSlayer(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
+    forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
+    grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
+    cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
+    endShot(a, m) { if (a === me || (m.T || m.target) === me) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); },
+    swing: swingR, attack: attackR, dust: r => { fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
+    koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
+  });
+}
 const RED = 0xff4a3d, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
 const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
@@ -604,14 +663,8 @@ function strollDummy(d, dt) {
   d.yaw += wrap(Math.atan2(dx, dz) - d.yaw) * (1 - Math.exp(-dt * 10)); d.stanceT = r < 16 ? 1 : 0;
 }
 
-function stepDummy(d, dt) {
-  d.hurtT -= dt; d.strT -= dt;
-  if (d.down > 0) d.guard = STRING.guard; else d.guard -= dt;
-  if (d.locked) return;                 // someone's move is moving them
-  if (walkers) strollDummy(d, dt);
-  if (d.grounded && !d.walk) { const fr = Math.exp(-dt * 7); d.vel.x *= fr; d.vel.z *= fr; }
-  physics(d, dt);
-  // sent flying: tumble, bounce once, then slide to a stop on their back
+// sent flying: tumble, bounce once, then slide to a stop on their back
+function stepTumble(d, dt) {
   if (d.tumble) {
     if (!d.grounded) { if (d.tumble === 1) d.vel.y += 42 * dt; d.spinX -= dt * 13; d.down = Math.max(d.down, 1.5); }
     else {
@@ -622,6 +675,16 @@ function stepDummy(d, dt) {
       else { d.tumble = 0; d.spinX = 0; d.lie = 1; }
     }
   }
+}
+
+function stepDummy(d, dt) {
+  d.hurtT -= dt; d.strT -= dt;
+  if (d.down > 0) d.guard = STRING.guard; else d.guard -= dt;
+  if (d.locked) return;                 // someone's move is moving them
+  if (walkers) strollDummy(d, dt);
+  if (d.grounded && !d.walk) { const fr = Math.exp(-dt * 7); d.vel.x *= fr; d.vel.z *= fr; }
+  physics(d, dt);
+  stepTumble(d, dt);
   d.down -= dt; if (d.down <= 0) d.luck = undefined;
   // computer "presses E" a moment after landing if its health is low
   if (!clash && d.down > 0 && d.down < DOWN - 0.5 && d.grounded && canClash(d, d.lastHitBy)) {
@@ -682,7 +745,7 @@ const slotsEl = $('slots'), slots = MOVES.map((M, i) => {
 });
 const awEl = $('awake'), awBox = awEl.parentNode, awHint = $('awhint'), hpEl = $('myhp'), hpBox = $('vital'), hpNum = hpBox.querySelector('b'); let awShown = -1, awOn = null;
 const hpColor = h => h > 50 ? '#46d184' : h > 25 ? '#f08a35' : '#ee3f36';
-const aimEl = $('aim'), hpBars = [], reticle = $('reticle'), clashWord = clashEl.querySelector('b');
+const aimEl = $('aim'), reticle = $('reticle'), clashWord = clashEl.querySelector('b');
 const stamEl = $('stam'), stamBox = stamEl.parentNode; let stamShown = -1;
 const titleEl = document.createElement('div'); titleEl.className = 'htitle'; $('ui').appendChild(titleEl);
 let wasClash = false, m4Shown = -1, wear = null;
@@ -728,13 +791,12 @@ function hud(dt) {
   if (promptEl.hidden === canE) promptEl.hidden = !canE;
   // your title floats over your head
   if (set.names && !clash && !me.ko && ui.open !== 'emotes') { const [x, y, on] = toScreen(v3.copy(me.pos).setY(me.pos.y + (me.lie > 0.5 ? 2 : 6.1))); titleEl.style.display = on ? '' : 'none'; titleEl.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } else titleEl.style.display = 'none';
-  dummies.forEach((d, i) => {
-    const [x, y, on] = toScreen(v3.copy(d.pos).setY(d.pos.y + 6.3));
-    const b = hpBars[i];
-    b.style.display = on && !d.ko && !clash ? '' : 'none';
-    b.style.transform = `translate(${x - 30}px,${y}px)`;
-    if (b.hp !== d.hp) { b.hp = d.hp; b.firstChild.style.width = d.hp + '%'; b.firstChild.style.background = hpColor(d.hp); }
-  });
+  for (const d of dummies) {
+    const far = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z) > 170, [x, y, on] = toScreen(v3.copy(d.pos).setY(d.pos.y + (d.lie > 0.5 ? 2.4 : 6.3))), show = on && !d.ko && !clash && !far;
+    if (d.tagOn !== show) { d.tagOn = show; d.tag.style.display = show ? '' : 'none'; } if (!show) continue;
+    d.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    if (d.hpOn !== d.hp) { d.hpOn = d.hp; d.bar.style.width = d.hp + '%'; d.bar.style.background = hpColor(d.hp); }
+  }
   for (const o of pops) {
     if (o.t <= 0) { o.el.style.display = 'none'; continue; }
     o.t -= dt;
@@ -763,7 +825,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
@@ -776,14 +838,14 @@ function frame() {
   if (dt > 0) {
     CLASH.rest -= dt;
     stepPlayer(dt);
-    for (const d of dummies) stepDummy(d, dt);
+    online.swap(); for (const d of dummies) if (d.remote) online.step(d, dt); else stepDummy(d, dt);
     if (clash && stepClash(clash, dt, moveCtx, { def: clash.def === me ? 0 : 6.5, att: clash.att === me ? 0 : 6.5 })) { save.add('clashes'); if (clash.winner === me) save.add('clashWins'); clash = null; }
     if ((playT += dt) >= 5) { save.add('time', playT); playT = 0; }
   }
-  if (dt > 0) stepSound();
+  if (dt > 0) stepSound(); online.send();
   syncFighter(me, dt);
   for (const d of dummies) syncFighter(d, dt);
-  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); mfx.update(dt); awk.update(dt);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt);
   map.update(dt, me.pos);
   clashFx.update(dt, camera);
   stepMood(real);
@@ -840,6 +902,7 @@ function setting(k) {
 }
 // buttons in Settings > Training. peek = only report how it's set now
 function tool(name, peek) {
+  if (!peek && online.on) { ui.toast('Only while you are alone', 'Training tools are off with other players here'); return undefined; }
   if (name === 'walk') { if (peek) return walkers; walkers = !walkers; for (const d of dummies) d.walk = false; }
   if (name === 'slow') { if (peek) return slow; slow = !slow; }
   if (name === 'style') { if (peek) return me.f.style.name; me.f.style = me.f.style === STYLES.dragon ? STYLES.brawler : STYLES.dragon; }
@@ -853,14 +916,15 @@ const hooks = {
   setting, tool, look: dress, emote: startEmote,
   // menus need the mouse, so shift lock lets go and comes back after
   menu: open => { held = false; if (open) { if (shiftLock) { lockBack = true; setShiftLock(false); } } else if (lockBack) { lockBack = false; setShiftLock(true); } },
-  players: () => [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
+  where: () => online ? online.net ? online.text + ' · ' + online.count + '/' + MAX : online.text : 'People',
+  players: () => online && online.on && online.net ? [{ name: online.net.name + ' (you)', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...[...online.all.values()].map(r => ({ name: r.name, title: r.title, kos: r.kos, total: r.total }))].sort((a, b) => b.kos - a.kos) : [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
 };
 
 await step(70, 'Calling in the fighters');
 loadParts().then(async parts => {
   await step(80, 'Getting the effects ready');
   H = parts.dims.H;
-  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera;
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera;
   blood = new Blood(scene, map.groundY); blood.low = low;
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;
@@ -869,17 +933,16 @@ loadParts().then(async parts => {
   const hero = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon);
   dressDragonSlayer(hero);
   me = makeEntity(hero, map.spawn[0], map.spawn[1]);
-  me.pos.y = map.groundY(me.pos.x, me.pos.z);
-  me.yaw = Math.PI;
+  spot(me); me.yaw = Math.PI;
   for (const [x, z] of map.dummySpots.slice(0, 2)) {
     const d = makeEntity(new Fighter(parts, { skin: 0xb9bec6, shirt: 0x7a3434, pants: 0x3a3d45 }, STYLES.brawler), x, z);
     addAura(d.f, RED, 0xffb3a6, 0);
     d.yaw = Math.PI / 2;   // face the middle of the crater
     dummies.push(d);
-    const bar = document.createElement('div'); bar.className = 'hp'; bar.appendChild(document.createElement('i'));
-    $('ui').appendChild(bar); hpBars.push(bar);
+    makeTag(d);
   }
   await step(88, 'Suiting up Dragon Slayer');
+  online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
   ui = createUI({ save, renderer, parts, hooks }); dress(); save.check();
   plate = new NamePlate($('plate'), DRAGON_SLAYER.name);
@@ -887,6 +950,12 @@ loadParts().then(async parts => {
   await step(95, 'Stepping into the square');
   frame();                    // the first frame is the slow one, so it happens behind the loading screen
   await nextPaint(); await nextPaint(); loading.done();
+  online.spare[0] && (online.spare[0].f.root.visible = false);
+  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=1')).useFirebase(window.__fire);      // testing only
+  online.start();
+  // a tab nobody is looking at leaves the server after a while and comes back by itself
+  let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else online.start(); });
+  addEventListener('pagehide', () => online.stop());
 }).catch(err => {
   console.error(err);
   loading.fail('Could not load the fighters. Check your internet.');

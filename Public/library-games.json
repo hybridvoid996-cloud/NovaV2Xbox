@@ -9399,6 +9399,17 @@
     "addedAt": "2026-11-17T05:07:48.162Z"
   },
   {
+    "id": "nova-battleground",
+    "name": "Nova BattleGround",
+    "art": "Img/games/nova-battleground.jpg",
+    "url": "battleground.html",
+    "genres": [
+      "Action",
+      "Multiplayer"
+    ],
+    "addedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
     "id": "nova-hoops",
     "name": "Nova Hoops",
     "art": "Img/games/nova-hoops-online.jpg",

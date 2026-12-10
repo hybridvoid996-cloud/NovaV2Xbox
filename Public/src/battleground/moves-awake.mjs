@@ -147,7 +147,7 @@ export function stepMaw(m, a, dt, ctx, once) {
   }
   if (t < TB) {                                // right in their face. The fist catches fire, and everything goes purple
     if (once('wind')) { fx.glow(a.f.hand.R, T6 - T5 + 0.05, 3.4); ctx.say('charge', 1, 0.8); mfx.coil(a.f.hand.R, T6 - T5, 0.45); ctx.trail(a, 'armR', 1.6); }
-    if (t >= T6 && once('bite')) { m.bit = true; awk.ink.play(); ctx.say('heavy', 1, 0.7); ctx.say('roar', 1, 0.8); ctx.trailEnd(); ctx.hud(false); }
+    if (t >= T6 && once('bite')) { if (ctx.watching) { m.bit = true; awk.ink.play(); } ctx.say('heavy', 1, 0.7); ctx.say('roar', 1, 0.8); ctx.trailEnd(); ctx.hud(false); }
     if (t >= T6 + 0.64 && once('open')) ctx.say('roar', 1, 0.6); if (t >= T6 + 1.5 && once('stare')) ctx.say('charge', 0.8, 0.6); if (t >= T6 + 2.24 && once('snap')) { ctx.say('slam', 1, 1.2); ctx.say('ko', 0.8, 1.2); }
     const u = ease(seg(t, T5, T6 - 0.14)), s = seg(t, T6 - 0.12, T6), j = Math.sin(t * 95) * 0.025 * u; A.set(E.x - f.x * 3.1, 0, E.z - f.z * 3.1); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw;
     if (t < T6 && Math.random() < dt * (awk.low ? 14 : 30)) { const q = a.f.hand.R.getWorldPosition(V()); awk.puff(q.x, q.y, q.z, rnd(-2, 2), rnd(1, 4), rnd(-2, 2), 0.3, rnd(0.8, 1.5), 0.45, Math.random() < 0.4 ? 1 : 0, 0.8, 5); }

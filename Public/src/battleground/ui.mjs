@@ -38,7 +38,7 @@ const SETTINGS = [
   ['Adjust Shift Lock', ['ring', 'Show Ring'], ['ringSize', 'Ring Size', 0.5, 2.5, 0.5], ['slX', 'Shoulder Distance', -3, 4, 0.5], ['slY', 'Shoulder Height', -1.5, 2, 0.5]],
   ['Training', ['!walk', 'Dummies Walk'], ['!slow', 'Slow Motion'], ['!awaken', 'Fill Awakening Bar'], ['!clash', 'Test a Clash'], ['!reset', 'Reset Dummies'], ['!style', 'Fighting Style']],
 ];
-const LOG = [['Awakening', 'Hit people to fill the red bar, then press G. New dragon entrance, and three new attacks while it lasts'], ['New moves', 'Fang Flurry, Ghost Kick and Sky Drop. Dragon Sling moved to 3'], ['Menus', 'New top bar, settings, stats, cosmetics, gifts, season and player list'], ['Emotes', '14 emotes and an 8-slot wheel'], ['Ragdolls', 'Knockdowns go limp, with blood and fight marks'], ['Fair fights', 'Dash can no longer loop a combo'], ['Stamina', 'Dashing and sprinting use stamina'], ['Sound', 'Every hit, dash and slam has its own sound']];
+const LOG = [['Online', 'Server 1 is live. You join by yourself and fight real players'], ['Awakening', 'Hit people to fill the red bar, then press G. New dragon entrance, and three new attacks while it lasts'], ['New moves', 'Fang Flurry, Ghost Kick and Sky Drop. Dragon Sling moved to 3'], ['Menus', 'New top bar, settings, stats, cosmetics, gifts, season and player list'], ['Emotes', '14 emotes and an 8-slot wheel'], ['Ragdolls', 'Knockdowns go limp, with blood and fight marks'], ['Fair fights', 'Dash can no longer loop a combo'], ['Stamina', 'Dashing and sprinting use stamina'], ['Sound', 'Every hit, dash and slam has its own sound']];
 const STATS = [['kos', 'KOs'], ['best', 'Best KO streak'], ['dmg', 'Damage dealt'], ['hits', 'Hits landed'], ['uppercuts', 'Uppercuts'], ['slams', 'Slam downs'], ['slings', 'Dragon Slings'], ['moves', 'Moves used'], ['awakens', 'Awakenings'], ['dashHits', 'Dash hits'], ['clashes', 'Clashes'], ['clashWins', 'Clashes won']];
 const need = (i) => i.kos ? num(i.kos) + ' KOs' : i.tier ? 'Season tier ' + i.tier : i.roll ? 'Every 10 KOs' : i.how || 'Free';
 
@@ -55,7 +55,7 @@ export function createUI({ save, renderer, parts, hooks }) {
 
   // ---------- top bar ----------
   const bar = el('nav', 'topbar'), buttons = {}; bar.setAttribute('aria-label', 'Game menu');
-  const home = el('a', 'tb'); home.href = '/home.html'; home.title = 'Leave to Nova'; home.setAttribute('aria-label', 'Leave to Nova'); home.append(icon('home'));
+  const home = el('a', 'tb'); home.href = '/home.html'; home.target = '_top'; home.title = 'Leave to Nova'; home.setAttribute('aria-label', 'Leave to Nova'); home.append(icon('home'));
   const tray = el('div', 'tray'); bar.append(home, tray);
   for (const [id, label] of [['fighters', 'Fighters'], ['controls', 'Controls'], ['settings', 'Settings'], ['emotes', 'Emotes (B)'], ['wear', 'Cosmetics'], ['stats', 'Character stats'], ['gifts', 'Gifts'], ['season', SEASON.name]]) {
     const b = btn('tb', label, () => toggle(id), icon(id)); b.title = label; b.setAttribute('aria-expanded', 'false'); buttons[id] = b; tray.append(b);
@@ -276,8 +276,8 @@ export function createUI({ save, renderer, parts, hooks }) {
   // ---------- player list and messages ----------
   function drawPeople() {
     people.hidden = !S.players; if (people.hidden) return;
-    people.replaceChildren(el('header', '', btn('px', 'Hide player list', () => setPeople(false), icon('x')), el('span', '', 'People'), el('span', '', 'KOs'), el('span', '', 'Total KOs')));
-    for (const r of hooks.players()) people.append(el('div', 'prow' + (r.me ? ' me' : ''), el('span', '', r.name, r.title ? el('small', '', r.title) : null), el('b', '', num(r.kos)), el('b', '', r.total == null ? '-' : num(r.total))));
+    people.replaceChildren(el('header', '', btn('px', 'Hide player list', () => setPeople(false), icon('x')), el('span', '', hooks.where ? hooks.where() : 'People'), el('span', '', 'KOs'), el('span', '', 'Total KOs')));
+    for (const r of hooks.players().slice(0, 15)) people.append(el('div', 'prow' + (r.me ? ' me' : ''), el('span', '', r.name, r.title ? el('small', '', r.title) : null), el('b', '', num(r.kos)), el('b', '', r.total == null ? '-' : num(r.total))));
   }
   function setPeople(on) { S.players = on; save.soon(); drawPeople(); if (open === 'settings') redraw(); }
   function toast(text, sub, id) {

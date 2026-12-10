@@ -13,7 +13,7 @@ const ease = v => v * v * (3 - 2 * v);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function canClash(d, other) {
-  if (!d || !other || d.ko || other.ko || d.locked || other.locked || other.move) return false;
+  if (!d || !other || d.remote || other.remote || d.ko || other.ko || d.locked || other.locked || other.move) return false;
   if (!(d.down > 0) || d.hp > CLASH.maxHp) return false;
   if (Math.hypot(d.pos.x - other.pos.x, d.pos.z - other.pos.z) >= 30) return false;
   if (CLASH.force) return true;

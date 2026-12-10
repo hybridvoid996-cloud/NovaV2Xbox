@@ -4,7 +4,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=13';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
-import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=1';
+import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=2';
 export { DOWN };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone

@@ -1,6 +1,9 @@
 // "Nova Created Games": games built by Nova itself. They open directly as Nova
 // pages (no proxy, no third-party game file) and are shown as icons at the top of Games.
 export const NOVA_CREATED_GAMES=[
+ {id:'nova-battleground',page:'battleground',name:'Nova BattleGround',art:'/Img/games/nova-battleground.jpg?v=1',
+  tagline:'Online arena fighter: you join the server by yourself. Land combos, awaken and knock out real players.',
+  tags:['Fighting','Play online','Multiplayer','3D'],reward:'New: online fights',accent:'#8a4dff'},
  {id:'nova-hoops',page:'hoops',name:'Nova Hoops',art:'/Img/games/nova-hoops-online.jpg?v=2',
   tagline:'Online streetball park: walk up to a court, run 1v1 to 5v5 with real players or bots, and show off effects, auras and dunks.',
   tags:['Basketball','Play online','1v1 to 5v5','3D'],reward:'New: online park',accent:'#ff7a2f'},
