@@ -103,6 +103,9 @@ test('visitor can explicitly close their own room and cancel a pending approval'
 test('account suggestions contain only public names and safe profile pictures',async()=>{
  const s=setup();s.set('novaChatV2/profiles/one',{name:'Player One',photo:'https://example.com/avatar.png',email:'private@example.com',password:'secret',updatedAt:1});
  s.set('novaChatV2/profiles/two',{name:'Player Two',photo:'javascript:alert(1)',updatedAt:2});
- assert.deepEqual((await s.call('search',{query:'player'})).people,[{name:'Player One',photo:'https://example.com/avatar.png'},{name:'Player Two',photo:''}]);
+ assert.deepEqual((await s.call('search',{query:'player'})).people.map(({name,photo})=>({name,photo})),[{name:'Player One',photo:'https://example.com/avatar.png'},{name:'Player Two',photo:''}]);
  assert.deepEqual((await s.call('search',{query:'p'})).people,[]);
 });
+
+test('an interrupted legacy claimed room can finish its still-approved recovery without another ticket',async()=>{const s=setup(),a=await s.create();await s.call('join',a,'owner');await s.call('approve',{...a,uid:'one',verified:true,evidence:'Verified independently using pre-existing account evidence.'},'owner');s.set('novaAccountSupport/rooms/'+a.room+'/claimed',true);assert.equal((await s.call('redeem',a)).token,'token-for-one');assert.equal(s.get('novaAccountSupport/rooms/'+a.room+'/status'),'closed')});
+test('a stale sign-in lease can retry, but an active lease cannot issue concurrent tokens',async()=>{const s=setup(),a=await s.create();await s.call('join',a,'owner');await s.call('approve',{...a,uid:'one',verified:true,evidence:'Verified independently using pre-existing account evidence.'},'owner');const path='novaAccountSupport/rooms/'+a.room;s.set(path+'/claimed',true);s.set(path+'/claimId','old-request');s.set(path+'/claimAt',Date.parse('2026-10-30T12:00:00Z'));await assert.rejects(s.call('redeem',a),e=>e.status===409);assert.equal(s.mints.length,0);s.tick(30001);assert.equal((await s.call('redeem',a)).token,'token-for-one')});

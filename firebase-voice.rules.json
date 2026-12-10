@@ -226,7 +226,10 @@
         "passwd": {
           ".validate": false
         }
-      }
+      },
+      ".indexOn": [
+        "createdAt"
+      ]
     },
     "novaChatV2": {
       ".read": false,
@@ -287,7 +290,10 @@
           "profileGradient": {
             ".validate": "newData.val() === data.val()"
           }
-        }
+        },
+        ".indexOn": [
+          "updatedAt"
+        ]
       },
       "roles": {
         ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists()) && !root.child('novaControl/siteBans').child(auth.uid).exists()",
