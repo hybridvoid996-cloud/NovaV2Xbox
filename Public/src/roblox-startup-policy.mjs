@@ -6,6 +6,13 @@ export function browserRequirements(scope){
  if(!scope.navigator?.serviceWorker)return 'The browser does not allow the connection worker required by this engine.';
  return '';
 }
+export function tunnelDisconnectSummary(value){
+ const match=String(value).match(/^Game relay disconnected \(WebSocket (\d{3,4})(?:: ([^)]*))?\)$/);
+ if(!match)return null;
+ const reason=match[2]||'';
+ const safe=/^(?:buffer-stalled|downstream-closed|bridge-error|forward-closed|browser-error|access-ended|access-check-unavailable|(?:bridge|browser)-closed-\d{3,4}|Game receive limit)$/.test(reason)?reason:'';
+ return 'NETWORK: Game tunnel disconnected (WebSocket '+match[1]+(safe?'; '+safe:'')+').';
+}
 export function startupFailure(value){
  const text=String(value?.message||value||'');
  if(/out of memory|allocation failed|could not allocate|cannot allocate|WebAssembly.Memory|Array buffer allocation|memory access out of bounds/i.test(text))return ['MEMORY','The engine could not allocate or use its required memory. Close other games/tabs and retry. This engine reserves about 2 GB of shared memory.'];

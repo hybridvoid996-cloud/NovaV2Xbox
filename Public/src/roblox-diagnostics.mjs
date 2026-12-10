@@ -1,7 +1,7 @@
 import {mountRobloxGameToolbar} from './roblox-game-toolbar.mjs';
 import {watchRobloxGameSession} from './roblox-session-watch.mjs';
 import {mountRobloxPerformance} from './roblox-performance.mjs';
-import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind} from './roblox-startup-policy.mjs';
+import {browserRequirements,startupFailure,engineMilestone,engineWarning,selectGameRenderer,joinResponseSummary,startupWaitReason,robloxResourceKind,tunnelDisconnectSummary} from './roblox-startup-policy.mjs';
 import {mountRobloxLoadingUI} from './roblox-loading-ui.mjs';
 let instance;
 export async function startRobloxDiagnostics(){
@@ -10,7 +10,7 @@ export async function startRobloxDiagnostics(){
  const started=Date.now(),rows=[],seen=new Set();let lastProgress=Date.now(),stalled=false;
  const box=document.createElement('details');box.id='nova-roblox-diagnostics';
  box.hidden=new URL(location.href).searchParams.get('debugRoblox')!=='1';
- box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button></div>';
+ box.innerHTML='<summary>Connection log <span data-state>Checking browser</span></summary><p data-help>Startup details only. No cookies, sign-in tokens, or private game links are included.</p><textarea readonly aria-label="Roblox startup log" spellcheck="false"></textarea><div><button data-copy>Copy log</button><button data-download>Save log</button><button data-webgl>Retry with WebGL</button><button data-auto>Retry with automatic graphics</button></div>';
  const css=document.createElement('link');css.rel='stylesheet';css.href='/src/roblox-diagnostics.css?v=20261207-loading1';document.head.append(css);document.body.append(box);
  const loadingUI=mountRobloxLoadingUI();
  const help=document.createElement('button');help.type='button';help.textContent='Connection help';help.hidden=true;
@@ -25,9 +25,9 @@ export async function startRobloxDiagnostics(){
   rows.push('+'+Math.floor((Date.now()-started)/1000)+'s '+message);if(rows.length>70)rows.shift();output.value=rows.join('\n');output.scrollTop=output.scrollHeight;state.textContent=message.length>86?message.slice(0,83)+"…":message;line.textContent=message;
   if(error){box.open=true;box.dataset.error='true';if(/^(?:socket-closed|closed|error-|stalled|browser-blocked|context-lost)/.test(id))help.hidden=false}
  };
- const fail=value=>{const [code,message]=startupFailure(value);record('error-'+code,code+': '+message,{error:true});};
+ const fail=value=>{const [code,message]=startupFailure(value);const phase=seen.has('game-visible')?'After game opened: ':'';const kind=['RuntimeError','TypeError','RangeError','AbortError','NetworkError','OperationError'].includes(value?.name)?' ['+value.name+']':'';record('error-'+code,code+kind+': '+phase+message,{error:true});};
  instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceRequested(target){const kind=robloxResourceKind(target);record('request-start-'+kind,kind+' HTTP request started')},resourceResponse(target,status){const kind=robloxResourceKind(target);record('resource-'+kind+'-'+status,kind+' HTTP response: '+status,{error:status>=400})}};window.NovaRobloxDiagnostics=instance;
- record('diagnostic-version','Startup diagnostics v7');
+ record('diagnostic-version','Startup diagnostics v8');
  const resourceLabels=new Set(['WasmPlayer.js','WebClient-proxy.js','WebClient.js','WebClient.wasm','WebClient.fsindex.txt','PinnedFlags.json','shaders_glsles3_web.pack','shaders_webgpu.pack','engine pack','engine font','engine asset']);
  navigator.serviceWorker?.addEventListener('message',event=>{
   if(event.source!==navigator.serviceWorker.controller)return;
@@ -44,6 +44,7 @@ export async function startRobloxDiagnostics(){
  if(navigator.deviceMemory)record('memory','Browser-reported memory: '+navigator.deviceMemory+' GB; engine reserves about 2 GB');
  box.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(output.value);box.querySelector('[data-copy]').textContent='Copied'}catch{output.focus();output.select();box.querySelector('[data-copy]').textContent='Select and copy the log'}};
  box.querySelector('[data-download]').onclick=()=>{const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='nova-roblox-startup.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ box.querySelector('[data-auto]').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('renderer');try{localStorage.removeItem('nova-roblox-renderer')}catch{}location.assign(url.href)};
  box.querySelector('[data-webgl]').onclick=()=>{const url=new URL(location.href);url.searchParams.set('renderer','webgl');try{localStorage.setItem('nova-roblox-renderer','webgl')}catch{}location.assign(url.href)};
  addEventListener('error',event=>{
   if(event.target?.tagName==='SCRIPT'){record('script-failed','DOWNLOAD: An engine script failed to load.',{error:true});return}
@@ -62,8 +63,8 @@ export async function startRobloxDiagnostics(){
   if(/^Game endpoint port \d{1,5}$/.test(data))return record('game-port',data);
   if(/^Game server closed transport \(\d+\)$/.test(data))return record('closed',data,{error:true});
   if(typeof data==='string'){
-   const closed=data.match(/^Game relay disconnected \(WebSocket (\d{3,4})/);
-   if(closed)return record('socket-closed','NETWORK: Game tunnel disconnected (WebSocket '+closed[1]+').',{error:true});
+   const closed=tunnelDisconnectSummary(data);
+   if(closed)return record('socket-closed',closed,{error:true});
    if(/^(?:Game relay (?:handshake timed out|connection failed|(?:request|resolve|handshake|connected) failed)|Nova game authorization (?:timed out|is unavailable)|Game receive buffer exhausted|Game relay send buffer stalled)/.test(data))return fail(data);
   }
  };
@@ -83,8 +84,8 @@ export async function startRobloxDiagnostics(){
  const problem=browserRequirements(window);if(problem){record('browser-blocked',problem,{error:true});throw Error(problem)}
  record('graphics-check','Checking graphics compatibility');
  try{
-  const url=new URL(location.href);let remembered='';try{remembered=localStorage.getItem('nova-roblox-renderer')==='webgl'?'webgl':''}catch{}const requested=url.searchParams.get('renderer')||remembered;const selected=await selectGameRenderer({requested,gpu:navigator.gpu,webgl:()=>{const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');if(!gl)return false;gl.getExtension('WEBGL_lose_context')?.loseContext();return true}});
-  if(selected.fallback||remembered==='webgl'&&!url.searchParams.has('renderer')){url.searchParams.set('renderer','webgl');history.replaceState(history.state,'',url.href);record('graphics-fallback','WebGPU unavailable; using compatible WebGL 2 instead')}
+  const url=new URL(location.href);let remembered='';try{remembered=localStorage.getItem('nova-roblox-renderer')==='webgl'?'webgl':''}catch{}const requested=url.searchParams.get('renderer')||remembered;if(requested)record('graphics-choice','Graphics explicitly selected: '+(requested==='webgl'?'WebGL':'WebGPU'));const selected=await selectGameRenderer({requested,gpu:navigator.gpu,webgl:()=>{const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');if(!gl)return false;gl.getExtension('WEBGL_lose_context')?.loseContext();return true}});
+  if(selected.fallback){url.searchParams.set('renderer','webgl');history.replaceState(history.state,'',url.href);record('graphics-fallback','WebGPU unavailable; using compatible WebGL 2 instead')}
   else record('graphics-available','Graphics check passed: '+selected.renderer);
  }catch(error){fail(error);throw error}
  return instance;

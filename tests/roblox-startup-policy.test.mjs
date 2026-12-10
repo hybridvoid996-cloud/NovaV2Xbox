@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {browserRequirements,selectGameRenderer,startupFailure,engineMilestone,engineWarning,joinResponseSummary,startupWaitReason,robloxResourceKind} from '../Public/src/roblox-startup-policy.mjs';
+import {browserRequirements,selectGameRenderer,startupFailure,engineMilestone,engineWarning,joinResponseSummary,startupWaitReason,robloxResourceKind,tunnelDisconnectSummary} from '../Public/src/roblox-startup-policy.mjs';
 const supported=()=>({isSecureContext:true,crossOriginIsolated:true,SharedArrayBuffer:class{},BroadcastChannel:class{},WebAssembly:{Suspending(){},promising(){}},navigator:{serviceWorker:{}}});
 test('an older managed browser gets a clear JSPI error before downloading the engine',()=>{
  const scope=supported();assert.equal(browserRequirements(scope),'');scope.WebAssembly={};assert.match(browserRequirements(scope),/JSPI/);
@@ -59,3 +59,5 @@ test('optional presentation failures are not identified as required engine asset
 test('resource diagnostics expose only fixed categories, never signed URLs or session details',()=>{for(const [url,kind] of [['https://gamejoin.roblox.com/v1/join?token=SECRET','Game join'],['https://clientsettingscdn.roblox.com/v2/settings?secret=PRIVATE','Game settings'],['https://assetdelivery.roblox.com/v1/asset?ticket=SECRET','Game asset'],['https://gamejoin.roblox.com.attacker.example/?token=SECRET','Roblox service']])assert.equal(robloxResourceKind(new URL(url)),kind)});
 
 test('artwork icon and background failures never masquerade as required startup files',()=>{for(const name of ['icon','background'])assert.equal(engineWarning('[LoadingScreen] Failed to load experience '+name)[0],'presentation-artwork');});
+
+test('relay disconnect reasons do not leak arbitrary text',()=>{assert.match(tunnelDisconnectSummary('Game relay disconnected (WebSocket 1011: buffer-stalled)'),/buffer-stalled/);assert.match(tunnelDisconnectSummary('Game relay disconnected (WebSocket 1011: bridge-closed-1006)'),/bridge-closed-1006/);assert.equal(tunnelDisconnectSummary('Game relay disconnected (WebSocket 1011: secret-token)'),'NETWORK: Game tunnel disconnected (WebSocket 1011).');assert.equal(tunnelDisconnectSummary('unrelated'),null);});
