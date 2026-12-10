@@ -5,8 +5,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=13';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
 import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=2';
-import { stepGhost, stepSling } from './moves-spin.mjs?v=2';
-import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=3';
+import { stepGhost, stepSling } from './moves-spin.mjs?v=3';
+import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=4';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
@@ -43,9 +43,11 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
   const m = base(a, kind, T, aw); a.vel.set(0, 0, 0); m.camYaw = camYaw; Object.assign(m, extra);
   m.side = Math.sin(camYaw - a.yaw) >= 0 ? 1 : -1;
   if (T && !(extra && extra.second)) hold(T, a.yaw + Math.PI); else if (T) { T.locked = true; T.tumble = T.spinX = 0; T.vel.set(0, 0, 0); }
-  if (T) m.p0 = T.pos.clone();
+  if (T) m.p0 = T.pos.clone(); if (m.more) for (const o of m.more) hold(o, a.yaw + Math.PI);
   return m;
 }
+// everybody a move has hold of. Most only ever hold one person
+export const held = (m) => { const T = m.T || m.target; return T ? m.more ? [T, ...m.more] : [T] : []; };
 const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, fin: stepFinish };
 export const stepMove = (m, a, dt, ctx) => { m.t += dt; return STEP[m.kind](m, a, dt, ctx, (k) => (m.done[k] ? false : (m.done[k] = true))); };
 

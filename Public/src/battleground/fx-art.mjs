@@ -18,6 +18,7 @@ const LOOKS = [
   { ang: 0.05, line: 1, d: [0.3, 0.06, 1.05, 0], ink: 2, cut: 1 },   // outrun
   { ang: -0.35, line: 2, d: [0.26, 0.1, 1.04, 0.2] },           // hammer throw
   { ang: -1.5, line: 0, d: [-0.2, 0.16, 1.1, 0.7], ink: 2 },     // meteor
+  { ang: 0.5, line: 0, d: [0.02, 0.14, 1.3, 0], cut: 1 },     // feeding time
 ];
 
 export class ArtCard {

@@ -8,10 +8,10 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=13';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, FIN_DMG } from './moves.mjs?v=7';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=8';
 import { MoveFX } from './fx-moves.mjs?v=4';
 import { AwakeFX } from './fx-awake.mjs?v=1';
-import { ArtCard } from './fx-art.mjs?v=3';
+import { ArtCard } from './fx-art.mjs?v=4';
 import { NamePlate } from './nameplate.mjs?v=1';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { Trail } from './trail.mjs?v=5';
@@ -19,11 +19,11 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=8';
+import { createUI } from './ui.mjs?v=9';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
-import { Online } from './online.mjs?v=5';
+import { Online } from './online.mjs?v=6';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -363,7 +363,7 @@ function stepPlayer(dt) {
     const m = e.move;
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
-      if (m.next) { const T = m.next, v = m.fin || 8; if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      if (m.next) { const T = m.next, v = m.fin || 8; if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
       e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
     e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
     e.block = false;
@@ -547,10 +547,10 @@ const facing = d => Math.cos(Math.atan2(-tmp.x, -tmp.z) - (d.vyaw === undefined 
 // would this move knock them out? Then it turns into finisher v instead
 const lastHit = (v, d, dmg) => d.hp <= Math.min(dmg, FIN_DMG) && mayFinish(v), moveCd = s => practicing() ? Math.min(s, 1) : s;
 // finisher practice: the dummies always have one hit left. Pick a finisher and only that hit ends it, so you can do the whole combo first
-const PRACTICE = [['Any finisher', 'Hit a dummy with any punch or move', -1], ['M1', 'Land your first punch', 0], ['M2', 'Punch twice', 1], ['M3', 'Punch three times', 2], ['M4', 'Punch four times, stay on the ground', 3], ['Uppercut', 'Punch three times, then hold Space, look up and click', 4], ['Slam down', 'Punch three times, then hold Space, look down and click', 6], ['Dash hit', 'Back up, then press Q to dash into a dummy', 5], ['Fang Flurry', 'Get close and press 1', 7], ['Ghost Kick', 'Look at a dummy, press 2 and run into it', 8], ['Dragon Sling', 'Look at a dummy and press 3', 9], ['Sky Drop', 'Get close and press 4', 10]], ONE_HIT = 3;
+const PRACTICE = [['Any finisher', 'Hit a dummy with any punch or move', -1], ['M1', 'Land your first punch', 0], ['M2', 'Punch twice', 1], ['M3', 'Punch three times', 2], ['M4', 'Punch four times, stay on the ground', 3], ['Uppercut', 'Punch three times, then hold Space, look up and click', 4], ['Slam down', 'Punch three times, then hold Space, look down and click', 6], ['Dash hit', 'Back up, then press Q to dash into a dummy', 5], ['Fang Flurry', 'Get close and press 1', 7], ['Ghost Kick', 'Look at a dummy, press 2 and run into it', 8], ['Dragon Sling', 'Look at a dummy and press 3', 9], ['Sky Drop', 'Get close and press 4', 10], ['Dragon Sling on two', 'Press 3 and land on both dummies', 11]], ONE_HIT = 3;
 let practice = -1, pracEl = null;
 const practicing = () => practice >= 0 && !online.on, mayFinish = v => !practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === v;
-function setPractice(n) { practice = n; resetDummies(); if (n >= 0) for (const d of dummies) beside(d); }
+function setPractice(n) { practice = n; resetDummies(); if (n >= 0) me.cds[0].fill(0); if (n >= 0) for (const d of dummies) beside(d); }
 function nextPractice() { if (online.on) { tool('practice'); return; } if (me.move || me.ko || clash) return; setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); if (ui && ui.open === 'settings') ui.redraw(); }
 // dummies get back up close to you instead of back in the middle
 function beside(d) { const s = dummies.indexOf(d) ? 1 : -1, w = camYaw + Math.PI + s * 0.32; d.pos.set(me.pos.x + Math.sin(w) * 13, 0, me.pos.z + Math.cos(w) * 13); map.collide(d.pos); d.pos.y = map.groundY(d.pos.x, d.pos.z); d.yaw = Math.atan2(me.pos.x - d.pos.x, me.pos.z - d.pos.z); }
@@ -559,10 +559,11 @@ function practiceLabel() {
   const t = practicing() ? practice : -1; if (pracEl.n === t) return; pracEl.n = t; pracEl.hidden = t < 0; if (t < 0) return;
   const b = document.createElement('b'), p = document.createElement('span'), k = document.createElement('kbd'); b.textContent = 'Finisher practice: ' + PRACTICE[t][0]; p.textContent = PRACTICE[t][1] + '. '; k.textContent = 'P'; p.append(k, t + 1 < PRACTICE.length ? ' next one' : ' turn off'); pracEl.replaceChildren(b, p);
 }
-// v = what it was: 0 to 3 = punches, 4 = uppercut, 5 = dash, 6 = slam down, 7 to 10 = moves 1 to 4
-function startFinish(d, v) {
+// v = what it was: 0 to 3 = punches, 4 = uppercut, 5 = dash, 6 = slam down, 7 to 10 = moves 1 to 4, 11 = move 3 on more than one person (more = the others)
+function startFinish(d, v, more) {
   trail.stop(); me.attack = null; me.combo = 0; me.cd = COMBO_CD; me.dashT = 0; me.rush = false; me.again = null; d.str = d.strT = 0; d.hurtT = 0; d.lastHitBy = me;
-  if (v !== 9) me.pos.y = map.groundY(me.pos.x, me.pos.z); me.spinX = 0; me.move = startMove('fin', me, d, me.awT > 0, camYaw, { v }); lockOn(d);
+  if (more) for (const o of more) { o.str = o.strT = 0; o.hurtT = 0; o.lastHitBy = me; }
+  if (v !== 9 && v !== 11) me.pos.y = map.groundY(me.pos.x, me.pos.z); me.spinX = 0; me.move = startMove('fin', me, d, me.awT > 0, camYaw, more ? { v, more } : { v }); lockOn(d);
 }
 function hitDummy(d, P, finisher) {
   lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
@@ -608,7 +609,7 @@ const moveCtx = {
 // ---------- other players ----------
 // the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
 function ctxFor(r) {
-  let m = null; const mine = () => !!m && (m.T || m.target) === me, film = () => mine() && (m.kind === 'maw' || m.kind === 'fin'), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
+  let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && (m.kind === 'maw' || m.kind === 'fin'), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
     begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
@@ -645,7 +646,7 @@ function makeOnline(parts) {
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { if (a === me || (m.T || m.target) === me) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); if (m.kind === 'fin' && (a === me || m.T === me)) card.stop(); },
+    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -864,7 +865,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get card() { return card; }, finish(v, d = dummies[0]) { startFinish(d, v); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
