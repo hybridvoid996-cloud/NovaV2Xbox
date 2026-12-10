@@ -7,7 +7,7 @@ export function robloxDayWindow(date){
 export const ROBLOX_OPEN_DAY={start:Date.parse('2026-12-09T00:00:00-05:00'),end:Date.parse('2026-12-10T00:00:00-05:00')};
 export function robloxEntitlement({config={},subscription,role,staff={},kickUntil=0,now}){
  const privileged=canUseRoblox(role,staff),publicOpen=config.publicMode==='open',paused=config.paused===true&&role!=='owner';
- return {allowed:!paused&&kickUntil<=now&&(privileged||publicOpen),publicOpen,publicUntil:null,publicSince:publicOpen?(config.updatedAt||0):null,paused,kicked:kickUntil>now,subscribedUntil:0,price:0,days:0};
+ return {allowed:!paused&&kickUntil<=now&&(privileged||publicOpen),publicOpen:publicOpen&&config.paused!==true,publicAnnouncement:publicOpen&&config.paused!==true&&typeof config.publicActivatedBy==='string'&&config.publicActivatedAt>0,publicUntil:null,publicSince:publicOpen?(config.publicActivatedAt||config.updatedAt||0):null,paused,kicked:kickUntil>now,subscribedUntil:0,price:0,days:0};
 }
 export async function readRobloxEntitlement(db,uid,now=Date.now(),identity={}){
  const paths=['novaControl/robloxPolicy/config','novaControl/robloxSubscriptions/'+uid,'novaControl/robloxKicks/'+uid,'novaChatV2/roles/'+uid,'novaChatV2/staffAccess/'+uid,'novaControl/siteBans/'+uid];
@@ -31,7 +31,7 @@ export async function robloxControl({db,uid,role,staff,b,action,now,isProtectedO
  }
  if(action==='robloxAdminSave'){
   if(!['open','closed','scheduled'].includes(b.publicMode))throw Error('Choose public access mode.');
-  const date=b.date||'2026-12-09',window=robloxDayWindow(date);const config={publicMode:b.publicMode==='open'?'open':'closed',paused:b.paused===true,date,...window,updatedAt:now};
+  const date=b.date||'2026-12-09',window=robloxDayWindow(date);const config={publicMode:b.publicMode==='open'?'open':'closed',paused:b.paused===true,date,...window,updatedAt:now,publicActivatedAt:b.publicMode==='open'?now:null,publicActivatedBy:b.publicMode==='open'?uid:null};
   await db.ref('novaControl/robloxPolicy/config').set(config);await db.ref('novaControl/robloxAvailability').set({updatedAt:now});await db.ref('novaControl/audit').push({action:'robloxAdminSave',actor:uid,at:now,...config});return {ok:true};
  }
  if(action==='robloxAdminKick'){

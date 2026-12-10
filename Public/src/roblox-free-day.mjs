@@ -1,3 +1,4 @@
+import {shouldAnnounceRoblox} from './roblox-announcement-policy.mjs';
 let active=null;
 export function updateRobloxWelcome(button,status){
  if(!document.getElementById('nova-roblox-day-style')){const link=document.createElement('link');link.id='nova-roblox-day-style';link.rel='stylesheet';link.href='/src/roblox-free-day.css';document.head.append(link)}
@@ -5,7 +6,7 @@ export function updateRobloxWelcome(button,status){
  if(status)button.dataset.publicOpen=String(open);else delete button.dataset.publicOpen;
  button.setAttribute('aria-label',status?`Roblox · ${open?'open to everyone':'public access closed'}`:'Roblox · checking access');
  button.title=button.getAttribute('aria-label');
- if(!open){if(active?.open)active.close();else if(active){active.remove();active=null}return}
+ if(!shouldAnnounceRoblox(status)){if(active?.open)active.close();else if(active){active.remove();active=null}return}
  const key='nova-roblox-free-day:'+status.uid+':'+status.publicSince;
  let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
  if(seen||active)return;

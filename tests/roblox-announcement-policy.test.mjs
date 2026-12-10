@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {shouldAnnounceRoblox} from '../Public/src/roblox-announcement-policy.mjs';
+import {robloxEntitlement,robloxControl} from '../server/roblox-entitlements.mjs';
+test('legacy open settings and role access do not trigger the public announcement',()=>{for(const config of [{},{publicMode:'open'},{publicMode:'closed'}])assert.equal(shouldAnnounceRoblox(robloxEntitlement({config,role:'owner',now:100})),false)});
+test('only explicit owner public activation enables the announcement, and closing or pausing hides it',async()=>{let config;const db={ref:path=>({set:async value=>{if(path.endsWith('/config'))config=value},push:async()=>{}})};await robloxControl({db,uid:'owner',role:'owner',action:'robloxAdminSave',b:{publicMode:'open'},now:100});assert.equal(shouldAnnounceRoblox(robloxEntitlement({config,role:'member',now:101})),true);for(const change of [{paused:true},{publicMode:'closed'}])assert.equal(shouldAnnounceRoblox(robloxEntitlement({config:{...config,...change},role:'owner',now:101})),false)});
