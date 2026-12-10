@@ -6,7 +6,7 @@ import { PURPLE, PALE } from './fx.mjs?v=13';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
 import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=2';
 import { stepGhost, stepSling } from './moves-spin.mjs?v=1';
-import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=1';
+import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=2';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
