@@ -2,38 +2,38 @@
 // In 1v1 the host's game owns the ball, scoring and rules; each player moves their own player.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet,tickNet} from './arena.mjs?v=5';
-import {buildPark} from './park.mjs?v=44';
+import {buildPark} from './park.mjs?v=45';
 import {joinPark} from './net-park.mjs?v=47';
 import {joinPark as joinFire,onlineReady} from './net-fire.mjs?v=5';
 import {pickPark} from './park-picker.mjs?v=5';
 import {BUNDLES} from './xmas-shop.mjs?v=2';
 import {buildBundleSigns} from './bundle-signs.mjs?v=1';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createTeamGame} from './team.mjs?v=37';
-import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=139';
-import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=122';
-import {buildLocker} from './locker.mjs?v=15';
-import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=118';
-import {buildShop} from './shop3d.mjs?v=12';
-import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=103';
-import {createOwner} from './owner.mjs?v=107';
+import {createTeamGame} from './team.mjs?v=38';
+import {initMenu,SETTINGS,getFx,getFxMode,getDunkFx,ownerFxId,getFxColor,getAura,getFin} from './menu.mjs?v=140';
+import {createFx,EFFECTS,DUNKS,AURAS,TIER_COLOR} from './fx.mjs?v=123';
+import {buildLocker} from './locker.mjs?v=16';
+import {openLocker,closeLocker,lockerOpen} from './locker-ui.mjs?v=119';
+import {buildShop} from './shop3d.mjs?v=13';
+import {openShop,closeShop,shopOpen} from './crates-ui.mjs?v=104';
+import {createOwner} from './owner.mjs?v=108';
 import {makeOwnerTag} from './owner-tag.mjs?v=1';
 import {initUpdates} from './updates-log.mjs?v=3';
 try{initUpdates()}catch(e){console.warn('updates',e)}
 import {makeMusicTag,readNowPlaying,onNowPlayingChange,songData,cleanSong} from './music-tag.mjs?v=2';
 import {recordResult,streak,makeStreakBadge,streakHud} from './streak.mjs?v=2';
-import {initTrade} from './trade-ui.mjs?v=18';
+import {initTrade} from './trade-ui.mjs?v=19';
 import {startVote} from './mitt.mjs?v=1';
 import {readPass,setTestKey,warmKey} from './trust.mjs?v=8';
-import {wallet,fmt as fmtC} from './wallet.mjs?v=123';
-import {buildCasino} from './casino3d.mjs?v=18';
-import {openCasino,casinoView} from './casino-ui.mjs?v=131';
+import {wallet,fmt as fmtC} from './wallet.mjs?v=124';
+import {buildCasino} from './casino3d.mjs?v=19';
+import {openCasino,casinoView} from './casino-ui.mjs?v=132';
 let TG=null;   // the team game being played (2v2 – 5v5)
 import {createBall,stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
-import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=27';
+import {createPlayer,lookFor,pickAnim,ANIM_RE,localVel} from './player.mjs?v=28';
 import * as sfx from './audio.mjs?v=17';
-import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL,potatoMaterials,cheapenGloss} from './perf.mjs?v=15';
-import {startPerfHud} from './perf-hud.mjs?v=6';
+import {tier,tierScale,bakeStatic,compactGroups,autoQuality,warmShaders,detailCuller,softwareGL,potatoMaterials,cheapenGloss} from './perf.mjs?v=16';
+import {startPerfHud} from './perf-hud.mjs?v=7';
 import {watchGfx} from './gfx-tip.mjs?v=1';
 
 const $=id=>document.getElementById(id);
@@ -292,7 +292,7 @@ function clearCheck(){if(!multi()||G.clear||!G.holder)return;const a=actorFor(G.
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const clock=new THREE.Clock();let netT=0;
 camera.position.set(2,5,8);camera.lookAt(10,1,0);
-function frame(){requestAnimationFrame(frame);const fnow=performance.now(),cap=+SETTINGS.fpsCap||0;if(cap&&fnow-capLast<1000/cap-2)return;capLast=fnow;if(lastFrame&&!document.hidden){const fd=Math.min(100,fnow-lastFrame);frameAvg+=(fd-frameAvg)*.04}lastFrame=fnow;try{AQ.frame(lastFrame)}catch{}update(Math.min(.033,clock.getDelta()))}
+function frame(){requestAnimationFrame(frame);const fnow=performance.now(),cap=+SETTINGS.fpsCap||0;if(cap&&fnow-capLast<1000/cap-2)return;capLast=fnow;if(lastFrame&&!document.hidden){const fd=Math.min(100,fnow-lastFrame);frameAvg+=(fd-frameAvg)*.04}lastFrame=fnow;try{AQ.frame(lastFrame)}catch{}update(Math.min(.05,clock.getDelta()))}
 // A window in the background (behind another window, minimised, another tab) may get no animation frames at all —
 // sometimes even while the browser still calls it visible — so its game would stop: a game it hosts freezes and other
 // players see it standing still. A worker ticks ~30 times a second; whenever no frame has run for a moment it runs the
@@ -348,14 +348,14 @@ wallet.on(w=>{const c=document.querySelector('#hm-coins b');if(c)c.textContent=w
 const MENU_SHOTS=[[[-6.5,3.8,-20.5],[6.5,3.8,-20.5],[0,2.4,6]],[[-34,13,8],[34,13,8],[0,1,44]],[[-30,4,-3.5],[-74,4.6,3.5],[-125,4.5,0]],[[29,7,-34],[29,7.5,30],[58,1,8]],[[30,9,-62],[-12,9,-62],[8,1,-40]]];
 const MENU_NAMES=[['Nova Square','The middle of the park'],['Center Court','4v4 and 5v5 · north'],['Nova Strip','Shop, Locker, Shootaround, casino · west'],['Street Row','1v1, 2v2, 3v3 · east'],['South Courts','1v1 and 3v3 · south']];let menuShot=-1;
 function menuCam(t){const D=11,i=Math.floor(t/D)%MENU_SHOTS.length;if(i!==menuShot){menuShot=i;const L=document.getElementById('hm-loc');if(L){L.classList.add('swap');setTimeout(()=>{L.querySelector('b').textContent=MENU_NAMES[i][0];L.querySelector('span').textContent=MENU_NAMES[i][1];L.classList.remove('swap')},300)}}const k=(t%D)/D,e=k*k*(3-2*k)*.6+k*.4,[a,b,l]=MENU_SHOTS[i];camera.position.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e);camera.lookAt(l[0],l[1],l[2])}
-function update(dt){const t=clock.elapsedTime;{const v=G.mode==='team'?TG?.me?.vel:G.mode?me?.vel:R.vel,sp=v?Math.hypot(v.x,v.z):0,fv=sp>5.2?61:55;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}casino.tick(t,dt,camera.position);shop.tick(t,dt);locker.tick(t,dt,camera.position,camera);
+function update(dt){const t=clock.elapsedTime;{const v=G.mode==='team'?TG?.me?.vel:G.mode?me?.vel:R.vel,sp=v?Math.hypot(v.x,v.z):0,fv=sp>5.2?61:55;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}casino.tick(t,dt,camera.position);shop.tick(t,dt,camera.position);locker.tick(t,dt,camera.position,camera);
  if(!G.mode){updateRoam(dt);syncOthers(dt);park.tick(t,dt,R.model?R.pos:new THREE.Vector3(0,0,0));if(!R.model){if(S.preview&&t<S.preview.until){const g=S.preview.court.group;const hi=S.preview.high;camera.position.copy(g.localToWorld(hi?new THREE.Vector3(RIM_X-15,4.2,11):new THREE.Vector3(RIM_X-9,4.6,7)));camera.lookAt(g.localToWorld(hi?new THREE.Vector3(RIM_X-4.5,5.6,0):new THREE.Vector3(RIM_X,2.2,0)));camera.rotateY(hi?.3:.34);if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.position.x+=(Math.random()-.5)*S.shake*.3;camera.position.y+=(Math.random()-.5)*S.shake*.3}}else if(!menu.tick(t,dt)){menuCam(t)}}draw(dt);return}
  if(G.mode==='team'&&TG){TG.update(dt);syncOthers(dt);tickNet(court.hoop.net,dt);const w=court.group.localToWorld((TG.me||TG.actors[0]).pos.clone());park.tick(t,dt,w);R.net?.update({...gameView(),x:+w.x.toFixed(2),z:+w.z.toFixed(2),vx:null,vz:null,f:+((TG.me?.facing||0)+court.def.rot).toFixed(2),a:TG.me?.anim||'idle',jy:+(TG.me?.jumpY||0).toFixed(2),st:TG.me&&TG.me.jumpT>=0?+TG.me.jumpT.toFixed(2):-1,ra:TG.me?.releasedAt??null,court:court.id});draw(dt);return}
  syncOthers(dt);{const w=court?court.group.localToWorld(me.pos.clone()):me.pos;park.tick(t,dt,w);R.net?.update({...gameView(),jy:+me.jumpY.toFixed(2),st:me.jumpT>=0?+me.jumpT.toFixed(2):-1,ra:me.releasedAt??null,x:+w.x.toFixed(2),z:+w.z.toFixed(2),vx:null,vz:null,f:+(me.facing+(court?court.def.rot:0)).toFixed(2),a:me.anim,court:court?.id||null})}
  const sp=moveMe(dt);if(!G.mode||!me){draw(dt);return}const osp=opp&&multi()?(G.mode==='cpu'?moveCpu(dt):moveOpp(dt)):0;drawActor(me,sp,dt);if(opp&&multi())drawActor(opp,osp,dt);
  // ball: on the holder's hand, or loose with physics (the host scores it; the guest only predicts)
  if(G.holder&&ball.held){const a=actorFor(G.holder);if(a)ballAtHolder(a,G.holder===G.role?sp:osp,dt)}
- else{for(let i=0;i<4;i++){const vy=Math.abs(ball.vel.y),sp=ball.vel.length(),ev=stepBall(ball,dt/4);if(ev==='score'&&auth()&&!G.scored)scoreMade();
+ else{const NS=dt>.034?6:4;for(let i=0;i<NS;i++){const vy=Math.abs(ball.vel.y),sp=ball.vel.length(),ev=stepBall(ball,dt/NS);if(ev==='score'&&auth()&&!G.scored)scoreMade();
   if(ev==='floor')sfx.bounce(Math.min(1,vy/6)*near(ball.pos));else if(ev==='rim')sfx.clank(Math.min(1,sp/7)*near(ball.pos));else if(ev==='board')sfx.board(Math.min(1,sp/8)*near(ball.pos));else if(ev==='score')sfx.swish(near(ball.pos))}ball.place(ball.pos);if(auth())hostRules()}
  if(auth())clearCheck();if(G.contest&&!G.over){hud();if(now()>G.contest.end)endContest()}
  tickNet(arena.hoop.net,dt);if(rimFlex>0){rimFlex=Math.max(0,rimFlex-dt*2.2);arena.hoop.rim.position.y=COURT.RIM_Y-.07*rimFlex*Math.abs(Math.cos(rimFlex*9))}
@@ -721,6 +721,13 @@ function leaveCourt(){if(!court)return;vote?.close();vote=null;G.voting=false;S.
  // step out next to the court's entrance
  const exit=c.group.localToWorld(new THREE.Vector3(c.def.full?0:7,0,-COURT.W/2-3.4));R.pos.copy(exit);scene.add(R.model.group);scene.add(ball.mesh);scene.add(ball.shadow);ball.mesh.position.set(0,-5,0);ball.shadow.position.set(0,-5,0);c.group.remove(camera);
  for(const o of R.model.group.children)if(o.isSprite)o.visible=true;court=null;me=null;opp=null;G.mode=null;G.horse=null;G.king=null;G.contest=null;G.link=null;G.peer=null;G.over=false;$('hp-over').hidden=true;$('hp-meter').hidden=true;S.meter=-1;document.body.classList.remove('in-game');camPos.copy(camera.position)}
+// when a game ends nobody should be left standing on the court: count down, then walk everyone back to the park.
+// "Run it back" restarts the game (or, for a guest, gives the host 20s to answer).
+{const OVER_WAIT=10;let endAt=0;const ov=$('hp-over'),line=document.createElement('small');line.id='hp-over-auto';line.style.cssText='display:block;margin-top:6px;opacity:.7;font-variant-numeric:tabular-nums';ov.append(line);
+ // asking the host for a rematch waits longer for an answer
+ $('hp-rematch').addEventListener('click',()=>{endAt=performance.now()+20000});
+ setInterval(()=>{if(ov.hidden||!court){endAt=0;if(line.textContent)line.textContent='';return}const t=performance.now();if(!endAt)endAt=t+OVER_WAIT*1000;const left=Math.ceil((endAt-t)/1000);
+  if(left<=0){endAt=0;line.textContent='';leaveCourt();return}const txt='Back to the park in '+left+'s';if(line.textContent!==txt)line.textContent=txt},250)}
 // Private games: a clear "Game code" chip under the park name; click to copy it for friends.
 function showCode(code){const park=$('hp-park');if(!park)return;let el=$('hp-code');
  if(!el){el=document.createElement('button');el.type='button';el.id='hp-code';el.className='hp-code';el.title='Copy the game code';park.querySelector('b')?.after(el)}
@@ -785,7 +792,7 @@ function applySettings(){sfx.setVolume(SETTINGS.volume??.9);const saver=saverOn(
  if(SETTINGS.shadows==='off')renderer.shadowMap.enabled=false;else if(SETTINGS.shadows==='on')renderer.shadowMap.enabled=true;
  // Potato: matte materials everywhere and no extra lamps (every lamp costs on every pixel)
  if(pot!==potatoOn){potatoOn=pot;potatoMaterials(scene,pot);scene.traverse(o=>{if(o.isPointLight||o.isSpotLight)o.visible=!pot})}
- locker.setStill?.(SETTINGS.boards==='off'||(SETTINGS.boards!=='on'&&(pot||saver||TIER!=='high')));resize();applyView();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
+ {const still=SETTINGS.boards==='off'||(SETTINGS.boards!=='on'&&(pot||saver||TIER!=='high'));locker.setStill?.(still);shop.setStill?.(still)}resize();applyView();$('hp-help').hidden=!SETTINGS.hints;weatherNow=null;applyWeather()}
 park.onThunder=()=>sfx.thunder();setInterval(applyWeather,5000);
 const menu=initMenu({scene,camera,createPlayer,lookFor,onSettings:applySettings,onPreviewFx:id=>previewFx(id),onLookChange:rebuildMe});
 applySettings();$('hp-name').value=(()=>{try{return localStorage.getItem('nova_hoops_name')||''}catch{return ''}})();

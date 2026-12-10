@@ -3,21 +3,21 @@
 // Body effects are applied after each frame's animation, so they sit on top of whatever the player is doing.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X} from './arena.mjs?v=5';
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 import {XMAS_FX} from './xmas-shop.mjs?v=2';
 import {xmasMakers} from './fx-xmas.mjs?v=10';
 import {xmasMakers2} from './fx-xmas2.mjs?v=10';
 import {makeBell,prewarmBells,starTex,bellIce,bellGem} from './bells.mjs?v=6';
 import {PACK,DUNK_PACK,AURAS,packMakers} from './fx-pack.mjs?v=11';
 import {PACK2,DUNK_PACK2,DANCES,packMakers2} from './fx-pack2.mjs?v=11';
-import {SECRETS,secretMakers} from './fx-secret.mjs?v=54';
+import {SECRETS,secretMakers} from './fx-secret.mjs?v=55';
 import {warriorMakers,WARRIOR_IDS,WARRIOR_PAL,DESTROYER_PAL} from './fx-warrior.mjs?v=9';
 import {secretMakers2} from './fx-secret2.mjs?v=6';
-import {secretMakers3} from './fx-secret3.mjs?v=19';
+import {secretMakers3} from './fx-secret3.mjs?v=20';
 import {skeletonMakers} from './fx-skeleton.mjs?v=4';
-import {cheMakers} from './fx-che.mjs?v=11';
-import {gynoMakers} from './fx-gyno.mjs?v=5';
-import {rackstarMakers} from './fx-rackstar.mjs?v=8';
+import {cheMakers} from './fx-che.mjs?v=12';
+import {gynoMakers} from './fx-gyno.mjs?v=6';
+import {rackstarMakers} from './fx-rackstar.mjs?v=9';
 export {SECRETS};
 export {DANCES};
 import {FINISHERS,finishMakers} from './fx-finish.mjs?v=12';

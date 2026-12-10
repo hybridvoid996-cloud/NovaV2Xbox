@@ -6,7 +6,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import {COURT,RIM_X,swishNet} from './arena.mjs?v=5';
 import {stepBall,launchVelocity,rimCenter,BALL_R} from './ball.mjs?v=3';
 import {heard,follow} from './smooth.mjs?v=1';
-import {createPlayer,lookFor,pickAnim,localVel} from './player.mjs?v=27';
+import {createPlayer,lookFor,pickAnim,localVel} from './player.mjs?v=28';
 
 const TO=15,GREEN=[.8,.92],FILL_S=.6;
 const COLORS=[0x6d4cff,0xff7a2f];
@@ -185,7 +185,7 @@ const mates=a=>actors.filter(b=>b.team===a.team&&b!==a),foes=a=>actors.filter(b=
    if(a.jumpT>=0){h.y+=.08;ball.place(h)}else{const side=new THREE.Vector3(Math.sin(a.facing),0,Math.cos(a.facing)),ahead=new THREE.Vector3(Math.cos(a.facing),0,-Math.sin(a.facing)),hs=a.hand==='L'?-1:1,s=sp[a.i]||0;
     const top=Math.max(.7,h.y-.06),y=BALL_R+(top-BALL_R)*Math.abs(Math.cos(a.dribble*Math.PI));ball.place(tmp.set(a.pos.x+side.x*.38*hs+ahead.x*(.28+s*.05),y,a.pos.z+side.z*.38*hs+ahead.z*(.28+s*.05)));
     if(a.me){const was=a.prevPh??a.dribble;if(was<.5&&a.dribble>=.5)sfx.bounce(.45);a.prevPh=a.dribble}}}
-  else{for(let k=0;k<4;k++){const vy=Math.abs(ball.vel.y),ev=stepBall(ball,dt/4);if(ev==='score'&&isAuth&&!G.scored&&G.shooter)scored();if(ev==='floor')sfx.bounce(Math.min(1,vy/6)*.6);else if(ev==='rim')sfx.clank(.6);else if(ev==='board')sfx.board(.5);else if(ev==='score')sfx.swish(.8)}ball.place(ball.pos)}
+  else{const NS=dt>.034?6:4;for(let k=0;k<NS;k++){const vy=Math.abs(ball.vel.y),ev=stepBall(ball,dt/NS);if(ev==='score'&&isAuth&&!G.scored&&G.shooter)scored();if(ev==='floor')sfx.bounce(Math.min(1,vy/6)*.6);else if(ev==='rim')sfx.clank(.6);else if(ev==='board')sfx.board(.5);else if(ev==='score')sfx.swish(.8)}ball.place(ball.pos)}
   // rules run every frame (taking it back past the line and the shot clock count while someone holds the ball)
   if(isAuth)rules();
   // network

@@ -9,7 +9,7 @@
 //  11.3     the break: the pillars sweep the sky, the beam thins and flickers, red energy spirals in
 //  13.4     SECOND SLAM: red-out flash, double shockwave, the star whips round, lightning everywhere
 //  18.7     the last hit: the beam implodes, the star shatters into red shards, the pillars fall, the day comes back
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 
 export const RACK_SONG='/src/hoops/audio/rackstar.mp3';
 const OFF=6.36;

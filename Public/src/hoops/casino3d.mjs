@@ -4,7 +4,7 @@
 // Coin flip: a big coin is tossed into the air, spins and lands heads or tails.
 // Each station has a glowing spot; standing on it and pressing E opens that game (see casino-ui.mjs).
 import * as THREE from '/vendor/three/three.module.min.js';
-import {tier} from './perf.mjs?v=15';
+import {tier} from './perf.mjs?v=16';
 
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
 const glowM=(c,o={})=>new THREE.MeshBasicMaterial({color:c,...o});
