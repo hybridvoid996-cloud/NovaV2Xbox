@@ -1,8 +1,8 @@
 // Nova Park front menu: Play · Character · Settings · Credits, plus the in-game pause menu.
 // Character looks and settings are saved in this browser.
 import * as THREE from '/vendor/three/three.module.min.js';
-import {wallet,fmt} from './wallet.mjs?v=123';
-import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=122';
+import {wallet,fmt} from './wallet.mjs?v=124';
+import {EFFECTS,DUNKS,OWNER_FX,TIER_COLOR,PALETTES,AURAS,DANCES,FINISHERS} from './fx.mjs?v=123';
 import {CRATES} from './fx-list2.mjs?v=12';
 import {BEARDS,XMAS_JERSEY,BUNDLES,bundleCost,dailyPicks,msToReset} from './xmas-shop.mjs?v=2';
 // the aura I wear (one at a time); '' = none
