@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="https://cdn.jsdelivr.net/gh/daknux/html@main/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Deltarune Lightners Live</title>
+    <link rel="icon" href="data:,">
+    <style>
+  html, body {
+    margin:0; padding:0; width:100vw; height:100vh;
+    overflow:hidden; background:#000; color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:rgba(0,0,0,0);
+  }
+  canvas:focus { outline:none; }
+  #canvas {
+    width:100vw; height:100vh; display:block;
+    position:absolute; left:0; top:0; background:#000; outline:none;
+  }
+  #loader {
+    position:fixed; inset:0; z-index:9999;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#000; color:#fff;
+    transition:opacity .4s ease;
+  }
+  #loader .spinner {
+    width:50px; height:50px; border-radius:50%;
+    border:4px solid rgba(255,255,255,0.1);
+    border-left-color:#f00;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #loader .status {
+    margin-top:16px; font-size:14px; opacity:0.85;
+    min-height:18px; text-align:center; padding:0 20px;
+  }
+  #loader .bar-wrap {
+    margin-top:20px;
+    width:260px; height:8px;
+    background:rgba(255,255,255,0.1);
+    border-radius:4px; overflow:hidden;
+  }
+  #loader .bar {
+    height:100%; width:0%; background:#f00;
+    transition:width .15s linear;
+  }
+  #loader .mb {
+    margin-top:6px; font-size:12px; opacity:0.5;
+    font-variant-numeric:tabular-nums;
+  }
+    body { touch-action:none; }
+    #loader .mb { max-width:90vw; text-align:center; overflow-wrap:anywhere; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" tabindex="-1" oncontextmenu="return false"></canvas>
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="status" id="loaderStatus">Preparing…</div>
+        <div class="bar-wrap"><div class="bar" id="loaderBar"></div></div>
+        <div class="mb" id="loaderMB"></div>
+    </div>
+  <script>
+alert("This game uses threads to run and requires COOP/COEP headers to function properly.\n\nIt will not work when opened as a single file or on websites that do not support these headers.\n\nFor the best experience, please play using the main website:\n\nhttps://daknux.github.io/");
+</script>
+    <script>
+        'use strict';
+
+        const ZIP_URL = 'https://quizizz.com/_media/uploadedFiles/162cbb0a-e2ae-4d7a-9f52-e64d9b473e2d-v2';
+        const GODOT_CONFIG = {
+            args: [],
+            canvasResizePolicy: 2,
+            emscriptenPoolSize: 8,
+            ensureCrossOriginIsolationHeaders: true,
+            executable: 'index',
+            experimentalVK: false,
+            fileSizes: { 'index.pck': 188239676, 'index.wasm': 1605674 },
+            focusCanvas: true,
+            gdextensionLibs: ['libgodotmidi.web.template_release.wasm32.wasm'],
+            godotPoolSize: 4
+        };
+        const GODOT_THREADS_ENABLED = true;
+        const loader = document.getElementById('loader');
+        const statusText = document.getElementById('loaderStatus');
+        const bar = document.getElementById('loaderBar');
+        const detail = document.getElementById('loaderMB');
+        const canvas = document.getElementById('canvas');
+        const nativeFetch = window.fetch.bind(window);
+        const assets = new Map();
+        const fmtMB = n => (n / 1048576).toFixed(1) + ' MB';
+        let finished = false;
+
+        function progress(text, fraction, extra = '') {
+            statusText.textContent = text;
+            bar.style.width = Math.max(0, Math.min(100, fraction * 100)) + '%';
+            detail.textContent = extra;
+        }
+
+        function fail(error) {
+            if (finished) return;
+            statusText.textContent = 'Unable to start game';
+            detail.textContent = error && error.message ? error.message : String(error);
+            loader.querySelector('.spinner').style.display = 'none';
+            console.error('[Godot]', error);
+        }
+
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Failed to load script: ' + url));
+                document.head.appendChild(script);
+            });
+        }
+
+        async function download() {
+            const response = await nativeFetch(ZIP_URL);
+            if (!response.ok) throw new Error('ZIP download HTTP ' + response.status);
+            const total = Number(response.headers.get('Content-Length')) || 0;
+            if (!response.body) return response.arrayBuffer();
+            const reader = response.body.getReader();
+            const chunks = [];
+            let received = 0;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                received += value.byteLength;
+                progress('Downloading game…', total ? received / total * 0.35 : 0, fmtMB(received) + (total ? ' / ' + fmtMB(total) : ''));
+            }
+            return new Blob(chunks).arrayBuffer();
+        }
+
+        function installAssetHooks(root, urls) {
+            function resolve(value) {
+                const raw = typeof value === 'string' ? value : value && (value.url || value.href);
+                if (!raw || /^(blob:|data:)/i.test(raw)) return null;
+                let name = raw.split(/[?#]/)[0].replace(/\\/g, '/').split('/').pop();
+                try { name = decodeURIComponent(name); } catch (e) {}
+                return urls[name.toLowerCase()] || null;
+            }
+            const fetch = root.fetch.bind(root);
+            root.fetch = function (input, init) {
+                const url = resolve(input);
+                if (!url) return fetch(input, init);
+                const method = (init && init.method) || (input && input.method) || 'GET';
+                if (method.toUpperCase() === 'HEAD') {
+                    return fetch(url).then(response => new Response(null, { headers: response.headers }));
+                }
+                return fetch(url, init);
+            };
+            if (root.XMLHttpRequest) {
+                const open = root.XMLHttpRequest.prototype.open;
+                root.XMLHttpRequest.prototype.open = function (method, url, ...args) {
+                    return open.call(this, method, resolve(url) || url, ...args);
+                };
+            }
+            if (root.Worker) {
+                const NativeWorker = root.Worker;
+                root.Worker = class extends NativeWorker {
+                    constructor(url, options) {
+                        super(resolve(url) || url, options);
+                    }
+                };
+            }
+            if (typeof root.importScripts === 'function') {
+                const importScripts = root.importScripts.bind(root);
+                root.importScripts = (...paths) => importScripts(...paths.map(path => resolve(path) || path));
+            }
+            if (root.Worklet && root.Worklet.prototype.addModule) {
+                const addModule = root.Worklet.prototype.addModule;
+                root.Worklet.prototype.addModule = function (url, options) {
+                    return addModule.call(this, resolve(url) || url, options);
+                };
+            } else if (root.AudioWorklet && root.AudioWorklet.prototype.addModule) {
+                const addModule = root.AudioWorklet.prototype.addModule;
+                root.AudioWorklet.prototype.addModule = function (url, options) {
+                    return addModule.call(this, resolve(url) || url, options);
+                };
+            }
+        }
+
+        async function start() {
+            if (GODOT_THREADS_ENABLED && (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined')) {
+                throw new Error('This threaded Godot export requires cross-origin isolation (COOP: same-origin, COEP: require-corp or credentialless) and SharedArrayBuffer. Use a compatible HTTPS host.');
+            }
+            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+            progress('Downloading game…', 0);
+            let buffer = await download();
+            progress('Extracting…', 0.35);
+            let zip = await JSZip.loadAsync(buffer);
+            buffer = null;
+            const required = [
+                'index.js', 'index.pck', 'index.wasm', 'index.side.wasm',
+                'index.audio.worklet.js', 'index.audio.position.worklet.js',
+                'libgodotmidi.web.template_release.wasm32.wasm'
+            ];
+            const entries = Object.values(zip.files).filter(entry => !entry.dir);
+            const probe = entries.find(entry => /(^|\/)index\.js$/i.test(entry.name));
+            if (!probe) throw new Error('Missing index.js in ZIP');
+            const prefix = probe.name.slice(0, -'index.js'.length);
+            const selected = entries.filter(entry => entry.name.startsWith(prefix));
+            let count = 0;
+            for (const entry of selected) {
+                const name = entry.name.slice(prefix.length).toLowerCase();
+                const type = name.endsWith('.js') ? 'application/javascript' : name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+                const bytes = await entry.async('uint8array', meta => {
+                    progress('Extracting…', 0.35 + (count + meta.percent / 100) / selected.length * 0.25, name);
+                });
+                const blob = new Blob([bytes], { type });
+                assets.set(name, { blob, url: URL.createObjectURL(blob) });
+                count++;
+            }
+            zip = null;
+            for (const name of required) {
+                if (!assets.has(name)) throw new Error('Missing ZIP entry: ' + name);
+            }
+            const urls = Object.fromEntries(Array.from(assets, ([name, asset]) => [name, asset.url]));
+            const source = await assets.get('index.js').blob.text();
+            const workerPrefix = ';if(typeof document === "undefined" && typeof self !== "undefined" && typeof self.fetch === "function" && !self.__godotZipHooks){self.__godotZipHooks=true;const __zipUrls=' + JSON.stringify(urls) + ';if(self.location && self.location.href.startsWith("blob:")) __zipUrls["index.js"]=self.location.href;(' + installAssetHooks.toString() + ')(self,__zipUrls);}\n';
+            const engineBlob = new Blob([workerPrefix, source], { type: 'application/javascript' });
+            urls['index.js'] = URL.createObjectURL(engineBlob);
+            installAssetHooks(window, urls);
+            if (urls['index.icon.png']) document.querySelector('link[rel="icon"]').href = urls['index.icon.png'];
+            progress('Loading engine…', 0.60);
+            await loadScript(urls['index.js']);
+            if (typeof Engine !== 'function') throw new Error('Godot Engine was not defined');
+            const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+            if (missing.length) throw new Error('Missing browser features: ' + missing.join(', '));
+            const engine = new Engine(GODOT_CONFIG);
+            window.godotEngine = engine;
+            progress('Starting game…', 0.60);
+            await engine.startGame({
+                canvas,
+                onProgress(current, total) {
+                    if (current > 0 && total > 0) {
+                        progress('Starting game…', 0.60 + Math.min(1, current / total) * 0.38, fmtMB(current) + ' / ' + fmtMB(total));
+                    }
+                }
+            });
+            finished = true;
+            progress('Ready', 1);
+            loader.style.opacity = '0';
+            loader.style.pointerEvents = 'none';
+            setTimeout(() => loader.remove(), 500);
+            canvas.focus();
+        }
+
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        start().catch(fail);
+    </script>
+</body>
+</html>

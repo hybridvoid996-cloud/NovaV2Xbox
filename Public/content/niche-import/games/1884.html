@@ -1,0 +1,3300 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head><base href="https://cdn.jsdelivr.net/gh/daknux/html@main/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=1">
+<title>Pixilart - Free online pixel art drawing tool</title>
+<meta name="csrf-token" content="pa820Kd9WmanLppAHdy9HGjrlG4M2UgjA7L15pqV">
+<meta name="tz" content="2026-11-07 17:37:54">
+<meta name="is_restricted" content='1'>
+<meta name="user_meta" content='{"first_name":"","last_name":"","username":"Anonymous","profile_picture":"https:\/\/cdn.pixilart.com\/images\/user\/profile\/medium\/924.png","is_anon":true,"is_online":1636306674}'>
+<meta name="check_logged_in" content="">
+<meta name="env" content="production">
+<meta name="a_al" content="0">
+<meta name="a_ti" content="90000">
+<meta name="theme-color" content="#FFFFFF">
+<style>
+#pl-loader{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2c2c2c;color:#fff;gap:14px;font-family:'Roboto',system-ui,-apple-system,sans-serif}
+#pl-loader .spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(231,77,60,.15);border-left-color:#e74d3c;animation:plspin 1s linear infinite}
+@keyframes plspin{to{transform:rotate(360deg)}}
+#pl-loader .title{font-size:18px;font-weight:600;letter-spacing:.5px}
+#pl-loader .status{font-size:13px;color:#aaa;min-height:18px;text-align:center;padding:0 20px}
+#pl-loader .bar-wrap{width:min(420px,80vw);height:8px;background:#1a1a1a;border-radius:4px;overflow:hidden}
+#pl-loader .bar{height:100%;width:0%;background:#e74d3c;transition:width .15s ease}
+#pl-loader .mb{font-size:12px;color:#888;font-variant-numeric:tabular-nums}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+    <body data-guest="true">
+<div id="pl-loader">
+<div class="spin"></div>
+<div class="title">Pixilart</div>
+<div class="status" id="pl-status">Preparing…</div>
+<div class="bar-wrap"><div class="bar" id="pl-bar"></div></div>
+<div class="mb" id="pl-mb"></div>
+</div>
+<div class="drawing-wrapper" id="drawing-wrapper" touch-action="pan-y" >
+	<!-- Toolbar -->
+	<div id="toolbar"  oncontextmenu="return false;" >
+		<div class="button-group-toolbar left-section d-flex pr-lg-2">	
+			<ul class="header-menu">
+				<li class="header-app-button pad toggle-sub">
+					<div class="dropdown-type lg prevent-a">
+						<span class="d-flex align-items-center justify-content-center">
+							<i class="fa fa-bars" aria-hidden="true"></i> 
+						</span>
+						<div class="sub-menu-wrapper">
+							<div class="submit-menu">
+								<a href="#" class="sub-menu-link out-l d-block d-lg-none new-pix"><i class="fa fa-file-o fa-fw" aria-hidden="true"></i> New Drawing</a>
+																<a href="/draw?editor=new" class="sub-menu-link out-l d-block d-lg-none" data-switch-to-new-editor><i class="fa fa-star-o fa-fw" aria-hidden="true"></i> Use New Editor</a>
+																<a href="#" class="sub-menu-link out-l d-block d-lg-none bbottom download-toggle"><i class="fa fa-download fa-fw" aria-hidden="true"></i> Download</a>
+								<a href="/" class="sub-menu-link out-l bbottom">
+									<i class="fa fa-home fa-fw" aria-hidden="true"></i> Home
+								</a>
+																<a href="/signup" target="_blank" class="sub-menu-link out-l bbottom" data-tab="1"><i class="fa fa-user-plus fa-fw" aria-hidden="true"></i> Create Account</a>
+																<div class="sub-menu-link full-screen-toggle bbottom"><i class="fa fa-desktop fa-fw" aria-hidden="true"></i> Full Screen</div>
+																<a href="/gallery" target="_blank" class="sub-menu-link out-l" data-tab="1"><i class="fa fa-picture-o fa-fw" aria-hidden="true"></i> Gallery</a>
+								<a href="/tutorials" target="_blank" class="sub-menu-link out-l" data-tab="1"><i class="fa fa-puzzle-piece fa-fw" aria-hidden="true"></i> Tutorials</a>
+								<a href="/contests" target="_blank" class="sub-menu-link d-none d-md-block bbottom out-l" data-tab="1"><i class="fa fa-trophy fa-fw" aria-hidden="true"></i> Contests</a>
+								<div class="about-information sub-menu-link">
+									<i class="fa fa-info-circle fa-fw" aria-hidden="true"></i> About
+								</div>
+								<div class="mobile-information sub-menu-link">
+									<i class="fa fa-mobile fa-fw" aria-hidden="true"></i> Mobile App
+								</div>
+																<div class="waves-effect waves-light sub-menu-link submit-drawing submit-drawing-bg text-left"><i class="fa fa-star fa-fw" aria-hidden="true"></i> Save Drawing</div>
+															</div>
+						</div>
+					</div>
+				</li>
+			</ul>
+			<ul class="header-menu hide-mobile">
+				<li class="header-app-button pad toggle-sub file-toggle" data-step-order="2" data-step="Use &#039;File&#039; to create a new custom canvas size, open and save a .pixil file.">
+					<div class="dropdown-type prevent-a">
+						<span>
+							<i class="fa fa-file-image-o" aria-hidden="true"></i> 
+							<span class="icon-stay-label">File</span>
+						</span>
+						<div class="sub-menu-wrapper">
+							<div class="submit-menu">
+								<div class="sub-menu-link online-remove" id="new-pix"><i class="fa fa-file-o fa-fw" aria-hidden="true"></i> New</div>
+								<div class="sub-menu-link clear-new online-remove"><i class="fa fa-trash-o fa-fw" aria-hidden="true"></i> Clear</div>
+								<div class="sub-menu-link online-remove crop-canvas bbottom"><i class="fa fa-crop fa-fw" aria-hidden="true"></i> Resize Canvas</div>
+								<div class="sub-menu-link online-remove" id="open-pix"><i class="fa fa-folder-open fa-fw" aria-hidden="true"></i> Open .pixil</div>
+								<div class="sub-menu-link save-as bbottom" id="save"><i class="fa fa-floppy-o fa-fw" aria-hidden="true"></i> Save as .pixil</div>
+																<a href="/draw?editor=new" class="sub-menu-link" data-switch-to-new-editor><i class="fa fa-star-o fa-fw" aria-hidden="true"></i> Use New Editor</a>
+																<div class="sub-menu-link" id="import-pixil"><i class="fa fa-file-archive-o fa-fw" aria-hidden="true"></i> Import .Pixil</div>
+																<div class="sub-menu-link download-toggle bbottom" id="download-png"><i class="fa fa-download fa-fw" aria-hidden="true"></i> Export/Download</div>
+								<div class="sub-menu-link online-remove open-external" id="open-image-toggle"><i class="fa fa-file-image-o fa-fw" aria-hidden="true"></i> Open Photo</div>
+								<div class="sub-menu-link online-remove import-external d-none" id="import-image-toggle"><i class="fa fa-file-image-o fa-fw" aria-hidden="true"></i> Import Photo</div>
+								<!--
+								<div class="sub-menu-link import-colors" id="new-pix"><i class="fa fa-eyedropper fa-fw" aria-hidden="true"></i> Import Palette</div>
+								<div class="sub-menu-link export-colors" id="new-pix"><i class="fa fa-share-square-o fa-fw" aria-hidden="true"></i> Export Palette</div>
+								-->
+							</div>
+						</div>
+					</div>
+				</li>
+				<li class="header-app-button toggle-sub pad d-xl-flex">
+					<div class="dropdown-type prevent-a ttip" title="Colors">
+						<span>
+							<i class="fa fa-eyedropper" aria-hidden="true"></i> 
+							<span class="icon-label">Colors</span>
+						</span>
+						<div class="sub-menu-wrapper tool-select-wrapper">
+							<div class="submit-menu">
+								<div class="sub-menu-link new-preset-color"><i class="fa fa-plus-circle fa-fw" aria-hidden="true"></i> New Palette</div>
+								<div class="sub-menu-link open-colors bbottom"><i class="fa fa fa-list fa-fw" aria-hidden="true"></i> Show Palettes</div>
+								<div class="sub-menu-link apply-colors bbottom"><i class="fa fa-flask fa-fw" aria-hidden="true"></i> Apply Palette</div>
+								<div class="sub-menu-link export-colors"><i class="fa fa-file-archive-o fa-fw" aria-hidden="true"></i> Export Colors</div>
+								<div class="sub-menu-link import-colors bbottom"><i class="fa fa-file-code-o fa-fw" aria-hidden="true"></i> Import Colors</div>
+								<div class="sub-menu-link get-layer-colors"><i class="fa fa-dot-circle-o fa-fw" aria-hidden="true"></i> Absorb Colors</div>
+							</div>
+						</div>
+					</div>
+				</li>
+				<li class="header-app-button toggle-sub pad">
+					<div class="dropdown-type prevent-a ttip" title="Select">
+						<span>
+							<i class="fa fa-object-ungroup" aria-hidden="true"></i> <span class="icon-label">Select</span>
+						</span>
+						<div class="sub-menu-wrapper tool-select-wrapper" id="tool-select-bar">
+							<div class="submit-menu">
+								<div class="sub-menu-link save-text-selection bbottom disabled selection-disabled font-selection"><i class="fa fa-font fa-fw" aria-hidden="true"></i> Font</div>
+								<div class="sub-menu-link bbottom disabled selection-disabled has-child">
+									<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Filters
+									<div class="child-sub-menu sub-menu-wrapper">
+										<div class="sub-menu-link select-filter" data-type="blur">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Blur
+										</div>
+										<div class="sub-menu-link select-filter" data-type="brightness">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Brightness
+										</div>
+										<div class="sub-menu-link select-filter" data-type="contrast">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Contrast
+										</div>
+										<div class="sub-menu-link select-filter" data-type="grayscale">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Grayscale
+										</div>
+										<div class="sub-menu-link select-filter" data-type="sepia">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Sepia
+										</div>
+										<div class="sub-menu-link select-filter" data-type="invert">
+											<i class="fa fa-tint fa-fw" aria-hidden="true"></i> Invert
+										</div>
+									</div>
+								</div>
+								<div class="sub-menu-link disabled selection-disabled copy-selection"><i class="fa fa-files-o fa-fw" aria-hidden="true"></i> Copy (Ctr+C)</div>
+								<div class="sub-menu-link selection-disabled paste-selection" id="paste-selection-bar"><i class="fa fa-clipboard fa-fw" aria-hidden="true"></i> Paste (Ctr+V)</div>
+								<div class="sub-menu-link disabled bbottom selection-disabled cut-selection"><i class="fa fa-scissors fa-fw" aria-hidden="true"></i> Cut (Ctr+X)</div>
+								<div class="sub-menu-link select-download disabled selection-disabled"><i class="fa fa-download fa-fw" aria-hidden="true"></i> Download</div>
+								<div class="sub-menu-link set-brush disabled selection-disabled hidden-hard bbottom" id="set-brush-bar"><i class="fa fa-paint-brush fa-fw" aria-hidden="true"></i> New Brush</div>
+								<div class="sub-menu-link disabled selection-disabled rotate-left"><i class="fa fa-undo fa-fw" aria-hidden="true"></i> Rotate Left</div>
+								<div class="sub-menu-link disabled selection-disabled rotate-right"><i class="fa fa-repeat fa-fw" aria-hidden="true"></i> Rotate Right</div>
+								<div class="sub-menu-link disabled selection-disabled flip-right"><i class="fa fa-random fa-rotate-270 fa-fw" aria-hidden="true"></i> Flip Vertical</div>
+								<div class="sub-menu-link disabled selection-disabled flip-top"><i class="fa fa-random fa-fw" aria-hidden="true"></i> Flip Horizontal</div>
+															</div>
+						</div>
+					</div>
+				</li>
+				<li class="header-app-button toggle-sub pad d-xl-flex" id="layer-dropdown">
+					<div class="dropdown-type prevent-a ttip" title="Layer">
+						<span>
+							<i class="fa fa-file-o" aria-hidden="true"></i> <span class="icon-label">Layer</span>
+						</span>
+						<div class="sub-menu-wrapper tool-select-wrapper">
+							<div class="submit-menu">
+								<div class="sub-menu-link section-extend" data-ig="1" data-for="sidebar-layer-filters">
+									<i class="fa fa-sun-o fa-fw" aria-hidden="true"></i> Filters
+								</div>
+								<div class="sub-menu-link layer-transform bbottom">
+									<i class="fa fa-arrows fa-fw" aria-hidden="true"></i> Transform
+								</div>
+								<div class="sub-menu-link layer-outline">
+									<i class="fa fa-square-o fa-fw" aria-hidden="true"></i> Outline
+								</div>
+								<div class="sub-menu-link layer-fill">
+									<i class="fa fa-square fa-fw" aria-hidden="true"></i> Fill
+								</div>
+								<div class="sub-menu-link layer-invert bbottom">
+									<i class="fa fa-shield fa-fw" aria-hidden="true"></i> Invert
+								</div>
+								<div class="sub-menu-link flip-layer" data-type="x">
+									<i class="fa fa-random fa-rotate-270 fa-fw" aria-hidden="true"></i> Flip Vertical
+								</div>
+								<div class="sub-menu-link flip-layer" data-type="y">
+									<i class="fa fa-random fa-fw" aria-hidden="true"></i> flip Horizontal
+								</div>
+							</div>
+						</div>
+					</div>
+				</li>
+				<li class="header-app-button pad">
+					<div class="settings-toggle ttip" title="Settings" data-step="Your settings are found here. You can enable more features like tracing, HUE change, themes, autosave and more.">
+						<i class="fa fa-cogs" aria-hidden="true"></i> <span class="icon-label">Settings</span>
+					</div>
+				</li>
+				<li class="header-app-button pad">
+					<div class="download-toggle ttip" title="Download" data-step="You can download your drawing at any size here.">
+						<i class="fa fa-download" aria-hidden="true"></i> <span class="icon-label">Download</span>
+					</div>
+				</li>
+				<li class="header-app-button pad">
+					<div id="undo" class="undo ttip" title="Undo (Ctrl + Z)">
+						<i class="fa fa-undo" aria-hidden="true"></i> <span class="icon-label">Undo</span>
+					</div>
+				</li>
+				<li class="header-app-button pad">
+					<div id="redo" class="redo ttip" title="Redo (Ctrl + Y)">
+						<i class="fa fa-repeat" aria-hidden="true"></i> <span class="icon-label">Redo</span>
+					</div>
+				</li>
+			</ul>
+		</div>
+		<div class="button-group-toolbar logo-placement ml-0 ml-lg-3">
+			<ul class="header-menu logo-main">
+				<li id="pixilart-logo-center">
+					<a href="/" id="logo-home" class="d-flex align-items-center justify-content-center" data-step-header="Welcome!" data-step-order="1" data-step="Hello and welcome to Pixilart drawing application. Click next for helpful tips.">
+						<img class="large valign" width="135px" height="24px" src="/images/public/logo_pixilart_simple_white.png?v=1.2" id="header-logo" alt="Pixilart Logo">
+					</a>
+				</li>
+							</ul>
+		</div>
+		<div class="button-group-toolbar right-section">
+			<ul class="header-menu justify-content-end" id="select-group-bar">
+				<li class="header-app-button pad default-hidden ttip accept-selection" id="select-accept" title="Accept">
+					<div class="dropdown-type prevent-a">
+						<i class="fa fa-check" aria-hidden="true"></i>
+					</div>
+				</li>
+				<li class="header-app-button select-tool-toggle pad default-hidden ttip hide-mobile-f" title="Rotate Left">
+					<div class="dropdown-type prevent-a rotate-left" id="rotate-left">
+						<i class="fa fa-undo" aria-hidden="true"></i>
+					</div>
+				</li>
+				<li class="header-app-button select-tool-toggle pad default-hidden ttip hide-mobile-f" title="Rotate Right">
+					<div class="dropdown-type prevent-a rotate-right" id="rotate-right">
+						<i class="fa fa-repeat" aria-hidden="true"></i>
+					</div>
+				</li>
+				<li class="header-app-button select-tool-toggle pad default-hidden ttip hide-mobile-f" title="Flip Vertical">
+					<div class="dropdown-type prevent-a flip-right" id="flip-right">
+						<i class="fa fa-random fa-rotate-90" aria-hidden="true"></i>
+					</div>
+				</li>
+				<li class="header-app-button select-tool-toggle pad default-hidden ttip hide-mobile-f" title="Flip Horizontal">
+					<div class="dropdown-type prevent-a flip-top" id="flip-top">
+						<i class="fa fa-random" aria-hidden="true"></i>
+					</div>
+				</li>
+				<!-- Logged in users only -->
+				<li class="header-app-button pad">
+					<div class="dropdown-type prevent-a ttip online-remove" id="create-view-btn">
+						<i class="fa fa-video-camera mr-1" aria-hidden="true" style="font-size: 14px;"></i>
+					</div>
+				</li>
+																<li class="header-app-button pad hide-tablet-f" data-step="You can save your drawing online and share with others here.">
+					<div class="waves-effect waves-light submit-drawing submit-drawing-bg ttip" title="Save Drawing">
+						<i class="fa fa-star f-nm" aria-hidden="true"></i> 
+						<span class="ml-2">
+							Save <span class="ipad-hide-i hide-b-lg">Drawing</span>
+						</span>
+					</div>
+				</li>
+							</ul>
+		</div>
+	</div>
+
+	<!-- Main -->
+	<div id="drawing-container"  oncontextmenu="return false;" >
+		<!-- Left Sidebar -->
+		<div id="left-sidebar">
+			<div id="mobile-left-close" class="defaul-app-button sidebars-mobile-close close-sidebar-mobile"><i class="fa fa-times"></i></div>
+			<div id="tool-multi"></div>
+			<div class="screen-sizer sm-scroll">
+				<!-- Tools -->
+				<div class="tools-container clearfix default icon-set s" id="tools-container" oncontextmenu="return false;">
+					<div class="tools-header panel-header">
+						Tools
+					</div>
+					<div class="tool-selection tool-select active ttip" id="pencil-tool" data-type="Pencil" title="Pencil Tool (P)">	
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Eraser" id="eraser-tool" title="Eraser Tool (E)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="brush-tool" data-type="Brush" title="Brush Tool (R)">	
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Line" id="line-tool" title="Line Tool (L)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Square" id="square-tool" title="Square Tool (Q)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Circle" id="circle-tool" title="Circle Tool (C)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="bucket-tool" data-title="Bucket" title="Bucket Tool (B)" data-type="Bucket" data-selection="bucket_tool">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="ColorPicker" id="color-picker-tool" title="Color Picker Tool (V)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Move" id="move-tool" title="Move Tool (M)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip multi" id="select-tool" data-type="Select" title="Select Tool (S)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select hide-mobile ttip online-hidden" data-type="Text" id="text-tool" title="Text Tool (T)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="LightenDarken" id="lighten-darken-tool" title="Lighten/Darken Tool (D)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Dithering" id="dithering-tool" title="Dithering Tool (K)">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection stamp-select ttip" data-type="Stamp" id="stamp-tool" title="Stamp Tool">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="spray-tool" data-type="Spray" title="Spray Paint Tool (O)">	
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="gradient-tool" data-title="Gradient" title="Gradient Tool" data-type="Gradient">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="hand-tool" data-type="Hand" title="Hand Tool (H)">	
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="filter-tool" data-type="Filter" title="Filter Tool">	
+						<div class="icon-tool"></div>
+					</div>
+					<div class="non-tool-selection ttip hide-mobile online-remove" data-type="Crop" id="resize-pix" title="Crop Tool - Resize Drawing Canvas">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" id="contour-tool" data-type="Contour" title="Contour Fill">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="tool-selection tool-select ttip" data-type="Perspective" id="perspective-tool" title="Perspective Tool">
+						<div class="icon-tool"></div>
+					</div>
+					<div class="color-selection-tools hide-mobile" data-step="Click the black and white boxes to add colors to the current color palette and set the primary and secondary clicks.">
+						<div class="color-selection">
+							<div class="black-white-default ttip" title="Default primary and secondary colors">
+								<div class="black-default">
+								</div>
+								<div class="white-default">
+								</div>
+							</div>
+							<div class="colors-pixil primary-color ttip" id="primary-color" data-type="primary" title="Primary Color - Select to change color">
+							</div>
+							<div class="colors-pixil secondary-color ttip" id="secondary-color" data-type="secondary" title="Secondary Color - Select to change color - Right click to use on canvas">	
+							</div>
+							<div class="color-switchable hide-mobile ttip" title="Switch Primary &amp; Secondary (X)">
+								<i class="fa fa-expand fa-flip-horizontal fa-fw" aria-hidden="true"></i>
+							</div>
+						</div>
+					</div>
+					<div class="special-tools-wrapper">
+						<div class="mirror-effect-toggle special-tool wrapper-double" id="mirror-tool">
+							<div class="mirror-tool ttip" id="mirror_x" data-type="x" title="Mirror X">
+								<img src="/images/public/application/icon-mirror-x.png" alt="Mirror X" width="50px" height="50px">
+							</div>
+							<div class="mirror-tool ttip" id="mirror_y" data-type="y" title="Mirror Y">
+								<img src="/images/public/application/icon-mirror-y.png" alt="Mirror Y" width="50px" height="50px">
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Colors -->
+		<div id="colors-list-wrapper" class="drawing-modal popup-container-wrapper">
+			<div class="modal-content">
+				<div class="modal-header">
+					<div class="modal-header-text">
+						Color Palettes
+					</div>
+
+					<span class="close-modal pull-right"><i class="fa fa-times" aria-hidden="true"></i></span>
+				</div>
+				<div class="modal-body" id="drawing-colors">
+					<colors-index
+					:drawing-page="true"
+					>
+					</colors-index>
+				</div>
+			</div>
+		</div>
+
+		<!-- Stamps -->
+		<div class="stamp-container full drawing-modal popup-container-wrapper" id="stamp-container">
+			<div class="stamp_wrapper modal-content">
+				<div class="stamp-header modal-header">
+					<div class="modal-header-text">
+						Stamp Gallery
+					</div>
+
+					<span class="close-stamps-container close-modal pull-right"><i class="fa fa-times" aria-hidden="true"></i></span>
+				</div>
+				<div class="modal-body">
+					<div class="stamp-filtering-wrapper">
+						<div class="search-filter-input mb-2">
+							<input type="text" class="stamp-filter-by-search form-control-app grey-input-text input-normal" id="stamp-search-input" name="searching-filter" maxlength="20" autocomplete="off" placeholder="Press enter to search stamps"/>
+						</div>
+						<div class="button-filters">
+							<div class="filter-btn stamp-filter-btn" data-filter="popular">Popular</div>
+							<div class="filter-btn stamp-filter-btn active" data-filter="new">New</div>
+							<div class="filter-btn stamp-filter-btn d-none d-md-block" data-filter="emojis">Emojis</div>
+							<div class="filter-btn stamp-filter-btn d-none d-md-block" data-filter="badges">Badges</div>
+							<div class="filter-btn stamp-filter-btn" data-filter="favorite">Favorite</div>
+							<!-- Logged in users only -->
+														<div class="filter-btn stamp-filter-btn" data-filter="yours">Private</div>
+							
+													</div>
+					</div>
+					<div class="stamps-preview-wrapper">
+						<!-- Append elemnts here -->
+						<div class="append-stamps-preview pp">
+							
+						</div>
+						<div class="stamp-show-more-wrapper d-block d-md-flex">
+							<div class="stamp-show-more stamp-btn-back-container btn full back mr-2 mb-3 mb-md-0" data-type="back">
+								Back
+							</div>
+
+							<div class="stamp-show-more stamp-btn-next btn full btn-primary" data-type="next">
+								Next
+							</div>
+						</div>
+						<div class="loading-container">
+							<i class="fa fa-spinner fa-spin"></i>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!--Stamps End -->
+
+		<div id="drawing-tool-options" class="px-2 hide-tablet-mode">
+			<div class="tools-bdy d-flex align-items-center">
+				<div id="tool-option-name">
+					<span class="tool-name-preview"></span>:
+				</div>
+				<div id="tool-option-appended" class="pl-2">
+				</div>
+				<div id="pixel-size-adjust">
+					<div class="pixel-size full d-flex align-items-center">
+						<div class="pixel-range-wrapper range-change p-0 sl">
+							<label class="tool-title" for="tl-px-range">
+								Pixel Size (<span class="pixel-size-drawing range-number">1</span>)
+							</label>
+							<div class="range-range n-lh">
+								<input type="range" value="1" id="tl-px-range" class="pixel-range-size active range-mw" min="1" step="1" max="24">
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="canvas-size-pos" class="cords-drawing-container">
+			X: <span id="mouse-x-canvas">0</span>
+			Y: <span id="mouse-y-canvas">0</span>
+		</div>
+		<div id="canvas-size-details" class="size-drawing-container">
+			<div class="width-height">
+				Width: <span id="canvas-width" class="width">256</span>px<br>
+				Height: <span id="canvas-height" class="height">144</span>px
+			</div>
+		</div>
+
+		<div id="select-size-display">
+			Width: <span id="select-width">0</span>, Height: <span id="select-height">0</span>
+		</div>
+
+		<!-- For mobile -->
+		<button type="button" class="btn secondary" id="panning-active">
+			End Panning
+		</button>
+
+		<!-- Preview Container -->
+		<div class="slider-controls-container" id="slider-wrapper">
+	        <!-- Size Slider -->
+	        <div id="sidebar-slider-size" class="slider-wrapper mb-3">
+	            <label for="pixel-size-ft" class="slider-label">Size</label>
+	            <span id="size-slider-value" class="slider-output pixel-size-drawing range-number mb-2">1</span>
+	            <div class="slider-input-wrapper">
+	                <input type="range" id="pixel-size-ft" class="custom-vertical-slider pixel-range-size" min="1" step="1" max="24" value="1">
+	            </div>
+	        </div>
+
+	        <!-- Opacity Slider -->
+	        <div id="sidebar-slider-opacity" class="slider-wrapper">
+	            <label for="opacity-slider" class="slider-label">Opacity</label>
+	            <span id="opacity-slider-value" class="slider-output slider-output-opacity mb-2">100%</span>
+	            <div class="slider-input-wrapper">
+	                <input type="range" id="slider-opacity" class="custom-vertical-slider" min="10" max="100" value="100" step="5">
+	            </div>
+	        </div>
+	    </div>
+
+		<!-- Drawing container -->
+		<!-- CANVAS -->
+		<div id="drawing-canvas-conatiner"  oncontextmenu="return false;" >
+			<!-- Preview Modal -->
+			<div class="preview-container active">
+				<button type="button" class="close-preview close-preview-button hidden">
+					<i class="fa fa-times fa-fw"></i>
+				</button>
+				<div class="preview-wrapper">
+					<div class="preview-loading" id="preview-loading">
+						<div class="cssload-thecube">
+							<div class="cssload-cube cssload-c1"></div>
+							<div class="cssload-cube cssload-c2"></div>
+							<div class="cssload-cube cssload-c4"></div>
+							<div class="cssload-cube cssload-c3"></div>
+						</div>
+						<div class="app-start-section">
+							<!-- App Loading -->
+							<div class="b">
+								Loading.. <span class="loading-percent"></span>
+							</div>
+							<div class="older-version-text soft-hidden">
+		              			<i class="fa fa-exclamation-circle" aria-hidden="true"></i> Not loading? Try reloading your browser.
+		              		</div>
+						</div>
+					</div>
+					<div class="close-preview-wrapper close-preview-button">
+					</div>
+					<div class="preview-content after-app-ready-show" id="preview-content">
+						<div class="preview-content-append n-lh pp" id="preview-appened"></div>
+						
+					</div>
+				</div>
+			</div>
+
+			<div id="canvas-layers-container" oncontextmenu="return false;">
+				<!-- <div id="canvas-ruler-wrapper">
+					<div id="canvas-ruler-corner" class="canvas-ruler hide-mobile"></div>
+					<canvas id="canvas-ruler-top" class="canvas-ruler hide-mobile"></canvas>
+					<canvas id="canvas-ruler-left" class="canvas-ruler hide-mobile"></canvas>
+				</div> -->
+
+				<div class="select-helpers hide-mobile">
+					<div class="select-tools-wrapper select-tools-top clearfix">
+						<button class="select-tool flip-right" id="flip-right" type="button">
+							<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M640-760q-17 0-28.5-11.5T600-800q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760Zm160 0q-17 0-28.5-11.5T760-800q0-17 11.5-28.5T800-840q17 0 28.5 11.5T840-800q0 17-11.5 28.5T800-760Zm0 160q-17 0-28.5-11.5T760-640q0-17 11.5-28.5T800-680q17 0 28.5 11.5T840-640q0 17-11.5 28.5T800-600Zm0 160q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440Zm0 160q-17 0-28.5-11.5T760-320q0-17 11.5-28.5T800-360q17 0 28.5 11.5T840-320q0 17-11.5 28.5T800-280ZM640-120q-17 0-28.5-11.5T600-160q0-17 11.5-28.5T640-200q17 0 28.5 11.5T680-160q0 17-11.5 28.5T640-120Zm160 0q-17 0-28.5-11.5T760-160q0-17 11.5-28.5T800-200q17 0 28.5 11.5T840-160q0 17-11.5 28.5T800-120Zm-600 0q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h120q17 0 28.5 11.5T360-800q0 17-11.5 28.5T320-760H200v560h120q17 0 28.5 11.5T360-160q0 17-11.5 28.5T320-120H200Zm240 40v-800q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v800q0 17-11.5 28.5T480-40q-17 0-28.5-11.5T440-80Z"/></svg>
+						</button>
+						<button class="select-tool flip-top rotate-90" id="flip-top" type="button">
+							<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M640-760q-17 0-28.5-11.5T600-800q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760Zm160 0q-17 0-28.5-11.5T760-800q0-17 11.5-28.5T800-840q17 0 28.5 11.5T840-800q0 17-11.5 28.5T800-760Zm0 160q-17 0-28.5-11.5T760-640q0-17 11.5-28.5T800-680q17 0 28.5 11.5T840-640q0 17-11.5 28.5T800-600Zm0 160q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440Zm0 160q-17 0-28.5-11.5T760-320q0-17 11.5-28.5T800-360q17 0 28.5 11.5T840-320q0 17-11.5 28.5T800-280ZM640-120q-17 0-28.5-11.5T600-160q0-17 11.5-28.5T640-200q17 0 28.5 11.5T680-160q0 17-11.5 28.5T640-120Zm160 0q-17 0-28.5-11.5T760-160q0-17 11.5-28.5T800-200q17 0 28.5 11.5T840-160q0 17-11.5 28.5T800-120Zm-600 0q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h120q17 0 28.5 11.5T360-800q0 17-11.5 28.5T320-760H200v560h120q17 0 28.5 11.5T360-160q0 17-11.5 28.5T320-120H200Zm240 40v-800q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v800q0 17-11.5 28.5T480-40q-17 0-28.5-11.5T440-80Z"/></svg>
+						</button>
+					</div>
+					<div class="select-tools-wrapper clearfix">
+						<button class="select-tool font-selection save-text-selection fa fa-font fa-fw" title="Font" type="button">
+						</button>
+						<button class="select-tool copy-selection fa fa-files-o fa-fw" type="button" title="Copy (Ctrl+C)">
+						</button>
+						<button class="select-tool paste-selection fa fa-clipboard fa-fw" type="button" title="Paste (Ctrl+V)">
+						</button>
+						<button class="select-tool cut-selection fa fa-scissors fa-fw" type="button" title="Cut (Ctrl+X)">
+						</button>
+						<button class="select-tool set-brush fa fa-paint-brush fa-fw" type="button" title="New Brush">
+						</button>
+					</div>
+				</div>
+
+				<div id="frame-tiles"></div>
+
+				<!-- Selecting -->
+				<div class="select-helpers select-helpers-x select-drag-down select-drag" data-axis="x">
+					<div class="select-grab x"></div>
+				</div>
+				<div class="select-helpers select-helpers-y select-drag-down select-drag" data-axis="y">
+					<div class="select-grab y"></div>
+				</div>
+				<div class="select-helpers select-helpers-w select-drag-down select-drag" data-axis="w">
+					<div class="select-grab w"></div>
+				</div>
+				<div class="select-helpers select-helpers-n select-drag-down select-drag" data-axis="n">
+					<div class="select-grab n"></div>
+				</div>
+				<div class="select-helpers select-helpers-rotate select-drag-down select-drag" data-axis="rotate">
+					<div class="select-grab rotate"></div>
+				</div>
+				<div class="select-helpers select-helpers-ne select-drag-down select-drag" data-axis="ne">
+					<div class="select-grab ne"></div>
+				</div>
+				<div class="select-helpers select-helpers-se select-drag-down select-drag" data-axis="se">
+					<div class="select-grab se"></div>
+				</div>
+				<div class="select-helpers select-helpers-sw select-drag-down select-drag" data-axis="sw">
+					<div class="select-grab sw"></div>
+				</div>
+				<div class="select-helpers select-helpers-nw select-drag-down select-drag" data-axis="nw">
+					<div class="select-grab nw"></div>
+				</div>
+
+				<div id="canvas-layers-appened" class="appened-drawing">
+					<div id="canvas_grid_image"></div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Right sidebar -->
+		<div id="right-sidebar"  oncontextmenu="return false;" >
+			<div id="mobile-right-close" class="defaul-app-button sidebars-mobile-close close-sidebar-mobile"><i class="fa fa-times"></i></div>
+			<div class="sidebar-tab-container">
+				<div class="sidebar-tabs-wrapper hide-mobile">
+					<div class="sidebar-tabs sidebar-preview-tab active" title="Preview" data-toggle=".tab-preview-content">
+						<span>Preview</span>
+					</div>
+					<div class="sidebar-tabs sidebar-layers-tab" title="Layers" data-toggle=".tab-layers-content">
+						<span>Layer</span>
+					</div>
+					<div class="sidebar-tabs sidebar-options-tab" title="Options" data-toggle=".tab-options-content">
+						<span>Options</span>
+					</div>
+					<div class="sidebar-tabs sidebar-tools-tab tool-sidebar-tab" id="tool-sidebar-tab" title="Tool" data-toggle=".tab-tools-content" data-step-order="3" data-step="Use these tabs to switch between layers, global options and current tool options.">
+						<span><span class="sidebar-tab-notification" id="sidebar-not"></span> Tool</span>
+					</div>
+										<div class="sidebar-tabs sidebar-colors-tab" title="Colors" data-toggle=".tab-colors-content">
+						<span>Colors</span>
+					</div>
+					<div class="sidebar-tabs sidebar-reference-tab" title="Reference" data-toggle=".tab-reference-content">
+						<span class="d-flex align-items-center">
+														Reference
+						</span>
+					</div>
+					<div class="sidebar-tabs sidebar-tiles-tab hidden" id="sidebar-tiles-tab" title="tiles" data-toggle=".tab-tiles-content">
+						<span>Tiles</span>
+					</div>
+				</div>
+
+				<div class="sidebar-content-wrapper screen-sizer" data-tab="layers">
+					<div class="sidebar-content tab-preview-content active" data-tab="layers">
+						<div class="panel navigation hide-mobile brb">
+							<div class="panel-header">
+								Navigation
+							</div>
+							<div class="panel-content">
+								<div class="navigation-scroller" id="navigation-scroller">
+									<div class="nav-canvas-wrapper">
+										<div class="nav-canvas-content">
+											<div class="nav-placement" id="nav-placement"></div>
+											<img src="" class="nav-canvas-img noselect" id="nav-canvas-img" alt="Navigation image" />
+										</div>
+									</div>
+								</div>
+								<div class="row-section d-flex align-items-center">
+									<div id="zoom-out-toggle" class="defaul-app-button ttip px-3 py-1 n-lh" title="Lock/Unlock Zoom Out">
+										<i class="fa fa-lock" aria-hidden="true"></i>
+									</div>
+									<div class="range-range n-lh full px-2">
+										<label class="thide" for="zoom-range" id="nv-z-r">Navigation Zoom Range</label>
+										<input id="zoom-range" class="thup range-f" aria-labelledby="nv-z-r" max="30" min="1" step="1" type="range" value="1">
+									</div>
+									<div id="zoom-fit" class="defaul-app-button ttip px-3 py-1 n-lh" title="Zoom Fit">
+										<i class="fa fa-square-o" aria-hidden="true"></i>
+									</div>
+								</div>
+								<div class="row-section">
+									<div class="defaul-app-button zoom-in-btn ttip sm" title="Zoom In (+)"><i class="fa fa-search-plus" aria-hidden="true"></i></div>
+									<div class="defaul-app-button zoom-out-btn ttip sm" title="Zoom Out (-)"><i class="fa fa-search-minus" aria-hidden="true"></i></div>
+								</div>
+							</div>
+						</div>
+						<!-- Layers -->
+						<div class="panel layers" id="layers-panel">	
+							<div class="panel-header">
+								<button class="btn btn-default btn-head left section-extend d-none d-md-block ttip" title="Layer Options"  data-for="sidebar-layers" data-ig="1"><i class="fa fa-cog"></i></button>
+
+								Layers (<span id="layer-count"></span>)
+
+								<button class="btn btn-default btn-head right section-extend d-none d-md-block ttip" title="Layer Filters" data-for="sidebar-layer-filters" data-ig="1">Filters</button>
+							</div>
+							<div class="panel-resize layers-container" id="resize-layers">
+								<div class="panel-container" id="layers-container">
+
+								</div>
+							</div>
+							<div id="panel-buttons" class="py-1">
+								<div class="range-change ttip" title="Layer Opacity">
+									<div class="range-number cp" id="opacity-layer-number">
+										1
+									</div>
+									<div class="range-range n-lh">
+										<label class="thide" for="opacity-layer" id="ly-o-l">Layer Opacity Range</label>
+										<input id="opacity-layer" class="thup full" aria-labelledby="ly-o-l" max="1" min="0" step="0.01" type="range" value="1">
+									</div>
+								</div>
+							</div>
+							<div id="panel-buttons" class="layer-buttons" data-step="Add layers, move, rename, remove, duplicate and merge layers here.">
+								<div class="row-section">
+									<div class="defaul-app-button ttip" id="add-layer" title="Add Layer">
+										<i class="fa fa-plus-circle" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button move-layer ttip" data-direction="up" title="Move Layer Up">
+										<i class="fa fa-arrow-up" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button move-layer ttip" data-direction="down" title="Move Layer Down">
+										<i class="fa fa-arrow-down" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button ttip" id="rename-layer" title="Layer Properties">
+										<i class="fa fa-edit" aria-hidden="true"></i>
+									</div>
+								</div>
+								<div class="row-section" id="forced-step" >
+									<div class="defaul-app-button ttip" id="delete-layer" title="Delete Layer">
+										<i class="fa fa-trash" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button ttip" id="duplicate-layer" title="Duplicate Layer">
+										<i class="fa fa-files-o" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button merge ttip" id="merger-up" data-direction="up" title="Merge Layer Up">
+										<i class="fa fa-caret-square-o-up" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button merge ttip" id="merger-down" data-direction="down" title="Merge Layer Down">
+										<i class="fa fa-caret-square-o-down" aria-hidden="true"></i>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="sidebar-content tab-layers-content sidebar-layers-content" data-tab="layers">
+						<div class="section color hide-mobile sidebar-layers">	
+							<div class="section-header drag-handle dragable-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-layers"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text">Layer</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-layers"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+
+							<div class="section-content section-y max">
+								<div class="panel-select">
+									<div class="tool-title">
+										Blend Mode
+									</div>
+									<div class="dropdown-tool-container active">
+										<select class="sidebar-layer-blend select-back full" id="layer-blend-options">
+											<option value="source-over">Normal</option>
+											<option value="source-atop">Clipping Mask</option>
+											<option value="destination-out">Destination Out</option>
+											<option value="destination-atop">Destination Atop</option>
+											<option value="lighter">Lighter</option>
+											<option value="multiply">Multiply</option>
+											<option value="overlay">Overlay</option>
+											<option value="darken">Darken</option>
+											<option value="color-dodge">Color Dodge</option>
+											<option value="color-burn">Color Burn</option>
+											<option value="difference">Difference</option>
+											<option value="saturation">Saturation</option>
+											<option value="luminosity">Luminosity</option>
+										</select>
+									</div>
+								</div>
+							</div>
+
+							<div class="section-content section-y pt-0">
+								<div class="panel-select">
+									<div class="toggle-option">
+										<input type="checkbox" class="check-box filled-in form-control-app" id="clipping-mask" value="0" name="clipping-mask">
+
+										<label class="clipping-mask-toggle">
+											Clipping Mask
+											<div class="toggle-label-helper">
+												Apply clipping mask to layer below
+											</div>
+										</label>
+									</div>
+								</div>
+
+								<div class="panel-select mt-2">
+									<div class="toggle-option">
+										<input type="checkbox" class="check-box filled-in form-control-app" id="alpha-lock" value="0" name="alpha-lock">
+
+										<label class="alpha-lock-toggle" for="alpha-lock">
+											Alpha Lock
+											<div class="toggle-label-helper">
+												Restrict painting to opaque areas
+											</div>
+										</label>
+									</div>
+								</div>
+							</div>
+
+							<div class="section-content section-y max pt-0">
+								<div class="row text-center">
+									<div class="col-12">
+										<button class="btn btn-default full section-extend mb-3 ttip" data-ig="1" data-for="sidebar-layer-filters" title="Brightness, contrast, grayscale, blur">
+											Filters
+										</button>
+									</div>
+									<div class="col-12">
+										<button class="btn btn-default full layer-transform mb-3 ttip" title="Select all pixels on layer">
+											Transform
+										</button>
+									</div>
+									<div class="col-12">
+										<button class="btn btn-default full layer-outline mb-3 d-block ttip" title="Outline current layer">
+											Outline
+										</button>
+									</div>
+									<div class="col-12">
+										<div class="d-flex full">
+											<button class="btn btn-default full layer-fill ttip mr-3" title="Fill all pixels with current color">
+												Fill
+											</button>
+											<button class="btn btn-default full layer-invert ttip" title="Invert all pixels on layer">
+												Invert
+											</button>
+										</div>
+									</div>
+
+									<div id="layer-lepard" class="online-remove col-12 mt-3">
+										<div class="row">
+											<div class="col-12">
+												<button class="btn btn-default full layer-clonse-frames nowrap d-block ttip" title="Clone current layer to all frames">
+													Clone To All Frames
+												</button>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="section-content section-y max pt-2 pb-2">
+								<div class="panel-select">
+									<div class="tool-title pt-0 mt-0 pb-0">
+										Layer Align
+									</div>
+								</div>
+							</div>
+							<div class="row-section">
+								<div class="defaul-app-button ttip" id="align-left" title="Align Left">
+									<i class="fa fa-align-left" aria-hidden="true"></i>
+								</div>
+								<div class="defaul-app-button ttip" id="align-top" title="Align Top">
+									<i class="fa fa-align-justify" aria-hidden="true"></i>
+								</div>
+								<div class="defaul-app-button ttip" id="align-center" title="Align Center">
+									<i class="fa fa-align-center" aria-hidden="true"></i>
+								</div>
+								<div class="defaul-app-button ttip" id="align-bottom" title="Align Bottom">
+									<i class="fa fa-align-justify" aria-hidden="true"></i>
+								</div>
+								<div class="defaul-app-button ttip" id="align-right" title="Align Right">
+									<i class="fa fa-align-right" aria-hidden="true"></i>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					
+					<div class="sidebar-content tab-options-content sidebar-options-content" data-tab="options">
+						<!-- Align Tools -->
+						<div class="section color hide-mobile sidebar-options">	
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-options"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">Global</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-options"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+							<div class="section-content">
+								<div class="preview-buttons-cont mb-2">
+									<div class="preview-buttons-wrapper">
+										<div class="header-app-button ttip" id="preview-footer" title="Preview (space)">
+											<i class="fa fa-play-circle" aria-hidden="true"></i> Preview
+										</div>
+										<select class="preview-select select-back header-app-button hide-mobile" id="preview-size-change-nav">
+											<option value="1">1:1</option>
+											<option value="2">2:2</option>
+											<option value="4">4:4</option>
+											<option value="default">Default</option>
+											<option value="default" selected="selected">Preview Size</option>
+										</select>
+									</div>
+								</div>
+
+								<div class="section-spacing pb-1">
+									<div class="toggle-option mb-2 rainbow-toggle-option ttip mb-1" title="This will change the value of the current color palette as you draw with each stroke">
+										<input type="checkbox" class="check-box filled-in form-control-app rainbow-toggle" id="rainbow-ct-toggle" value="0" name="rainbow-perfect" data-force="true" /> 
+										<label for="rainbow-ct-toggle">Rainbow Colors</label>
+									</div>
+									<div class="toggle-option mb-2 random-color-toggle-option ttip mb-1" title="Random colors from the current palette">
+										<input type="checkbox" class="check-box filled-in form-control-app random-color-toggle" id="random-color-ct-toggle" value="0" data-force="true" /> 
+										<label for="random-color-ct-toggle">Random Colors</label>
+									</div>
+									<div class="toggle-option mb-2 rainbow-toggle-option ttip" title="Global dithering">
+										<input type="checkbox" class="check-box filled-in form-control-app dithering-toggle" id="dithering-ct-toggle" value="0" name="dithering-perfect" data-force="true" /> 
+										<label for="dithering-ct-toggle">Global dithering</label>
+									</div>
+
+									<div class="toggle-option mb-2 rounded-pixel ttip" title="Rounded pixel shape when pixel size larger than 1">
+										<input type="checkbox" class="check-box filled-in form-control-app rounded-toggle" id="rounded-toggle" value="0" data-force="true" /> 
+										<label for="rounded-toggle">Rounded pixel shape</label>
+									</div>
+
+									<!--
+									<div class="lighten-size">
+										<div class="tool-title">
+											Pixel Size (<span class="pixel-size-drawing range-number">1</span>)
+										</div>
+
+										<div class="pixel-size ttip full d-flex align-items-center" title="Pixel Size">
+											<div class="pixel-range-wrapper range-change px-0">
+												<div class="range-range n-lh ml-0">
+													<label class="thide" for="pixel-size-range" id="px-s-r">Pixel Size Range</label>
+													<input type="range" id="pixel-size-range" value="1" class="thup" aria-labelledby="px-s-r" class="pixel-range-size" min="1" step="1" max="24" />
+												</div>
+											</div>
+										</div>
+									</div>
+									-->
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Layer Filters -->
+					<div class="sidebar-content tab-layer-filters-content sidebar-layer-filters-content" id="layer-filters-panel" data-tab="layer-filters">
+						<div class="section color hide-mobile sidebar-layer-filters">	
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-layer-filters"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">Layer Filters</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-layer-filters"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+
+							<div class="section-content section-y extra-panel-content">
+								<!-- Layer Options -->
+								<div class="row text-center">
+									<div class="col-12">
+										<div class="extrude-from-layers ttip mb-1" id="hue-extrude">
+											<div id="panel-buttons">
+												<div class="hue-change-container pt-0 px-0">
+													<div class="hue-range">
+														<div class="extrude-header">HUE (<span id="hue-update">0</span>)</div>
+														<input id="hue-changer" max="180" min="-180" step="1" type="range" value="0">
+														<div class="hue-wrapper clearfix">
+															<div class="hue-text hue-left">-180</div>
+															<div class="hue-text hue-right">180</div>
+														</div>
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
+
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Brightness (<span id="brightness-update">100%</span>)</div>
+												<input max="200" class="layer-options-range" data-type="percent" id="brightness-range" data-option="brightness" min="0" step="5" type="range" data-default="100" value="100">
+											</div>
+										</div>
+									</div>
+
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Contrast (<span id="contrast-update">100%</span>)</div>
+												<input max="200" class="layer-options-range" data-type="percent" id="contrast-range" data-option="contrast" min="0" step="5" type="range" data-default="100" value="100">
+											</div>
+										</div>
+									</div>
+
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Grayscale (<span id="grayscale-update">0%</span>)</div>
+												<input max="100" class="layer-options-range" data-type="percent" id="grayscale-range" data-option="grayscale" min="0" step="5" type="range" data-default="0" value="0">
+											</div>
+										</div>
+									</div>
+
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Blur (<span id="blur-update">0PX</span>)</div>
+												<input max="20" class="layer-options-range" data-type="pixels" id="blur-range" data-option="blur" min="0" step="1" type="range" data-default="0" value="0">
+											</div>
+										</div>
+									</div>
+
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Dropshadow X (<span id="dropshadow_x-update">0PX</span>)</div>
+												<input class="layer-options-range" data-type="pixels" id="dropshadow_x-range" data-option="dropshadow_x" min="-25" step="1" max="25" type="range" data-default="0" value="0">
+											</div>
+										</div>
+									</div>
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Dropshadow Y (<span id="dropshadow_y-update">0PX</span>)</div>
+												<input class="layer-options-range" data-type="pixels" id="dropshadow_y-range" data-option="dropshadow_y" min="-25" step="1" max="25" type="range" data-default="0" value="0">
+											</div>
+										</div>
+									</div>
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0">
+											<div class="item-range">
+												<div class="extrude-header">Dropshadow Blur (<span id="dropshadow_blur-update">0PX</span>)</div>
+												<input class="layer-options-range" data-type="pixels" id="dropshadow_blur-range" data-option="dropshadow_blur" min="0" step="1" max="25" type="range" data-default="0" value="0">
+											</div>
+										</div>
+									</div>
+									<div class="col-12">
+										<div class="range-layer-wrapper px-0 pt-0 pb-0">
+											<div class="item-range">
+												<div class="extrude-header">Dropshadow Opacity (<span id="dropshadow_alpha-update">1</span>)</div>
+												<input class="layer-options-range" data-type="number" id="dropshadow_alpha-range" data-option="dropshadow_alpha" min="0.1" step="0.1" max="1" type="range" data-default="1" value="1">
+											</div>
+										</div>
+									</div>
+									<div class="col-12 mt-2">
+										<div class="range-layer-wrapper px-0 pt-0 pb-0">
+											<div class="item-range">
+												<div class="extrude-header">Dropshadow Color</div>
+												<input type="color" width="100%" data-type="text" class="layer-options-text full mt-2" data-option="dropshadow_color" id="dropshadow_color-text" value="#000" data-default="#000" />
+											</div>
+										</div>
+									</div>
+								</div>
+								<!-- Layer Options End -->
+							</div>
+						</div>
+					</div>
+
+					<div class="sidebar-content tab-colors-content sidebar-colors-content" data-tab="colors">
+						<div class="section color hide-mobile sidebar-colors">	
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-colors"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">Color Picker</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-colors"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+
+							<div class="section-content">
+								<div id="color-picker-panel" class="is-flat"></div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Reference -->
+					<div class="sidebar-content tab-reference-content sidebar-reference-content" data-tab="reference">
+						<div class="section color hide-mobile sidebar-reference resizable">	
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-reference"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">Reference</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-reference"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+
+							<div class="section-content section-y">
+								<div id="tab-reference-preview" class="d-none">
+								</div>
+
+								<div class="d-flex">
+									<button id="reference-btn" class="btn btn-default full">
+										Upload Reference
+									</button>
+									<!-- <button id="reference-colors" class="btn btn-default full ml-2">
+										Colors
+									</button> -->
+								</div>
+							</div>
+
+							<div class="resizer"></div>
+						</div>
+					</div>
+
+					<div class="sidebar-content sidebar-outline-content" id="sidebar-outline-content" data-tab="outline">
+						<div class="section hide-mobile sidebar-outline">
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon">
+									<i class="fa fa-bars" aria-hidden="true"></i>
+								</span>
+								<span class="section-header-text drag-handle dragable-header">
+									Outline
+								</span>
+								<a href="#" class="section-header-icon section-close section-icon v-none hide-mobile-f" data-for="sidebar-outline"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+							<div class="section-content" id="sidebar-outline">
+								<div class="p-3">
+									<div class="mb-3">
+										<div class="panel-select">
+											<div class="tool-title pb-1">
+												Layer to outline
+												<div class="toggle-label-helper">
+													Outline the selected layer to the current layer
+												</div>
+											</div>
+											<div class="dropdown-tool-container active">
+												<select class="select-back full" id="outline-layers">
+												</select>
+											</div>
+										</div>
+									</div>
+
+									<div class="anchor-wrapper" id="anchor-outline">
+										<div class="anchor-sets anchor-top-left tl" data-set="tl"></div>
+										<div class="anchor-sets anchor-top-center tc" data-set="tc"></div>
+										<div class="anchor-sets anchor-top-right tr" data-set="tr"></div>
+										<div class="anchor-sets anchor-center-left tl" data-set="cl"></div>
+										<div class="anchor-sets anchor-center-center tc disabled" data-set="cc"></div>
+										<div class="anchor-sets anchor-center-right tr" data-set="cr"></div>
+										<div class="anchor-sets anchor-bottom-left bl" data-set="bl"></div>
+										<div class="anchor-sets anchor-bottom-center bc" data-set="bc"></div>
+										<div class="anchor-sets anchor-bottom-right br" data-set="br"></div>
+									</div>
+									<div class="mt-3">
+										<div class="section-content section-y p-0">
+											<div class="panel-select">
+												<div class="toggle-option">
+													<input type="checkbox" class="check-box filled-in form-control-app" id="outline-inside" value="0" name="outline-inside">
+
+													<label class="outline-inside-toggle" for="outline-inside">
+														Inside
+														<div class="toggle-label-helper">
+															Outline the inside
+														</div>
+													</label>
+												</div>
+											</div>
+										</div>
+
+										<div class="lighten-size">
+											<div class="tool-title">
+												Opacity (<span id="outline-alpha-change">1</span>)
+											</div>
+
+											<div class="full d-flex align-items-center mt-2">
+												<div class="range-wrapper range-change px-0">
+													<div class="range-range n-lh ml-0">
+														<input type="range" value="1" id="outline-alpha" min="0.1" step="0.1" max="1.0" />
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
+									<div class="mt-3">
+										<button class="btn btn-default full" id="outline-ok">
+											Outline
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="sidebar-content tab-tiles-content sidebar-tiles-content" id="sidebar-tiles-content" data-tab="tiles">
+						<div class="section hide-mobile sidebar-tiles">
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon">
+									<i class="fa fa-bars" aria-hidden="true"></i>
+								</span>
+								<span class="section-header-icon section-extend section-icon" data-for="sidebar-tiles"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">
+									Tile Options
+								</span>
+								<a href="#" class="section-header-icon section-close section-icon" data-for="sidebar-tiles"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+							<div class="section-content" id="sidebar-tiles">
+								<div class="p-3">
+									<div class="mt-0">
+										<div class="section-content section-y p-0">
+											<div class="panel-select">
+												<div class="toggle-option">
+													<input type="checkbox" class="check-box filled-in form-control-app" id="tiles-border" value="0">
+
+													<label class="tiles-border-toggle" for="tiles-border">
+														Border
+														<div class="toggle-label-helper">
+															Show tile border
+														</div>
+													</label>
+												</div>
+											</div>
+										</div>
+
+										<div class="lighten-size">
+											<div class="tool-title">
+												Opacity (<span id="tiles-alpha-change">1</span>)
+											</div>
+
+											<div class="full d-flex align-items-center mt-2">
+												<div class="range-wrapper range-change px-0">
+													<div class="range-range n-lh ml-0">
+														<input type="range" value="1" id="tiles-alpha" min="0.1" step="0.1" max="1.0" />
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="sidebar-content tab-tools-content sidebar-tools-content" id="sidebar-tool-content" data-tab="tools">
+						<div class="section hide-mobile sidebar-tools">
+							<div class="section-header">
+								<span class="section-header-icon section-move section-icon"><i class="fa fa-bars" aria-hidden="true"></i></span>
+								<span class="section-header-icon section-extend section-icon hide-mobile-f" data-for="sidebar-tools"><i class="fa fa-window-restore" aria-hidden="true"></i></span>
+								<span class="section-header-text drag-handle dragable-header">Tool Options</span>
+								<a href="#" class="section-header-icon section-close section-icon v-none hide-mobile-f" data-for="sidebar-tools"><i class="fa fa-times" aria-hidden="true"></i></a>
+							</div>
+							<div class="section-content section-y extra-panel-content" id="extra-panel-content">
+								<div class="panel-select check-tool mb-1" id="select-tool-options" data-tool="select">
+									<div class="mb-2">
+										<ul class="nomg row-section">
+											<li class="options-app-button ttip soft-hidden" title="Accept">
+												<div class="dropdown-type prevent-a">
+													<i class="fa fa-check" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle disabled selection-disabled ttip" title="Copy (Ctr+C)">
+												<div class="dropdown-type prevent-a copy-selection">
+													<i class="fa fa-files-o" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle ttip disabled" id="paste-selection-tool" title="Paste (Ctr+V)">
+												<div class="dropdown-type prevent-a paste-selection">
+													<i class="fa fa-clipboard" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle disabled selection-disabled ttip" title="Cut (Ctr+X)">
+												<div class="dropdown-type prevent-a cut-selection">
+													<i class="fa fa-scissors" aria-hidden="true"></i>
+												</div>
+											</li>
+										</ul>
+									</div>
+
+									<div class="mb-2">
+										<div class="tool-title pb-1">
+											Transform
+										</div>
+										<ul class="nomg row-section">
+											<li class="defaul-app-button select-tool-toggle default-hidden ttip" title="Rotate Left">
+												<div class="dropdown-type prevent-a rotate-left" id="rotate-left">
+													<i class="fa fa-undo" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle default-hidden ttip" title="Rotate Right">
+												<div class="dropdown-type prevent-a rotate-right" id="rotate-right">
+													<i class="fa fa-repeat" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle default-hidden ttip" title="Flip Vertical">
+												<div class="dropdown-type prevent-a flip-right" id="flip-right">
+													<i class="fa fa-random fa-rotate-90" aria-hidden="true"></i>
+												</div>
+											</li>
+											<li class="defaul-app-button select-tool-toggle default-hidden ttip" title="Flip Horizontal">
+												<div class="dropdown-type prevent-a flip-top" id="flip-top">
+													<i class="fa fa-random" aria-hidden="true"></i>
+												</div>
+											</li>
+										</ul>
+									</div>
+
+									<div class="row mb-3 select-shown" id="select-tools-tool">
+										<div class="col-12 mb-2">
+											<button class="btn btn-default full ttip set-brush" id="set-brush-tool" title="Set new brush style">
+												Set Brush
+											</button>
+										</div>
+										<div class="col-12">
+											<button class="btn btn-default full ttip set-pattern" id="set-pattern-tool" title="Set pattern for bucket tool">
+												Set Pattern
+											</button>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="always-sidebar-content">
+						<!-- Pallet -->
+						<div class="panel color hide-mobile">	
+							<div class="panel-header-helpers">
+								<select id="color-presets" class="color-presets full select-back sm">
+								</select>
+								<div id="remove-palette" class="defaul-app-button ttip px-3" title="Remove Palette">
+									<i class="fa fa-trash" aria-hidden="true"></i>
+								</div>
+								<div class="defaul-app-button new-preset-color ttip px-3" title="New Palette" id="new-preset-color">
+									<i class="fa fa-plus-circle" aria-hidden="true"></i>
+								</div>
+							</div>
+							<div class="panel-resize color-wrapper" id="resize-colors">
+								<div class="panel-container color-container" id="color-container" oncontextmenu="return false;">
+									
+								</div>
+							</div>
+
+							<div id="panel-buttons">
+								<div class="row-section">
+									<div class="defaul-app-button ex d-flex align-items-center ttip add-color" id="add-color" data-type="primary" title="Add Color">
+										<div class="color-box sm ttip" data-type="primary" style="background-color: rgb(0, 188, 212);">
+										</div>
+									</div>
+									<div class="pixel-size ttip full d-flex align-items-center" title="Pixel Size">
+										<div class="pixel-range-wrapper range-change sl">
+											<label class="pixel-size-drawing range-number" for="pixel-size-ft">1</label>
+											<div class="range-range n-lh">
+												<input type="range" value="1" id="pixel-size-ft" class="pixel-range-size" min="1" step="1" max="24" />
+											</div>
+										</div>
+									</div>
+								</div>
+								<div class="row-section" data-step="You can add colors, export, import and get colors from the canvas here.">
+									<div class="defaul-app-button half-pan open-colors ttip" title="Color Palettes">
+										<i class="fa fa-list" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button half-pan apply-colors ttip" title="Apply Palette">
+										<i class="fa fa-flask" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button hide-mobile ttip export-colors" id="export-colors" title="Export Palette">
+										<i class="fa fa-file-archive-o" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button hide-mobile ttip import-colors" id="import-colors" title="Import Palette">
+										<i class="fa fa-file-code-o" aria-hidden="true"></i>
+									</div>
+									<div class="defaul-app-button hide-mobile ttip get-layer-colors" id="get-layer-colors" title="Get colors from the current frame to the current color preset">
+										<i class="fa fa-dot-circle-o" aria-hidden="true"></i>
+									</div>
+								</div>
+							</div>
+						</div>
+						<!-- Cords -->
+						<div class="mouse-information">
+							<div>
+							Canvas: <span class="width-height"><span id="canvas-width-sidebar" class="width">256</span> x <span id="canvas-height-sidebar" class="height">144</span></span><br>
+							Mouse X: <span id="mouse-x-sidebar">0</span><br>
+							Mouse Y: <span id="mouse-y-sidebar">0</span>
+							</div>
+
+							<div class="mt-2 d-flex">
+								<a href="#" class="show-information icon-btn ttip pl-0" title="Keyboard Shortcuts">
+									<i class="fa fa-keyboard-o fa-fw" aria-hidden="true"></i>
+								</a>
+
+								<a href="#" class="settings-toggle icon-btn ttip" title="Settings">
+									<i class="fa fa-cogs fa-fw" aria-hidden="true"></i>
+								</a>
+
+								<a href="#" class="grid-sect icon-btn ttip" id="grid-icon-toggle" data-sidebar="1" title="Grid Toggle">
+									<i class="fa fa-th-large fa-fw" aria-hidden="true"></i>
+								</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Mobile Header -->
+	<div class="mobile-header show-mobile">
+		<div class="colors-bar-wrapper">
+			<div class="color color-popup"></div>
+			<div class="color-container" id="colors-bar-mobile">
+			</div>
+		</div>
+
+		<div class="half-group clearfix">
+			<div class="third-section">
+				<a href="#" class="mobile-btn waves-effect waves-light" id="tools-toggle"><i class="fa fa-pencil" aria-hidden="true"></i> Tools</a>
+			</div>
+			<div class="third-section">
+				<a href="#" class="mobile-btn waves-effect waves-light frames-toggle" id="frames-toggle"><i class="fa fa-film" aria-hidden="true"></i> Frames</a>
+			</div>
+			<div class="third-section">
+				<a href="#" class="mobile-btn waves-effect waves-light" id="layers-toggle"><i class="fa fa-object-ungroup" aria-hidden="true"></i> Layers</a>
+			</div>
+		</div>
+	</div>
+
+	<!-- Mobile Footer -->
+	<div class="footer-mobile-buttons show-mobile">
+		<div class="mobile-buttons-footer">
+			<a href="#" class="mobile-btn waves-effect waves-light zoom-in-btn"><i class="fa fa-search-plus fa-fw" aria-hidden="true"></i></a>
+			<a href="#" class="mobile-btn waves-effect waves-light zoom-out-btn"><i class="fa fa-search-minus fa-fw" aria-hidden="true"></i></a>
+			<a href="#" class="mobile-btn waves-effect waves-light undo"><i class="fa fa-undo fa-fw" aria-hidden="true"></i></a>
+			<a href="#" class="mobile-btn waves-effect waves-light redo"><i class="fa fa-repeat fa-fw" aria-hidden="true"></i></a>
+			<a href="#" class="mobile-btn waves-effect waves-light settings-toggle" id="settings-toggle"><i class="fa fa-cog fa-fw" aria-hidden="true"></i></a>
+			<a href="#" class="mobile-btn waves-effect waves-light clear-new"><i class="fa fa-trash fa-fw" aria-hidden="true"></i></a>
+		</div>
+
+		<div class="mobile-buttons-footer ls">
+			<a href="#" class="submit-drawing submit-drawing-bg">
+				<i class="fa fa-star" aria-hidden="true"></i> Save Drawing
+			</a>
+		</div>
+				<div id="append-mobile-ad-pos"></div>
+			</div>
+
+	<!-- Mobile Ad -->
+	<div id="append-mobile-ad" align="center" data-freestar-ad="__320x50"></div>
+
+	<!-- FRAMES -->
+	<div class="panel frames noselect" id="frames-placement"  oncontextmenu="return false;" >
+		<div class="panel-header panel-frames-header ttip" title="Click to toggle frames panel" data-step="Create animations using this panel. Click to show current frames. You can add, duplicate and preview animations.">
+			<div class="left full">
+				<div class="header-app-button none-button frames-title">
+					<span class="hide-mobile">Gif Frames <span class="frames-counter-wrapper soft-hidden" id="frame-count-wrapper">(<span class="current-frame" id="current-frame"></span>/<span class="frame-count" id="frame-count"></span>)</span></span>
+					<span class="close-button-frames show-mobile"><i class="fa fa-times" aria-hidden="true"></i> Close</span>
+				</div>
+				<div class="header-app-button ttip add-frame" id="add-frame" title="Add Frame (Shift+A) or (Ctrl+Right Key)">
+					<i class="fa fa-plus"></i> <span class="inline-frame-bt">Add Frame</span>
+				</div>
+				<div class="header-app-button ttip duplicate-frame" id="duplicate-frame" title="Duplicate Frame (Shift+D)">
+					<i class="fa fa-files-o" aria-hidden="true"></i> <span class="inline-frame-bt">Copy Frame</span>
+				</div>
+				<div class="header-app-button ttip preview" id="preview" title="Preview (Space)">
+					<i class="fa fa-play-circle" aria-hidden="true"></i> <span class="inline-frame-bt">Preview</span>
+				</div>
+				<div class="header-app-button show-mobile download-preview">
+					<i class="fa fa-download" aria-hidden="true"></i>
+				</div>
+				<select class="preview-select select-back header-app-button ttip hide-mobile" title=" " id="preview-size-change">
+					<option value="1">1:1</option>
+					<option value="2">2:2</option>
+					<option value="4">4:4</option>
+					<option value="default">Default</option>
+					<option value="default" selected="selected">Preview Size</option>
+				</select>
+			</div>
+			<div class="right text-right d-none d-md-flex align-items-center nowrap">
+								<div class="button-panel-empty ipad-hide-i frames-lock-wrapper prevent-panel-up mr-3">
+					<input type="checkbox" class="check-box filled-in form-control-app" id="tiles-toggle" value="0" />
+					<label for="tiles-toggle" class="panel-check color-white">Tile Mode</label>
+				</div>
+					
+				<div class="button-panel-empty ipad-hide-i frames-lock-wrapper prevent-panel-up mr-3">
+					<input type="checkbox" class="check-box filled-in form-control-app frames-tile-toggle" id="frames-tile-toggle" value="0" />
+					<label for="frames-tile-toggle" class="panel-check color-white">Frames Sequence</label>
+				</div>
+
+				<div class="button-panel-empty ipad-hide-i frames-lock-wrapper prevent-panel-up d-none d-lg-block">
+					<input type="checkbox" class="check-box filled-in form-control-app frames-lock-toggle" id="frames-lock-toggle" value="0" />
+					<label for="frames-lock-toggle" class="panel-check color-white">Lock Frames Panel</label>
+				</div>
+							</div>
+		</div>
+		<div class="panel-container" id="frames-container">
+			<div class="frames-controls">
+				<div class="frame-action-text">Controls</div>
+				<div class="frame-button frame-move ttip" title="Move Frame Left" data-direction="left"><i class="fa fa-arrow-left fa-fw" aria-hidden="true"></i></div>
+		  		<div class="frame-button frame-move ttip" title="Move Frame Right" data-direction="right"><i class="fa fa-arrow-right fa-fw" aria-hidden="true"></i></div>
+		  		<div class="frame-button frame-delete ttip" title="Remove Frame"><i class="fa fa-trash fa-fw" aria-hidden="true"></i></div>
+		  		<div class="frame-button frame-flip ttip" title="Flip Frame X" data-type="x"><i class="fa fa-random fa-rotate-270 fa-fw" aria-hidden="true"></i></div>
+		  		<div class="frame-button frame-flip ttip" title="Flip Frame Y" data-type="y"><i class="fa fa-random fa-fw" aria-hidden="true"></i></div>
+		  		<span class="pull-right all-frames-right hide-mobile">
+		  			<div class="frame-action-text">All Frames</div>
+		  			<select id="frame-speed-all" class="all-frames-speed select-back header-app-button ttip" title="Update all frame speeds">
+						<option value="n" selected="selected">Frame Speed</option>
+						<!--<option value="25">25 ms</option>
+						<option value="50">50 ms</option>
+						<option value="75">75 ms</option>
+						<option value="100">100 ms</option>
+						<option value="125">125 ms</option>
+						<option value="150">150 ms</option>
+						<option value="200">200 ms</option>
+						<option value="250">250 ms</option>
+						<option value="300">300 ms</option>
+						<option value="350">350 ms</option>
+						<option value="400">400 ms</option>
+						<option value="450">450 ms</option>
+						<option value="500">500 ms</option>
+						<option value="1000">1000 ms</option>
+						<option value="2500">2500 ms</option>
+						<option value="5000">5000 ms</option>-->
+					</select>
+		  		</span>
+			</div>
+			<div class="frames-appended" id="frames-appended">
+			</div>
+		</div>
+	</div>
+
+	<!-- Initial Ad -->
+	<div id="simple-ad">
+		<div id="ad-close" class="ad-close" title="Close Advertisement">
+			<i class="fa fa-times fa-fw" aria-hidden="true"></i>
+		</div>
+		<div id="ad-close-secondary" class="ad-close" title="Close Advertisement">
+			<i class="fa fa-times fa-fw" aria-hidden="true"></i> Close Ad
+		</div>
+		<div class="ad-placement-main">
+			<!-- Ad -->
+			<div class="ad-append-placement"  >
+				<div class="xd-text mb-2 color-white d-block">
+					Advertisements · <a href="/subscribe" class="color-white ul" target="_blank">Go Ad-Free!</a>
+					· <a href="#" class="s-a-lt color-white ul" data-type="footer">Change Ad Layout</a>
+				</div>
+				<div id="ad-leaderboard"></div>
+				<div id="ad-leaderboard-one" class="ad-banner"></div>
+				<div class="xd-text mb-2 color-white d-block">
+					Advertisements · <a href="/subscribe" class="color-white ul" target="_blank">Go Ad-Free!</a>
+					· <a href="#" class="s-a-lt color-white ul" data-type="footer">Change Ad Layout</a>
+				</div>
+				<div id="ad-leaderboard-two" class="ad-banner"></div>
+				<div id="ad-leaderboard-large"></div>
+							</div>
+		</div>
+	</div>
+	
+	
+	<!-- New Modal -->
+	<div id="new-modal" class="popup-container new-popup-container">
+		<div class="popup-container-wrapper">
+			<div class="popup-close-button popup-exit show-mobile mobile-close-button">
+				<i class="fa fa-times" aria-hidden="true"></i>
+			</div>
+			<div class="popup-close popup-exit"></div>
+			<div class="popup-wrapper">
+				<button type="button" class="popup-close-button popup-exit hide-mobile hide-mobile-f" aria-label="Close Modal">
+					<i class="fa fa-times" aria-hidden="true"></i>
+				</button>
+				<div class="p-header">
+					<i class="fa fa-file-o" aria-hidden="true"></i> New Drawing
+				</div>
+
+				<drawing-new
+								:challenge="&quot;Frying Pan&quot;"
+																				:show-tabs="true"
+								>
+				</drawing-new>
+			</div>
+		</div>
+	</div>
+
+	<!-- Video Editor Modal -->
+	<div id="video-modal">
+		<drawing-video
+				>
+		</drawing-video>
+	</div>
+
+	<!-- Video Submit Modal -->
+	<div id="submit-video-modal"></div>
+	
+
+	<!-- Modal Popup -->
+	<div id="popup-container" class="popup-container live-popup-container">
+		<div class="popup-container-wrapper">
+			<div class="popup-close-button popup-exit show-mobile mobile-close-button">
+				<i class="fa fa-times" aria-hidden="true"></i>
+			</div>
+			<div class="popup-close popup-exit"></div>
+			<div class="popup-wrapper">
+				<button type="button" id="live-icon" class="popup-close-button popup-exit hide-mobile hide-mobile-f">
+					<i class="fa fa-times" aria-hidden="true"></i>
+				</button>
+				<div id="live-header" class="p-header">
+					Header
+				</div>
+				<div class="p-content-wrap">
+					<div class="p-content-sidebar-head">
+						<div class="p-sidebar">
+							<a href="#" class="waves-effect waves-light p-content-btn active new-pix p-new online-remove"><i class="fa fa-file-o fa-fw" aria-hidden="true"></i> New</a>
+							<a href="#" class="waves-effect waves-light p-content-btn hide-mobile save-as p-save"><i class="fa fa-floppy-o fa-fw" aria-hidden="true"></i> Save as .pixil</a>
+														<a href="#" class="waves-effect waves-light p-content-btn submit-drawing p-submit hide-mobile"><i class="fa fa-star fa-fw" aria-hidden="true"></i> Save Drawing</a>
+														<a href="#" class="waves-effect waves-light p-content-btn download-toggle p-download"><i class="fa fa-download fa-fw" aria-hidden="true"></i> Download .png,.gif</a>
+							<a href="#" class="waves-effect waves-light p-content-btn settings-toggle p-settings"><i class="fa fa-cogs fa-fw" aria-hidden="true"></i> Settings</a>
+							<a href="#" class="waves-effect waves-light p-content-btn show-information p-info"><i class="fa fa-keyboard-o fa-fw" aria-hidden="true"></i> Key Bindings</a>
+							<a href="#" class="waves-effect waves-light p-content-btn show-font-settings p-custom-text hide-mobile"><i class="fa fa-font fa-fw" aria-hidden="true"></i> Custom Font</a>
+														<a href="#" class="waves-effect waves-light p-content-btn mobile-information p-mobile"><i class="fa fa-mobile fa-fw" aria-hidden="true"></i> Mobile App</a>
+							<a href="#" class="waves-effect waves-light p-content-btn about-information p-about ls ad"><i class="fa fa-info-circle fa-fw" aria-hidden="true"></i> About Pixilart</a>
+
+							<!-- Ad placement modal footer freestar -->
+							<div id="ad-sidebar-modal" class="ad-placement modal-footer hidden-xs hide-ip-d left-sidebar-ad">
+								<div class="xd-text ml-3">
+									Advertisements · <a href="/subscribe" class="color-white ul" target="_blank">Go Ad-Free!</a>
+								</div>
+								<div id="da-modal-footer" align="center" data-freestar-ad="__300x250"></div>
+							</div>
+						</div>
+					</div>
+					<div class="p-content container">
+						<div class="p-body">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="resize-menu" class="resize-menu hidden" data-header="Resize Drawing">
+		<div class="new-wrapper">
+			<div class="customer-setup">
+				<div class="row">
+					<div class="col-12 col-md-6">
+						<div class="row">
+							<div class="col-12 mb-2">
+								<div class="form-group input-wrapper">
+									<label for="crop_width">
+										Width
+									</label>
+
+									<input value="" id="crop_width" placeholder="Width" type="number" min="1" max="1024" class="form-control-app grey-input-text new-width" />
+								</div>
+							</div>
+							<div class="col-12">
+								<div class="form-group input-wrapper">
+									<label for="crop_height">
+										Height
+									</label>
+
+									<input value="" id="crop_height" placeholder="Height" type="number" min="1" max="1024" class="form-control-app grey-input-text new-height" />
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="col-12 col-md-6">
+						<div class="row">
+							<div class="col-12">
+								<div class="form-group input-wrapper">
+									<label for="crop_width">
+										Anchor
+									</label>
+
+									<div class="mb-0">
+										<div class="anchor-wrapper" id="anchor-crop">
+											<div class="anchor-sets anchor-top-left" data-set="top-left"></div>
+											<div class="anchor-sets anchor-top-center" data-set="top-center"></div>
+											<div class="anchor-sets anchor-top-right" data-set="top-right"></div>
+											<div class="anchor-sets anchor-center-left" data-set="center-left"></div>
+											<div class="anchor-sets anchor-center-center active" data-set="center-center"></div>
+											<div class="anchor-sets anchor-center-right" data-set="center-right"></div>
+											<div class="anchor-sets anchor-bottom-left" data-set="bottom-left"></div>
+											<div class="anchor-sets anchor-bottom-center" data-set="bottom-center"></div>
+											<div class="anchor-sets anchor-bottom-right" data-set="bottom-right"></div>
+										</div>
+									</div>
+								</div>
+
+								<div class="checkbox-form-wrap crop-resize">
+									<input type="checkbox" class="hidden" value="0" checked="checked">
+									<input type="checkbox" class="check-box filled-in crop-resize-toggle" id="crop-resize" value="1">
+									<label for="crop-resize">Resize Contents</label>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="error-submitting resize-file-error" id="error-resizing">
+				<i class="fa fa-exclamation-triangle" aria-hidden="true"></i> <span class="error-message-file"></span>
+			</div>
+			<div class="new-btn-ct fixed-submit mt-3">
+				<a id="new-drawing-submit" class="resize-drawing-submit resize-drawing-a waves-effect waves-light btn z-depth-0 blue accent-3">
+					Resize Drawing
+				</a>
+			</div>
+		</div>
+	</div>
+
+	<div id="mobile-information" class="mobile-info-content hidden" data-header="Mobile App">
+		<div class="above-container mobile">
+			<div class="lgmgtop">
+				<div class="f-xxlg f-bold">Pixilart Mobile App</div>
+				<h2 class="f-xlg op-q">Create pixel art on the go. The Pixilart mobile app is free and features a community of pixel loving enthusiast.</h2>
+
+							</div>
+
+			<div class="inline mt-3">
+				<a href="https://play.google.com/store/apps/details?id=com.pixilart.app&hl=en" class="pixilart-app-external mr-2 mb-2 upp">
+					<img src="/images/public/google-play-badge.png" height="60px" alt="Get it on Google Play" />
+				</a>
+				<div class="show-mobile full-width mt-2">
+				</div>
+				<a href="https://itunes.apple.com/us/app/pixilart/id1440580518" class="pixilart-app-external upp">
+					<img src="/images/public/badge-example-preferred.png" height="60px" alt="Download on the App Store" />
+				</a>
+			</div>
+		</div>
+	</div>
+
+	<div id="progress-content" class="progress-content hidden" data-header="Current Progress">
+		<div class="progress-container">
+			<h4 class="panel-heading nomg">Drawing Replay</h4>
+			<p class="fmgtp helper">Snapshots of your drawing in 30 frames or less</p>
+
+			<button type="button" id="download-progress" class="waves-effect waves-light btn secondary dz-depth-0 accent-3 mb-3" data-select-size="true">
+				Download Replay
+			</button>
+
+			<div class="download-progress-preview d-none">Download</div>
+			<div class="progress-images-container n-lh bg-white brd">
+				<img src="" class="progress-images" alt="progress preview"/>
+			</div>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<div class="select-information" id="select-information" class="hidden" data-header="Select">
+			<div class="popup-hightlight normal-popupout info-about">
+				<strong>Copy:</strong><br>
+				Use <span class="code-key">CTRL+C</span> to copy selected content.
+			</div>
+			<div class="popup-hightlight normal-popupout info-about">
+				<strong>Paste:</strong><br>
+				Use <span class="code-key">CTRL+V</span> to paste copied content.
+			</div>
+			<div class="popup-hightlight normal-popupout info-about">
+				<strong>Cut:</strong><br>
+				Use <span class="code-key">CTRL+X</span> to copy and delete selected content.
+			</div>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<div class="download-information" id="download-information" class="hidden" data-header="Download">
+			<div class="section-info-header">
+				<h4 class="panel-heading nomg">Download Drawing</h4>
+				<p class="fmgtp helper">You can change the download dimensions of the drawing by moving the slider left and right. You may also download individual layers or all layers and/or frames.</p>
+			</div>
+
+			<div class="show-gif gif-helper align-items-center hide-mobile">
+				<div class="full">
+					GIF Issues:<br>
+					Please enable pop-ups if the download fails
+				</div>
+
+				<img src="/images/public/popup-help.png" alt="pop-up helper">
+			</div>
+
+			<div class="mb-0 f-nm">
+				Size
+			</div>
+			<div class="d-flex align-items-center">
+				<div class="full">
+					<div class="range-range n-lh">
+						<input id="download-range" class="range-f" max="100" min="1" step="1" type="range" value="1">
+					</div> 
+				</div>
+				<div class="pl-3 d-flex align-items-center">
+					x
+					<input type="number" value="1" autocomplete="off" class="form-control-app small ml-1 grey-input-text ratio-download" placeholder="1">
+				</div>
+			</div>
+			<div class="mt-1">
+				<div class="mb-0 helper">
+					Download for:
+				</div>
+				<div class="mt-1">
+					<button type="button" class="waves-effect waves-light btn download-preset secondary settings-butn mr-1" data-type="web">
+						Web
+					</button> 
+					<button type="button" class="waves-effect waves-light btn download-preset secondary settings-butn mr-1" data-type="twitter">
+						X
+					</button> 
+					<button type="button" class="waves-effect waves-light btn download-preset secondary settings-butn mr-1" data-type="instagram">
+						Instagram/TikTok
+					</button> 
+					<button type="button" class="waves-effect waves-light btn download-preset secondary settings-butn mr-1" data-type="facebook">
+						Facebook
+					</button> 
+				</div>
+			</div>
+			<div class="mt-2 f-nm">
+				Width: <span class="download-width f-bold">100</span> Height: <span class="download-height f-bold">100</span>
+			</div>
+
+			<div class="mt-3">
+				<button type="button" id="create-view-btn" class="online-remove waves-effect waves-light btn download-btn open-video-editor z-depth-0 blue accent-3 mb-2">
+					<i class="fa fa-video-camera mr-1" aria-hidden="true" style="font-size: 14px;"></i> Create Video
+				</button>
+				<div class="helper mb-2">Add audio, set a timeline length, and export MP4 or WebM.</div>
+
+				<button type="button" class="show-gif waves-effect waves-light btn download-btn download-preview z-depth-0 blue accent-3" data-select-size="true">
+					Download .GIF <span class="loading-percent-preview-gif loading-gif-restart"></span>
+				</button>
+				<button type="button" class="show-gif waves-effect waves-light btn download-btn download-webp z-depth-0 ml-2 secondary accent-3" data-select-size="true">
+					.WEBP
+				</button>
+				<button type="button" class="show-gif waves-effect waves-light btn download-btn download-mp4 z-depth-0 ml-2 secondary accent-3" data-select-size="true">
+					.MP4
+				</button>
+				<button type="button" class="show-gif waves-effect waves-light btn download-btn download-sprite-sheet secondary ml-2 hide-mobile">
+					Sprite Sheet
+				</button>
+
+				<button type="button" class="hide-gif waves-effect waves-light btn download-btn download-frame z-depth-0 blue accent-3" data-select-size="true">
+					Download .PNG
+				</button>
+
+				<div class="show-gif sect row mt-3">
+					<label class="col-10" for="giftransparent">
+						<div class="settings-head">Transparent GIF</div>
+						<span class="helper">Download with transparent background</span>
+					</label>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app" id="giftransparent" value="1" name="giftransparent">
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</div>
+
+				<div class="sect row mt-3">
+					<label class="col-10" for="gridlines">
+						<div class="settings-head">Grid Lines</div>
+						<span class="helper">Download with grid lines when size larger than x5</span>
+					</label>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app" id="gridlines" value="1" name="gridlines">
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="border-top">
+				<div class="show-gif">
+					<div class="sect-header mb-3">
+						Export Frames
+					</div>
+
+					<button type="button" class="waves-effect waves-light btn download-btn download-frame secondary settings-butn mr-1">Current</button> 
+					<button type="button" class="waves-effect waves-light btn download-btn download-all-frames secondary settings-butn hide-mobile">All</button>
+				</div>
+
+				<div class="sect-header mb-3">
+					Export Layers
+				</div>
+
+				<button type="button" class="waves-effect waves-light btn download-btn download-layer secondary settings-butn mr-1">Current</button> 
+				<button type="button" class="waves-effect waves-light btn download-btn download-all-layers secondary settings-butn hide-mobile">All</button>
+			</div>
+
+						<table class="download-table mt-4">
+				<tbody>
+					<tr class="hide-mobile submit-drawing-hideable">
+						<td>
+							<div class="f-nm f-bld">Upload Drawing</div>
+							<p>Showcase this amazing drawing to the Pixilart community</p>
+						</td>
+						<td></td>
+						<td><a href="#" class="waves-effect waves-light btn z-depth-0 submit-drawing nowrap submit-drawing-bg" data-select-size="true">
+							<i class="fa fa-star fa-fw fa-small d-none d-lg-inline mr-2" aria-hidden="true"></i> Save Drawing
+						</a></td>
+					</tr>
+				</tbody>
+			</table>
+					</div>
+	</div>
+
+	<div class="hidden">
+		<div class="settings-information" class="hidden" data-header="Settings">
+			<div class="settings-details">
+				<div class="sect row">
+					<div class="col-12 col-md-7">
+						<div class="settings-head">Tracing</div>
+						<span class="helper">You can use a background image for tracing. Background images are not saved.</span>
+					</div>
+					<div class="col-12 col-md-5">
+						<div class="row mt-3 mt-md-0 align-items-center">
+							<div class="col-6 col-md-12 d-flex justify-content-start justify-content-md-end">
+								<div class="op-i nowrap">
+									<button type="button" class="waves-effect waves-light btn z-depth-0 upload-tracing secondary nowrap accent-3">Upload Image</button>
+									<select class="settings-switch background-size-switch mt-2 full d-none">
+										<option value="fit" selected="selected">Fit</option>
+										<option value="cover">Cover</option>
+										<option value="contain">Contain</option>
+									</select>
+								</div>
+
+								<input type="file" id="tracing-background" class="d-none" accept="image/*"/>
+							</div>
+							<div class="col-6 col-md-12 mt-0 mt-md-3">
+								<div class="switch">
+									<label>
+										<input type="checkbox" class="check-box filled-in form-control-app background-toggle" id="background-toggle" value="0" name="background">
+										<span class="lever"></span>
+								    </label>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="sect row online-remove autosave-wrapper d-none d-md-flex">
+					<div class="col-10">
+						<div class="settings-head">Language</div>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<select class="right lang-selection">
+									<option value="en">English</option>
+									<option value="es"  >Español</option>
+								</select>
+						    </label>
+						</div>
+					</div>
+				</div>
+
+				<label for="autosave-toggle" class="sect row online-remove autosave-wrapper">
+					<div class="col-10">
+						<div class="settings-head">Autosave</div>
+						<span class="helper">Autosave will automatically save your drawing, in case your devices randomly shuts off.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app autosave-toggle" id="autosave-toggle" value="0" name="autosave" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<div class="sect-header">
+					Theme Options
+				</div>
+
+				<label for="lighter-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Lighter Theme</div>
+						<span class="helper">Toggle to switch to a lighter theme.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app lighter-toggle" id="lighter-toggle" value="0" name="lighter" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<div class="sect row d-none d-md-flex">
+					<div class="col-6 col-lg-10">
+						<div class="settings-head">Icon Set</div>
+						<span class="helper">Switch between icon sets created by Pixilart artists</span>
+					</div>
+					<div class="col-6 col-lg-2">
+						<div class="switch">
+							<label>
+								<select class="select-icon-set right settings-switch" data-setting="iconSelection">
+								</select>
+						    </label>
+						</div>
+					</div>
+				</div>
+
+				<label for="mouse-icons-toggle" class="sect row d-none d-lg-flex">
+					<div class="col-10">
+						<div class="settings-head">Mouse Icon</div>
+						<span class="helper">Set mouse to current tool icon. Desktops only.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app mouse-icons-toggle" id="mouse-icons-toggle" value="0" name="grid" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="settings-use-sidebar-size" class="sect row d-none d-lg-flex">
+					<div class="col-10">
+						<div class="settings-head">Sidebar Pixel Size</div>
+						<span class="helper">Show pixel size slider on the left sidebar</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app mouse-icons-toggle" id="settings-use-sidebar-size" value="0" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="settings-use-sidebar-opacity" class="sect row d-none d-lg-flex">
+					<div class="col-10">
+						<div class="settings-head">Sidebar Pixel Opacity</div>
+						<span class="helper">Show pixel opacity slider on the left sidebar</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app mouse-icons-toggle" id="settings-use-sidebar-opacity" value="0" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="pers-toggle" class="hide-mobile">
+					<div class="sect-header">
+						Layers
+					</div>
+
+					<div class="sect row online-remove">
+						<div class="col-10 online-remove">
+							<div class="settings-head">Persistent Layers</div>
+							<span class="helper">Keep layers consistent across all frames. Once turned off, this feature can&#039;t be re-enabled until a new drawing is created.</span>
+						</div>
+						<div class="col-2">
+							<div class="switch">
+								<label>
+									<input type="checkbox" class="check-box filled-in form-control-app pers-toggle" id="pers-toggle" value="0" name="pers" />
+									<span class="lever"></span>
+							    </label>
+							</div>
+						</div>
+					</div>
+				</label>
+
+				<div class="hide-mobile">
+					<div class="sect-header">
+						Color Palettes
+					</div>
+
+					<div class="sect row online-remove">
+						<div class="col-10 online-remove">
+							<div class="settings-head">Reset Color Palettes</div>
+							<span class="helper">Reset color palettes back to default. Resetting will remove any additional color palettes.</span>
+						</div>
+						<div class="col-2">
+							<a class="waves-effect waves-light btn z-depth-0 color-black pull-right secondary settings-butn" id="palette-reset">Reset</a>
+						</div>
+					</div>
+				</div>
+
+				<div class="sect-header">
+					Canvas Options
+				</div>
+
+				<label for="grid-toggle" class="sect row grid-sect">
+					<div class="col-10">
+						<div class="settings-head">Grid</div>
+						<span class="helper">Toggle to show grid on top of drawing.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app grid-toggle" id="grid-toggle" value="0" name="grid" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="checker-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Checker</div>
+						<span class="helper">Toggle to show checker behind drawing (Ideal for tracing).</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app checker-toggle" id="checker-toggle" value="0" name="checker" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<div class="sect row online-remove">
+					<div class="col-10 online-remove">
+						<div class="settings-head">Background Pattern</div>
+						<span class="helper">Generate patterns using text. Text codes are consistent. Overwrites current canvas.</span>
+					</div>
+					<div class="col-2">
+						<a class="waves-effect waves-light btn z-depth-0 color-black pull-right secondary text-pattern-prompt settings-butn" data-select-size="true">Generate</a>
+					</div>
+				</div>
+
+				<label class="sect row" for="settings-use-pressure">
+					<div class="col-10">
+						<div class="settings-head">Pen Pressure</div>
+						<span class="helper">Enables pen pressure for touch and pen devices</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app settings-use-pressure" id="settings-use-pressure" value="0" name="Toggle pen pressure" />
+								<span class="lever"></span>
+							</label>
+						</div>
+					</div>
+				</label>
+
+				<label class="sect row" for="onion-toggle">
+					<div class="col-10">
+						<div class="settings-head">Onion Skin</div>
+						<span class="helper">Toggle to show onion skin of the next frame.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app onion-toggle" id="onion-toggle" value="0" name="onion" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="onion-toggle-top" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Top Onion Skin</div>
+						<span class="helper">Toggle to show onion skin of the next frame.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app onion-toggle-top" id="onion-toggle-top" value="0" name="onion skin top" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+								<label for="frames-lock-toggle" class="sect row hide-mobile frames-lock-wrapper">
+					<div class="col-10">
+						<div class="settings-head">Lock Frames Panel</div>
+						<span class="helper">Toggle to always show the frames panel.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app frames-lock-toggle" id="frames-lock-toggle-2" value="0" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+				
+				<div class="sect-header">
+					Tool Options
+				</div>
+
+				<label for="perfect-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Pixel Perfect</div>
+						<span class="helper">Toggle to setup pixel perfect pencil drawing. Doesn&#039;t work with mirror &amp; pixel size must be 1.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app perfect-toggle" id="perfect-toggle" value="0" name="perfect" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="rainbow-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Rainbow Colors</div>
+						<span class="helper">This will change the value of the current color as you draw with each stroke.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app rainbow-toggle" id="rainbow-toggle" value="0" name="rainbow_color" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="random-color-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Random Colors</div>
+						<span class="helper">This will result in random colors from your current color palette for each pixel.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app random-color-toggle" id="random-color-toggle" value="0" name="random_color" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="dithering-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Global Dithering</div>
+						<span class="helper">This will enable global dithering on all tools.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app dithering-toggle" id="dithering-toggle" value="0" name="dithering" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<!--
+				<div class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Canvas Zoom</div>
+						<span class="helper">If your drawing seems sluggish/slow. You can enable this option which changes the zoom functionality to just the canvas. This will reload the page - Please save before doing so.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app canvas-zoom-toggle" id="canvas-zoom-toggle" value="0" name="canvas_zoom" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</div>
+				-->
+
+				<div class="sect-header">
+					Misc options
+				</div>
+
+				<label for="disable-scroll-zoom-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Disable Scroll Zoom</div>
+						<span class="helper">Some computers are over-accessible with trackpad scrolling. Here you can disable scroll zoom. You can still zoom in and out with the options panel.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app disable-scroll-zoom-toggle" id="disable-scroll-zoom-toggle" value="0" name="disable-scroll-zoom" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="disable-keybinds-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Disable Keybinds</div>
+						<span class="helper">Disabled keyboard shortcuts</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app disable-keybinds-toggle" id="disable-keybinds-toggle" value="0" name="disable-keybinds" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+
+				<label for="download-submit-toggle" class="sect row">
+					<div class="col-10">
+						<div class="settings-head">Disable Save Download</div>
+						<span class="helper">Disable the drawing from being downloaded on your computer when submitting.</span>
+					</div>
+					<div class="col-2 d-flex justify-content-end">
+						<div class="switch">
+							<label>
+								<input type="checkbox" class="check-box filled-in form-control-app download-submit-toggle" id="download-submit-toggle" value="0" name="download-submit" />
+								<span class="lever"></span>
+						    </label>
+						</div>
+					</div>
+				</label>
+			</div>
+		</div>
+	</div>
+
+	<!--
+	<div class="hidden">
+		<div id="layer-options" class="layer-options" class="hidden" data-header="Layer Properties">
+			<div class="stamp-save-half">
+				<div class="form-group mb-2">
+					<label for="layer_name">
+						Layer Name
+					</label>
+					<input type="text" id="layer_name" class="form-control-app grey-input-text layer-options-name" maxlength="50" placeholder="Layer Name" autocomplete="off" />
+				</div>
+				<div class="form-group mb-3">
+					<label for="layer_blend">
+						Blend Modes
+					</label>
+					<select id="layer_blend" class="layer-blend full">
+						<option value="source-over">Normal</option>
+						<option value="destination-out">Destination Out</option>
+						<option value="destination-atop">Destination Atop</option>
+						<option value="lighter">Lighter</option>
+						<option value="multiply">Multiply</option>
+						<option value="overlay">Overlay</option>
+						<option value="darken">Darken</option>
+						<option value="color-dodge">Color Dodge</option>
+						<option value="color-burn">Color Burn</option>
+						<option value="difference">Difference</option>
+						<option value="saturation">Saturation</option>
+						<option value="luminosity">Luminosity</option>
+					</select>
+
+					<div class="stamp-save-header helper">
+						<i class="fa fa-info-circle mr-1" aria-hidden="true"></i> Beta feature. <u>Using this feature may impact performance.</u>
+					</div>
+				</div>
+
+				<div class="submit-button-ct">
+					<button type="button" class="waves-effect waves-light btn z-depth-0 blue accent-3 submit-button layer-update">
+						Update Layer
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	-->
+
+	<div class="hidden">
+		<div class="save-stamp" class="hidden" data-header="New Stamp">
+			<!---
+				SETTINGS VIEW
+				ADD SETTING FEATURES 
+				SETUP CONTROLLER VARS 
+			-->
+			<div class="stamp-save-container">
+				<div class="stamp-save-half mb-3 stamp-preview-ct">
+					<div class="stamp-preview-wrapper">
+						<!-- Stamp Preview Goes Here -->
+						<img src="" alt="stamp-data" class="stamp-data-preview" />
+					</div>
+				</div>
+				<div class="stamp-save-half">
+					<form action="/draw" method="get" class="stamp-form-data" autocomplete="off">
+						<input type="hidden" name="_token" value="pa820Kd9WmanLppAHdy9HGjrlG4M2UgjA7L15pqV" />
+						<input type="hidden" class="hidden-base-image" name="stamp-data" />
+						<div class="form-group mb-2">
+							<label for="title_stamp">
+								Title
+							</label>
+							<input type="text" id="stamp" class="form-control-app grey-input-text title-stamp" maxlength="20" name="stamp[title]" placeholder="Stamp Title" autocomplete="off" />
+						</div>
+						<div class="form-group mb-3">
+							<label for="title_visability">
+								Visibility
+							</label>
+							<select id="title_visability" class="visability-stamp full" name="stamp[public_flag]">
+								<option value="0">Public</option>
+								<option value="1" selected="selected">Private</option>
+							</select>
+
+							<div class="stamp-save-header helper">
+								<i class="fa fa-info-circle mr-1" aria-hidden="true"></i> Adding a public stamp needs approval before being public.
+							</div>
+						</div>
+						<div class="error-submitting new-stamp-error mb-3" id="error-stamp">
+							<i class="fa fa-exclamation-triangle mr-2" aria-hidden="true"></i> <span class="error-message-stamp"></span>
+						</div>
+						<div class="submit-button-ct">
+							<button type="submit" class="waves-effect waves-light btn z-depth-0 blue accent-3 submit-button stamp-submit-button">Save Stamp</button>
+						</div>
+
+												<a href="/subscribe?ref=draw" target="_blank" class="popup-hightlight normal-popupout primary upp mt-3 mb-3">
+							<i class="fa fa-star sp fa-fw" aria-hidden="true"></i> Get unlimited stamps with Pixilart PRO <i class="fa fa-external-link ml-1" style="color:#FFF" aria-hidden="true"></i>
+						</a>
+											</form>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Custom Text HTML -->
+	<div class="hidden">
+		<div class="custom-text-information" id="custom-fonts-wrapper" class="hidden" data-header="Custom Font">
+			<div class="custom-text-form">
+				<div class="mb-0">
+					<h4 class="panel-heading nomg">Custom Fonts</h4>
+					<p class="fmgtp helper">To use your custom font: Select the font &#039;Custom&#039; under the dropdown menu within the options panel. You can create a letter by select the region with the select tool.</p>
+				</div>
+
+				<div class="row mb-3">
+					<div class="col-6">
+						<div class="form-group">
+							<label for="font_height">
+								Line Height
+							</label>
+							<input type="number" id="font_height" class="form-control-app grey-input-text text-settings-height" min="1" max="100" name="line-height" placeholder="Word Spacing" autocomplete="off" />
+						</div>
+					</div>
+					<div class="col-6">
+						<div class="form-group">
+							<label for="font_spacing">
+								Letter Spacing
+							</label>
+							<input type="number" id="font_spacing" class="form-control-app grey-input-text text-settings-spacing" min="1" max="100" name="spacing" placeholder="Letter Spacing" autocomplete="off" />
+						</div>
+					</div>
+				</div>
+				<div class="mb-3">
+					<button type="button" class="waves-effect waves-light btn z-depth-0 blue accent-3 text-settings-update mr-2">Update</button>
+									</div>
+				Available letters
+				<div class="custom-font-wrapper pp" id="custom-font-wrapper">
+					<div class="row text-settings-display pp">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Custom Text HTML -->
+	<div class="hidden">
+		<div class="brush-presets-wrapper" id="brush-presets-wrapper" class="hidden" data-header="Brushes">
+			<div class="custom-text-form">
+				<div class="mgbtm">
+					<h5 class="panel-heading nomg">Brushes</h5>
+					<p class="fmgtp helper">To assign a custom brush - simply use the select tool and select the desired area. Use hashtag #brushes to get your brush added.</p>
+				</div>
+
+				Brushes:
+				<div class="custom-font-wrapper" oncontextmenu="return false;">
+					<div class="row brush-settings-display" id="brush-settings-display">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Select Letter -->
+	<div class="hidden">
+		<div class="select-text-information" class="hidden" data-header="Pick letter or number">
+			<div class="custom-text-form">
+				<h5 class="panel-heading nomg">Please select which letter to assign</h5>
+				<p class="fmgtp helper">(You can use this font by selecting &#039;Custom&#039; under the font select dropdown)</p>
+				<div class="custom-font-wrapper pp">
+					<div class="row text-settings-display">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<div id="submit-small" data-header="Download Image">
+			<div class="too-small-image-wrapper">
+				<i class="fa fa-info-circle" aria-hidden="true"></i> The image size is too small to be uploaded online. Images must be greater than 31x31 pixels. You can download the images below at any ratio.
+			</div>
+			<table class="download-table">
+				<tbody>
+					<tr>
+						<td>
+							<strong>Layers</strong>
+							<p><span class="ration-show ration-layer"></span></p>
+						</td>
+						<td><select class="populate-numbers layer-download-size" data-alt="layer"></select></td>
+						<td class="download-td"><a class="waves-effect waves-light btn download-btn download-layer z-depth-0 blue accent-3">Current</a> <a class="waves-effect waves-light btn download-btn download-all-layers z-depth-0 blue accent-3">All</a></td>
+					</tr>
+					<tr>
+						<td>
+							<strong>draw.modal.download.frames</strong>
+							<p><span class="ration-show ration-frame"></span></p>
+						</td>
+						<td><select class="populate-numbers frame-download-size" data-alt="frame"></select></td>
+						<td class="download-td"><a class="waves-effect waves-light btn download-btn download-frame z-depth-0 blue accent-3">Current</a> <a class="waves-effect waves-light btn download-btn download-all-frames z-depth-0 blue accent-3">All</a></td>
+					</tr>
+					<tr>
+						<td>
+							<strong>GIF <span class="loading-percent-preview-gif loading-gif-restart"></span></strong>
+							<p><span class="ration-show ration-gif"></span></p>
+						</td>
+						<td><select class="populate-numbers gif-download-size" data-alt="gif"></select></td>
+						<td class="download-td"><a class="waves-effect waves-light btn download-btn download-preview z-depth-0 blue accent-3" data-select-size="true">Download</a></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<div id="colors-popup" data-header="Colors">
+			<div class="color-container mobile-color-container" id="mobile-color-container">
+			</div>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<div id="submit-drawing" data-header="Submit Drawing">
+			<!---
+				SUBMIT DRAWING VIEW
+			-->
+			<form class="submit-drawing-wrapper submit-drawing-form clearfix" action="/draw" method="get" id="submit-form" autocomplete="off">
+				<input type="hidden" name="_token" value="pa820Kd9WmanLppAHdy9HGjrlG4M2UgjA7L15pqV" />
+				<input type="hidden" class="frame-0" id="init_frame" name="inital_frame" value="" />
+				<input type="hidden" class="tree-data" name="tree_frame" value="" />
+								<div class="mgbottom">
+					<h4 class="panel-heading nomg">Upload Drawing</h4>
+					<p class="fmgtp helper">Saving a drawing online allows you to share it with others or save it as private in your personal gallery (if signed in).</p>
+				</div>
+
+				<div class="mt-3">
+					<div class="submit-third submit-details">
+						<div class="popup-hightlight normal-popupout primary d-none photos-info upp mb-3">
+							<i class="fa fa-info sp fa-fw" aria-hidden="true"></i> External opened images will be uploaded to your media.
+						</div>
+
+						<div class="form-submit-ct">
+							<div class="form-group mb-2">
+								<label for="submit_title">
+									Title
+								</label>
+								<input id="submit_title" type="text" autocomplete="off" class="form-control-app title-drawing grey-input-text drawing-title-submit" name="title" placeholder="Title" maxlength="55" required="required"/>
+							</div>
+														<div class="form-group mb-2">
+								<label for="submit_description">
+									Description
+								</label>
+																<textarea id="submit_description" class="form-control-app desc-art title-stamp grey-input-text" name="description" rows="4" maxlength="2000" placeholder="Description"></textarea>
+							</div>
+
+							<div class="error-submitting mb-3" id="error-submitting">
+								<i class="fa fa-exclamation-triangle mr-2" aria-hidden="true"></i> <span class="error-message-submit"></span>
+							</div>
+
+							<div class="submit-button-ct-s">
+								<div class="drawing-submit-btn-group">
+																		<button id="submit-new" type="submit" class="submit-new-drawing submit-new submit-drawing-butn waves-effect waves-light btn z-depth-0 blue accent-3 submit-button">
+										<i class="fa fa-star fa-small fa-fw" aria-hidden="true"></i> Save Drawing
+									</button>
+																	</div>
+
+																<div class="helper f-xsm mt-1">
+									By clicking "Save Drawing" you agree to Pixilart's <a href="/terms" target="_blank">terms of use</a>.
+								</div>
+															</div>
+
+							<div class="row mb-4 mt-3">
+								<div class="col-12">
+									<div class="popup-hightlight highlight-popupout rl d-flex">
+										<div class="d-flex align-items-center justify-content-center px-2">
+											<i class="fa fa-music" aria-hidden="true"></i> 
+										</div>
+
+										<div class="ml-2 d-flex full align-items-center justify-content-between">
+											<div class="mr-2">
+												<strong>New!</strong> Add audio to your drawings
+											</div>
+											<button type="button" class="create-vid-btn waves-effect d-flex aling-items-center waves-light btn z-depth-0 f-nm secondary settings-butn">
+												Create Video
+											</button>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<!-- <div class="row mt-3">
+								<div class="col-12">
+									<div class="popup-hightlight highlight-popupout rl d-flex">
+										<div class="d-flex align-items-start justify-content-center px-2">
+											<i class="fa fa-bookmark" aria-hidden="true"></i> 
+										</div>
+
+										<div class="ml-2">
+											Hashtag <a href="/challenges" target="_blank">#challenge</a> if this drawing is part of the daily drawing challenge. Add <a href="/contests" target="_blank">#contest</a> to get this drawing added to offical Pixilart contests.
+										</div>
+									</div>
+								</div>
+							</div> -->
+
+							<div class="save-as submit-save-as hide-mobile">
+																<div class="popup-hightlight normal-popupout upp">
+									<i class="fa fa-floppy-o sp fa-fw" aria-hidden="true"></i> Please save as a <strong>.pixil</strong> if you plan on editing later
+								</div>
+															</div>
+						</div>
+					</div>
+					<div class="submit-third art-options-submit">
+						<div class="form-submit-ct  disabled-field-group ">
+														<div class="disabled-lock-icon" title="Login is required to use these features.">
+								<div>
+									<i class="fa fa-lock fa-fw" aria-hidden="true"></i><br>
+									<span class="text-helper-disabled">Login required to use these features.</span>
+								</div>
+							</div>
+														<div class="form-pre-fields">
+								<div class="form-group mb-2">
+									<label for="can_edit_submit">
+										Who can edit this drawing?
+									</label>
+									<select id="can_edit_submit" name="can_edit"  disabled="disabled" >
+																				<option>Public Edit</option>
+																				<option value="0">Only Me</option>
+										<option value="1" >Anyone can edit</option>
+									</select>
+								</div>
+
+								<div class="form-group mb-3">
+									<label for="visability_submit">
+										Visibility
+									</label>
+									<select id="visability_submit" name="is_private"  disabled="disabled" >
+										<option value="0">Public</option>
+										<option value="1" >Unlisted</option>
+										<option value="2" >Private</option>
+									</select>
+								</div>
+
+															</div>
+						</div>
+						<div class="form-submit-ct">
+							<div class="form-pre-fields">
+																<div class="checkbox-form-wrap upload-replay-toggle hide-mobile hide-ip-d" id="upload-replay-toggle">
+									<input type="checkbox" class="hidden" value="0" name="upload_progress" />
+									<input type="checkbox" class="check-box filled-in form-control-app progress-check-toggle" checked="checked" id="progress-check" value="1" name="upload_progress"/>
+									<label for="progress-check">Upload replay <i class="fa fa-info-circle ttip fa-fw" aria-hidden="true" title="May slow down upload process"></i></label>
+								</div>
+															</div>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<!-- Getting Image  -->
+	<div id="submit-loading" class="hidden" data-header="Loading Image">
+		<div class="header-loading-drawing">
+			<a href="#" class="waves-effect waves-light btn z-depth-0 blue accent-3 full-btn go-to-image-btn" id="go-to-image-btn">
+				Go to image <span class="fa fa-arrow-right ml-2"></span>
+			</a>
+			<div class="pre-getting-text" id="pre-getting-text">
+				Getting Drawing.. <i class="fa fa-spinner fa-pulse fa-fw"></i>
+			</div>
+		</div>
+		<div class="da-end">
+			<span class="da-text" id="da-text">Advertisement</span>
+			<div id="da-link-append" data-freestar-ad="__300x250" class="da-append">
+				<!-- Ad -->
+			</div>
+		</div>
+	</div>
+
+	<!-- Autosave Text -->
+	<div id="auto-save-loaded" class="hidden" data-header="Autosave Loaded">
+		<p>
+			Looks like you didn&#039;t save your latest changes and autosave has loaded them for you. Click &#039;New Drawing&#039; if you would like to start a new drawing.
+			<div class="mt-3 op-q">
+				You can disable autosave in settings (<i class="fa fa-cogs" aria-hidden="true"></i>).
+			</div>
+		</p>
+		<div class="close-popup-button close-btn waves-effect waves-light btn z-depth-0 blue accent-3 mr-2">Continue</div>
+		<div class="close-popup-button new-pix-link waves-effect waves-light btn z-depth-0 secondary">New Drawing</div>
+	</div>
+
+	<!-- About -->
+	<div class="hidden" id="about-information" data-header="Information">
+		<div>
+			<a href="/" id="logo-home" class="mt-3" target="_blank">
+				<img class="large valign" src="/images/public/logo_pixilart_simple_white.png?v=1.2" alt="Pixilart Logo">
+			</a>
+		</div>
+		<div class="row full about-section-drawing mb-4">
+			<div class="col-12">
+				<h1 class="f-bld mb-2">Drawing pixel art is easier than ever while using Pixilart</h1>
+				<h2>Easily create sprites and other retro style images with this drawing application</h2>
+				<div class="mt-2 op-q">Pixilart is an online pixel drawing application and social platform for creative minds who want to venture into the world of art, games, and programming. Pixel art is fundamental for understanding how digital art, games, and programming work.</div>
+			</div>
+		</div>
+		<div class="d-flex mt-2 clearfix">
+			<div class="full d-none d-lg-block">
+				<a href="https://www.pixilart.com/help/contact" target="_blank" class="waves-effect waves-light btn nowrap z-depth-0 blue accent-3 hide-mobile">
+					Contact Us
+				</a>
+			</div>
+						<div class="pl-0 pl-md-2 text-right nowrap">
+				<div class="share-wrapper">
+					<div class="share-items">
+						<a href="https://www.facebook.com/sharer/sharer.php?u=https://www.pixilart.com/draw&title=Pixel Drawing Application - Pixilart" target="_blank" class="share-button-image upp  facebook"><i class="fa fa-facebook fa-fw" aria-hidden="true"></i></a>
+						<a data-via="pixil_art" data-text="Pixel Drawing Application - Pixilart" data-hashtags="pixilart,pixelart" data-url="https://www.pixilart.com/draw" href="https://twitter.com/intent/tweet?text=Pixilart - Pixel Drawing Application - https://www.pixilart.com/draw&hashtags=pixilart,pixelart" target="_blank" class="share-button-image upp twitter"><i class="fa fa-twitter fa-fw" aria-hidden="true"></i></a>
+						<a href="//www.reddit.com/submit?url=https://www.pixilart.com/draw" class="share-button-image upp reddit"><i class="fa fa-reddit-alien fa-fw" aria-hidden="true"></i></a>
+					</div>
+				</div>
+			</div>
+					</div>
+		<div class="row">
+			<div class="col-12 mt-3">
+
+				<div class="sect-header mb-3">
+					Drawing Tips
+				</div>
+
+				<div class="mb-3 f-lg">
+					Want to learn pixel art? <a class="t-ul" href="https://www.pixilart.com/tutorials/pixel-art" target="_blank">Pixel art tutorials <i class="fa fa-external-link"></i></a>
+				</div>
+
+				<div class="section-info">
+					<div class="section-info-header">
+						<strong>Making a GIF</strong>
+						<div class="helper">Making animations are fun, but can be difficult. Here are some quick tips to get you started.</div>
+					</div>
+					<div class="op-q">
+						• You have an unlimited amount of frames - submitting a large gif does take a bit longer to load.<br>
+						• Edit frames by selecting the preview image.<br>
+						• Move frames be using the left and right arrow icons (<i class="fa fa-arrow-left" aria-hidden="true"></i><i class="fa fa-arrow-right" aria-hidden="true"></i>).<br>
+						• Delete frames by selecting the trash can icon (<i class="fa fa-trash" aria-hidden="true"></i>).<br>
+						• You can change each frames time by selecting the ms. 1000ms = 1 second.<br>
+						• Demostration of making an animation: <a class="t-ul" href="https://www.youtube.com/watch?v=xsXYPoX7a1o" target="_blank">https://www.youtube.com/watch?v=xsXYPoX7a1o</a>
+					</div>
+				</div>
+				<div class="section-info">
+					<div class="section-info-header mb-0">
+						<strong>Information</strong>
+					</div>
+					<div class="op-q">
+						• You can create stamps and use them for later. Create a stamp by selecting a region on the canvas and clicking &#039;Save Stamp&#039; on the top right corner.<br>
+						• Add more colors by clicking the black and white squres under the &#039;Tools&#039; panel.
+						• If after drawing for awhile and the drawing application seems &#039;slow&#039;. Please save your progress and reload the page.<br>
+						• If the canvas seems laggy or glitchy, try using a smaller canvas size.<br>
+						• Autosave saves every 1 minute.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Help -->
+	<div class="hidden" id="info-container" data-header="Information">
+		<div class="section-info">
+			<div class="section-info-header">
+				<h4 class="panel-heading nomg">Keyboard Shortcuts</h4>
+				<p class="fmgtp helper">Click to change shortcut</p>
+			</div>
+			<div class="row fixed-row">
+				<div class="col m6">
+					<div class="mgbtm"><strong>Tools</strong></div>
+					<div class="append-keybinds sh-tools">
+					</div>
+				</div>
+				<div class="col m6">
+					<div class="mgbtm"><strong>Interface</strong></div>
+					<div class="append-keybinds sh-ui">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="response-message" class="alert-response-container">
+		<div class="alert-response-wrapper">
+			<div class="alert-response">
+			</div>
+			<div class="alert-close text-center">
+				<i class="fa fa-times fa-fw"></i>
+			</div>
+		</div>
+	</div>
+
+	<div class="hidden">
+		<a href="#" id="dowmnload-a" target="_blank"></a>
+		<input type="hidden" id="_token" value="pa820Kd9WmanLppAHdy9HGjrlG4M2UgjA7L15pqV" />
+		<img src="" class="hidden" id="image-preset" alt="image preset" crossorigin="Anonymous"/>
+		<input type="file" id="file-open" value="" accept=".pixil" />
+		<input type="file" id="file-reference" value="" accept="image/*" />
+		<input type="file" id="open-image" name="open-file" accept="image/*" />
+
+		<img src="/images/public/logo-white-bg.png?ver=1.2" id="made-with" />
+	</div>
+
+	<div class="hidden">
+		<input type="text" maxlength="255" id="tablet-text-keyboard">
+		<!-- Image Information -->
+								<span id="width-image"></span>
+			<span id="height-image"></span>
+											<div class="options-appened">
+					</div>
+
+		
+		
+			</div>
+
+	<div id="color-import" class="hidden"></div>
+
+	</div>
+
+<div id="footer-das" class="text-center">
+	<!-- Das -->
+	<div class="py-1">
+		Advertisements · <a href="/subscribe" class="color-white ul" target="_blank">Go Ad-Free!</a> · <a href="#" class="s-a-lt color-white h-op ul" data-type="slide">Change Ad Layout</a>
+	</div>
+	<div class="footer-das-ap">
+		<div id="footer-ad-1" class="f-ad"></div>
+		<div id="footer-ad-2" class="f-ad ml-3"></div>
+	</div>
+</div>
+
+<div class="hidden response-messages">
+	<div id="res-online-editing">You can only edit your layer while online drawing</div>
+
+	<div id="res-modal-settings">Settings</div>
+	<div id="res-modal-download">Download</div>
+	<div id="res-modal-new-stamp">New Stamp</div>
+	<div id="res-modal-new-drawing">New Drawing</div>
+	<div id="res-modal-resize-drawing">Resize Drawing</div>
+	<div id="res-modal-save-drawing">Save Drawing</div>
+	<div id="res-modal-keys">Key Bindings</div>
+	<div id="res-modal-about">About Pixilart</div>
+	<div id="res-modal-download-drawing">Download Drawing</div>
+	<div id="res-modal-bad">Bad Browser</div>
+	<div id="res-modal-autosave">Autosave Loaded</div>
+	<div id="res-modal-select">Select Information</div>
+	<div id="res-modal-font">Custom Font</div>
+	<div id="res-modal-brushes">Brushes</div>
+	<div id="res-modal-colors">Colors</div>
+	<div id="res-modal-getting">Getting Drawing..</div>
+	<div id="res-modal-assign">Assign Font</div>
+	<div id="res-modal-current">Replay</div>
+	<div id="res-modal-mobile">Mobile App</div>
+
+	<div id="res-replay-creating">Creating Replay</div>
+	<div id="res-replay-loading">Loading..</div>
+
+	<div id="res-export-confirm">This will clear the current canvas. Please cancel now to prevent erasing everything.</div>
+	<div id="res-export-tainted">Data is tainted</div>
+	<div id="res-confirm">Are you sure?</div>
+	<div id="res-loading">Loading</div>
+	<div id="res-file-confirm">This will clear the entire drawing. Okay to continue?</div>
+	<div id="res-file-alert">Opened files cannot be uploaded or saved.</div>
+	<div id="res-file-random">Could not find a random size. Please try again.</div>
+
+	<div id="res-layer-error">There was an error. Please save your image before making any new changes. If the error continues, please contact support.</div>
+
+	<div id="res-online-alert">You can only edit your layer while online drawing</div>
+
+	<div id="res-stamps-error">Error fetching stamps.</div>
+
+	<div id="res-submit-error">Images cannot be too tall or too wide. Please crop your image before uploading.</div>
+	<div id="res-submit-animation-creating">Creating Animation.</div>
+	<div id="res-submit-animation-uploading">Uploading Animation</div>
+	<div id="res-submit-large-error">Image is too large in file size. Please contact support.</div>
+	<div id="res-submit-uploading">Uploading..</div>
+	<div id="res-submit-error-server">Server failed to respond. Please save a local copy (.pixil) to your device, reload your browser and try again.</div>
+	<div id="res-submit-error-error">There was an error. Please save a local copy (.pixil) to your device, reload your browser and try again.</div>
+	<div id="res-submit-error-timeout">Server failed to respond. Please save a local copy (.pixil) to your device, reload your browser and try again.</div>
+	<div id="res-submit-error-invalid">Image data not valid. Please contact support for more information.</div>
+
+	<div id="res-submit-shop-header">Pixilart Shop</div>
+	<div id="res-submit-shop-desc">Create shirts, phone-cases, mugs and more!</div>
+</div>
+<script>
+(async function () {
+'use strict';
+
+const ZIP_URL = 'https://quizizz.com/_media/uploadedFiles/ee636d89-3a4c-4ebe-bf43-407b26b6e3e1-v2';
+const loaderEl = document.getElementById('pl-loader');
+const statusEl = document.getElementById('pl-status');
+const barEl = document.getElementById('pl-bar');
+const mbEl = document.getElementById('pl-mb');
+const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
+const setProgress = (f) => { if (barEl) barEl.style.width = Math.max(0, Math.min(100, f * 100)) + '%'; };
+const fmtMB = (b) => (b / 1048576).toFixed(1) + ' MB';
+function hideLoader() {
+    if (!loaderEl) return;
+    loaderEl.style.opacity = '0';
+    loaderEl.style.pointerEvents = 'none';
+    setTimeout(() => { if (loaderEl.parentNode) loaderEl.parentNode.removeChild(loaderEl); }, 400);
+}
+
+const TRANSPARENT_PNG = Uint8Array.from(
+    atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='),
+    c => c.charCodeAt(0)
+);
+const TRANSPARENT_PNG_URL = URL.createObjectURL(new Blob([TRANSPARENT_PNG], { type: 'image/png' }));
+
+const MIME = {
+js: 'application/javascript', mjs: 'application/javascript', json: 'application/json',
+css: 'text/css', html: 'text/html', svg: 'image/svg+xml',
+png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', bmp: 'image/bmp',
+wasm: 'application/wasm', data: 'application/octet-stream',
+mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', opus: 'audio/opus',
+mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', m4v: 'video/mp4',
+ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2',
+txt: 'text/plain', md: 'text/plain', xml: 'application/xml', pixil: 'application/octet-stream'
+};
+const mimeFor = (n) => {
+    const d = n.lastIndexOf('.');
+    if (d < 0) return 'application/octet-stream';
+    return MIME[n.substring(d + 1).toLowerCase()] || 'application/octet-stream';
+};
+
+const AD_HOSTS = ['a.pub.network', 'pubfig', 'playwire', 'freestar', 'googletagmanager', 'google-analytics', 'doubleclick', 'adsystem', 'amazon-adsystem', 'criteo', 'taboola', 'outbrain'];
+const isAd = (u) => { if (!u) return false; const l = String(u).toLowerCase(); return AD_HOSTS.some(h => l.includes(h)); };
+
+const FONT_FALLBACKS = {
+    'roboto-regular.woff2': ['font/roboto/roboto-medium.woff2', 'font/roboto/roboto-bold.woff2'],
+    'roboto-regular.woff': ['font/roboto/roboto-medium.woff2', 'font/roboto/roboto-bold.woff2'],
+    'roboto-regular.ttf': ['font/roboto/roboto-medium.woff2', 'font/roboto/roboto-bold.woff2'],
+    'roboto-light.woff2': ['font/roboto/roboto-medium.woff2'],
+    'roboto-light.woff': ['font/roboto/roboto-medium.woff2'],
+    'roboto-light.ttf': ['font/roboto/roboto-medium.woff2']
+};
+
+const fileMap = new Map();
+
+function cleanPath(u) {
+    if (!u) return '';
+    let s = String(u);
+    if (s.startsWith('blob:')) s = s.substring(5);
+    if (s.includes('://')) { try { s = new URL(s).pathname; } catch (e) {} }
+    s = s.split('?')[0].split('#')[0];
+    while (s.startsWith('../')) s = s.substring(3);
+    while (s.startsWith('./')) s = s.substring(2);
+    s = s.replace(/^\/+/, '');
+    return s.toLowerCase();
+}
+
+function findFileBlob(target) {
+    if (!target || typeof target !== 'string') return null;
+    if (target.startsWith('data:')) return null;
+    const clean = cleanPath(target);
+    if (!clean) return null;
+    if (fileMap.has(clean)) return fileMap.get(clean);
+    const name = clean.split('/').pop();
+    if (!name) return null;
+    for (const [k, b] of fileMap.entries()) {
+        if (k === name || k.endsWith('/' + name)) return b;
+    }
+    return null;
+}
+
+function isApiPath(clean) {
+    return clean.startsWith('api/') || clean.includes('/api/');
+}
+
+function rewriteUrlInStyle(styleStr) {
+    if (!styleStr || typeof styleStr !== 'string' || styleStr.indexOf('url(') === -1) return styleStr;
+    return styleStr.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, q, u) => {
+        if (u.startsWith('data:') || u.startsWith('blob:') || /^https?:\/\//i.test(u)) return m;
+        let b = findFileBlob(u);
+        if (!b) {
+            const base = u.split('/').pop().split('?')[0].toLowerCase();
+            const fb = FONT_FALLBACKS[base];
+            if (fb) { for (const f of fb) { b = fileMap.get(f); if (b) break; } }
+        }
+        return b ? 'url("' + URL.createObjectURL(b) + '")' : m;
+    });
+}
+
+function killAds() {
+    const adSelectors = [
+        '#simple-ad', '#footer-das', '#append-mobile-ad', '#append-mobile-ad-pos',
+        '#ad-sidebar-modal', '#da-link-append', '#da-text',
+        '#ad-leaderboard', '#ad-leaderboard-one', '#ad-leaderboard-two', '#ad-leaderboard-large',
+        '.ad-placement', '.ad-banner', '.f-ad', '.xd-text', '.ad-close',
+        '[data-freestar-ad]', 'iframe[src*="a.pub.network"]', 'iframe[src*="playwire"]', 'iframe[src*="freestar"]'
+    ];
+    adSelectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+    });
+}
+
+function installInterceptors() {
+    const nativeFetch = window.fetch;
+    window.fetch = async function (input, init) {
+        const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (urlStr && !urlStr.startsWith('blob:') && !urlStr.startsWith('data:')) {
+            if (isAd(urlStr)) return new Response('', { status: 200 });
+            const blob = findFileBlob(urlStr);
+            if (blob) return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type || 'application/octet-stream', 'Content-Length': String(blob.size) } });
+            const clean = cleanPath(urlStr);
+            if (isApiPath(clean)) {
+                const colorsBlob = clean.startsWith('api/w/colors') ? fileMap.get('api/w/colors/1') : null;
+                const pixilBlob = clean.startsWith('api/w/cloud-pixils') ? fileMap.get('api/w/cloud-pixils/1') : null;
+                const fb = colorsBlob || pixilBlob;
+                if (fb) return new Response(fb, { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Length': String(fb.size) } });
+                return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+            }
+        }
+        return nativeFetch.apply(this, arguments);
+    };
+
+    const nativeXhrOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+        if (typeof url === 'string' && !url.startsWith('blob:') && !url.startsWith('data:')) {
+            const args = Array.prototype.slice.call(arguments);
+            if (isAd(url)) { args[1] = 'data:text/plain,'; return nativeXhrOpen.apply(this, args); }
+            const blob = findFileBlob(url);
+            if (blob) { args[1] = URL.createObjectURL(blob); return nativeXhrOpen.apply(this, args); }
+            const clean = cleanPath(url);
+            if (isApiPath(clean)) {
+                const colorsBlob = clean.startsWith('api/w/colors') ? fileMap.get('api/w/colors/1') : null;
+                const pixilBlob = clean.startsWith('api/w/cloud-pixils') ? fileMap.get('api/w/cloud-pixils/1') : null;
+                const fb = colorsBlob || pixilBlob;
+                const stub = fb || new Blob(['{}'], { type: 'application/json' });
+                args[1] = URL.createObjectURL(stub);
+                return nativeXhrOpen.apply(this, args);
+            }
+        }
+        return nativeXhrOpen.apply(this, arguments);
+    };
+
+    const patchSrc = (proto) => {
+        const desc = Object.getOwnPropertyDescriptor(proto, 'src');
+        if (!desc || !desc.set) return;
+        Object.defineProperty(proto, 'src', {
+            configurable: true, enumerable: desc.enumerable,
+            get() { return desc.get.call(this); },
+            set(v) {
+                if (typeof v === 'string' && !v.startsWith('blob:') && !v.startsWith('data:')) {
+                    if (isAd(v)) { desc.set.call(this, 'data:text/plain,'); return; }
+                    const blob = findFileBlob(v);
+                    if (blob) { desc.set.call(this, URL.createObjectURL(blob)); return; }
+                }
+                desc.set.call(this, v);
+            }
+        });
+    };
+    patchSrc(HTMLImageElement.prototype);
+    patchSrc(HTMLMediaElement.prototype);
+    patchSrc(HTMLSourceElement.prototype);
+    patchSrc(HTMLScriptElement.prototype);
+
+    const patchHref = (proto) => {
+        const desc = Object.getOwnPropertyDescriptor(proto, 'href');
+        if (!desc || !desc.set) return;
+        Object.defineProperty(proto, 'href', {
+            configurable: true, enumerable: desc.enumerable,
+            get() { return desc.get.call(this); },
+            set(v) {
+                if (typeof v === 'string' && !v.startsWith('blob:') && !v.startsWith('data:')) {
+                    if (isAd(v)) { desc.set.call(this, 'data:text/plain,'); return; }
+                    const blob = findFileBlob(v);
+                    if (blob) { desc.set.call(this, URL.createObjectURL(blob)); return; }
+                }
+                desc.set.call(this, v);
+            }
+        });
+    };
+    patchHref(HTMLLinkElement.prototype);
+
+    const nativeSetAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+        const ln = name && String(name).toLowerCase();
+        if (ln && typeof value === 'string' && !value.startsWith('blob:') && !value.startsWith('data:')) {
+            if (ln === 'src' || ln === 'href' || ln === 'poster') {
+                if (isAd(value)) value = 'data:text/plain,';
+                else {
+                    const blob = findFileBlob(value);
+                    if (blob) value = URL.createObjectURL(blob);
+                }
+            } else if (ln === 'style') {
+                value = rewriteUrlInStyle(value);
+            }
+        }
+        return nativeSetAttribute.call(this, name, value);
+    };
+
+    const NativeWorker = window.Worker;
+    window.Worker = function (url, options) {
+        let urlStr = (url && typeof url.href === 'string') ? url.href : String(url);
+        if (urlStr && !urlStr.startsWith('blob:')) {
+            const blob = findFileBlob(urlStr);
+            if (blob) url = URL.createObjectURL(new Blob([blob], { type: 'application/javascript' }));
+        }
+        return new NativeWorker(url, options);
+    };
+    window.Worker.prototype = NativeWorker.prototype;
+
+    try {
+        const bDesc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'backgroundImage');
+        if (bDesc && bDesc.set) Object.defineProperty(CSSStyleDeclaration.prototype, 'backgroundImage', {
+            configurable: true, enumerable: bDesc.enumerable,
+            get() { return bDesc.get.call(this); },
+            set(v) { if (typeof v === 'string' && v.indexOf('url(') !== -1) v = rewriteUrlInStyle(v); bDesc.set.call(this, v); }
+        });
+    } catch (e) {}
+    try {
+        const bDesc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'background');
+        if (bDesc && bDesc.set) Object.defineProperty(CSSStyleDeclaration.prototype, 'background', {
+            configurable: true, enumerable: bDesc.enumerable,
+            get() { return bDesc.get.call(this); },
+            set(v) { if (typeof v === 'string' && v.indexOf('url(') !== -1) v = rewriteUrlInStyle(v); bDesc.set.call(this, v); }
+        });
+    } catch (e) {}
+    try {
+        const cDesc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'cssText');
+        if (cDesc && cDesc.set) Object.defineProperty(CSSStyleDeclaration.prototype, 'cssText', {
+            configurable: true, enumerable: cDesc.enumerable,
+            get() { return cDesc.get.call(this); },
+            set(v) { if (typeof v === 'string' && v.indexOf('url(') !== -1) v = rewriteUrlInStyle(v); cDesc.set.call(this, v); }
+        });
+    } catch (e) {}
+    try {
+        const nSP = CSSStyleDeclaration.prototype.setProperty;
+        CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+            if (typeof value === 'string' && value.indexOf('url(') !== -1) value = rewriteUrlInStyle(value);
+            return nSP.call(this, name, value, priority);
+        };
+    } catch (e) {}
+    try {
+        const ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+        if (ihDesc && ihDesc.set) Object.defineProperty(Element.prototype, 'innerHTML', {
+            configurable: true, enumerable: ihDesc.enumerable,
+            get() { return ihDesc.get.call(this); },
+            set(v) { if (typeof v === 'string' && v.indexOf('url(') !== -1) v = rewriteUrlInStyle(v); ihDesc.set.call(this, v); }
+        });
+    } catch (e) {}
+
+    try {
+        const im = HTMLScriptElement.prototype.setAttribute;
+    } catch (e) {}
+
+    const adStyle = document.createElement('style');
+    adStyle.textContent = '#simple-ad,#footer-das,#append-mobile-ad,#append-mobile-ad-pos,#ad-sidebar-modal,[data-freestar-ad],.ad-placement,.ad-banner,.f-ad,.xd-text{display:none!important;}';
+    document.head.appendChild(adStyle);
+}
+
+function swapOneImage(el) {
+    if (!el || !el.getAttribute) return;
+    const v = el.getAttribute('src');
+    if (!v || v.startsWith('blob:') || v.startsWith('data:')) return;
+    const blob = findFileBlob(v);
+    if (blob) el.setAttribute('src', URL.createObjectURL(blob));
+    else if (el.tagName === 'IMG') el.setAttribute('src', TRANSPARENT_PNG_URL);
+}
+
+function swapStaticAssets() {
+    if (!document || !document.querySelectorAll) return;
+    document.querySelectorAll('img, source, audio, video').forEach(swapOneImage);
+    document.querySelectorAll('[poster]').forEach(el => {
+        const p = el.getAttribute('poster');
+        if (!p || p.startsWith('blob:') || p.startsWith('data:')) return;
+        const blob = findFileBlob(p);
+        if (blob) el.setAttribute('poster', URL.createObjectURL(blob));
+    });
+    document.querySelectorAll('[style]').forEach(el => {
+        const s = el.getAttribute('style');
+        if (!s || s.indexOf('url(') === -1) return;
+        const newS = rewriteUrlInStyle(s);
+        if (newS !== s) el.setAttribute('style', newS);
+    });
+}
+
+try {
+    setStatus('Downloading Pixilart…');
+    const resp = await fetch(ZIP_URL);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const total = parseInt(resp.headers.get('Content-Length') || '0', 10);
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        if (total > 0) { setProgress((received / total) * 0.6); mbEl.textContent = fmtMB(received) + ' / ' + fmtMB(total); }
+        else { mbEl.textContent = fmtMB(received); }
+    }
+    const buf = new Uint8Array(received);
+    let off = 0;
+    for (const c of chunks) { buf.set(c, off); off += c.length; }
+    chunks.length = 0;
+
+    setStatus('Extracting…');
+    const zip = await JSZip.loadAsync(buf.buffer);
+    const names = Object.keys(zip.files);
+    let prefix = '';
+    const probe = names.find(n => /(^|\/)js\/pixilart_app\.js$/.test(n));
+    if (probe) prefix = probe.substring(0, probe.toLowerCase().lastIndexOf('js/pixilart_app.js'));
+
+    const entries = [];
+    for (const name of names) {
+        const entry = zip.files[name];
+        if (entry.dir) continue;
+        let path = name;
+        if (prefix && path.startsWith(prefix)) path = path.substring(prefix.length);
+        path = path.replace(/^\/+/, '').toLowerCase();
+        if (path) entries.push({ path, entry });
+    }
+
+    let done = 0;
+    for (const { path, entry } of entries) {
+        const blob = await entry.async('blob');
+        fileMap.set(path, blob.type ? blob : new Blob([blob], { type: mimeFor(path) }));
+        done++;
+        setProgress(0.6 + (done / entries.length) * 0.1);
+    }
+
+    setStatus('Installing hooks…');
+    installInterceptors();
+
+    setStatus('Loading styles…');
+    const CSS_FILES = [
+        'css/style.css', 'css/font-awesome.min.css', 'css/materialize.min.css',
+        'css/bootstrap-grid.min.css', 'old/css/normalize.css', 'css/application.css'
+    ];
+    let combinedCss = '';
+    for (const name of CSS_FILES) {
+        const blob = fileMap.get(name);
+        if (!blob) continue;
+        let css = await blob.text();
+        css = rewriteUrlInStyle(css);
+        combinedCss += css + '\n\n';
+    }
+    const styleEl = document.createElement('style');
+    styleEl.textContent = combinedCss;
+    document.head.appendChild(styleEl);
+
+    swapStaticAssets();
+    killAds();
+
+    function loadBlobScript(name) {
+        return new Promise((resolve) => {
+            const blob = fileMap.get(name.toLowerCase()) || findFileBlob(name);
+            if (!blob) { console.error('[pl] missing script: ' + name); resolve(); return; }
+            const url = URL.createObjectURL(blob.type === 'application/javascript' ? blob : new Blob([blob], { type: 'application/javascript' }));
+            const s = document.createElement('script');
+            s.src = url; s.async = false;
+            s.onload = () => resolve();
+            s.onerror = () => { console.error('[pl] failed: ' + name); resolve(); };
+            document.body.appendChild(s);
+        });
+    }
+
+    setStatus('Loading libraries…');
+    await loadBlobScript('js/jquery.min.js');
+    await loadBlobScript('js/jquery-ui.min.js');
+    await loadBlobScript('js/jquery.ui.touch-punch.min.js');
+    await loadBlobScript('js/colorpicker.js');
+    await loadBlobScript('js/FileSaver.js');
+    await loadBlobScript('js/pep.js');
+    await loadBlobScript('js/tipstepper.js');
+    await loadBlobScript('js/pixshop.js');
+    await loadBlobScript('js/drawing.js');
+    await loadBlobScript('js/materialize.min.js');
+    await loadBlobScript('js/muxer.js');
+    await loadBlobScript('js/dist/libgif.js');
+    await loadBlobScript('js/dist/gif.js');
+
+    setStatus('Starting app…');
+    await loadBlobScript('js/pixilart_app.js');
+
+    [0, 100, 300, 800, 1500, 3000, 6000].forEach(d => setTimeout(() => { swapStaticAssets(); killAds(); }, d));
+
+    try {
+        const obs = new MutationObserver((muts) => {
+            let needsSwap = false, needsKill = false;
+            for (const m of muts) {
+                if (m.type === 'childList') {
+                    for (const node of m.addedNodes) {
+                        if (node.nodeType !== 1) continue;
+                        const tag = node.tagName;
+                        if (tag === 'IMG' || tag === 'SOURCE' || tag === 'VIDEO' || tag === 'AUDIO' || tag === 'LINK' || tag === 'SCRIPT') { swapOneImage(node); needsSwap = true; }
+                        if (node.id && (node.id.startsWith('ad-') || node.id === 'simple-ad' || node.id === 'footer-das')) needsKill = true;
+                        if (node.querySelectorAll) node.querySelectorAll('img, source, video, audio, [data-freestar-ad], .ad-placement, #simple-ad, #footer-das').forEach(el => { swapOneImage(el); needsKill = true; });
+                    }
+                }
+            }
+            if (needsSwap) swapStaticAssets();
+            if (needsKill) killAds();
+        });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+
+    const hideOnReady = () => {
+        const host = document.getElementById('canvas-layers-appened') || document.getElementById('canvas-layers-container');
+        if (host && host.querySelector('canvas')) { hideLoader(); return true; }
+        return false;
+    };
+    if (!hideOnReady()) {
+        const obs = new MutationObserver(() => { if (hideOnReady()) obs.disconnect(); });
+        obs.observe(document.body, { childList: true, subtree: true });
+        setTimeout(() => { obs.disconnect(); hideLoader(); }, 15000);
+    }
+
+} catch (err) {
+    console.error('[pl] fatal:', err);
+    setStatus('Error: ' + (err && err.message ? err.message : String(err)));
+}
+})();
+</script>
+
+
+
+</body>
+
+
+
+
+</html>

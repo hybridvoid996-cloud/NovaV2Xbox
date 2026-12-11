@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="https://cdn.jsdelivr.net/gh/daknux/html@main/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Natural Disaster Survival (Ro16)</title>
+    <link rel="icon" href="data:,">
+    <style>
+  html, body {
+    margin:0; padding:0; width:100vw; height:100vh;
+    overflow:hidden; background:#000; color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:rgba(0,0,0,0);
+  }
+  canvas:focus { outline:none; }
+  #canvas {
+    width:100vw; height:100vh; display:block;
+    position:absolute; left:0; top:0; background:#000; outline:none;
+  }
+  #loader {
+    position:fixed; inset:0; z-index:9999;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:#000; color:#fff;
+    transition:opacity .4s ease;
+  }
+  #loader .spinner {
+    width:50px; height:50px; border-radius:50%;
+    border:4px solid rgba(255,255,255,0.1);
+    border-left-color:#09f;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #loader .status {
+    margin-top:16px; font-size:14px; opacity:0.85;
+    min-height:18px; text-align:center; padding:0 20px;
+  }
+  #loader .bar-wrap {
+    margin-top:20px;
+    width:260px; height:8px;
+    background:rgba(255,255,255,0.1);
+    border-radius:4px; overflow:hidden;
+  }
+  #loader .bar {
+    height:100%; width:0%; background:#09f;
+    transition:width .15s linear;
+  }
+  #loader .mb {
+    margin-top:6px; font-size:12px; opacity:0.5;
+    font-variant-numeric:tabular-nums;
+  }
+</style>
+</head>
+<body>
+    <canvas id="canvas" oncontextmenu="return false" tabindex="-1"></canvas>
+    <div id="loader">
+      <div class="spinner"></div>
+      <div class="status" id="loaderStatus">Preparing…</div>
+      <div class="bar-wrap"><div class="bar" id="loaderBar"></div></div>
+      <div class="mb" id="loaderMB"></div>
+    </div>
+
+<script>
+alert("This game uses threads to run and requires COOP/COEP headers to function properly.\n\nIt will not work when opened as a single file or on websites that do not support these headers.\n\nFor the best experience, please play using the main website:\n\nhttps://daknux.github.io/");
+</script>
+    <script>
+        const ZIP_URL = 'https://quizizz.com/_media/uploadedFiles/582d23b5-4fb5-41ff-b4de-5c7f6376db57-v2';
+        const loading = document.getElementById('loader');
+        const statusText = document.getElementById('loaderStatus');
+        const detail = document.getElementById('loaderMB');
+        const fill = document.getElementById('loaderBar');
+        const nativeFetch = window.fetch.bind(window);
+        const assets = new Map();
+        const mb = n => (n / 1048576).toFixed(1) + ' MB';
+
+        function progress(text, percent, extra = '') {
+            statusText.textContent = text;
+            fill.style.width = Math.max(0, Math.min(100, percent)) + '%';
+            detail.textContent = extra;
+        }
+
+        function fail(error) {
+            loading.style.display = 'flex';
+            loading.style.opacity = '1';
+            loading.style.pointerEvents = 'auto';
+            document.querySelector('#loader .spinner').style.display = 'none';
+            statusText.textContent = 'Unable to start WebBlox';
+            detail.textContent = String(error.message || error);
+            console.error('[WebBlox]', error);
+        }
+
+        function resolveAsset(value) {
+            const raw = typeof value === 'string' ? value : value && (value.url || value.href);
+            if (!raw || /^(blob:|data:)/i.test(raw)) return null;
+            const path = raw.split(/[?#]/)[0].replace(/\\/g, '/');
+            return assets.get(path.split('/').pop().toLowerCase()) || null;
+        }
+
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Script failed: ' + url));
+                document.head.appendChild(script);
+            });
+        }
+
+        async function download() {
+            const response = await nativeFetch(ZIP_URL);
+            if (!response.ok) throw new Error('ZIP download HTTP ' + response.status);
+            const total = Number(response.headers.get('Content-Length')) || 0;
+            if (!response.body) return response.arrayBuffer();
+            const reader = response.body.getReader();
+            const chunks = [];
+            let received = 0;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                received += value.byteLength;
+                progress('Downloading game…', total ? received / total * 35 : 0, mb(received) + (total ? ' / ' + mb(total) : ''));
+            }
+            return new Blob(chunks).arrayBuffer();
+        }
+
+        async function start() {
+            await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+            const buffer = await download();
+            progress('Extracting…', 35);
+            const zip = await JSZip.loadAsync(buffer);
+            const types = { 'rblx.data': 'application/octet-stream', 'rblx.js': 'application/javascript', 'rblx.wasm': 'application/wasm', 'webblox.png': 'image/png' };
+            let count = 0;
+            for (const [name, type] of Object.entries(types)) {
+                const entry = Object.values(zip.files).find(file => !file.dir && file.name.split('/').pop().toLowerCase() === name);
+                if (!entry) throw new Error('Missing ZIP entry: ' + name);
+                progress('Extracting ' + name + '...', 35 + count / 4 * 25);
+                const bytes = await entry.async('uint8array', meta => progress('Extracting ' + name + '...', 35 + (count + meta.percent / 100) / 4 * 25));
+                const blob = new Blob([bytes], { type });
+                assets.set(name, { blob, url: URL.createObjectURL(blob) });
+                count++;
+            }
+
+            window.fetch = function (resource, init) {
+                const asset = resolveAsset(resource);
+                if (!asset) return nativeFetch(resource, init);
+                return Promise.resolve(new Response(asset.blob, { headers: { 'Content-Type': asset.blob.type, 'Content-Length': String(asset.blob.size) } }));
+            };
+
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...args) {
+                const asset = resolveAsset(url);
+                return open.call(this, method, asset ? asset.url : url, ...args);
+            };
+
+            if (window.Worker) {
+                const NativeWorker = window.Worker;
+                window.Worker = class extends NativeWorker {
+                    constructor(url, options) {
+                        const asset = resolveAsset(url);
+                        super(asset ? asset.url : url, options);
+                    }
+                };
+            }
+
+            window.Module = {
+                canvas: document.getElementById('canvas'),
+                mainScriptUrlOrBlob: assets.get('rblx.js').blob,
+                locateFile(path, prefix) {
+                    const asset = resolveAsset(path);
+                    return asset ? asset.url : (prefix || '') + path;
+                },
+                print() {},
+                printErr(text) { if (/error|exception|abort/i.test(text)) console.error('[rblx]', text); },
+                setStatus(text) {
+                    if (!text) return;
+                    const match = text.match(/\((\d+)\/(\d+)\)/);
+                    progress(text, match && Number(match[2]) ? 60 + Number(match[1]) / Number(match[2]) * 38 : 60);
+                },
+                onRuntimeInitialized() {
+                    progress('Ready', 100);
+                    loading.style.opacity = '0';
+                    loading.style.pointerEvents = 'none';
+                    setTimeout(() => { loading.style.display = 'none'; }, 500);
+                },
+                onAbort(reason) { fail(new Error('Runtime aborted: ' + reason)); }
+            };
+            document.addEventListener('contextmenu', event => event.preventDefault());
+            progress('Starting game…', 60, crossOriginIsolated ? '' : 'Cross-origin isolation is unavailable on this page.');
+            await loadScript(assets.get('rblx.js').url);
+        }
+
+        window.addEventListener('unhandledrejection', event => {
+            if (loading.style.display !== 'none') fail(event.reason || new Error('Unhandled rejection'));
+        });
+        window.addEventListener('error', event => {
+            if (event.error && loading.style.display !== 'none') fail(event.error);
+        });
+        start().catch(fail);
+    </script>
+</body>
+</html>

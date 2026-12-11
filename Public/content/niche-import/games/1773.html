@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="https://cdn.jsdelivr.net/gh/daknux/html@main/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SprunkiPlayersOfDaHood Chat</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #2a0005;
+    }
+
+    /* ---------- Animated red ocean background ---------- */
+    .ocean {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #2a0005 0%, #7a0010 55%, #c1121f 100%);
+    }
+
+    .wave {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 200%;
+      height: 35vh;
+      min-height: 120px;
+      animation: drift 10s linear infinite;
+    }
+
+    .wave svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wave.w1 { opacity: 0.55; animation-duration: 14s; bottom: -10px; }
+    .wave.w2 { opacity: 0.75; animation-duration: 10s; bottom: -30px; }
+    .wave.w3 { opacity: 1;    animation-duration: 7s;  bottom: -50px; }
+
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ---------- Chat panel ---------- */
+    .chat-panel {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(960px, 94vw);
+      height: 75vh;
+      min-height: 200px;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(20, 0, 4, 0.6);
+      box-shadow: 0 0 30px rgba(255, 30, 60, 0.45);
+      border: 1px solid rgba(255, 60, 80, 0.5);
+    }
+
+    #chattable {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      display: block;
+    }
+
+    /* ---------- Resize handle ---------- */
+    .resize-handle {
+      flex: 0 0 auto;
+      height: 26px;
+      cursor: ns-resize;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(120, 0, 15, 0.85);
+      user-select: none;
+    }
+
+    .resize-handle::before {
+      content: "";
+      width: 56px;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 220, 220, 0.8);
+    }
+
+    .resize-handle:focus-visible {
+      outline: 2px solid #ffb3b3;
+      outline-offset: -2px;
+    }
+
+    @media (max-width: 600px) {
+      .chat-panel {
+        width: 96vw;
+        border-radius: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ocean" aria-hidden="true">
+    <div class="wave w1">
+      <svg viewBox="0 0 2880 320" preserveAspectRatio="none">
+        <path fill="#ff1f3d"
+          d="M0,160 C240,60 480,260 720,160 S1200,60 1440,160 C1680,60 1920,260 2160,160 S2640,60 2880,160 L2880,320 L0,320 Z"/>
+      </svg>
+    </div>
+    <div class="wave w2">
+      <svg viewBox="0 0 2880 320" preserveAspectRatio="none">
+        <path fill="#c1121f"
+          d="M0,180 C240,100 480,280 720,180 S1200,100 1440,180 C1680,100 1920,280 2160,180 S2640,100 2880,180 L2880,320 L0,320 Z"/>
+      </svg>
+    </div>
+    <div class="wave w3">
+      <svg viewBox="0 0 2880 320" preserveAspectRatio="none">
+        <path fill="#7a0010"
+          d="M0,220 C240,140 480,300 720,220 S1200,140 1440,220 C1680,140 1920,300 2160,220 S2640,140 2880,220 L2880,320 L0,320 Z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="chat-panel" id="chatPanel">
+    <iframe
+      id="chattable"
+      src="https://iframe.chat/embed?chat=SprunkiPlayersOfDaHood"
+      frameborder="0"
+      allowfullscreen>
+    </iframe>
+    <div class="resize-handle" id="resizeHandle" role="slider" tabindex="0"
+         aria-label="Resize chat height" aria-orientation="vertical"></div>
+  </div>
+
+  <script src="https://chattable.neocities.org/scripts/main.min.js"></script>
+  <script>
+    chattable.initialize({
+      theme: "Retrowave Red"
+    });
+
+    // ---------- Resizing ----------
+    const panel = document.getElementById("chatPanel");
+    const handle = document.getElementById("resizeHandle");
+    const iframe = document.getElementById("chattable");
+
+    const MIN_H = 200;
+    const STEP = 20;
+
+    function maxHeight() {
+      return window.innerHeight * 0.95;
+    }
+
+    function setHeight(px) {
+      const clamped = Math.max(MIN_H, Math.min(px, maxHeight()));
+      panel.style.height = clamped + "px";
+      return clamped;
+    }
+
+    let dragStartY = 0;
+    let dragStartH = 0;
+    let dragging = false;
+
+    handle.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      dragStartY = e.clientY;
+      dragStartH = panel.getBoundingClientRect().height;
+      handle.setPointerCapture(e.pointerId);
+      iframe.style.pointerEvents = "none";
+      e.preventDefault();
+    });
+
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      setHeight(dragStartH + (e.clientY - dragStartY));
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      iframe.style.pointerEvents = "";
+      if (handle.hasPointerCapture(e.pointerId)) {
+        handle.releasePointerCapture(e.pointerId);
+      }
+    }
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+
+    // Keyboard support: Arrow Up/Down resize the panel
+    handle.addEventListener("keydown", (e) => {
+      const current = panel.getBoundingClientRect().height;
+      if (e.key === "ArrowUp") {
+        setHeight(current - STEP);
+        e.preventDefault();
+      } else if (e.key === "ArrowDown") {
+        setHeight(current + STEP);
+        e.preventDefault();
+      }
+    });
+
+    // Keep the panel within bounds if the window is resized
+    window.addEventListener("resize", () => {
+      if (panel.style.height) {
+        setHeight(parseFloat(panel.style.height));
+      }
+    });
+  </script>
+</body>
+</html>
