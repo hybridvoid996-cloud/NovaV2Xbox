@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=14';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=11';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=11';
 import { MoveFX } from './fx-moves.mjs?v=5';
 import { AwakeFX } from './fx-awake.mjs?v=2';
 import { ArtCard } from './fx-art.mjs?v=4';
@@ -19,7 +19,7 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=10';
+import { createUI } from './ui.mjs?v=11';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -384,9 +384,10 @@ function stepPlayer(dt) {
       const want = moving && !shiftLock ? Math.atan2(dir.x, dir.z) : camYaw + Math.PI, near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
       e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
-      let T = findTarget(e, foes(), M.range, lock && lock.d); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
-      if (T && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
-      e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw }); e.again = null; e.combo = 0;
+      let T = findTarget(e, foes(), M.range, lock && lock.d, M.floor); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
+      const low = T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
+      if (T && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
+      e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.full || (T && !M.free) ? M.cd : M.miss);
       save.add('moves'); if (M.stat && (T || M.full)) save.add(M.stat); if (T) lockOn(T);
       return;

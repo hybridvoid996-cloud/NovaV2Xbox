@@ -77,7 +77,7 @@ export class Online {
   }
   sendMove(m) {
     const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; 
-    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
+    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
   }
   hit(d, o) { if (this.net && d.id) this.net.send({ k: 'hit', to: d.id, ...o }); }
   koed(by) { if (this.net) { this.net.send({ k: 'ko', by: by && by.id || 0 }); this.net.info(); } }
@@ -101,15 +101,16 @@ export class Online {
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
     const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !(e.s >= 0 && e.s <= 10))) return;
     if (T === me) {
-      const floorOk = !fin && e.s === 1, far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' ? 60 : 24);
+      const low = e.m === 'drop' && !e.w && e.s === 3, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
+        justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || (!fin && e.s === 1), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' ? 60 : 24);
       // both grabbed each other at the same moment: the same one wins on both screens
       const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.nid; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
-      if (me.ko > 0 || (fin && me.hp > FIN_DMG) || me.locked || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
+      if (me.ko > 0 || (fin && me.hp > FIN_DMG) || (me.locked && !inIt) || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0 && !justUp && !inIt)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
       g.grabbed();
-    } else if (T && (T.move || T.locked)) { if (fin) return; T = null; }
+    } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
     const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : e.m === 'drop' && e.s === 3 ? { low: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {

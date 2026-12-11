@@ -10,12 +10,13 @@ import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
+// floor = also works on someone lying on the ground
 // free = he goes for it whether or not anyone is there (aim is only who he heads for). full = always costs the whole recharge
 export const MOVES = [
   { kind: 'flurry', name: 'Fang Flurry', cd: 9, miss: 4, range: 8 },
   { kind: 'ghost', name: 'Ghost Kick', cd: 11, miss: 4, range: 70, twice: 3, free: true },
   { kind: 'sling', name: 'Dragon Sling', cd: 12, miss: 12, range: 30, stat: 'slings', free: true, full: true },
-  { kind: 'drop', name: 'Sky Drop', cd: 18, miss: 3, range: 8 },
+  { kind: 'drop', name: 'Sky Drop', cd: 18, miss: 3, range: 8, floor: true },
 ];
 export const AWAKE_MOVES = [
   { kind: 'wall', name: 'Cliff Breaker', cd: 9, miss: 9, range: 24, free: true, full: true },
@@ -25,11 +26,13 @@ export const AWAKE_MOVES = [
 ];
 // gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts
 export const AWAKEN = { max: 100, gain: 0.62, hurt: 0.8, time: 30, punch: 1.6, speed: 1.22, heal: 2 };
-// closest fighter in front. Nobody who is down or just got up, so moves can't be chained on someone forever
+// flat on the ground right now (not still flying, and not already back on their feet)
+export const floored = (t) => t.down > 0 && t.lie > 0.5 && t.grounded && !(t.ko > 0);
+// closest fighter in front. Nobody who is down or just got up, so moves can't be chained on someone forever. floor = people on the ground are fine too
 export function findTarget(a, list, range, locked, floor = false) {
   let best = null, bd = 1e9; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
   for (const t of list) {
-    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !floor : t.guard > 0)) continue;
+    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor && floored(t)) : t.guard > 0)) continue;
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d > range || Math.abs(t.pos.y - a.pos.y) > 6 || (d > 3 && (dx * fx + dz * fz) / d < 0.25)) continue;
     const s = d - (t === locked ? 100 : 0); if (s < bd) { bd = s; best = t; }
@@ -42,6 +45,7 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
   else if (extra && extra.aim) { const dx = extra.aim.pos.x - a.pos.x, dz = extra.aim.pos.z - a.pos.z; if (Math.hypot(dx, dz) > 0.3) a.yaw = Math.atan2(dx, dz); }
   const m = base(a, kind, T, aw); a.vel.set(0, 0, 0); m.camYaw = camYaw; Object.assign(m, extra);
   m.side = Math.sin(camYaw - a.yaw) >= 0 ? 1 : -1;
+  if (T && extra && extra.low) m.y0 = T.yaw;
   if (T && !(extra && extra.second)) hold(T, a.yaw + Math.PI); else if (T) { T.locked = true; T.tumble = T.spinX = 0; T.vel.set(0, 0, 0); }
   if (T) m.p0 = T.pos.clone(); if (m.more) for (const o of m.more) hold(o, a.yaw + Math.PI);
   return m;
@@ -140,7 +144,21 @@ function stepDrop(m, a, dt, ctx, once) {
   const T1 = 0.18, T2 = 0.46, T3 = 0.82, T4 = 1.3, T5 = 1.95, TA = 2.5, T6 = 2.84, TI = aw ? 3.78 : 3.6, TL = TI + 0.38, TE = TL + 0.36, top = aw ? 78 : 52;
   if (!m.X) { m.X = m.p0.clone(); m.X.y = 0; m.gx = ctx.ground(m.X.x, m.X.z); m.gt = -1; }
   const X = m.X, g = m.gx, every = (d) => { const k = Math.floor(t / d); if (k === m.gt) return false; m.gt = k; return true; };
-  if (t < T1) {                                // step in, elbow across the body
+  if (m.low && t < T3) {                       // they're on the ground: grab them by the chest, haul them up, drive a knee in and duck under
+    const TG = 0.2, TU = 0.58, near = out(seg(t, 0, TG)), u = ease(seg(t, TG, TU)), w = seg(t, TU, T3), d = t < TG ? 0.9 : lerp(lerp(0.9, 2.3, u), 2.8, ease(w));
+    if (once('charge')) { fx.glow(a.f.hand.R, 0.8, 3); fx.glow(a.f.hand.L, 0.8, 2.4); w3.ghost(a.f, 0.3, 0x7a35ff, 0.7); }
+    if (t > TG && once('haul')) { const p = V(X.x, g + 0.6, X.z); fx.big.dust(p, 8, 2, 10, 2.8); fx.ring(p, 8, 0.35, 0xffffff); fx.cracks(p, 0.9); w3.wave(p, UP, 1, 6.5, 0.4, 0xb06bff); w3.wave(V(p.x, g + 1.4, p.z), UP, 5, 1.5, 0.34, 0xffffff, { wait: 0.06, vel: V(0, 12, 0) }); mfx.coil(T.f.spin, 0.45, 0.8); fx.debris(p, 8, 0.6); ctx.trail(a, 'armR', 1.8); ctx.shake(0.35); ctx.say('swingBig', 0.8, 0.8); }
+    A.x = t < TG ? lerp(m.a0.x, X.x - f.x * d, near) : X.x - f.x * d; A.z = t < TG ? lerp(m.a0.z, X.z - f.z * d, near) : X.z - f.z * d; A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw; a.spinX = 0;
+    const want = m.yaw + Math.PI, turnBy = Math.atan2(Math.sin(want - m.y0), Math.cos(want - m.y0)); T.yaw = m.y0 + turnBy * ease(seg(t, TG * 0.5, TU)); T.lie = 1 - u; T.spinX = -0.95 * ease(w);
+    T.pos.set(X.x, m.fin ? g : g + 1.15 * u + (1.42 - 1.15) * w + 0.9 * Math.sin(Math.PI * w), X.z);
+    T.override = (P) => { const s = Math.sin(t * 38) * 0.05 * u; P.torso.x = lerp(-0.4, 0.25, u) - 0.6 * w; P.head.x = lerp(-0.4, 0.55, u) - 0.9 * w; P.armL.z = lerp(1.1, 0.35, u) + 0.8 * w; P.armR.z = -P.armL.z; P.armL.x = P.armR.x = lerp(-0.5, -0.15, u) + s; P.armL.b = P.armR.b = 0.5; P.legL.x = lerp(-0.35, 0.25, u) - s; P.legR.x = lerp(0.3, -0.1, u) + s; P.legL.b = 0.6; P.legR.b = 0.4; };
+    const c = near * (1 - u), k = Math.sin(Math.PI * seg(t, TU - 0.08, TU + 0.1)), q = ease(seg(t, TU + 0.08, T3));       // c = bent over them, k = the knee, q = dropping low for the handstand
+    a.override = (P) => { P.bob = -1.15 * c - 1.4 * q; P.torso.x = 1.0 * c - 0.12 * u * (1 - q) + 0.6 * q; P.torso.y = 0.15 * c; P.head.x = -0.35 * c - 0.3 * q; P.armR.x = lerp(-0.75 * near, -1.5, u) + 0.2 * q; P.armL.x = lerp(-0.6 * near, -1.35, u) + 0.2 * q; P.armR.z = 0.18; P.armL.z = -0.18; P.armR.b = 0.1 + 0.5 * k; P.armL.b = 0.15 + 0.5 * k; P.legL.x = -0.9 * c - 1.7 * k - 1.2 * q; P.legL.b = 0.9 * c + 1.8 * k + 0.7 * q; P.legR.x = 0.65 * c + 0.2 * u * (1 - q) - 1.2 * q; P.legR.b = 0.5 * c + 0.7 * q; P.legL.z = 0.22 * c; P.legR.z = -0.22 * c; };
+    if (t > TU && once('knee')) {
+      if (m.fin) { T.lie = T.spinX = 0; T.pos.y = g; ctx.trailEnd(); m.next = T; return true; }                             // nearly out: straight into the finisher, now that they're on their feet
+      ctx.hit(T, 3, false, a); const p = V(X.x - f.x * 0.8, g + 1.1 + H * 0.45, X.z - f.z * 0.8); fx.big.spark(p, 4.5, 0xd9b8ff); w3.wave(p, f, 0.8, 5, 0.3, 0xb06bff); fx.burst(p, 10, 14, PURPLE, 5); ctx.hitstop(0.06); ctx.shake(0.4); ctx.say('hit', 1, 0.75); ctx.trailEnd();
+    }
+  } else if (t < T1) {                         // step in, elbow across the body
     const u = out(t / T1); A.x = lerp(m.a0.x, X.x - f.x * 2.7, u); A.z = lerp(m.a0.z, X.z - f.z * 2.7, u); A.y = ctx.ground(A.x, A.z); T.override = rocked(0, 0.3);
     if (once('charge')) { fx.glow(a.f.hand.R, 0.3, 2.6); mfx.spin.ghost(a.f, 0.3, 0x7a35ff, 0.7); }
     a.override = (P) => { P.torso.y = lerp(-0.7, 0.75, u); P.torso.x = 0.3; P.armR.x = -1.35; P.armR.b = 1.5 * (1 - u * 0.4); P.armR.z = 0.5 * u; P.armL.x = 0.4; P.armL.b = 1; P.legL.x = -0.7; P.legR.x = 0.6; P.bob = -0.35; };
