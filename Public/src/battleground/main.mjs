@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=10';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=19';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=19';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=20';
 import { MoveFX } from './fx-moves.mjs?v=7';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=6';
@@ -26,7 +26,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=14';
+import { Online } from './online.mjs?v=15';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);

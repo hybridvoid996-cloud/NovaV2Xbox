@@ -8,7 +8,7 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=4'
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=3';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=4';
 import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=1';
 export { DOWN, FIN_DMG };
 
@@ -39,7 +39,7 @@ export const floored = (t) => t.down > 0 && t.lie > 0.5 && t.grounded && !(t.ko 
 export function findTarget(a, list, range, locked, floor = false) {
   let best = null, bd = 1e9; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
   for (const t of list) {
-    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor && floored(t)) : t.guard > 0)) continue;
+    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor === 2 ? !(t.ko > 0) : floor && floored(t)) : t.guard > 0)) continue;      // floor 2 = anyone knocked down, still flying or not
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d > range || Math.abs(t.pos.y - a.pos.y) > 6 || (d > 3 && (dx * fx + dz * fz) / d < 0.25)) continue;
     const s = d - (t === locked ? 100 : 0); if (s < bd) { bd = s; best = t; }
