@@ -3,7 +3,7 @@
 // Same rule as everywhere else: a fixed number of each, reused, so nothing piles up.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Dragon } from './dragon3d.mjs?v=4';
+import { Dragon } from './dragon3d.mjs?v=5';
 
 const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}

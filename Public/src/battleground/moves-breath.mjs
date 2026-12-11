@@ -83,7 +83,7 @@ const BEATS = [0.95, 1.3, 1.6, 1.82, 1.96];
 const STRIKES = [hookR, kickL, flip(hookR), flip(kickL), hookR, uppercut(1)], WINDS = [twist, flip(twist), flip(twist), twist, twist, coilUp];
 export function stepBreath(m, a, dt, ctx, once) {
   if (!m.T) return breathRun(m, a, dt, ctx, once);
-  const TO = 2, TC = 2.45, TD = 3.2, TG = 3.5, TR = 3.78, N = 6, IV = 0.31, TS = TR + N * IV, TU = TS + 0.36, TL = TU + 0.9, TV = TL + 0.6, TE = TV + 0.5, TP = TE + 1.1, TF = TP + 0.5, TT = TF + 1.05, TM = TT + 0.75, TB = TM + 0.72, TX = TB + 2.15, TK = TX + 1.15, TN = TK + 1.25, END = TN + 1;
+  const TO = 2, TC = 2.45, TD = 3.2, TG = 3.5, TR = 3.78, N = 6, IV = 0.37, TS = TR + N * IV, TU = TS + 0.36, TL = TU + 0.9, TV = TL + 0.6, TE = TV + 0.5, TP = TE + 1.1, TF = TP + 0.5, TT = TF + 1.05, TM = TT + 0.75, TB = TM + 0.72, TX = TB + 2.15, TK = TX + 1.15, TN = TK + 1.25, END = TN + 1;
   if (m.hit && !m.in) { m.in = true; m.t = TC; }
   const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, T = m.T, f = m.f, W = mfx.spin, sd = m.side, D = awk.dragon;
   if (!m.Y) {
@@ -135,7 +135,7 @@ export function stepBreath(m, a, dt, ctx, once) {
     brt.comet(V(A.x, A.y + 2.6, A.z), V(-f.x * Math.sin(go) + f.z * Math.cos(go) * sd, 0.05, -f.z * Math.sin(go) - f.x * Math.cos(go) * sd), 1.7 * (1 - 0.7 * land), 1.1, 0.9); embers(ctx, dt, A.clone().setY(A.y + 2), 46, 1, 4, 1.9); brt.wind(at(b - 20, 5), at(b + 34, 5), 14, 0.55, 0.63, 2);
     if (v > HIT && once('hit' + n)) {
       const last = n === N - 1, o = mid.clone().addScaledVector(dir, -0.8), tone = n % 2; if (!n) { ctx.hit(T, 8, true, a); ctx.impact(); } else T.f.flash(); ctx.hitstop(last ? 0.1 : 0.06); ctx.shake(last ? 1.1 : 0.6); ctx.say(n % 2 ? 'hit' : 'heavy', 0.9, 0.85 + n * 0.07); ctx.say('slam', 0.45 + n * 0.06, 1.5 - n * 0.1);
-      brt.spark(o, 3.6 + n * 0.3, 0.13, tone ? [0x6a2cff, 0xb48cff, 0xffffff] : undefined, { behind: true }); brt.arc(mid, 8 + n, 0.42, face(A, T.pos), (n % 2 ? 0.7 : -0.5) * sd, n * 0.4, tone); brt.arc(mid, 6 + n, 0.36, face(A, T.pos) + 0.4, (n % 2 ? -0.5 : 0.7) * sd, 0, 2); brt.halo(mid.clone(), 2, 8 + n * 0.5, 0.5, { tone, dir, thick: 0.5 }); W.wave(mid, dir, 2, 15, 0.42, 0xffffff, { thick: 0.26 }); fx.burst(o, 16, 28, tone ? HOT : EMBER, 8); fx.cracks(cen, 1.2); brt.bolt(V(cen.x + rnd(-9, 9), 0, cen.z + rnd(-9, 9)), 50, 10, 0.24, tone); if (!ctx.low) mfx.spin.ghost(a.f, 0.3, tone ? 0x7a35ff : FIRE, 0.6);
+      brt.spark(o, 3.6 + n * 0.3, 0.13, tone ? [0x6a2cff, 0xb48cff, 0xffffff] : undefined, { behind: true }); brt.arc(mid, 8 + n, 0.42, face(A, T.pos), (n % 2 ? 0.7 : -0.5) * sd, n * 0.4, tone); brt.arc(mid, 6 + n, 0.36, face(A, T.pos) + 0.4, (n % 2 ? -0.5 : 0.7) * sd, 0, 2); brt.halo(mid.clone(), 2, 8 + n * 0.5, 0.5, { tone, dir, thick: 0.5 }); W.wave(mid, dir, 2, 15, 0.42, 0xffffff, { thick: 0.26 }); fx.burst(o, 16, 28, tone ? HOT : EMBER, 8); fx.burst(o, 12, 22, [FIRE, 0xffd040, RED, 0xff7a20, 0xffe08a, FIRE][n], 6); brt.halo(o.clone(), 1.5, 6 + n, 0.4, { tone: 0, dir, thick: 0.6, wait: 0.05 }); mfx.blast(o, 8 + n, [0xffb060, 0xff7a30, 0xffd080][n % 3]); fx.cracks(cen, 1.2); brt.bolt(V(cen.x + rnd(-9, 9), 0, cen.z + rnd(-9, 9)), 50, 10, 0.24, tone); if (!ctx.low) mfx.spin.ghost(a.f, 0.3, tone ? 0x7a35ff : FIRE, 0.6);
     }
     if (tick(m, 'fl', t, 0.07)) { const p2 = at(b - 3, 0, rnd(-5, 5)); awk.puff(p2.x, cen.y + 0.5, p2.z, -f.x * 4, rnd(2, 5), -f.z * 4, 0.8, rnd(2.2, 3.6), 0.45, 4, 0.85, 1); }
     // one long move from behind them round to the side, always at the same pace
@@ -250,26 +250,31 @@ const beatOf = (t) => Math.max(0, Math.sin(t * 16)) ** 6;
 function curveOf(P) { const L = [], at = (k) => { const n = P.length - 1, x = Math.min(n - 1e-4, Math.max(0, k * n)), i = Math.floor(x), u = x - i, p = P[Math.max(0, i - 1)], a = P[i], b = P[i + 1], q = P[Math.min(n, i + 2)], h = (A, B, C, D) => 0.5 * (2 * B + (C - A) * u + (2 * A - 5 * B + 4 * C - D) * u * u + (3 * B - A - 3 * C + D) * u ** 3); return V(h(p.x, a.x, b.x, q.x), h(p.y, a.y, b.y, q.y), h(p.z, a.z, b.z, q.z)); }; let d = 0, o = at(0); for (let i = 0; i <= 60; i++) { const q = at(i / 60); d += q.distanceTo(o); L.push(d); o = q; } return (k) => { const w = c01(k) * d; let i = 1; while (i < 60 && L[i] < w) i++; return at((i - 1 + (w - L[i - 1]) / (L[i] - L[i - 1] || 1)) / 60); }; }
 // the run. He is on fire and he doesn't stop until he has somebody. Your keys steer him, hands off and he goes for whoever is in front
 function breathRun(m, a, dt, ctx, once) {
-  const { fx, mfx, brt, awk } = ctx, t = m.t, A = a.pos, f = m.f, T0 = 0.55, TR = 9, TE = TR + 0.75, TOP = 46; m.glide = true;
+  const { fx, mfx, brt, awk } = ctx, t = m.t, A = a.pos, f = m.f, T0 = 0.55, TR = 9, TE = TR + 0.75, TOP = 68; m.glide = true;
   if (t < T0) {                                  // he lights
     const u = t / T0, j = Math.sin(t * 78) * 0.02; a.override = keys(t, [[0, REST], [0.24, drained(j)], [0.4, drained(j)], [T0, twist]]); if (once('light')) { ctx.say('charge', 0.9, 0.9); fx.glow(a.f.spin, TR, 4); } if (tick(m, 'li', t, 0.07)) brt.halo(V(A.x, A.y + 1.5, A.z), 12, 1.5, 0.26, { tone: 0, tilt: 0.3, thick: 0.4 }); brt.core(chest(a, 0.62), 0.6 + 0.7 * u, u, 1); embers(ctx, dt, V(A.x, A.y + 2, A.z), 70 * u, 1.2, 6, 2);
     return false;
   }
   if (t < TR) {
     if (once('go')) { ctx.say('roar', 0.8, 1.2); ctx.say('slam', 1, 1.1); ctx.say('dash', 1, 0.6); brt.wall(A, 9, 10, 0.8); brt.ball(V(A.x, A.y + 2, A.z), 6, 0.45); brt.halo(V(A.x, A.y + 1.5, A.z), 2, 22, 0.6, { tone: 0, thick: 0.6 }); mfx.blast(A, 20, 0xffb060); mfx.shock(A, 44, 0.5, 0xffd9b0); fx.cracks(A, 1.8); fx.debris(A, 14, 1.1); ctx.shake(0.9); ctx.trail(a, 'armR', 2.8, FIRE); ctx.trail2(a, 'armL', 2.8, EMBER); m.fov = 18; }
-    const u = out(seg(t, T0, T0 + 0.4)), v = lerp(14, TOP, u);
+    const u = out(seg(t, T0, T0 + 0.28)), v = lerp(20, TOP, u);
     if (m.at) { const k = 1 - Math.exp(-dt * 14); A.x += (m.at.x - A.x) * k; A.z += (m.at.z - A.z) * k; a.yaw = turn(a.yaw, m.at.yaw, dt * 12); }
     else {
       const s = ctx.steer ? ctx.steer() : null, P = s === null ? ctx.find(70) : null; if (s !== null) a.yaw = turn(a.yaw, s, dt * 5.5); else if (P) a.yaw = turn(a.yaw, face(A, P.pos), dt * 4.5);
       a.vel.set(Math.sin(a.yaw) * v, 0, Math.cos(a.yaw) * v); A.x += a.vel.x * dt; A.z += a.vel.z * dt; ctx.collide(A);
     }
-    const dy = Math.atan2(Math.sin(a.yaw - m.yaw), Math.cos(a.yaw - m.yaw)); m.yaw = a.yaw; f.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); A.y = ctx.ground(A.x, A.z); m.ph = (m.ph || 0) + dt * 17; if (dt) m.lean = lerp(m.lean || 0, Math.max(-1, Math.min(1, dy / dt / 5)), 1 - Math.exp(-dt * 8));
+    const dy = Math.atan2(Math.sin(a.yaw - m.yaw), Math.cos(a.yaw - m.yaw)); m.yaw = a.yaw; f.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); A.y = ctx.ground(A.x, A.z); m.ph = (m.ph || 0) + dt * 25; if (dt) m.lean = lerp(m.lean || 0, Math.max(-1, Math.min(1, dy / dt / 5)), 1 - Math.exp(-dt * 8));
     const run = sprint(m.ph, u), L = m.lean || 0; a.override = (P) => { run(P); P.torso.z -= 0.28 * L; };
     const at = around(A, f), c = at(1, 2.7); brt.comet(c, f, 2 + 0.15 * Math.sin(t * 20), 1.1, 0.75 * u); embers(ctx, dt, at(1.5, 2.6), 34, 1.1, 6, 1.5); brt.wind(at(-12, 4), at(26, 4), 11, 0.35 * u, 0.66, 2);
     if (tick(m, 'st', t, 0.06)) { const s = m.st % 2 ? 1 : -1, p = at(-1.5, 0.4, s); awk.puff(p.x, p.y, p.z, rnd(-2, 2), rnd(0.5, 2), rnd(-2, 2), 0.9, rnd(1.6, 2.6), 0.6, 4, 0.95, 1); if (m.st % 4 === 0) { fx.cracks(A, 0.8); fx.big.dust(A, 2, 1.2, 8, 2.4); ctx.shake(0.14); } }
     if (tick(m, 'ho', t, 0.3)) { brt.halo(at(2, 3), 1.5, 10, 0.5, { tone: m.ho % 3 ? 0 : 1, dir: f }); ctx.say('swingBig', 0.3, 0.7); if (m.ho % 2) brt.bolt(at(rnd(-14, 6), 0, (m.ho % 4 > 1 ? 1 : -1) * rnd(8, 14)), 44, 9, 0.22, 0); if (m.ho % 4 === 0) ctx.say('land', 0.6, 0.5); }
     if (tick(m, 'wa', t, 0.5)) brt.wall(at(-3), 2.6, 5, 0.9);
-    if (!m.at && t > T0 + 0.1) { const T = ctx.find(7.2); if (T) { a.vel.set(0, 0, 0); m.next = T; return true; } }
+    // afterimages, fire left burning on the ground, and air tearing past him
+    if (tick(m, 'gh', t, ctx.low ? 0.24 : 0.12)) mfx.spin.ghost(a.f, 0.3, m.gh % 2 ? FIRE : 0xffc040, 0.55);
+    if (tick(m, 'gf', t, 0.07)) { const p = at(-3, 0.3, m.gf % 2 ? 0.7 : -0.7); awk.puff(p.x, p.y, p.z, rnd(-1, 1), rnd(1, 3), rnd(-1, 1), 0.5, rnd(1, 1.6), 0.6, 4, 0.9, 1); }
+    if (tick(m, 'sl', t, 0.05)) { const p = at(rnd(2, 10), rnd(0.5, 5), rnd(-4, 4)); awk.streak(p, f.clone().negate(), rnd(8, 16), rnd(0.08, 0.2), 0.16, m.sl % 3 ? 0xffffff : 0xffa040); }
+    if (tick(m, 'rg', t, 0.2)) fx.ring(A, 5, 0.3, m.rg % 2 ? FIRE : EMBER);
+    if (!m.at && t > T0 + 0.1) { const T = ctx.find(9); if (T) { a.vel.set(0, 0, 0); m.next = T; return true; } }
     return false;                                // the camera stays yours while he runs
   }
   // nobody, all that way: he burns out

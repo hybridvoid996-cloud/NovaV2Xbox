@@ -207,19 +207,19 @@ export class Dragon {
   }
 
   // tail = points the body starts out along, from the neck back
-  start(tail) { this.len = 1; this.fire(0); this.drawn(0); this.hist = tail.map((p) => p.clone()); this.root.visible = true; }
+  start(tail) { this.hq = null; this.len = 1; this.fire(0); this.drawn(0); this.hist = tail.map((p) => p.clone()); this.root.visible = true; }
   // 0 = itself, 1 = drawn in purple, 2 = drawn in red
   drawn(v) { const U = this.U, set = (a, b, c, i) => { [U.cA, U.cB, U.cC, U.cI].forEach((q, n) => q.value.setHex([a, b, c, i][n], THREE.LinearSRGBColorSpace)); }; U.dCel.value = v ? 1 : 0; if (v === 2) set(0xff3a1c, 0xe01208, 0x8c0404, 0x2a0000); else set(0xb59cff, 0x8560f5, 0x4a24b8, 0x14053a); for (const x of this.inks) x.visible = !!v; this.halo.visible = !v; }
   // 1 = made of fire, 0 = itself
   fire(v) { this.U.dFire.value = v; this.halo.material.color.setHex(v ? 0xff4a14 : 0x7a3dff); this.throat.material.color.setHex(v ? 0xffa040 : 0xc26bff); }
   // call every frame it should be on screen. dir = where it looks, jaw 0..1, eye 0..1, a = how solid, hot = how brightly it burns
   set(pos, dir, scale, jaw = 0, eye = 1, a = 1, hot = 0) {
-    this.keep = 0.1; this.root.visible = true; const H = this.head; H.position.copy(pos); this.q.copy(pos).add(dir); H.up.set(0, 1, 0); if (Math.abs(dir.y) > 0.96) H.up.set(-dir.x * Math.sign(dir.y), 0.1, -dir.z * Math.sign(dir.y) - 0.01); H.lookAt(this.q); H.scale.setScalar(scale); this.sc = scale;
+    this.keep = 0.1; this.root.visible = true; const H = this.head; H.position.copy(pos); this.q.copy(pos).add(dir); H.up.set(0, 1, 0); if (Math.abs(dir.y) > 0.96) H.up.set(-dir.x * Math.sign(dir.y), 0.1, -dir.z * Math.sign(dir.y) - 0.01); H.lookAt(this.q); if (this.hq) H.quaternion.copy(this.hq.slerp(H.quaternion, 0.4)); else this.hq = H.quaternion.clone(); this.hq.copy(H.quaternion); H.scale.setScalar(scale); this.sc = scale;
     this.jaw.rotation.x = 0.04 + jaw * 0.8; this.U.dA.value = a; this.U.dHot.value = hot;
     const e = eye * a; this.eyeMat.color.setScalar(0.25 + 0.95 * eye); for (const s of this.flare) { s.scale.setScalar(0.6 + 0.6 * e); s.material.opacity = e * 0.5; } this.halo.scale.setScalar(8); this.halo.material.opacity = (0.16 + hot * 0.25) * a; this.throat.scale.setScalar(1.6 + hot * 1.5); this.throat.material.opacity = c01(jaw * 1.2) * (0.35 + Math.min(1, hot) * 0.6) * a;
-    const h = this.hist; this.U.dOut.value = 0.05 * scale; if (!h.length || h[0].distanceTo(pos) > 0.35 * Math.max(1, scale / 3)) { h.unshift(pos.clone()); if (h.length > 520) h.pop(); } else h[0].copy(pos); this.laid = false;
+    const h = this.hist; this.U.dOut.value = 0.05 * scale; if (!h.length || h[0].distanceTo(pos) > 0.16 * Math.max(1, scale / 3)) { h.unshift(pos.clone()); if (h.length > 520) h.pop(); } else h[0].copy(pos); this.laid = false;
   }
-  hide() { this.root.visible = false; this.hist.length = 0; }
+  hide() { this.root.visible = false; this.hist.length = 0; this.hq = null; }
   // where someone stands on it: on top of the head, between the horns. Writes the spot into out, gives back [forward, up]
   seat(out) { const q = this.head.quaternion; out.set(0, 1.1, 0.02).multiplyScalar(this.sc).applyQuaternion(q).add(this.head.position); return [V(0, 0, 1).applyQuaternion(q), V(0, 1, 0).applyQuaternion(q)]; }
   radius(j) { const u = j / (this.RN - 1); return this.sc * (0.66 + 0.3 * bump(u, 0.2, 0.13) + 0.2 * bump(u, 0.52, 0.12)) * (u > 0.5 ? mixn(1, 0.06, ((u - 0.5) * 2) ** 1.3) : 1) + 0.001; }
@@ -235,6 +235,8 @@ export class Dragon {
       if (left > 0) { const a = h[h.length - 2] || h[0], b = h[h.length - 1]; at.addScaledVector(X.copy(b).sub(a).normalize(), left); }
       P[j].copy(at); left = gap;
     }
+    // round off the corners so the body flows instead of bending in steps
+    const Q = this.sm || (this.sm = P.map(() => new THREE.Vector3())); for (let r = 0; r < 3; r++) { for (let j = 1; j < RN - 1; j++) Q[j].copy(P[j]).multiplyScalar(2).add(P[j - 1]).add(P[j + 1]).multiplyScalar(0.25); for (let j = 1; j < RN - 1; j++) P[j].copy(Q[j]); }
     const pos = this.bodyG.attributes.position, nor = this.bodyG.attributes.normal; let k = 0;
     // which way each ring points, before the body starts to sway
     for (let j = 0; j < RN; j++) {
