@@ -3,10 +3,10 @@
 // ctx = { fx, mfx, H, others, say, hit(target, dmg, big, by), shake, hitstop, flash, slowmo, cine, impact, slam, ground, trail, trail2, trailEnd, camRight }
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=13';
-import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
-import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=2';
-import { stepGhost, stepSling } from './moves-spin.mjs?v=3';
-import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=4';
+import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=2';
+import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=3';
+import { stepGhost, stepSling } from './moves-spin.mjs?v=4';
+import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=5';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone

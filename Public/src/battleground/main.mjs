@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=13';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=8';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=9';
 import { MoveFX } from './fx-moves.mjs?v=4';
 import { AwakeFX } from './fx-awake.mjs?v=1';
 import { ArtCard } from './fx-art.mjs?v=4';
@@ -17,13 +17,14 @@ import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
-import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=12';
+import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=2';
 import { createUI } from './ui.mjs?v=9';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
-import { Online } from './online.mjs?v=6';
+import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=1';
+import { Online } from './online.mjs?v=7';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -256,7 +257,7 @@ function resetDummies() {
   if (!me) return;
   for (const e of [me, ...dummies]) if (e) e.scars.clear();
   blood.clear();
-  for (const d of dummies) { d.f.rag.stop(); d.pos.copy(d.home); d.vel.set(0, 0, 0); d.hp = 100; d.ko = 0; d.shown = false; d.hurtT = 0; d.lie = 0; d.down = 0; d.spinX = 0; d.tumble = 0; d.guard = 0; d.str = 0; d.strT = 0; d.yaw = Math.PI / 2; d.luck = undefined; if (!d.locked) d.override = null; }
+  for (const d of dummies) { d.f.rag.stop(); d.pos.copy(d.home); d.vel.set(0, 0, 0); d.hp = 100; d.ko = 0; d.shown = false; d.hurtT = 0; d.lie = 0; d.down = 0; d.spinX = 0; d.tumble = 0; d.brace = undefined; d.guard = 0; d.str = 0; d.strT = 0; d.yaw = Math.PI / 2; d.luck = undefined; if (!d.locked) d.override = null; }
 }
 
 // ---------- damage numbers + hp bars (DOM, pooled) ----------
@@ -351,9 +352,9 @@ function stepPlayer(dt) {
   // knocked down: lie there; press E to Clash if health is low
   if (e.down > 0) {
     e.down -= dt; e.attack = null; e.block = false;
-    if (e.grounded) { const fr = Math.exp(-dt * 7); e.vel.x *= fr; e.vel.z *= fr; }
+    if (e.grounded) { const fr = Math.exp(-dt * drag(e)); e.vel.x *= fr; e.vel.z *= fr; }
     physics(e, dt); stepTumble(e, dt);
-    e.lie += ((e.grounded ? 1 : 0) - e.lie) * (1 - Math.exp(-dt * 12));
+    if (!e.brace) e.lie += ((e.grounded ? 1 : 0) - e.lie) * (1 - Math.exp(-dt * 12));
     if (eBuf > 0 && canClash(e, e.lastHitBy)) { eBuf = 0; clash = startClash(e, e.lastHitBy, [PURPLE, RED]); }
     return;
   }
@@ -576,7 +577,7 @@ function hitDummy(d, P, finisher) {
   d.hurtMax = d.hurtT = finisher ? 0.7 : 0.35;
   d.vel.addScaledVector(tmp, P.push);
   if (P.lift) { d.vel.y = P.lift; d.grounded = false; d.pos.y += 0.1; }
-  if (P.fling) { d.down = P.fling; d.tumble = 1; d.lastHitBy = me; fx.ring(d.pos, 9, 0.35, PALE); fx.cracks(d.pos, 0.6); fx.debris(d.pos, 8, 0.7); }
+  if (P.fling) { d.down = P.fling; d.tumble = 1; d.brace = undefined; d.lastHitBy = me; fx.ring(d.pos, 9, 0.35, PALE); fx.cracks(d.pos, 0.6); fx.debris(d.pos, 8, 0.7); }
   fx.big.spark(v3.copy(d.pos).setY(d.pos.y + H * 0.62).addScaledVector(tmp, -0.9), finisher ? 6 : 3.2);
   d.yaw = Math.atan2(-tmp.x, -tmp.z);
   if (d.remote) online.hit(d, { d: dmg, x: +tmp.x.toFixed(2), z: +tmp.z.toFixed(2), p: P.push, l: P.lift || 0, w: P.fling || 0, b: finisher ? 1 : 0 });
@@ -629,7 +630,7 @@ function hurtMe(by, h) {
   if (me.block && !big && Math.cos(Math.atan2(-x, -z) - me.yaw) > 0.1) { me.vel.x += x * 4; me.vel.z += z * 4; say('hit', 0.45, 0.7); popup('Blocked', v3.copy(me.pos).setY(me.pos.y + 5.4), false); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2.4, 0xffffff); return; }
   if (me.attack) { trail.stop(); me.attack = null; } me.combo = 0; me.dashT = 0; me.hold = big ? 0 : 0.055;
   const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : 0.35; me.stun = big ? 0.5 : 0.3;
-  if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
+  if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; me.brace = undefined; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
   say(big ? 'heavy' : 'hit', big ? 1 : 0.8); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), big ? 6 : 3.2); damage(me, dmg, big); shake = Math.max(shake, big ? 0.5 : 0.14);
 }
 function swingR(r, kind) { const limb = r.f.style.limb[kind]; r.attack = { kind, t: 0, hit: true, limb }; say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1, r.pos); if (limb !== 'legR') fx.glow(limb === 'armL' ? r.f.hand.L : r.f.hand.R, 0.22, 1.4); }
@@ -641,7 +642,8 @@ function attackR(r, dt) {
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
-    info: () => ({ k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * 7); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
+    info: () => ({ k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
     makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressDragonSlayer(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
@@ -676,6 +678,7 @@ function physics(e, dt) {
   if (hit && (e.hurtT > 0 || e.down > 0)) {
     const sp = Math.hypot(e.vel.x, e.vel.z);
     if (sp > 15 && map.smash(hit, e, sp)) {
+      if (e.brace) { e.brace = null; e.spinX = 0; e.down = Math.max(e.down, 1.3); }      // slammed into something: nobody lands that
       const k = hit === 'cliff' ? -0.3 : 0.35; e.vel.x *= k; e.vel.z *= k;
       shake = Math.max(shake, 0.7); hitstop = Math.max(hitstop, 0.07);
     }
@@ -702,7 +705,15 @@ function strollDummy(d, dt) {
 }
 
 // sent flying: tumble, bounce once, then slide to a stop on their back
+// the other ways to land: on their feet, or sliding and rolling back up (fall.mjs)
+const landing = {
+  land(e, kind, v) { fx.big.dust(e.pos, kind === 2 ? 7 : 6, 1.5, 9, 3); if (v > 20) fx.debris(e.pos, 4, 0.4); if (kind === 1) fx.ring(e.pos, 6, 0.3, PALE); if (kind === 1 && v > 20) fx.cracks(e.pos, 0.5); say('land', kind === 2 ? 0.8 : 0.65, kind === 2 ? 0.85 : 1.1, e.pos); if (e === me) shake = Math.max(shake, 0.2); },
+  skid(e, v) { const k = Math.min(1, v / 26); fx.big.puff(e.pos.x - e.vel.x * 0.03, e.pos.y + 0.35, e.pos.z - e.vel.z * 0.03, e.vel.x * 0.12, 1.8, e.vel.z * 0.12, 1.4 + k, 0.5, 0xc9c6cc, 0.45, 0.9); },
+};
 function stepTumble(d, dt) {
+  if (d.brace && d.ko > 0) { d.brace = null; d.spinX = 0; if (!d.grounded) d.tumble = 1; }
+  if (d.tumble === 1 && d.brace === undefined) startFall(d, fallKind(d), MOVE.gravity, map.groundY);
+  if (d.brace) { stepFall(d, dt, landing); return; }
   if (d.tumble) {
     if (!d.grounded) { if (d.tumble === 1) d.vel.y += 42 * dt; d.spinX -= dt * 13; d.down = Math.max(d.down, 1.5); }
     else {
@@ -721,7 +732,7 @@ function stepDummy(d, dt) {
   if (d.locked) return;                 // someone's move is moving them
   if (practicing() && !d.ko) d.hp = ONE_HIT;
   if (walkers) strollDummy(d, dt);
-  if (d.grounded && !d.walk) { const fr = Math.exp(-dt * 7); d.vel.x *= fr; d.vel.z *= fr; }
+  if (d.grounded && !d.walk) { const fr = Math.exp(-dt * drag(d)); d.vel.x *= fr; d.vel.z *= fr; }
   physics(d, dt);
   stepTumble(d, dt);
   d.down -= dt; if (d.down <= 0) d.luck = undefined;
@@ -731,7 +742,7 @@ function stepDummy(d, dt) {
     return;
   }
   const lieTo = (d.ko || d.down > 0) && d.grounded ? 1 : 0;
-  d.lie += (lieTo - d.lie) * (1 - Math.exp(-dt * (lieTo ? 12 : 7)));
+  if (!d.brace) d.lie += (lieTo - d.lie) * (1 - Math.exp(-dt * (lieTo ? 12 : 7)));
   if (d.ko) {
     d.ko -= dt; if (d.ko <= 0 && practicing() && me.move) d.ko = 0.1;      // not in the middle of your finisher
     if (d.ko <= 0) { d.f.rag.stop(); d.ko = 0; d.hp = 100; d.shown = false; d.lie = 0; d.down = 0; d.guard = 0; d.strT = 0; d.tumble = 0; d.spinX = 0; d.pos.copy(d.home); d.vel.set(0, 0, 0); if (practicing()) beside(d); }
@@ -742,7 +753,9 @@ const turnTo = (a, b, k) => a + wrap(b - a) * k;
 const swing = (P, u) => u < P.at ? u / P.at * P.key : P.key + (1 - P.key) * ((u - P.at) / (1 - P.at)) ** 1.35;
 // knocked down = limp. The body drops from the pose it was in, then eases back into control just before getting up
 function stepRag(e, dt) {
-  const g = e.f.rag, limp = (e.down > 0 || e.ko > 0) && !e.locked && !e.move && !e.override;
+  // decide how they'll land on the frame they get hit, so a healthy fighter never goes limp first
+  if (e.locked || e.move || !(e.down > 0 || e.ko > 0)) { if (e.brace && !e.locked && !e.move) e.spinX = e.lie = 0; e.brace = undefined; } else if (e.tumble === 1 && e.brace === undefined) startFall(e, fallKind(e), MOVE.gravity, map.groundY);
+  const g = e.f.rag, limp = (e.down > 0 || e.ko > 0) && !e.locked && !e.move && !e.override && !e.brace;
   if (limp && !g.on) {
     const v = Math.hypot(e.vel.x, e.vel.z);
     if (v > 4) tmp.set(e.vel.x / v, 0, e.vel.z / v); else tmp.set(-Math.sin(e.yaw), 0, -Math.cos(e.yaw));
@@ -771,7 +784,7 @@ function syncFighter(e, dt) {
   e.f.update(dt * slowed, {
     speed: e.locked ? 0 : Math.hypot(e.vel.x, e.vel.z), rel: wrap(Math.atan2(e.vel.x, e.vel.z) - e.vyaw), lie: e.lie, grounded: e.grounded || e.locked, vy: e.vel.y,
     attack: e.attack ? { kind: e.attack.kind, u: swing(P, e.attack.t / P.dur) } : null,
-    block: !!e.block, dash: e.dashT > 0, dashU: e.dashT > 0 ? 1 - e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) : 0, stance: e.stanceT > 0, override: e.override, emote: !!e.emote, hurt: e.hurtT > 0 ? Math.min(1, e.hurtT / e.hurtMax * 1.5) : 0,
+    block: !!e.block, dash: e.dashT > 0, dashU: e.dashT > 0 ? 1 - e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) : 0, stance: e.stanceT > 0, override: e.override || (e.brace ? e.brace.pose : null), emote: !!e.emote, hurt: e.hurtT > 0 ? Math.min(1, e.hurtT / e.hurtMax * 1.5) : 0,
   });
 }
 

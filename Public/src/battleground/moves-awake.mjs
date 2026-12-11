@@ -4,7 +4,7 @@
 //   Dragon Maw     bursts out of the ground with them, punches them away, walks them down, and the dragon bites
 // ctx.awk = the AwakeFX effects. Everything else works like moves.mjs.
 import { PURPLE, PALE } from './fx.mjs?v=13';
-import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp } from './move-util.mjs?v=1';
+import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp } from './move-util.mjs?v=2';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 let cutN = 1; const cutId = (m, k) => (m.cuts = m.cuts || {})[k] || (m.cuts[k] = cutN++);      // marks a hard camera cut

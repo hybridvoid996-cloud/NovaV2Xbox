@@ -12,11 +12,11 @@ export const TAU = Math.PI * 2, HOT = 0xb45cff;
 
 export const DOWN = 2.8;
 
-export const hold = (T, yaw) => { T.locked = true; T.vel.set(0, 0, 0); T.lie = T.down = T.tumble = T.spinX = T.hurtT = 0; T.yaw = yaw; };
+export const hold = (T, yaw) => { T.locked = true; T.vel.set(0, 0, 0); T.lie = T.down = T.tumble = T.spinX = T.hurtT = 0; T.brace = undefined; T.yaw = yaw; };
 // let go of someone and send them flying
 export function fling(a, T, f, push, lift, down, ctx) {
   T.override = null; T.locked = false; T.spinX = T.lie = 0; T.vel.set(f.x * push, lift, f.z * push); T.pos.y = Math.max(T.pos.y, ctx.ground(T.pos.x, T.pos.z)) + 0.12;
-  T.grounded = false; T.down = down; T.tumble = 1; T.hurtMax = T.hurtT = 0.6; T.lastHitBy = a;
+  T.grounded = false; T.down = down; T.tumble = 1; T.brace = undefined; T.hurtMax = T.hurtT = 0.6; T.lastHitBy = a;
 }
 export function floor(a, T, ctx) { T.override = null; T.locked = false; T.spinX = 0; T.lie = 1; T.down = DOWN; T.vel.set(0, 0, 0); T.grounded = true; T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.lastHitBy = a; }
 // everyone else near a big hit gets thrown back

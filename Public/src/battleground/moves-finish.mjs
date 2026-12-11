@@ -14,7 +14,7 @@
 // m.v = which one. The knockout only happens on the last hit.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=13';
-import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp, dive } from './move-util.mjs?v=1';
+import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp, dive } from './move-util.mjs?v=2';
 
 export const FIN_DMG = 26;          // more than anyone who can be finished has left
 const UP = V(0, 1, 0), rnd = (a, b) => a + Math.random() * (b - a); let cuts = 5000;

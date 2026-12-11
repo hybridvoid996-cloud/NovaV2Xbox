@@ -14,7 +14,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 export function canClash(d, other) {
   if (!d || !other || d.remote || other.remote || d.ko || other.ko || d.locked || other.locked || other.move) return false;
-  if (!(d.down > 0) || d.hp > CLASH.maxHp) return false;
+  if (!(d.down > 0) || d.brace || d.hp > CLASH.maxHp) return false;
   if (Math.hypot(d.pos.x - other.pos.x, d.pos.z - other.pos.z) >= 30) return false;
   if (CLASH.force) return true;
   if (CLASH.rest > 0) return false;

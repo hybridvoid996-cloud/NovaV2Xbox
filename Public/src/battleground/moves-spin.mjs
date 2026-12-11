@@ -1,7 +1,7 @@
 // Ghost Kick (the run, the kick, the follow-up) and Dragon Sling. Both work without grabbing anybody first:
 // you run or jump at them, and it only counts if you actually reach them.
 import { PURPLE, PALE } from './fx.mjs?v=13';
-import { c01, ease, out, lerp, seg, V, TAU, fling, floor, splash, crater, finish, look, rocked, limp } from './move-util.mjs?v=1';
+import { c01, ease, out, lerp, seg, V, TAU, fling, floor, splash, crater, finish, look, rocked, limp } from './move-util.mjs?v=2';
 
 const UP = V(0, 1, 0), turn = (from, to, max) => { const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)); return from + Math.max(-max, Math.min(max, d)); };
 // another player's run or jump: they say where they are, we only play the motion

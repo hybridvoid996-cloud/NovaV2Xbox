@@ -3,17 +3,19 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=8';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=9';
 import { startSlam, stepSlam } from './slamdown.mjs?v=5';
-import { finish } from './move-util.mjs?v=1';
+import { finish } from './move-util.mjs?v=2';
 import { joinServer, MAX } from './net.mjs?v=1';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 
-const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128 };
+const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
 const KINDS = new Set(['flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'awaken', 'slam', 'fin']);
+
+const landWay = (f) => f & F.stick ? 1 : f & F.slide ? 2 : 0;          // how they're landing: fall.mjs
 
 // g = what the game lends us: me, map, dummies, makeFighter(), body(d, dt), ctx, damage, cues ...
 export class Online {
@@ -70,7 +72,7 @@ export class Online {
     const n = this.net, e = this.g.me; if (!n) return;
     if (e.attack && e.attack !== this.lastAtk) this.atk = (this.atk + 1) % 1000; const hit = e.attack !== this.lastAtk; this.lastAtk = e.attack; if (e.attack) this.ak = e.attack.kind;
     if (e.move && e.move !== this.lastMove) this.sendMove(e.move); this.lastMove = e.move;
-    const f = (e.grounded ? F.ground : 0) | (e.block ? F.block : 0) | (e.dashT > 0 ? F.dash : 0) | (e.rush ? F.rush : 0) | (e.stanceT > 0 ? F.stance : 0) | (e.ko > 0 ? F.ko : 0) | (e.awT > 0 ? F.awake : 0) | (e.move ? F.slam : 0);
+    const f = (e.grounded ? F.ground : 0) | (e.block ? F.block : 0) | (e.dashT > 0 ? F.dash : 0) | (e.rush ? F.rush : 0) | (e.stanceT > 0 ? F.stance : 0) | (e.ko > 0 ? F.ko : 0) | (e.awT > 0 ? F.awake : 0) | (e.move ? F.slam : 0) | [0, F.stick, F.slide][this.g.landing(e)];
     n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0], hit && e.attack);
   }
   sendMove(m) {
@@ -157,14 +159,18 @@ export class Online {
     if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 11) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {
-      r.sim -= dt; r.simT += dt; g.body(r, dt); const agree = n.dn > 0 || n.f & F.ko; if ((r.simT > 0.7 && !agree) || r.sim <= 0 || (!r.tumble && r.simT > 0.5 && Math.hypot(r.vel.x, r.vel.z) < 2)) { r.sim = 0; r.tumble = 0; r.spinX = 0; this.ease(r); if (!agree) r.down = 0; } return;
+      r.sim -= dt; r.simT += dt; g.body(r, dt); const agree = n.dn > 0 || n.f & F.ko, way = landWay(n.f);
+      if (agree && r.brace !== undefined && way !== (r.brace ? r.brace.kind : 0) && !(r.brace && r.brace.land) && r.tumble === 1) g.fall(r, way);          // they land the way their own game says
+      if ((r.simT > 0.7 && !agree && !(r.brace && r.brace.land)) || r.sim <= 0 || (!r.tumble && !r.brace && r.simT > 0.5 && Math.hypot(r.vel.x, r.vel.z) < 2)) { r.sim = 0; r.tumble = 0; r.spinX = 0; r.brace = undefined; this.ease(r); if (!agree) r.down = 0; } return;
     }
     if (r.wasHeld) this.ease(r);
     const o = this.sample(r), s = o.s; this.lead(r, o, dt); r.off.multiplyScalar(Math.exp(-dt * 7)); r.pos.x = o.x + r.off.x; r.pos.z = o.z + r.off.z; r.vel.x = o.vx; r.vel.z = o.vz; r.vel.y = s.vy; r.grounded = !!(s.f & F.ground);
     const gy = g.map.groundY(r.pos.x, r.pos.z); r.pos.y = r.grounded ? gy : Math.max(gy, o.y); r.yaw = o.yaw; r.block = !!(s.f & F.block); r.stanceT = s.f & F.stance ? 1 : 0;
     const ko = !!(s.f & F.ko); if (ko && !r.ko) r.ko = 1; else if (!ko && r.ko) { r.ko = 0; r.f.rag.stop(); r.scars.clear(); r.lie = r.down = 0; r.off.set(0, 0, 0); r.buf.splice(0, r.buf.length - 1); }
     if (r.downHold <= 0) r.down = s.dn; else r.down -= dt; if (r.ko) r.down = Math.max(r.down, 0.5);
-    const lie = (r.ko || r.down > 0) && r.grounded ? 1 : 0; r.lie += (lie - r.lie) * (1 - Math.exp(-dt * (lie ? 12 : 8)));
+    const way = r.ko ? 0 : landWay(s.f); if (way && r.down > 0 && !r.brace) g.fall(r, way); else if (r.brace && !way && (r.ko || !r.brace.land)) { r.brace = undefined; r.spinX = 0; }
+    if (r.brace) { r.down = Math.max(r.down, 0.1); g.falling(r, dt); }
+    const lie = (r.ko || r.down > 0) && r.grounded ? 1 : 0; if (!r.brace) r.lie += (lie - r.lie) * (1 - Math.exp(-dt * (lie ? 12 : 8)));
     if (s.f & F.dash) { if (!(r.dashT > 0)) { r.rush = !!(s.f & F.rush); r.dashT = r.rush ? 0.46 : 0.26; g.dust(r); } r.dashT = Math.max(0.02, r.dashT - dt); } else r.dashT = 0;
     if (s.as !== r.aseq) { r.aseq = s.as; if (!r.lie) g.swing(r, s.ak); }
     if (r.attack) g.attack(r, dt);
