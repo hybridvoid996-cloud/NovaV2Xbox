@@ -515,9 +515,10 @@ export function buildMap(scene, low) {
     it.P.write(it);
   }
 
-  function slam(pos, r = 6.4, power = 1) {
+  // whole = shake and break everything but leave the floor in one piece
+  function slam(pos, r = 6.4, power = 1, whole = false) {
     const { x, z } = pos, hard = onTerrace(x, z, r) || onStairs(x, z, r);
-    if (!hard && Math.hypot(x, z) < FLOOR - r) addCrater(x, z, r);
+    if (!hard && !whole && Math.hypot(x, z) < FLOOR - r) addCrater(x, z, r);
     throwRocks(x, baseY(x, z) + 0.5, z, 14, 24 * power, r * 0.2);
     for (const P of props) for (const it of P.items) {
       const dx = it.x - x, dz = it.z - z, d = Math.hypot(dx, dz) - it.s * (P.o.kind === 'shatter' ? 0.9 : 0);
