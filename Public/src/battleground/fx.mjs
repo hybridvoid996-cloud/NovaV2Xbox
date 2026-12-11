@@ -2,7 +2,7 @@
 // the oldest one gets reused, nothing stacks up. Low graphics uses fewer pieces.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { BigFX, crescent } from './fx-big.mjs?v=10';
+import { BigFX, crescent } from './fx-big.mjs?v=11';
 
 export const PURPLE = 0x9b6bff, DEEP = 0x5b2fe0, PALE = 0xe9e0ff;
 

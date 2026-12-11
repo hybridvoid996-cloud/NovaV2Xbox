@@ -165,10 +165,10 @@ export class BigFX {
   // wind around a moving fighter
   drillOn(obj, dur) { this._swirl(obj, null, dur, 1.15, 0.8, 1.2, 1.5); }
   // wind thrown out across the ground
-  whirl(pos, r, dur = 0.5) { this._swirl(null, pos, dur, r * 0.1, r * 0.26, 1.0, 0.7); }
+  whirl(pos, r, dur = 0.5, tint = 0xa680ff) { this._swirl(null, pos, dur, r * 0.1, r * 0.26, 1.0, 0.7).m[2].material.color.setHex(tint); }
   _swirl(obj, pos, dur, r0, r1, y0, y1) {
     const w = this.swirls.find((x) => x.t <= 0) || this.swirls[0];
-    Object.assign(w, { obj, t: dur, dur, r0, r1, y0, y1 }); if (pos) w.g.position.set(pos.x, this.fx.ground(pos.x, pos.z) + 2.4, pos.z); w.g.visible = true; w.g.rotation.set(obj ? 0 : 0.16, Math.random() * 6, obj ? 0 : -0.12);
+    Object.assign(w, { obj, t: dur, dur, r0, r1, y0, y1 }); if (pos) w.g.position.set(pos.x, this.fx.ground(pos.x, pos.z) + 2.4, pos.z); w.g.visible = true; w.g.rotation.set(obj ? 0 : 0.16, Math.random() * 6, obj ? 0 : -0.12); w.m[2].material.color.setHex(0xa680ff); return w;
   }
 
   update(dt) {

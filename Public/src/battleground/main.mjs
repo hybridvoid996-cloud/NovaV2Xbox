@@ -6,16 +6,16 @@ import { Blood } from './blood.mjs?v=1';
 import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=10';
 import { ClashFX } from './clash-fx.mjs?v=3';
-import { FX, PURPLE, PALE } from './fx.mjs?v=14';
+import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=19';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=15';
-import { MoveFX } from './fx-moves.mjs?v=6';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=16';
+import { MoveFX } from './fx-moves.mjs?v=7';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=5';
 import { BreathFX } from './fx-breath.mjs?v=4';
 import { ArtCard } from './fx-art.mjs?v=5';
 import { NamePlate } from './nameplate.mjs?v=3';
-import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=6';
+import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=8';
@@ -535,7 +535,7 @@ function stepPlayer(dt) {
       fx.arc(v3.set(e.pos.x, e.pos.y + H * (at.kind === 4 ? 0.5 : 0.62), e.pos.z).addScaledVector(tmp, 0.6), e.yaw, at.kind === 4 || at.kind === 1, at.limb === 'armL' ? -1 : 1, e.f.style.glow);
       // Garoku's punches: claw marks, a black and red heel, both hands torn down through the air
       if (isG(e)) { const q = v3.set(e.pos.x + tmp.x * 2.6, e.pos.y + 3.2, e.pos.z + tmp.z * 2.6).clone(), n = at.kind; if (n === 2) mfx.spin.wave(q, tmp, 0.6, 4.6, 0.24, 0xff1e2c, { thick: 0.3 }); else awk.claws(q, [1.15, 0.12, 0, 1.45, 1.5, 0.3][n] * (Math.sin(e.yaw - view.yaw) > 0 ? -1 : 1), n === 3 ? 11 : 7, n === 3 ? 0.6 : 0.36, 0.2, n === 3 ? 5 : 3, n === 3 ? 0.95 : 0.8, n % 2 ? 0xffc2bd : 0xff1e2c); if (n === 3) { mfx.spin.wave(q, tmp, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.cracks(v3.set(e.pos.x + tmp.x * 3, e.pos.y, e.pos.z + tmp.z * 3), 0.9); fx.debris(v3, 7, 0.7); } if (n === 4) mfx.spin.wave(q, UPV, 0.8, 6, 0.3, 0xff1e2c, { thick: 0.26 }); }
-      if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32); fx.ring(e.pos, 6, 0.3, PALE); }
+      if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32, isG(e) ? 0xff2a36 : undefined); fx.ring(e.pos, 6, 0.3, paleC(e)); }
     }
     // it can connect for a few frames, not just one, so a step back or a slow frame doesn't make it whiff. Who it's for goes first
     if (at.hit && at.t <= P.dur * P.at + AIM.window + dt) {

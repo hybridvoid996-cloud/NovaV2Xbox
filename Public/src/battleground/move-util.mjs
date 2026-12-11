@@ -1,6 +1,6 @@
 // Small pieces every move uses: easing, holding and throwing people, splash damage, craters, shared poses.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=14';
+import { PURPLE, PALE } from './fx.mjs?v=15';
 
 export const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const ease = (v) => v * v * (3 - 2 * v);

@@ -13,7 +13,7 @@
 //   11 move 3 on two or more   Feeding Time   the dragon comes up through the floor and eats them all. m.more = everyone after the first
 // m.v = which one. The knockout only happens on the last hit.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=14';
+import { PURPLE, PALE } from './fx.mjs?v=15';
 import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp, dive } from './move-util.mjs?v=3';
 
 export const FIN_DMG = 26;          // more than anyone who can be finished has left

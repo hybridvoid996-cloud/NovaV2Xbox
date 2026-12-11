@@ -3,7 +3,7 @@
 //   Hundred Fangs  walks around inside a storm of slashes. Whoever he reaches gets all of them, then a sideflip into the floor
 //   Dragon Maw     beats them up into the air, the dragon rises behind him, bites, carries them off and fires them across the map
 // ctx.awk = the AwakeFX effects. Everything else works like moves.mjs.
-import { PURPLE, PALE } from './fx.mjs?v=14';
+import { PURPLE, PALE } from './fx.mjs?v=15';
 import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, floor, splash, crater, finish, look, rocked, limp } from './move-util.mjs?v=3';
 
 const rnd = (a, b) => a + Math.random() * (b - a), UP = V(0, 1, 0);

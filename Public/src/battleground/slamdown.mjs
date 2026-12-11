@@ -1,7 +1,7 @@
 // Slam Down: the jumping M4 while looking down. A small hop, one fast front flip on the spot, then
 // everything comes down on the target. Dragon Slayer uses both fists, Brawler an axe kick.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=14';
+import { PURPLE, PALE } from './fx.mjs?v=15';
 
 export const SLAM = { dmg: 8, splash: 3, splashR: 6, down: 2.2, reach: 7.5 };
 const T_FLIP = 0.07, T_DIVE = 0.36, T_HIT = 0.43, T_RISE = 0.62, T_END = 0.86;
@@ -28,8 +28,8 @@ export function startSlam(a, target, others, ground) {
   const f = V(Math.sin(a.yaw), 0, Math.cos(a.yaw)), X = target ? target.pos.clone() : a.pos.clone().addScaledVector(f, 3), g = ground(X.x, X.z);
   if (target) { target.locked = true; target.vel.set(0, 0, 0); target.tumble = 0; target.spinX = 0; target.hurtT = 0; target.yaw = a.yaw + Math.PI; }
   a.vel.set(0, 0, 0);
-  const kick = a.f.style.name === 'Brawler';
-  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, color: kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
+  const kick = a.f.style.name === 'Brawler' || a.f.who === 'garoku';
+  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, color: a.f.who === 'garoku' ? 0xff1e2c : kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
 }
 
 // returns true when it's over
@@ -64,7 +64,7 @@ export function stepSlam(m, a, dt, ctx) {
         ctx.hit(d, SLAM.splash, false, a); d.vel.set(dx / r * 20, 14, dz / r * 20); d.pos.y += 0.1; d.grounded = false; d.hurtMax = d.hurtT = 0.5;
       }
       if (T) ctx.slam(p, 3.6, 0.7);
-      big.impact(V(p.x, m.g + 1, p.z), T ? 9 : 6, 0.34); big.whirl(p, T ? 13 : 9, 0.3);
+      big.impact(V(p.x, m.g + 1, p.z), T ? 9 : 6, 0.34); big.whirl(p, T ? 13 : 9, 0.3, a.f.who === 'garoku' ? 0xff2a36 : undefined);
       fx.ring(p, T ? 12 : 8, 0.4, 0xffffff); fx.ring(p, T ? 7 : 5, 0.32, m.color);
       big.craterRocks(p, T ? 8 : 5, 3.4, 6); fx.debris(p, T ? 14 : 7, 0.8); fx.cracks(p, T ? 1.2 : 0.8); big.dust(p, 8, 2.5, 13, 3.2);
       fx.burst(V(p.x, m.g + 1, p.z), 18, 17, m.color, 9);

@@ -5,7 +5,7 @@
 //                   the sky, winds round him while he loads everything into one point, and the ground comes apart
 // ctx.brt = the BreathFX effects. ctx.grade = redraw this player's own picture, ctx.back = swap what is behind the fighters
 // (both only for whoever is in the move).
-import { PALE } from './fx.mjs?v=14';
+import { PALE } from './fx.mjs?v=15';
 import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, splash, crater, finish, rocked, limp } from './move-util.mjs?v=3';
 
 const rnd = (a, b) => a + Math.random() * (b - a), UP = V(0, 1, 0), FIRE = 0xff5a14, EMBER = 0xffa040, RED = 0xff2a12;
