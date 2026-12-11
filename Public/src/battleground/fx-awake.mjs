@@ -3,8 +3,7 @@
 // Same rule as everywhere else: a fixed number of each, reused, so nothing piles up.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Dragon } from './dragon3d.mjs?v=1';
-import { Ink } from './ink-scene.mjs?v=1';
+import { Dragon } from './dragon3d.mjs?v=2';
 
 const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -19,7 +18,7 @@ export class AwakeFX {
   constructor(scene, fx, low) {
     this.fx = fx; this.t = 0; this.low = low; this.scene = scene;
     const add = (m) => { m.visible = false; m.frustumCulled = false; scene.add(m); return m; };
-    this.dragon = new Dragon(scene, low); this.ink = new Ink(low);
+    this.dragon = new Dragon(scene, low);
 
     // ---- smoke: round lobed puffs with cartoon shading, one draw call ----
     const N = this.PN = low ? 34 : 72, quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('uv', quad.attributes.uv);
@@ -76,7 +75,11 @@ export class AwakeFX {
     // ---- torn-up ground ----
     const rock = this.rockMat = new THREE.MeshStandardMaterial({ map: rockMap(), vertexColors: true, roughness: 0.95, flatShading: true });
     const wallG = chunk(new THREE.BoxGeometry(1, 1, 1, 26, 30, 5), 17, 21, 4.6, true, true), shardG = chunk(new THREE.BoxGeometry(1, 1, 1, 4, 4, 2), 17, 21, 6, true); this.wallG = wallG;
-    const cliff = this.cliffMat = new THREE.MeshStandardMaterial({ map: rock.map, vertexColors: true, roughness: 1 });
+    const cliff = this.cliffMat = new THREE.MeshStandardMaterial({ map: rock.map, bumpMap: rock.map, bumpScale: 2, vertexColors: true, roughness: 1 }), lit = this.cliffLit = { value: 0 }; { const uv = wallG.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.6, uv.getY(i) * 1.6); }
+    // purple light comes up through the cracks just before it breaks
+    cliff.onBeforeCompile = (s) => { s.uniforms.lit = lit; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float lit;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.62,.2,1.)*smoothstep(.3,.06,texture2D(map,vMapUv).r)*lit;'); };
+    // loose rocks that fly, bounce and settle
+    this.bN = low ? 24 : 56; this.bits = add(new THREE.InstancedMesh(chunk(new THREE.IcosahedronGeometry(0.6, 1).scale(1, 0.8, 1.15), 1, 1, 1, false), Object.assign(rock.clone(), { color: new THREE.Color(0.5, 0.48, 0.53) }), this.bN)); this.bits.castShadow = !low; this.bi = 0; this.bD = Array.from({ length: this.bN }, () => ({ p: V(), v: V(), r: new THREE.Euler(), w: V(), s: 1, t: 0 }));
     this.wall = { t: 0, d: 1, yaw: 0, p: V(), m: add(new THREE.Mesh(wallG, cliff)) }; this.wall.m.castShadow = this.wall.m.receiveShadow = true; this.wall.m.rotation.order = 'YXZ';
     const mG = chunk(new THREE.SphereGeometry(1, 30, 16, 0, TAU, 0, Math.PI * 0.55), 1, 1, 1, false); this.mound = { t: 0, d: 1, s: 1, p: V(), m: add(new THREE.Mesh(mG, rock)) }; this.mound.m.castShadow = this.mound.m.receiveShadow = true;
     this.shN = 9; this.shards = add(new THREE.InstancedMesh(shardG, rock, this.shN)); this.shards.castShadow = this.shards.receiveShadow = true; this.shT = 0; this.shD = Array.from({ length: this.shN }, () => ({ p: V(), r: new THREE.Euler(0, 0, 0, 'YXZ'), s: 1, w: 0 }));
@@ -97,16 +100,19 @@ export class AwakeFX {
   star(p, s, dur, color = 0x7a35ff) { const o = this._use(this.stars, p, s, dur, color); o.m.material.uniforms.sd.value = Math.random() * 50; o.roll = Math.random() * 6; }
   rays(p, dur, color = 0x9a3dff) { const o = this.ray; o.t = o.d = dur; o.p.copy(p); o.m.material.uniforms.c.value.setHex(color, THREE.LinearSRGBColorSpace); }
   tunnel(p, yaw, L, r, dur, color = 0xa65cff) { const o = this.tun; o.t = o.d = dur; o.L = L; o.r = r; o.m.position.copy(p); o.m.rotation.y = yaw; o.m.material.uniforms.c.value.setHex(color, THREE.LinearSRGBColorSpace); }
-  // a slab of the square ripped up on end. It stands for `stand` seconds, then falls away from him
-  raiseWall(p, yaw, stand, onCrash) { const w = this.wall; w.t = 0; w.on = true; w.stand = stand; w.yaw = yaw; w.p.copy(p); w.p.y = this.fx.ground(p.x, p.z); w.crash = onCrash; w.hit = false; w.m.visible = true; }
+  // a cliff torn up out of the square. It stands for `stand` seconds, then blows apart away from him. size = [wide, tall, deep]
+  raiseWall(p, yaw, stand, size = [1, 1, 1]) { const w = this.wall; w.t = 0; w.on = true; w.stand = stand; w.yaw = yaw; w.p.copy(p); w.p.y = this.fx.ground(p.x, p.z); w.z = size; w.m.scale.set(...size); w.m.visible = true; }
+  _bit(x, y, z, vx, vy, vz, s, t) { const b = this.bD[this.bi++ % this.bN]; b.p.set(x, y, z); b.v.set(vx, vy, vz); b.r.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); b.w.set(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)); b.s = s; b.t = t; this.bits.visible = true; }
+  // rocks thrown up out of a hole. clear = a way none of them may go (where the camera is)
+  rocks(p, n, power, s = 1, clear = null) { const g = this.fx.ground(p.x, p.z); n = Math.min(n, this.bN); for (let i = 0; i < n; i++) { let a = Math.random() * TAU; if (clear && Math.cos(a) * clear.x + Math.sin(a) * clear.z > -0.15) a += Math.PI; const k = rnd(0.25, 1), c = Math.cos(a), q = Math.sin(a); this._bit(p.x + c * 4, g + 1, p.z + q * 4, c * power * k, power * rnd(0.6, 1.4), q * power * k, s * rnd(0.6, 2.4), rnd(1.5, 2.4)); } }
   raiseMound(p, s, dur) { const w = this.mound; w.t = 0; w.on = true; w.d = dur; w.s = s; w.p.copy(p); w.p.y = this.fx.ground(p.x, p.z); w.m.visible = true; w.m.rotation.y = Math.random() * 6; }
   // big broken plates leaning out of a hole
   plates(p, r, s, dur = 4) { this.shT = this.shDur = dur; this.shards.visible = true; this.shD.forEach((d, i) => { const a = i / this.shN * TAU + rnd(-0.25, 0.25), q = r * rnd(0.75, 1.25); d.p.set(p.x + Math.sin(a) * q, 0, p.z + Math.cos(a) * q); d.p.y = this.fx.dent(d.p.x, d.p.z); d.r.set(rnd(0.55, 1.05), a, rnd(-0.35, 0.35)); d.s = s * rnd(0.6, 1.25); d.w = rnd(0, 0.06); }); }
-  stop() { for (const l of [this.wheels, this.stars, this.domes, this.cols]) for (const o of l) o.t = Math.min(o.t, 0.12); this.ray.t = Math.min(this.ray.t, 0.08); this.dragon.hide(); this.ink.hide(); }
+  stop() { for (const l of [this.wheels, this.stars, this.domes, this.cols]) for (const o of l) o.t = Math.min(o.t, 0.12); this.ray.t = Math.min(this.ray.t, 0.08); this.dragon.hide(); }
 
   update(dt) {
     const T = this.t += dt, cam = this.camera, { X, Y, Z, M, Q, S } = this;
-    this.dragon.update(dt); this.ink.update(dt);
+    this.dragon.update(dt);
     let n = 0; const k26 = Math.exp(-dt * 2.4);
     for (const P of this.puffs) if (P.t > 0) { P.t -= dt; const u = 1 - c01(P.t / P.d); P.v.multiplyScalar(k26); P.v.y += P.up * dt; P.p.addScaledVector(P.v, dt); this.pA.setXYZW(n, P.p.x, P.p.y, P.p.z, P.s0 + (P.s1 - P.s0) * out(u)); this.pB.setXYZW(n, P.a * Math.min(1, u * 12) * Math.min(1, (1 - u) * 3.5), P.seed, P.tone, u); n++; }
     const sm = this.smoke; sm.geometry.instanceCount = n; sm.visible = n > 0; if (n) { sm.material.uniforms.gy.value = this.fx.ground(this.pA.array[0], this.pA.array[2]); this.pA.needsUpdate = this.pB.needsUpdate = true; sm.material.uniforms.t.value = T; sm.material.uniforms.shade.value = this.fx.big.shade === undefined ? 1 : this.fx.big.shade; }
@@ -128,17 +134,26 @@ export class AwakeFX {
     for (const o of this.stars) run(o, (u, U) => { o.m.quaternion.copy(cam.quaternion); o.m.rotateZ(o.roll); o.m.scale.setScalar(o.s * (0.45 + 0.65 * out(Math.min(1, u * 2)))); U.a.value = Math.min(1, (1 - u) * 2.5); });
     run(this.ray, (u, U) => { X.copy(this.ray.p).project(cam); U.ctr.value.set(X.x * 0.5 + 0.5, X.y * 0.5 + 0.5); U.asp.value = cam.aspect; U.a.value = Math.min(1, u * 14) * Math.min(1, (1 - u) * 3); });
     run(this.tun, (u, U) => { const o = this.tun, w = o.r * (0.6 + 0.5 * out(u)); o.m.scale.set(w, w, o.L * Math.min(1, 0.15 + u * 5)); U.a.value = Math.min(1, (1 - u) * 2.2); });
-    this._wall(dt); this._mound(dt);
+    this._wall(dt); this._mound(dt); if (this.bits.visible) this._bits(dt);
     if (this.shards.visible) {
-      this.shT -= dt; const t = this.shDur - this.shT; this.shD.forEach((d, i) => { const e = c01((t - d.w) / 0.16), up = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2, sink = c01(1 - this.shT / 0.9); M.compose(X.set(d.p.x, d.p.y - 2.2 * d.s * (1 - up) - sink * 5 * d.s, d.p.z), Q.setFromEuler(d.r), S.setScalar(0.26 * d.s * Math.max(0.001, up))); this.shards.setMatrixAt(i, M); });
+      this.shT -= dt; const t = this.shDur - this.shT; this.shD.forEach((d, i) => { if (d.s && this.fx.blocks(d.p, d.s * 1.6)) d.s = 0; const e = c01((t - d.w) / 0.16), up = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2, sink = c01(1 - this.shT / 0.9); M.compose(X.set(d.p.x, d.p.y - 2.2 * d.s * (1 - up) - sink * 5 * d.s, d.p.z), Q.setFromEuler(d.r), S.setScalar(0.26 * d.s * Math.max(0.001, up))); this.shards.setMatrixAt(i, M); });
       this.shards.instanceMatrix.needsUpdate = true; if (this.shT <= 0) this.shards.visible = false;
     }
   }
   _wall(dt) {
-    const w = this.wall; if (!w.on) return; w.t += dt; const m = w.m, up = c01(w.t / 0.2), e = 1 + 2.4 * (up - 1) ** 3 + 1.4 * (up - 1) ** 2, f = c01((w.t - w.stand) / 0.75), s = V(Math.sin(w.yaw), 0, Math.cos(w.yaw));
-    m.position.set(w.p.x, w.p.y - 22 * (1 - e) - 0.4, w.p.z); m.rotation.set(-0.06 + 1.6 * f ** 2.4, w.yaw, Math.sin(w.t * 40) * 0.006 * c01(1 - w.t));
-    if (w.t < w.stand && Math.random() < dt * (w.t < 0.5 ? 60 : 14)) for (const k of [-1, 1]) this.puff(w.p.x + s.z * k * rnd(6, 10), w.p.y + rnd(1, 12), w.p.z - s.x * k * rnd(6, 10), s.z * k * rnd(4, 12), rnd(1, 6), -s.x * k * rnd(4, 12), 2.2, rnd(4, 6.5), 1, 2, 0.85, 1);
-    if (f >= 1 && !w.hit) { w.hit = true; w.on = false; m.visible = false; const c = V(w.p.x + s.x * 11, w.p.y, w.p.z + s.z * 11); this.billow(c, 12, 5, 15, 8, 1.5, 2, 4, 0.9); this.billow(c, 6, 3, 5, 7, 1.8, 3, 6, 0.8); this.plates(c, 6, 0.8, 3.2); if (w.crash) w.crash(c); }
+    const w = this.wall; if (!w.on) return; w.t += dt; const m = w.m, up = c01(w.t / 0.2), e = 1 + 2.4 * (up - 1) ** 3 + 1.4 * (up - 1) ** 2, s = V(Math.sin(w.yaw), 0, Math.cos(w.yaw)), [sx, sy] = w.z, hi = 21 * sy, k = c01((w.t - w.stand + 0.38) / 0.38);
+    m.position.set(w.p.x, w.p.y - (hi + 1) * (1 - e) - 0.4, w.p.z); m.rotation.set(-0.05 + 0.03 * k, w.yaw, Math.sin(w.t * 40) * 0.006 * c01(1 - w.t * 2) + Math.sin(w.t * 95) * 0.007 * k); this.cliffLit.value = 0.25 + 5 * k * k;
+    if (Math.random() < dt * (w.t < 0.5 ? 60 : 14)) for (const q of [-1, 1]) this.puff(w.p.x + s.z * q * rnd(6, 9) * sx, w.p.y + rnd(1, 12), w.p.z - s.x * q * rnd(6, 9) * sx, s.z * q * rnd(4, 12), rnd(1, 6), -s.x * q * rnd(4, 12), 2.2, rnd(4, 6.5), 1, 2, 0.85, 1);
+    if (w.t < w.stand) return; w.on = false; m.visible = false;
+    const cols = this.low ? 6 : 8, rows = this.low ? 4 : 7; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = ((c + rnd(-0.15, 1.15) + (r % 2) * 0.4) / cols - 0.5) * 16 * sx, y = (r + rnd(-0.1, 1.1)) / rows * hi * 0.86, o = rnd(22, 60), out1 = x * rnd(0.6, 1.8); this._bit(w.p.x + s.z * x, w.p.y + y, w.p.z - s.x * x, s.x * o + s.z * out1, rnd(-4, 30), s.z * o - s.x * out1, rnd(0, 1) ** 2 * 5.5 + 2.4, rnd(1.5, 2.3)); }
+    for (let n = 0; n < (this.low ? 6 : 12); n++) { const x = rnd(-8, 8) * sx; this.puff(w.p.x + s.z * x, w.p.y + rnd(2, hi * 0.8), w.p.z - s.x * x, s.x * rnd(8, 26), rnd(0, 6), s.z * rnd(8, 26), 4, rnd(8, 13), rnd(0.9, 1.5), n % 4 ? 2 : 0, 0.85, 0.5); }
+  }
+  _bits(dt) {
+    let live = 0; const { M, Q, S } = this; this.bD.forEach((b, i) => {
+      if (!(b.t > 0)) { M.makeScale(0, 0, 0); this.bits.setMatrixAt(i, M); return; } b.t -= dt; live++; b.v.y -= 78 * dt; b.p.addScaledVector(b.v, dt); b.r.x += b.w.x * dt; b.r.y += b.w.y * dt; b.r.z += b.w.z * dt; if (this.fx.blocks(b.p, b.s)) b.t = 0;
+      const g = this.fx.ground(b.p.x, b.p.z) + b.s * 0.3; if (b.p.y < g) { b.p.y = g; if (b.v.y < -14) { b.v.y *= -0.34; b.v.x *= 0.6; b.v.z *= 0.6; b.w.multiplyScalar(0.5); } else { b.v.set(b.v.x * 0.8, 0, b.v.z * 0.8); b.w.multiplyScalar(0.7); } }
+      M.compose(b.p, Q.setFromEuler(b.r), S.setScalar(b.s * Math.min(1, b.t * 3))); this.bits.setMatrixAt(i, M);
+    }); this.bits.instanceMatrix.needsUpdate = true; this.bits.visible = live > 0;
   }
   _mound(dt) { const w = this.mound; if (!w.on) return; w.t += dt; const e = c01(w.t / 0.22), up = 1 + 2.6 * (e - 1) ** 3 + 1.6 * (e - 1) ** 2, k = c01((w.t - w.d) / 0.5), h = w.s * (up - k * 1.2); w.m.position.set(w.p.x, w.p.y - w.s * 0.2 - k * w.s * 0.6, w.p.z); w.m.scale.set(w.s * 1.25, Math.max(0.01, h) * 0.8, w.s * 1.25); if (k >= 1) { w.on = false; w.m.visible = false; } }
 }

@@ -1,7 +1,7 @@
 // Slam Down: the jumping M4 while looking down. A small hop, one fast front flip on the spot, then
 // everything comes down on the target. Dragon Slayer uses both fists, Brawler an axe kick.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=13';
+import { PURPLE, PALE } from './fx.mjs?v=14';
 
 export const SLAM = { dmg: 8, splash: 3, splashR: 6, down: 2.2, reach: 7.5 };
 const T_FLIP = 0.07, T_DIVE = 0.36, T_HIT = 0.43, T_RISE = 0.62, T_END = 0.86;

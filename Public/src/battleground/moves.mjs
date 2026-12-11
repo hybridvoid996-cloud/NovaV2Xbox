@@ -2,11 +2,11 @@
 // Each step function returns true when the move is over.
 // ctx = { fx, mfx, H, others, say, hit(target, dmg, big, by), shake, hitstop, flash, slowmo, cine, impact, slam, ground, trail, trail2, trailEnd, camRight }
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=13';
-import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=2';
-import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=3';
-import { stepGhost, stepSling } from './moves-spin.mjs?v=4';
-import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=5';
+import { PURPLE, PALE } from './fx.mjs?v=14';
+import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=3';
+import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=4';
+import { stepGhost, stepSling } from './moves-spin.mjs?v=5';
+import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
@@ -18,9 +18,9 @@ export const MOVES = [
   { kind: 'drop', name: 'Sky Drop', cd: 18, miss: 3, range: 8 },
 ];
 export const AWAKE_MOVES = [
-  { kind: 'wall', name: 'Cliff Breaker', cd: 9, miss: 5, range: 12 },
-  { kind: 'claws', name: 'Hundred Fangs', cd: 10, miss: 3, range: 40 },
-  { kind: 'maw', name: 'Dragon Maw', cd: 16, miss: 4, range: 12 },
+  { kind: 'wall', name: 'Cliff Breaker', cd: 9, miss: 9, range: 24, free: true, full: true },
+  { kind: 'claws', name: 'Hundred Fangs', cd: 10, miss: 4, range: 60, free: true },
+  { kind: 'maw', name: 'Dragon Maw', cd: 16, miss: 4, range: 15 },
   { kind: 'drop', name: 'Sky Ender', cd: 13, miss: 3, range: 12 },
 ];
 // gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts

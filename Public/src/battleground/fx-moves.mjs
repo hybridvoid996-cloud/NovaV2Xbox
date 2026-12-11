@@ -3,7 +3,7 @@
 // Same rule as fx.mjs: a fixed number of each, reused, nothing stacks up.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { crescent } from './fx-big.mjs?v=9';
+import { crescent } from './fx-big.mjs?v=10';
 import { SpinFX } from './fx-spin.mjs?v=1';
 
 const outCubic = (v) => 1 - (1 - v) ** 3, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;

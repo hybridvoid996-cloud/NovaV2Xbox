@@ -2,7 +2,7 @@
 // the oldest one gets reused, nothing stacks up. Low graphics uses fewer pieces.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { BigFX, crescent } from './fx-big.mjs?v=9';
+import { BigFX, crescent } from './fx-big.mjs?v=10';
 
 export const PURPLE = 0x9b6bff, DEEP = 0x5b2fe0, PALE = 0xe9e0ff;
 
@@ -158,6 +158,12 @@ export class FX {
     R.t = R.dur = dur; R.r = r; R.m.material.color.setHex(color); R.m.visible = true;
   }
 
+  // during a film shot: is this loose rock right in front of the lens, or between it and what we're looking at?
+  blocks(p, s = 1) {
+    const e = this.eye; if (!e) return false; const x = p.x - e.p.x, y = p.y - e.p.y, z = p.z - e.p.z, l = x * e.d.x + y * e.d.y + z * e.d.z, r = 1.4 + s;
+    return l > -1 && l < e.len * 0.85 && (l < 4.5 ? x * x + y * y + z * z - l * l < (r + 0.8) ** 2 : x * x + y * y + z * z - l * l < r * r);
+  }
+
   debris(pos, n = 12, power = 1) {
     n = Math.ceil(n * this.amt);
     for (let k = 0; k < n; k++) {
@@ -228,7 +234,7 @@ export class FX {
           d.life -= dt; alive++;
           d.v.y -= 60 * dt; d.p.addScaledVector(d.v, dt);
           if (d.p.y < (d.g || 0) + d.s * 0.4) { d.p.y = (d.g || 0) + d.s * 0.4; d.v.y *= -0.25; d.v.x *= 0.6; d.v.z *= 0.6; d.w.multiplyScalar(0.6); }
-          d.r.x += d.w.x * dt; d.r.y += d.w.y * dt;
+          d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; if (this.blocks(d.p, d.s)) d.life = 0;
         }
         const sc = d.life > 0 ? d.s * Math.min(1, d.life * 2) : 0;
         this._m.compose(d.p, this._q.setFromEuler(d.r), this._s.set(sc, sc, sc));

@@ -3,9 +3,9 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=9';
-import { startSlam, stepSlam } from './slamdown.mjs?v=5';
-import { finish } from './move-util.mjs?v=2';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=10';
+import { startSlam, stepSlam } from './slamdown.mjs?v=6';
+import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -42,7 +42,7 @@ export class Online {
   // ---------- coming and going ----------
   join(id, p) {
     if (this.all.has(id) || this.all.size >= MAX + 3) return;
-    const r = this.spare.pop() || this.g.makeFighter(); r.id = id; r.buf = []; r.clk = null; r.seen = 0; r.off = this.g.vec(); r.move = null; r.locked = false; r.override = null; r.sim = 0; r.hp = 100; r.hpT = 0; r.ko = r.down = r.lie = r.tumble = r.spinX = r.awT = r.guard = r.strT = r.hurtT = r.dashT = 0;
+    const r = this.spare.pop() || this.g.makeFighter(); r.id = id; r.buf = []; r.clk = null; r.seen = 0; r.off = this.g.vec(); r.move = null; r.locked = false; r.override = null; r.sim = 0; r.hp = 100; r.hpT = 0; r.ko = r.down = r.lie = r.tumble = r.spinX = r.spinZ = r.awT = r.guard = r.strT = r.hurtT = r.dashT = 0;
     r.attack = null; r.emoteId = null; r.aseq = null; r.ready = false; r.lockT = 0; if (!r.wear) r.wear = new Wear(r.f); if (!r.ctx) r.ctx = this.g.ctxFor(r); r.f.root.visible = false;
     this.all.set(id, r); this.info(id, p, true);
     if (this.net) this.g.toast(r.name + ' joined'); this.g.people();
@@ -76,8 +76,8 @@ export class Online {
     n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0], hit && e.attack);
   }
   sendMove(m) {
-    const T = m.T || m.target, p = m.a0; m.n = ++this.mn;
-    this.net.send({ k: 'mv', m: m.kind, n: m.n, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
+    const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; 
+    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
   }
   hit(d, o) { if (this.net && d.id) this.net.send({ k: 'hit', to: d.id, ...o }); }
   koed(by) { if (this.net) { this.net.send({ k: 'ko', by: by && by.id || 0 }); this.net.info(); } }
@@ -96,20 +96,20 @@ export class Online {
     if (e.k === 'ko') {
       const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r); if (by === me) g.gotKo(r); else if (by) by.kos++; g.people(); return;
     }
-    if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.n === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
+    if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && mine && (e.T === mine || (Array.isArray(e.L) && e.L.includes(mine)))) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
     const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !(e.s >= 0 && e.s <= 10))) return;
     if (T === me) {
       const floorOk = !fin && e.s === 1, far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' ? 60 : 24);
       // both grabbed each other at the same moment: the same one wins on both screens
-      const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.n; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
+      const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.nid; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
       if (me.ko > 0 || (fin && me.hp > FIN_DMG) || me.locked || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
       g.grabbed();
     } else if (T && (T.move || T.locked)) { if (fin) return; T = null; }
     const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.n = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {
@@ -120,14 +120,14 @@ export class Online {
     }
     if (!L.length) return; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0;
-    r.move = startMove('fin', r, L[0], !!e.w, +e.c || 0, { v: 11, more: L.slice(1) }); r.move.yaw = r.yaw = r.vyaw = +e.y || 0; r.move.f.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)); r.move.n = e.n; r.cue = {}; r.ctx.begin(r.move);
+    r.move = startMove('fin', r, L[0], !!e.w, +e.c || 0, { v: 11, more: L.slice(1) }); r.move.yaw = r.yaw = r.vyaw = +e.y || 0; r.move.f.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)); r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // r isn't in a's move after all. If it still has somebody else it carries on without them. True = the whole move is off
   drop(a, r) {
     const m = a.move, L = held(m); if (m.more && r !== a) { if (!L.includes(r)) return false; const rest = L.filter((x) => x !== r); if (rest.length) { this.release(r); m.T = rest.shift(); m.more = rest; return false; } }
     this.cancel(a); return true;
   }
-  release(T) { if (!T.locked) return; T.locked = false; T.override = null; T.spinX = 0; T.lie = 0; T.vel.set(0, 0, 0); T.f.root.visible = true; if (T.off) this.ease(T); else T.pos.y = this.g.map.groundY(T.pos.x, T.pos.z); }
+  release(T) { if (!T.locked) return; T.locked = false; T.override = null; T.spinX = T.spinZ = 0; T.lie = 0; T.vel.set(0, 0, 0); T.f.root.visible = true; if (T.off) this.ease(T); else T.pos.y = this.g.map.groundY(T.pos.x, T.pos.z); }
   // everyone a fighter's move could catch
   around(r) { const me = this.g.me, o = []; for (const d of this.g.dummies) if (d !== r && !d.move) o.push(d); if (r !== me && !me.move && !(me.ko > 0) && !me.emoteSafe) o.push(me); return o; }
   // a move that didn't count after all: let go of everybody
@@ -155,7 +155,7 @@ export class Online {
     r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = 0.8; else r.guard -= dt;
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
-    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling') { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
+    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || (m.kind === 'claws' && !m.T)) { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
     if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 11) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {

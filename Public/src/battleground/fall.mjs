@@ -3,7 +3,7 @@
 //   middle   lands on their back, slides, rolls over and gets straight back up
 //   low      goes limp and stays down (that part is ragdoll.mjs). Getting knocked out always does this
 // A really hard hit counts as one step worse, and a light shove on someone low only makes them slide.
-import { c01, ease, out, lerp, seg } from './move-util.mjs?v=2';
+import { c01, ease, out, lerp, seg } from './move-util.mjs?v=3';
 
 export const FALL = { healthy: 55, low: 25, hard: 70, light: 24 };
 export const STICK = 1, SLIDE = 2;

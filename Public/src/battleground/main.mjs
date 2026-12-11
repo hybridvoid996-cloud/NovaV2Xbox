@@ -6,14 +6,14 @@ import { Blood } from './blood.mjs?v=1';
 import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
-import { FX, PURPLE, PALE } from './fx.mjs?v=13';
+import { FX, PURPLE, PALE } from './fx.mjs?v=14';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=9';
-import { MoveFX } from './fx-moves.mjs?v=4';
-import { AwakeFX } from './fx-awake.mjs?v=1';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=10';
+import { MoveFX } from './fx-moves.mjs?v=5';
+import { AwakeFX } from './fx-awake.mjs?v=2';
 import { ArtCard } from './fx-art.mjs?v=4';
 import { NamePlate } from './nameplate.mjs?v=2';
-import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
+import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=6';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
@@ -23,8 +23,8 @@ import { createUI } from './ui.mjs?v=10';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
-import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=1';
-import { Online } from './online.mjs?v=7';
+import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
+import { Online } from './online.mjs?v=8';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +32,7 @@ const $ = id => document.getElementById(id);
 const loading = window.nbgLoad, nextPaint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 80); });
 const step = (p, text) => { loading.to(p, text); return nextPaint(); };
 const canvas = $('bg-canvas');
-const save = new Save(), set = save.set;
+const save = new Save(), set = save.set, eye = { p: new THREE.Vector3(), d: new THREE.Vector3(), len: 1 };
 let ui = null, low = set.fast || set.potato;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
@@ -168,9 +168,9 @@ const CUES = {
   ghost: { stomp: ['dash', 1, 0.7], gear: ['dash', 1, 1.25], skid: ['land', 0.8, 0.8], leap: ['swingBig', 0.8, 1.2], kick: ['heavy', 1, 0.95], land: ['land', 0.5], slam: ['slam', 0.9, 1.1] },
   sling: { charge: ['swingBig', 0.6, 0.8], launch: ['dash', 1, 0.8], hang: ['rise', 0.7], dive: ['dash', 0.9, 0.8], impact: ['slam', 1, 0.9], land: ['land', 0.7], g: ['swingBig', 0.5] },
   drop: { charge: ['swing', 0.5], spring: ['slam', 0.9, 1.25], hang: ['charge', 0.6, 1.4], impact: ['slam', 1, 0.8], land: ['land', 0.7], g: ['swingBig', 0.5] },
-  wall: { charge: ['charge', 0.9, 1.1], rip: ['slam', 1, 0.9], g: ['swingBig', 0.6] },
+  wall: { hop: ['swingBig', 0.8, 0.8], rip: ['slam', 1, 0.8], break: ['slam', 1, 0.65] },
   claws: { charge: ['dash', 1, 0.8], impact: ['slam', 1, 0.85], g: ['swingBig', 0.6] },
-  maw: { charge: ['charge', 1, 0.8], burst: ['slam', 1, 0.85], g: ['swingBig', 0.6] },
+  maw: { g: ['swingBig', 0.6] },
   awaken: {},
   slam: { hop: ['jump', 0.5], swing: ['swingBig', 0.7, 0.9], hit: ['slam', 0.85, 1.12] },
 };
@@ -230,7 +230,7 @@ function makeEntity(f, x, z) {
   f.rag = new Ragdoll(f); scene.add(f.root);
   return { f, scars: new Scars(f), pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0, grounded: true,
     hp: 100, stam: STAM.max, stamWait: 0, hurtT: 0, hurtMax: 0.35, stanceT: 0, attack: null, combo: 0, comboT: 0, cd: 0, str: 0, strT: 0, guard: 0, dashT: 0, dashCd: 0, dashDir: new THREE.Vector3(), ko: 0, home: new THREE.Vector3(x, 0, z),
-    spinX: 0, lie: 0, down: 0, locked: false, override: null, move: null, cds: [[0, 0, 0, 0], [0, 0, 0, 0]], cdMax: [[1, 1, 1, 1], [1, 1, 1, 1]], again: null, aw: 0, awT: 0 };
+    spinX: 0, spinZ: 0, lie: 0, down: 0, locked: false, override: null, move: null, cds: [[0, 0, 0, 0], [0, 0, 0, 0]], cdMax: [[1, 1, 1, 1], [1, 1, 1, 1]], again: null, aw: 0, awT: 0 };
 }
 
 let me = null;
@@ -364,7 +364,7 @@ function stepPlayer(dt) {
     const m = e.move;
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
-      if (m.next) { const T = m.next, v = m.fin || 8; if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'claws') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove('claws', e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
       e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
     e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
     e.block = false;
@@ -610,7 +610,7 @@ const moveCtx = {
 // ---------- other players ----------
 // the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
 function ctxFor(r) {
-  let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && (m.kind === 'maw' || m.kind === 'fin'), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
+  let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && (m.kind === 'maw' || m.kind === 'fin' || m.kind === 'claws'), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
     begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
@@ -648,7 +648,7 @@ function makeOnline(parts) {
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if (m.kind === 'maw' && m.bit && a.cancelled) awk.ink.hide(); if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
+    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken') && a.cancelled) awk.dragon.hide(); if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -779,7 +779,7 @@ function syncFighter(e, dt) {
   const slowed = e.hold > 0 ? 0.06 : 1; e.hold = (e.hold || 0) - dt;
   // character glow: soft at rest, brighter while fighting, blazing during moves and clashes
   if (e.f.auraTarget !== undefined) e.f.auraTarget = clash && (clash.def === e || clash.att === e) ? 1.9 : e.move ? (e.awT > 0 ? 2.4 : 1.5) : e.awT > 0 ? 1.9 : (e.attack || e.stanceT > 0 ? 2 : 1) * e.f.auraRest;
-  e.f.spin.rotation.set(e.spinX - Math.PI / 2 * e.lie, 0, 0);
+  e.f.spin.rotation.set(e.spinX - Math.PI / 2 * e.lie, 0, e.spinZ || 0);
   const P = e.attack && PUNCH[e.attack.kind];
   e.f.update(dt * slowed, {
     speed: e.locked ? 0 : Math.hypot(e.vel.x, e.vel.z), rel: wrap(Math.atan2(e.vel.x, e.vel.z) - e.vyaw), lie: e.lie, grounded: e.grounded || e.locked, vy: e.vel.y,
@@ -907,7 +907,7 @@ function frame() {
   // camera: follows the player, or a move's cinematic shot (cine), blending smoothly between them
   // a cut jumps straight to the new shot
   const cut = cine && cine.cut && cine.cut !== lastCut; if (cine && cine.cut) lastCut = cine.cut;
-  const kc = cut ? 1 : 1 - Math.exp(-real * (cine ? cine.cut ? 11 : 7 : 5));
+  const kc = cut ? 1 : 1 - Math.exp(-real * (cine ? cine.k || (cine.cut ? 11 : 7) : 5));
   const want = cine ? cine.look : tmp.set(me.pos.x, me.pos.y + 4.2 + set.camH + (shiftLock ? set.slY : 0), me.pos.z);
   if (!cine && lock && (lock.hard || fighting())) { lockV.set(lock.d.pos.x - me.pos.x, (lock.d.pos.y - me.pos.y) * 0.6, lock.d.pos.z - me.pos.z).multiplyScalar(0.3).clampLength(0, 5); lockS.lerp(lockV, 1 - Math.exp(-real * 6)); }
   else lockS.multiplyScalar(Math.exp(-real * 6));
@@ -925,12 +925,12 @@ function frame() {
     t.x + Math.sin(view.yaw) * Math.cos(view.pitch) * camDist,
     t.y + Math.sin(view.pitch) * camDist,
     t.z + Math.cos(view.yaw) * Math.cos(view.pitch) * camDist);
-  map.clampCamera(camera.position);
+  if (!cine || !cine.free) map.clampCamera(camera.position); else camera.position.y = Math.max(camera.position.y, map.groundY(camera.position.x, camera.position.z) + 0.7);
   // shake is a fast wobble that dies away, and light hits nudge the view forward
   shakeT += real;
   if (shake > 0) { shake -= real; const s = set.shake ? Math.max(0, shake) * 0.5 : 0; camera.position.x += Math.sin(shakeT * 71) * s * Math.cos(view.yaw); camera.position.z -= Math.sin(shakeT * 71) * s * Math.sin(view.yaw); camera.position.y += Math.sin(shakeT * 89 + 1) * s * 0.8; }
   if (kick > 0.002) { kick *= Math.exp(-real * 13); camera.position.lerp(t, kick * 0.16); }
-  camera.lookAt(t);
+  camera.lookAt(t); fx.eye = cine ? eye : null; if (cine) { eye.p.copy(camera.position); eye.d.copy(t).sub(camera.position); eye.len = eye.d.length() || 1; eye.d.divideScalar(eye.len); }      // loose rocks keep out of film shots
   roll += ((cine && cine.roll || 0) - roll) * kc;
   if (Math.abs(roll) > 0.0005) camera.rotateZ(roll);
   map.see(camera, me.pos);
@@ -1000,10 +1000,13 @@ loadParts().then(async parts => {
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
   ui = createUI({ save, renderer, parts, hooks }); dress(); save.check();
   plate = new NamePlate($('plate'), DRAGON_SLAYER.name);
+  for (const x of awk.dragon.textures) renderer.initTexture(x);
   renderer.compile(scene, camera);      // get every effect ready now, so the first move doesn't stutter
   await step(95, 'Stepping into the square');
+  // the dragon is in that first frame too, or it would freeze for a moment the first time it's called
+  { const D = awk.dragon, p = me.pos.clone(); p.y += 12; D.start([p.clone(), p.clone().setX(p.x + 60)]); D.set(p, new THREE.Vector3(-1, 0, 0), 1); for (const o of [awk.wall.m, awk.mound.m, awk.shards, awk.bits]) o.visible = true; }
   frame();                    // the first frame is the slow one, so it happens behind the loading screen
-  await nextPaint(); await nextPaint(); loading.done();
+  await nextPaint(); await nextPaint(); loading.done(); awk.dragon.hide(); for (const o of [awk.wall, awk.mound]) if (!o.on) o.m.visible = false; awk.shards.visible = false;
   online.spare[0] && (online.spare[0].f.root.visible = false);
   if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=1')).useFirebase(window.__fire);      // testing only
   online.start();

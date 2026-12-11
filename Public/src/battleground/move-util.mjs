@@ -1,6 +1,6 @@
 // Small pieces every move uses: easing, holding and throwing people, splash damage, craters, shared poses.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PURPLE, PALE } from './fx.mjs?v=13';
+import { PURPLE, PALE } from './fx.mjs?v=14';
 
 export const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 export const ease = (v) => v * v * (3 - 2 * v);
@@ -15,10 +15,10 @@ export const DOWN = 2.8;
 export const hold = (T, yaw) => { T.locked = true; T.vel.set(0, 0, 0); T.lie = T.down = T.tumble = T.spinX = T.hurtT = 0; T.brace = undefined; T.yaw = yaw; };
 // let go of someone and send them flying
 export function fling(a, T, f, push, lift, down, ctx) {
-  T.override = null; T.locked = false; T.spinX = T.lie = 0; T.vel.set(f.x * push, lift, f.z * push); T.pos.y = Math.max(T.pos.y, ctx.ground(T.pos.x, T.pos.z)) + 0.12;
+  T.override = null; T.locked = false; T.spinX = T.spinZ = T.lie = 0; T.vel.set(f.x * push, lift, f.z * push); T.pos.y = Math.max(T.pos.y, ctx.ground(T.pos.x, T.pos.z)) + 0.12;
   T.grounded = false; T.down = down; T.tumble = 1; T.brace = undefined; T.hurtMax = T.hurtT = 0.6; T.lastHitBy = a;
 }
-export function floor(a, T, ctx) { T.override = null; T.locked = false; T.spinX = 0; T.lie = 1; T.down = DOWN; T.vel.set(0, 0, 0); T.grounded = true; T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.lastHitBy = a; }
+export function floor(a, T, ctx) { T.override = null; T.locked = false; T.spinX = T.spinZ = 0; T.lie = 1; T.down = DOWN; T.vel.set(0, 0, 0); T.grounded = true; T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.lastHitBy = a; }
 // everyone else near a big hit gets thrown back
 export function splash(a, p, r, dmg, skip, ctx) {
   for (const d of ctx.others) {
@@ -37,7 +37,7 @@ export function crater(p, g, s, ctx, hot) {
   ctx.shake(1.1 + 0.4 * s); ctx.hitstop(0.12); ctx.flash(0.55); ctx.impact();
 }
 export const base = (a, kind, T, aw) => ({ kind, t: 0, T, aw, done: {}, a0: a.pos.clone(), g: a.pos.y, yaw: a.yaw, f: V(Math.sin(a.yaw), 0, Math.cos(a.yaw)) });
-export const finish = (a, m) => { a.override = null; a.spinX = 0; a.yaw = m.yaw; a.f.root.visible = true; };
+export const finish = (a, m) => { a.override = null; a.spinX = a.spinZ = 0; a.yaw = m.yaw; a.f.root.visible = true; };
 export const look = (p, y, yaw, pitch, dist, fov = 66) => ({ look: V(p.x, y, p.z), yaw, pitch, dist, fov });
 
 

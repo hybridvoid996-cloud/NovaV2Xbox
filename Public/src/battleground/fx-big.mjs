@@ -179,7 +179,7 @@ export class BigFX {
       this.slabData.forEach((d, k) => {
         let e = 0, y = 0;
         if (d.life > 0) {
-          alive++; d.t += dt; d.life -= dt;
+          alive++; d.t += dt; d.life -= dt; if (this.fx.blocks(d.p, d.sx)) d.life = 0;
           const up = Math.max(0, Math.min(1, d.t / 0.15)); e = Math.max(0, outBack(up));
           y = 0.45 * e + Math.sin(Math.PI * Math.min(1, Math.max(0, d.t) / 0.34)) * 1.5 - (d.life < 0.8 ? (0.8 - d.life) * 2.4 : 0);      // hop up, settle, sink away
         }
