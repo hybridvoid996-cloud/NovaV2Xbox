@@ -284,7 +284,14 @@ function breathRun(m, a, dt, ctx, once) {
 }
 
 // ---------- awakened 5: Dragon Extract ----------
+// played a fifth slower than it was made, so every part has time to land, and the dragon throws colour off as it goes
+const SLOW = 0.8, GLOW = [0xb48cff, 0xff6ad5, 0xffffff, 0x7a4dff, 0xffb070];
 export function stepExtract(m, a, dt, ctx, once) {
+  m.rt = (m.rt || 0) + dt; m.t = m.rt * SLOW; const r = extractBody(m, a, dt * SLOW, ctx, once), D = ctx.awk.dragon;
+  if (D.root.visible && tick(m, 'cg', m.rt, ctx.low ? 0.3 : 0.14)) { const p = D.head.position, s = D.sc || 4, c = GLOW[m.cg % GLOW.length]; ctx.fx.burst(V(p.x, p.y, p.z), ctx.low ? 6 : 12, 14 + s * 2, c, 4 + s * 0.4); if (m.cg % 3 === 0) ctx.brt.halo(V(p.x, p.y, p.z), 2, 4 + s * 1.5, 0.45, { tone: m.cg % 2, thick: 0.4 }); }
+  return r;
+}
+function extractBody(m, a, dt, ctx, once) {
   if (!m.T) return extractMiss(m, a, dt, ctx, once);
   const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, T = m.T, f = m.f, W = mfx.spin, sd = m.side, D = awk.dragon, S = 8;      // S = how big the dragon is. It fills the square
   const TO = 1.55, TA = 3.3, TH = 3.8, TU = 4.4, TF = 4.85, TS = 5.55, TC = 6.75, TJ = 7.65, TI = 8, INK = 0.3, TW = TI + 3 * INK, TD = TW + 0.55, TK = TD + 1.05, TX = TK + 0.55, TN = TX + 2.2, TE = TN + 1.6;
