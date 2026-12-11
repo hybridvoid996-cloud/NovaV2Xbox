@@ -12,14 +12,14 @@ import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held
 import { MoveFX } from './fx-moves.mjs?v=4';
 import { AwakeFX } from './fx-awake.mjs?v=1';
 import { ArtCard } from './fx-art.mjs?v=4';
-import { NamePlate } from './nameplate.mjs?v=1';
+import { NamePlate } from './nameplate.mjs?v=2';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=5';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=6';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=9';
+import { createUI } from './ui.mjs?v=10';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -370,7 +370,7 @@ function stepPlayer(dt) {
     e.block = false;
     return;
   }
-  // G: awaken once the red bar is full
+  // G: awaken once the purple bar is full
   if (awakeBuf > 0 && e.aw >= AWAKEN.max && e.awT <= 0 && !e.attack && e.dashT <= 0 && e.grounded) {
     awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null;
     e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove('awaken', e, null, false, camYaw); return;

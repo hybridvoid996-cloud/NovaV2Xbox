@@ -18,14 +18,14 @@
  .bar{position:fixed;left:50%;bottom:16px;translate:-50%;display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:"Nova Inter",system-ui,sans-serif}
  #plate{width:400px;height:96px;margin-bottom:-27px;position:relative;z-index:1;display:block}
  .awbar{position:relative;width:332px;height:15px;background:rgba(10,10,14,.8);border:2px solid #0a0b0e;transform:skewX(-24deg);overflow:hidden}
- .awbar i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#f0564c,#b3201c);transition:transform .15s}
- .awbar.full{border-color:#ffb3a8;animation:awpulse .7s ease-in-out infinite alternate}
- .awbar.full i{background:linear-gradient(#ff8d7d,#e0302a)}
+ .awbar i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#a866ff,#5b1fd0);transition:transform .15s}
+ .awbar.full{border-color:#e3ccff;animation:awpulse .7s ease-in-out infinite alternate}
+ .awbar.full i{background:linear-gradient(#cf9bff,#8335ff)}
  .awake .awbar i{background:linear-gradient(90deg,#6a2bf0,#c06bff 60%,#f4e2ff)}
- @keyframes awpulse{from{box-shadow:0 0 2px 1px rgba(255,80,60,.5)}to{box-shadow:0 0 16px 5px rgba(255,80,60,.85)}}
+ @keyframes awpulse{from{box-shadow:0 0 2px 1px rgba(150,80,255,.55)}to{box-shadow:0 0 16px 5px rgba(150,80,255,.95)}}
  #awhint{position:absolute;bottom:100%;margin-bottom:-14px;white-space:nowrap;font-weight:800;font-size:14px;text-shadow:0 1px 3px #000,0 0 3px #000}
  #awhint[hidden]{display:none}
- #awhint kbd{display:inline-block;padding:1px 8px;margin-right:5px;border-radius:3px;background:#fff;color:#1a1030;font:800 14px/1.3 system-ui,sans-serif}
+ #awhint kbd{display:inline-block;text-shadow:none;padding:1px 8px;margin-right:5px;border-radius:3px;background:#fff;color:#1a1030;font:800 14px/1.3 system-ui,sans-serif}
  #vital{position:fixed;right:12px;top:12px;width:290px;height:22px;box-sizing:border-box;background:rgba(10,10,14,.85);border:2px solid #0a0b0e;border-radius:5px;overflow:hidden;pointer-events:none}
  #vital i{position:absolute;inset:0;transform-origin:left;background:#46d184;transition:transform .15s,background .25s}
  #vital b{position:absolute;inset:0;display:grid;place-items:center;font:800 13px/1 "Nova Inter",system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
@@ -109,7 +109,7 @@
 (function () {
   var box = document.getElementById('load'), fill = box.querySelector('.fill'), track = box.querySelector('.track'), txt = box.querySelector('.info span'), pct = box.querySelector('.info b'), tip = box.querySelector('.tip'), again = box.querySelector('button');
   var TIPS = [
-    [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the red bar is full. Every move gets stronger.'], ['Q', 'dashes. Run into someone to start a combo.'],
+    [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the purple bar is full. Every move gets stronger.'], ['Q', 'dashes. Run into someone to start a combo.'],
     ['F', 'blocks. Hold it when you see a swing coming.'], ['Shift', 'locks your camera so you always face where you look.'], ['B', 'opens your emotes. KO emotes next to a knocked out fighter give bonus XP.'],
     [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], [null, 'You unlock a new emote every 10 KOs.'], ['3', 'on two or more people who are nearly out feeds them all to the dragon.'], [null, 'Land the last hit for a finisher. Every punch and every move has a different one.'], ['P', 'starts finisher practice when you are alone. Pick one and land it.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
   ];
@@ -152,6 +152,6 @@
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=62" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=63" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>
