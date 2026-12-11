@@ -234,11 +234,11 @@ const open = d => !d.ko && !d.locked && !d.move && !safe(d) && d.lie < 0.5;
 // The one you're already hitting comes first, whoever else is standing around. Otherwise whoever is closest to where you're aiming
 function aimAt(e, face, aimed) {
   const L = lock && lock.d, gap = d => Math.hypot(d.pos.x - e.pos.x, d.pos.z - e.pos.z), dot = (d, x, z, r) => ((d.pos.x - e.pos.x) * x + (d.pos.z - e.pos.z) * z) / (r || 1);
-  if (L && open(L) && Math.abs(L.pos.y - e.pos.y) < 5) { const r = gap(L); if (r < (lock.hard ? 16 : AIM.range + 1) && (lock.hard || !aimed || r < 2.5 || dot(L, face.x, face.z, r) > -0.5)) return L; }
+  if (L && open(L) && Math.abs(L.pos.y - e.pos.y) < 5) { const r = gap(L); if (r < (lock.hard ? 16 : AIM.range + 1) && (lock.hard || !aimed || r < 4.5 || dot(L, face.x, face.z, r) > -0.5)) return L; }
   let best = null, bs = 1e9; const bx = Math.sin(e.yaw), bz = Math.cos(e.yaw);
   for (const d of foes()) {
     if (!open(d) || Math.abs(d.pos.y - e.pos.y) > 5) continue; const r = gap(d); if (r > AIM.range) continue;
-    const c = Math.max(dot(d, face.x, face.z, r), aimed ? -1 : dot(d, bx, bz, r)); if (c < (r < 4.5 ? -0.1 : 0.4)) continue;
+    const c = Math.max(dot(d, face.x, face.z, r), aimed ? -1 : dot(d, bx, bz, r)); if (r >= 4.5 && c < 0.4) continue;      // right up against you counts whichever way you're walking
     const s = r - c * 4; if (s < bs) { bs = s; best = d; }
   }
   return best;
@@ -465,7 +465,7 @@ function stepPlayer(dt) {
     clickBuf = 0;
     // aim help: swing at whoever is right in front of you
     const face = moving && !shiftLock ? dir : fwd;
-    const T = aimAt(e, face, moving || shiftLock); if (T) { if (!lock || lock.d !== T) lockOn(T); } else if (lock && !lock.hard && moving && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
+    const T = aimAt(e, face, moving || shiftLock); if (T) { if (!lock || lock.d !== T) lockOn(T); } else if (lock && !lock.hard && moving && lock.d.pos.distanceTo(e.pos) > 4.5 && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
     e.yaw = T && T.pos.distanceTo(e.pos) > 0.4 ? Math.atan2(T.pos.x - e.pos.x, T.pos.z - e.pos.z) : T ? e.yaw : Math.atan2(face.x, face.z);
     const air = e.combo === 3 && (!e.grounded || keys.has(' ') || jumpBuf > 0);
     if (air && camPitch >= LOOK_UP) {
