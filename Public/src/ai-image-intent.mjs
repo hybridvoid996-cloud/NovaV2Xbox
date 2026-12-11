@@ -1,2 +1,8 @@
-// Route only explicit image-creation requests; photo questions remain vision chat.
-export function wantsImageGeneration(text){if(/\b(?:image|photo|picture)\s+(?:upload|component|api|button|viewer|gallery|input|processing|model|generator)\b/i.test(text))return false;return /^(?:please\s+)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:generate|draw|create|make|paint|render)\b[\s\S]{0,90}\b(?:image|picture|photo|illustration|artwork|drawing|poster|wallpaper|logo)\b/i.test(text)||/^(?:please\s+)?(?:generate|draw|create|make|paint|render)\s+(?:(?:me|an?|the|some)\s+)*(?:image|picture|photo|illustration|artwork|drawing|poster|wallpaper|logo)\b/i.test(text)}
+// Require an explicit creation request, not an image question or coding task.
+export function wantsImageGeneration(value){
+ const text=String(value||'').trim();
+ if(/\b(?:image|photo|picture)\s+(?:upload|component|api|button|viewer|gallery|input|processing|model|generator)\b|\b(?:code|javascript|python|html|css|svg|mermaid)\b/i.test(text))return false;
+ const request=text.replace(/^(?:hey[,!]?\s+)?(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?/i,'');
+ if(/^(?:draw|paint|sketch)\s+/i.test(request))return !/^(?:draw|paint|sketch)\s+(?:(?:me|an?|the)\s+)*(?:graph|chart|plot|diagram|table|conclusion|comparison)\b/i.test(request);
+ return /^(?:generate|create|make|design|render)\b[^\n]{0,120}\b(?:image|picture|photo|illustration|artwork|drawing|poster|wallpaper|logo|portrait)\b/i.test(request);
+}

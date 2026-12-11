@@ -1,3 +1,4 @@
+import {wantsImageGeneration} from '../Public/src/ai-image-intent.mjs';
 import {parseCodeResponse} from './ai-code-response.mjs';
 import {createHandler} from '../api/ai-chat.js';
 import {randomUUID} from 'node:crypto';
@@ -17,6 +18,7 @@ export async function aiWorkspace({db,uid,account,b,now=Date.now(),answer}){
  if(!/^[a-zA-Z0-9-]{16,80}$/.test(b.requestId||''))fail('Invalid AI request.');
  if(seed.aiCredits?.lastReply?.id===b.requestId&&seed.aiCredits.lastReply.until>now)return restoredReply(db,uid,seed.aiCredits.lastReply);
  let messages=b.messages;if(!Array.isArray(messages)||!messages.length||messages.length>20||messages.some(m=>!['user','assistant'].includes(m?.role)||typeof m.text!=='string'||m.text.length>6000))fail('Use a shorter conversation.');
+ const latest=messages.at(-1);if(b.mode!=='code'&&latest?.role==='user'&&!latest.image&&!latest.screenImage&&wantsImageGeneration(latest.text))b={...b,model:'image'};
  const metered=String(b.model||'').startsWith('anko:')||['image','cloudflare:image','deepai:image'].includes(b.model)||b.mode==='code';
  const promptBound=messages.reduce((n,m)=>n+Math.ceil(Buffer.byteLength(m.text,'utf8')/2)+24+(m.image?2048:0)+(m.screenImage?2048:0),512);let reason;
  const locked=await ref.transaction(p=>{p=p||structuredClone(seed);const a=credits(p,now);if(a.lastReply?.id===b.requestId&&a.lastReply.until>now){reason='completed';return}if(a.lease){reason='Wait for your current AI reply.';return}if(a.nextAt>now){reason='Wait 3 seconds between messages.';return}if(metered&&a.balance<promptBound+64){reason='Not enough tokens for this context. Start a shorter conversation or refill.';return}a.lease={id:b.requestId,reserved:metered?a.balance:0,until:now+110000};if(metered)a.balance=0;return p});if(!locked.committed){if(reason==='completed'){const saved=(await ref.get()).val()?.aiCredits?.lastReply;if(saved?.id===b.requestId)return restoredReply(db,uid,saved)}fail(reason||'AI is busy.');}
