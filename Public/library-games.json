@@ -14951,5 +14951,25 @@
       "page": "https://duckmath.org/",
       "developer": "Craft"
     }
+  },
+  {
+    "id": 1385,
+    "name": "Space Company",
+    "art": "content/covers/cg-space-company.jpg",
+    "url": "https://sparticle999.github.io/SpaceCompany/",
+    "genres": [
+      "Idle",
+      "Clicker"
+    ]
+  },
+  {
+    "id": 1386,
+    "name": "Mr. Mine",
+    "art": "content/covers/cg-mister-mine.jpg",
+    "url": "https://mrmine.com/game/",
+    "genres": [
+      "Idle",
+      "Clicker"
+    ]
   }
 ]
