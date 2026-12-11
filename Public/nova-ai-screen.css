@@ -40,3 +40,11 @@ body.nova-screen-popout{background:radial-gradient(1px 1px at 24px 36px,#ffffff6
 .nova-screen-popout .screen-assistant-form textarea{background:#ffffff07!important;border:1px solid #ffffff25!important;border-radius:11px!important;color:#eee!important;line-height:1.7!important}
 .nova-screen-popout .screen-sharing-notice{font-size:10px!important;line-height:1.8;color:#9299a2!important}
 .nova-screen-popout .screen-preview{border:1px solid #ffffff20!important;border-radius:12px!important;overflow:hidden}
+.nova-screen-assistant .screen-timer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff16}
+.screen-timer-controls input[type=text]{width:120px;max-width:100%;padding:8px;background:#ffffff08;color:#eee;border:1px solid #ffffff25;border-radius:8px;font:12px system-ui}
+.screen-timer-controls label{display:flex;align-items:center;gap:7px;font-size:11px;color:#bbb}
+.screen-timer-controls .screen-auto-scroll,.screen-timer-controls .screen-countdown{width:100%}
+.screen-timer-controls input[type=checkbox]{accent-color:#eee}
+.nova-screen-assistant .screen-assistant-bar>img{display:none}
+.nova-screen-assistant .screen-assistant-reply{position:relative;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){.nova-screen-assistant .screen-assistant-reply{scroll-behavior:auto}}
