@@ -9,7 +9,7 @@ export const GAROKU_MOVES = [
   { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3 },
   { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 9 },
   { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9 },
-  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 36 },
+  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 36, floor: true },
 ];
 export const GAROKU_AWAKE = [
   { kind: 'mark', name: 'Death Mark', cd: 12, miss: 3, range: 20 },
@@ -118,11 +118,11 @@ function stepLash(m, a, dt, ctx, once) {
   const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, B = -d0, T1 = 0.14, T2 = 0.26, T3 = 0.36, T4 = 0.56, T5 = 0.64, T6 = 0.92, T7 = 1.02, T8 = 1.34, TE = 1.72, h = a.f.hand.R.getWorldPosition(V());
   eye(m, mid(a, T), 19, ctx); put(a, B);
   if (t < T3) {
-    const k = out(seg(t, T1, T2)), q = chest(T); a.override = cast(ease(seg(t, 0, T2))); if (once('go')) ctx.say('swingBig', 0.9, 1.2); if (t > T1) ink.ribbon(0, h, h.clone().lerp(q, k), 0.55, 1.5 * (1 - 0.6 * k));
-    if (t > T2) { T.override = rocked(1); if (once('catch')) { ctx.hit(T, 2, false, a); blow(ctx, q, f, 1.2); W.wave(q, f, 3, 0.8, 0.22, RED); } } return false;
+    const k = out(seg(t, T1, T2)), q = m.low ? at(0, 0.7) : chest(T); a.override = cast(ease(seg(t, 0, T2))); if (m.low) { T.lie = 1; T.override = flat; } if (once('go')) ctx.say('swingBig', 0.9, 1.2); if (t > T1) ink.ribbon(0, h, h.clone().lerp(q, k), 0.55, 1.5 * (1 - 0.6 * k));
+    if (t > T2) { if (!m.low) T.override = rocked(1); if (once('catch')) { ctx.hit(T, 2, false, a); blow(ctx, q, f, 1.2); W.wave(q, f, 3, 0.8, 0.22, RED); } } return false;
   }
   if (t < T4) {                                // and in they come
-    const u = seg(t, T3, T4), k = pull(u) * 0.7 + u * 0.3; put(T, lerp(0, B + 2.9, k), 2.4 * Math.sin(Math.PI * u)); T.override = fold; T.spinX = 0.5 * u; a.override = haul(out(u)); ink.ribbon(0, h, chest(T), 0.55, 0.5); if (once('pull')) ctx.say('dash', 0.9, 1.2); if (tick('ln', 0.03)) rush(ctx, chest(T), f.clone().negate(), 2, 10, 1.8); return false;
+    const u = seg(t, T3, T4), k = pull(u) * 0.7 + u * 0.3; put(T, lerp(0, B + 2.9, k), (m.low ? 3.6 : 2.4) * Math.sin(Math.PI * u)); T.override = fold; if (m.low) { T.lie = 1 - out(c01(u * 2)); if (once('up')) { const p = at(0); fx.big.dust(p, 8, 2, 10, 3); fx.debris(p, 10, 0.8); fx.cracks(p, 0.8); ink.scraps(V(p.x, p.y + 0.6, p.z), 8, 14, 0.7, UP); ctx.say('rise', 0.8, 1); } } T.spinX = 0.5 * u; a.override = haul(out(u)); ink.ribbon(0, h, chest(T), 0.55, 0.5); if (once('pull')) ctx.say('dash', 0.9, 1.2); if (tick('ln', 0.03)) rush(ctx, chest(T), f.clone().negate(), 2, 10, 1.8); return false;
   }
   if (t < T6) {
     const u = seg(t, T5, T6), r = lerp(2.9, 13, out(u)); if (t < T5) { a.override = blend(haul(1), kneeUp(1), out(seg(t, T4, T4 + 0.05))); put(T, B + 2.6, 0.6); T.spinX = 0; }

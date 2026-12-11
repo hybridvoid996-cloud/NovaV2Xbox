@@ -8,7 +8,7 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=4'
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=3';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=2';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=3';
 import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=1';
 export { DOWN, FIN_DMG };
 
