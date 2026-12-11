@@ -1,3 +1,4 @@
+import {mountQueueLounge} from './queue-lounge.mjs';
 import {ownerQueueView,queueActivity} from './queue-owner-view.mjs';
 import {db} from './account-firebase.js';
 import {ref,onValue} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
@@ -10,8 +11,11 @@ import {auth} from './account-firebase.js';
 
 const previewOnly=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('queue-preview');
 const ACTIVE_BEAT=55000,WAIT_POLL=12000,STAFF_POLL=8000;
-const tab=(()=>{try{let t=sessionStorage.getItem('nova-queue-tab');if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);sessionStorage.setItem('nova-queue-tab',t)}return t}catch{return 'tab'+Math.random().toString(36).slice(2,14)}})();
-let disposeQueueChat,disposeOwnerChat,ownerChat;
+// A duplicated browser tab copies sessionStorage; each document needs its own queue lease.
+const tab=typeof crypto.randomUUID==='function'?crypto.randomUUID():'tab'+Math.random().toString(36).slice(2,22);
+let disposeQueueChat,disposeOwnerChat,ownerChat,lounge,queueBadge,playingName='';
+function paintQueueBadge(s){if(s?.staff&&!lounge?.playing)return;style();if(!queueBadge){queueBadge=el('div','nq-player-status');queueBadge.setAttribute('role','status');document.body.append(queueBadge)}const waiting=s?.state==='waiting';queueBadge.dataset.state=waiting?'waiting':'active';const label=el('strong',null,waiting?'In queue · #'+(s.position||'…'):'You’re in Nova');const detail=el('small',null,playingName?'Playing '+playingName:waiting?'Your spot updates automatically':s?.enabled?s.online+'/'+s.max+' players':'Queue is off');queueBadge.replaceChildren(label,detail);}
+
 let queueBusy=false,signalTimer=0,stopSignal=()=>{},stopOwner=()=>{},ownerWatching=false,ownerLive=false;
 let state=null,timer=0,hiddenAt=document.hidden?Date.now():0,token='',overlay=null,panel=null,pill=null,closing=false;
 
@@ -28,6 +32,7 @@ async function call(action,extra={}){
  try{token=await auth.currentUser?.getIdToken()||token}catch{}
  return res;
 }
+function watchQueueSignal(){stopSignal();let first=true;stopSignal=onValue(ref(db,'novaQueueSignal'),()=>{if(first){first=false;return}clearTimeout(signalTimer);signalTimer=setTimeout(()=>{if(!document.hidden)tick()},250)},()=>{});}
 function schedule(ms){clearTimeout(timer);timer=setTimeout(tick,ms)}
 async function tick(){
  if(closing||previewOnly||queueBusy)return;queueBusy=true;
@@ -36,7 +41,7 @@ async function tick(){
 }
 function apply(next){if(Number(next.revision)<Number(state?.revision))return;
  const was=state?.state;state=next;if(next.staff&&!ownerWatching&&!previewOnly){ownerWatching=true;stopOwner=onValue(ref(db,'novaQueue'),snap=>{ownerLive=true;apply(ownerQueueView(snap.val()||{},auth.currentUser?.uid||''))},()=>{ownerLive=false})}if(!next.staff&&ownerWatching){stopOwner();ownerWatching=false;ownerLive=false;pill?.remove();pill=null;panel?.remove();panel=null}window.dispatchEvent(new CustomEvent('nova-queue-status',{detail:{enabled:next.enabled,max:next.max}}));
- if(next.state==='none'){schedule(1500);return}
+ lounge?.update(next);paintQueueBadge(next);if(next.state==='none'){schedule(1500);return}
  if(next.state==='waiting'){showQueue(next);schedule(WAIT_POLL)}
  else{if(was==='waiting')hideQueue(true);schedule(next.staff&&panel&&!panel.hidden&&!ownerLive?STAFF_POLL:ACTIVE_BEAT)}
  if(next.staff){showPill(next);if(panel&&!panel.hidden)paintPanel(next)}
@@ -56,7 +61,7 @@ function showQueue(s){
    <div class="nq-chat" hidden><header><b>Chat</b><button type="button" class="nq-x" aria-label="Close chat">×</button></header><iframe title="Nova Chat" loading="lazy"></iframe></div>`;
   overlay.querySelector('.chat').onclick=()=>{const c=overlay.querySelector('.nq-chat');const f=c.querySelector('iframe');if(!f.src)f.src='/chat.html';c.hidden=!c.hidden};
   overlay.querySelector('.nq-x').onclick=()=>{overlay.querySelector('.nq-chat').hidden=true};
-  const room=el('section','nq-room');overlay.querySelector('.nq-shell').append(room);disposeQueueChat=mountQueueChat(room,{preview:previewOnly});overlay.querySelector('.chat').onclick=()=>{room.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'center'});room.querySelector('input').focus({preventScroll:true})};document.body.append(overlay);document.documentElement.classList.add('nova-queued');
+  const room=el('section','nq-room');overlay.querySelector('.nq-shell').append(room);disposeQueueChat=mountQueueChat(room,{preview:previewOnly});overlay.querySelector('.chat').onclick=()=>{room.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'center'});room.querySelector('input').focus({preventScroll:true})};document.body.append(overlay);document.documentElement.classList.add('nova-queued');lounge=mountQueueLounge(overlay,{onActiveExit:()=>hideQueue(false,true),onPlaying:name=>{playingName=name||'';paintQueueBadge(state)}});
   requestAnimationFrame(()=>overlay.classList.add('in'));
  }
  const q=k=>overlay.querySelector(k);
@@ -71,8 +76,9 @@ function showQueue(s){
  q('.nq-waiting').textContent=s.waiting;q('.nq-idle').textContent=s.idleMinutes+' min';
  document.title='('+(s.position||'…')+') In line · Nova';
 }
-function hideQueue(admitted){
- if(!overlay)return;const o=overlay;overlay=null;disposeQueueChat?.();disposeQueueChat=null;document.documentElement.classList.remove('nova-queued');
+function hideQueue(admitted,force=false){
+ if(!force&&lounge?.playing){lounge.update(state);paintQueueBadge(state);return}
+ if(!overlay)return;lounge?.dispose();lounge=null;playingName='';const o=overlay;overlay=null;disposeQueueChat?.();disposeQueueChat=null;document.documentElement.classList.remove('nova-queued');
  if(admitted){o.classList.add('done');const t=el('div','nq-toast','You’re in. Welcome back to Nova.');document.body.append(t);setTimeout(()=>t.remove(),4200)}
  o.classList.remove('in');setTimeout(()=>o.remove(),admitted?900:400);document.title=document.title.replace(/^\(\S+\) In line · /,'');
 }
@@ -114,15 +120,15 @@ function paintPanel(s){
 // ---------- lifecycle ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{hiddenAt=0;if(state)tick()}});
 addEventListener('nova-guide-data',()=>{if(state?.staff&&panel&&!panel.hidden)paintPanel(state)});
-addEventListener('pagehide',()=>{closing=true;stopSignal();stopOwner();clearTimeout(signalTimer);clearTimeout(timer);disposeQueueChat?.();disposeOwnerChat?.();if(!token)return;try{fetch('/api/owner-control',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'queueLeave',tab})})}catch{}});
-addEventListener('pageshow',e=>{if(e.persisted){closing=false;state={state:'none'};tick()}});
+addEventListener('pagehide',()=>{closing=true;stopSignal();stopOwner();ownerWatching=false;ownerLive=false;clearTimeout(signalTimer);clearTimeout(timer);disposeQueueChat?.();disposeOwnerChat?.();if(!token)return;try{fetch('/api/owner-control',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'queueLeave',tab})})}catch{}});
+addEventListener('pageshow',e=>{if(e.persisted){closing=false;state={state:'none'};if(!previewOnly)watchQueueSignal();tick()}});
 
 (async()=>{
  if(previewOnly)return;
  try{const ok=await window.novaAccountReady;if(ok===false)return;await auth.authStateReady();if(!auth.currentUser||auth.currentUser.isAnonymous)return}catch{return}
- let firstSignal=true;stopSignal=onValue(ref(db,'novaQueueSignal'),()=>{if(firstSignal){firstSignal=false;return}clearTimeout(signalTimer);signalTimer=setTimeout(()=>{if(!document.hidden)tick()},250)},()=>{});
+ watchQueueSignal();
  try{apply(await call('queueJoin'))}catch{/* queue unavailable: keep Nova open */state={state:'active'};schedule(ACTIVE_BEAT)}
 })();
 // Local design preview only: http://localhost:8780/home.html?queue-preview
-if(previewOnly){const demo={state:'waiting',position:3,waiting:7,online:15,max:15,idleMinutes:20,staff:false,ahead:{name:'Kai Vega',position:2},me:{name:'You',position:3},behind:{name:'Mae Park',position:4},config:{enabled:true,max:15,idleMinutes:20},activeList:[{uid:'a',name:'Rosa Chen',since:Date.now()-3.6e6,staff:false},{uid:'b',name:'Hybrid Void',since:Date.now()-6e5,staff:true},{uid:'c',name:'Theo Russo',since:Date.now()-1.2e6,staff:false,hiddenSince:Date.now()-9e5}],waitingList:[{uid:'d',name:'Lena Diaz',position:1,joinedAt:Date.now()-5e5},{uid:'e',name:'Kai Vega',position:2,joinedAt:Date.now()-3e5,reason:'idle'},{uid:'f',name:'You',position:3,joinedAt:Date.now()-1e5}]};setTimeout(()=>{showQueue(demo);const badge=el('span','nq-label','PREVIEW · sample queue');overlay.querySelector('.nq-top').append(badge)},300);window.__queueDemo={demo,paintPanel:()=>{togglePanel();paintPanel(demo)}}}
+if(previewOnly){const demo={state:'waiting',position:3,waiting:7,online:15,max:15,idleMinutes:20,staff:false,ahead:{name:'Kai Vega',position:2},me:{name:'You',position:3},behind:{name:'Mae Park',position:4},config:{enabled:true,max:15,idleMinutes:20},activeList:[{uid:'a',name:'Rosa Chen',since:Date.now()-3.6e6,staff:false},{uid:'b',name:'Hybrid Void',since:Date.now()-6e5,staff:true},{uid:'c',name:'Theo Russo',since:Date.now()-1.2e6,staff:false,hiddenSince:Date.now()-9e5}],waitingList:[{uid:'d',name:'Lena Diaz',position:1,joinedAt:Date.now()-5e5},{uid:'e',name:'Kai Vega',position:2,joinedAt:Date.now()-3e5,reason:'idle'},{uid:'f',name:'You',position:3,joinedAt:Date.now()-1e5}]};setTimeout(()=>{state=demo;showQueue(demo);paintQueueBadge(demo);const badge=el('span','nq-label','PREVIEW · sample queue');overlay.querySelector('.nq-top').append(badge)},300);window.__queueDemo={demo,paintPanel:()=>{togglePanel();paintPanel(demo)}}}
 window.NovaQueue={open:()=>state?.staff&&togglePanel(),get state(){return state}};

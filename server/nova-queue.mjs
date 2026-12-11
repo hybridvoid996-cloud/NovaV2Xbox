@@ -24,9 +24,10 @@ const line=q=>Object.entries(q.waiting||{}).sort((a,b)=>(a[1].order||0)-(b[1].or
 // Drop closed tabs and empty entries, then fill free slots from the front of the line.
 export function settle(q,now){
  q.config=config(q.config);q.active=q.active||{};q.waiting=q.waiting||{};
- for(const group of [q.active,q.waiting])for(const [uid,entry] of Object.entries(group)){const tabs=liveTabs(entry.tabs,now);if(!Object.keys(tabs).length)delete group[uid];else entry.tabs=tabs}
- if(!q.config.enabled){for(const [uid,w] of line(q)){q.active[uid]={name:w.name,photo:w.photo||'',since:now,staff:false,tabs:w.tabs};delete q.waiting[uid]}return q}
- while(players(q)<q.config.max){const first=line(q)[0];if(!first)break;const [uid,w]=first;q.active[uid]={name:w.name,photo:w.photo||'',since:now,staff:false,tabs:w.tabs};delete q.waiting[uid]}
+ for(const group of [q.active,q.waiting])for(const [uid,entry] of Object.entries(group)){const tabs=liveTabs(entry.tabs,now);if(!Object.keys(tabs).length)delete group[uid];else {entry.tabs=tabs;entry.visibility=Object.fromEntries(Object.entries(entry.visibility||{}).filter(([id])=>Object.hasOwn(tabs,id)));const views=Object.keys(tabs).map(id=>entry.visibility[id]);entry.hiddenSince=views.every(v=>Number.isFinite(v?.hiddenSince))?Math.max(...views.map(v=>v.hiddenSince)):null;}}
+ if(q.config.enabled&&line(q).length)for(const [uid,entry]of Object.entries(q.active))if(!entry.staff&&entry.hiddenSince!==null&&now-entry.hiddenSince>=q.config.idleMinutes*60000){delete q.active[uid];toWaitingEnd(q,uid,entry,now,'idle');}
+ if(!q.config.enabled){for(const [uid,w] of line(q)){q.active[uid]={name:w.name,photo:w.photo||'',since:now,staff:false,tabs:w.tabs,visibility:w.visibility||{}};delete q.waiting[uid]}return q}
+ while(players(q)<q.config.max){const first=line(q)[0];if(!first)break;const [uid,w]=first;q.active[uid]={name:w.name,photo:w.photo||'',since:now,staff:false,tabs:w.tabs,visibility:w.visibility||{}};delete q.waiting[uid]}
  return q;
 }
 
@@ -44,7 +45,7 @@ export function view(q,uid,{staff=false}={}){
  return out;
 }
 
-const toWaitingEnd=(q,uid,entry,now,reason)=>{const last=line(q).at(-1);q.waiting[uid]={name:entry.name,photo:entry.photo||'',order:(last?.[1].order||now)+1,joinedAt:now,reason:reason||null,tabs:entry.tabs||{}}};
+const toWaitingEnd=(q,uid,entry,now,reason)=>{const last=line(q).at(-1);q.waiting[uid]={name:entry.name,photo:entry.photo||'',order:(last?.[1].order||now)+1,joinedAt:now,reason:reason||null,tabs:entry.tabs||{},visibility:entry.visibility||{}}};
 
 export async function queueAction({db,uid,account,role,action,b={},now=Date.now()}){
  const staff=STAFF.has(role);
@@ -56,19 +57,19 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
  const result=await db.ref('novaQueue').transaction(raw=>{
   const pre=clean(raw)||{};notice=null;const before=digest(pre);
   // The caller is clearly alive: refresh their tab before stale tabs are swept.
-  if(action==='queueJoin'||action==='queueBeat')for(const group of [pre.active,pre.waiting])if(group?.[uid]){group[uid].tabs={...group[uid].tabs,[tab]:now}}
+  if(action==='queueJoin'||action==='queueBeat')for(const group of [pre.active,pre.waiting])if(group?.[uid]){group[uid].tabs={...group[uid].tabs,[tab]:now};const hidden=Math.max(0,Number(b.hiddenFor)||0);group[uid].visibility={...group[uid].visibility,[tab]:{hiddenSince:hidden>0?now-hidden:null}};group[uid].staff=staff}
   const q=settle(pre,now);
   if(action==='queueJoin'||action==='queueBeat'){
-   const hidden=Number(b.hiddenFor)||0;
+
    if(q.active[uid]){
     q.active[uid].tabs={...q.active[uid].tabs,[tab]:now};q.active[uid].name=name;q.active[uid].photo=photo;
     q.active[uid].staff=staff;
-    q.active[uid].hiddenSince=hidden>0?now-hidden:null;
+    if(q.active[uid].hiddenSince===undefined)q.active[uid].hiddenSince=null;
     // Away on another tab for too long while people are waiting: give the slot up.
-    if(!staff&&hidden>=q.config.idleMinutes*60000&&line(q).length){const entry=q.active[uid];delete q.active[uid];toWaitingEnd(q,uid,entry,now,'idle');notice='idle'}
+    if(!staff&&q.active[uid].hiddenSince!==null&&now-q.active[uid].hiddenSince>=q.config.idleMinutes*60000&&line(q).length){const entry=q.active[uid];delete q.active[uid];toWaitingEnd(q,uid,entry,now,'idle');notice='idle'}
    }else if(q.waiting[uid]){q.waiting[uid].tabs={...q.waiting[uid].tabs,[tab]:now};q.waiting[uid].name=name;q.waiting[uid].photo=photo}
    else if(action==='queueJoin'){
-    const entry={name,photo,tabs:{[tab]:now}};
+    const entry={name,photo,tabs:{[tab]:now},visibility:{[tab]:{hiddenSince:Number(b.hiddenFor)>0?now-Number(b.hiddenFor):null}}};
     if(staff||!q.config.enabled||(players(q)<q.config.max&&!line(q).length))q.active[uid]={...entry,since:now,staff};
     else toWaitingEnd(q,uid,entry,now,null);
    }
@@ -90,5 +91,5 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
  },undefined,false);
  const q=result.snapshot.val()||{};
  if(changed)await db.ref('novaQueueSignal').set({at:now,enabled:q.config.enabled,max:q.config.max,online:players(q),waiting:line(q).length}).catch(()=>{});
- return {...view(q,uid,{staff}),notice};
+ return {...view(q,uid,{staff}),notice:notice||(q.waiting?.[uid]?.reason==='idle'?'idle':null)};
 }
