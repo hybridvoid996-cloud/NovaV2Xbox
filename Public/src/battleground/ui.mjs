@@ -1,7 +1,9 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=2';
-import { Thumbs } from './thumbs.mjs?v=3';
+import { DEFAULTS, dailySet } from './save.mjs?v=3';
+import { Thumbs } from './thumbs.mjs?v=4';
+import { FIGHTERS } from './dragon-slayer.mjs?v=19';
+import { KITS } from './moves.mjs?v=15';
 
 // names typed by players only ever go in as plain text, never as HTML
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; for (const k of kids) if (k != null) n.append(k); return n; };
@@ -27,7 +29,7 @@ const ICON = {
 };
 const icon = (n) => ICON[n].cloneNode(true);
 
-const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['1', 'Fang Flurry'], ['2', 'Ghost Kick (run into someone, then press again while they fly)'], ['3', 'Dragon Sling (spin up, slam down)'], ['4', 'Sky Drop'], ['G', 'Awaken, when the purple bar is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
+const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
 // [group, [key, label] = on/off, [key, label, min, max, step] = number, [!tool, label] = button]
 const SETTINGS = [
   ['Gameplay', ['autoRun', 'Auto Sprint'], ['holdPunch', 'Hold Click to Punch'], ['shiftLock', 'Shift Lock Key'], ['cooldowns', 'Show Cooldown Numbers']],
@@ -38,8 +40,10 @@ const SETTINGS = [
   ['Adjust Shift Lock', ['ring', 'Show Ring'], ['ringSize', 'Ring Size', 0.5, 2.5, 0.5], ['slX', 'Shoulder Distance', -3, 4, 0.5], ['slY', 'Shoulder Height', -1.5, 2, 0.5]],
   ['Training', ['!practice', 'Finisher Practice'], ['!walk', 'Dummies Walk'], ['!slow', 'Slow Motion'], ['!awaken', 'Fill Awakening Bar'], ['!extract', 'Unlock Dragon Extract'], ['!clash', 'Test a Clash'], ['!reset', 'Reset Dummies'], ['!style', 'Fighting Style']],
 ];
-const LOG = [['Last Breath and Dragon Extract', 'Two new awakened attacks. Last Breath is on 4. Dragon Extract is on 5: awaken three times and the third one lets you use it'], ['Sky Drop pick-up', 'Sky Drop works on someone lying on the ground now. You grab them, haul them up and take them into the sky'], ['Feeding Time', 'Land Dragon Sling on two or more people who are nearly out, and the dragon comes up through the floor for all of them'], ['Move finishers', 'Moves 1 to 4 have their own finishers now. Use one on someone who is nearly out. They are in finisher practice too'], ['Faster Ghost Kick', 'A longer, faster run with a second burst halfway'], ['Finisher practice', 'Press P while you are alone. The dummies stay one hit from out, and you pick which finisher to land'], ['Finishers', 'Knock someone out with a punch and it turns into a finisher. Each punch has its own, plus the uppercut, the slam and the dash'], ['Reworked moves', 'Ghost Kick is a real sprint into a flying kick, Dragon Sling is a spinning slam that hits everyone under it, and Sky Drop fights in the air'], ['Online', 'Server 1 is live. You join by yourself and fight real players'], ['Awakening', 'Hit people to fill the purple bar, then press G. New dragon entrance, and three new attacks while it lasts'], ['New moves', 'Fang Flurry, Ghost Kick and Sky Drop. Dragon Sling moved to 3'], ['Menus', 'New top bar, settings, stats, cosmetics, gifts, season and player list'], ['Emotes', '14 emotes and an 8-slot wheel'], ['Ragdolls', 'Knockdowns go limp, with blood and fight marks'], ['Fair fights', 'Dash can no longer loop a combo'], ['Stamina', 'Dashing and sprinting use stamina'], ['Sound', 'Every hit, dash and slam has its own sound']];
+const LOG = [['Monster Garoku', 'A second fighter. Open Fighters at the top to switch. He has his own punches, four moves, an awakening with four stronger ones, and his own finishers'], ['Wall finishers', 'Playing Monster Garoku, finish someone with a punch while there is a tree, a post or a wall right behind them'], ['Last Breath and Dragon Extract', 'Two new awakened attacks. Last Breath is on 4. Dragon Extract is on 5: awaken three times and the third one lets you use it'], ['Sky Drop pick-up', 'Sky Drop works on someone lying on the ground now. You grab them, haul them up and take them into the sky'], ['Feeding Time', 'Land Dragon Sling on two or more people who are nearly out, and the dragon comes up through the floor for all of them'], ['Move finishers', 'Moves 1 to 4 have their own finishers now. Use one on someone who is nearly out. They are in finisher practice too'], ['Faster Ghost Kick', 'A longer, faster run with a second burst halfway'], ['Finisher practice', 'Press P while you are alone. The dummies stay one hit from out, and you pick which finisher to land'], ['Finishers', 'Knock someone out with a punch and it turns into a finisher. Each punch has its own, plus the uppercut, the slam and the dash'], ['Reworked moves', 'Ghost Kick is a real sprint into a flying kick, Dragon Sling is a spinning slam that hits everyone under it, and Sky Drop fights in the air'], ['Online', 'Server 1 is live. You join by yourself and fight real players'], ['Awakening', 'Hit people to fill the bar under your name, then press G. New dragon entrance, and three new attacks while it lasts'], ['New moves', 'Fang Flurry, Ghost Kick and Sky Drop. Dragon Sling moved to 3'], ['Menus', 'New top bar, settings, stats, cosmetics, gifts, season and player list'], ['Emotes', '14 emotes and an 8-slot wheel'], ['Ragdolls', 'Knockdowns go limp, with blood and fight marks'], ['Fair fights', 'Dash can no longer loop a combo'], ['Stamina', 'Dashing and sprinting use stamina'], ['Sound', 'Every hit, dash and slam has its own sound']];
 const STATS = [['kos', 'KOs'], ['best', 'Best KO streak'], ['dmg', 'Damage dealt'], ['hits', 'Hits landed'], ['uppercuts', 'Uppercuts'], ['slams', 'Slam downs'], ['slings', 'Dragon Slings'], ['moves', 'Moves used'], ['awakens', 'Awakenings'], ['dashHits', 'Dash hits'], ['clashes', 'Clashes'], ['clashWins', 'Clashes won']];
+// what 1 to 4 do, for whoever you're playing
+const HOW = { 'Ghost Kick': 'run into someone, then press again while they fly', 'Dragon Sling': 'spin up, slam down', 'Sky Drop': 'works on people on the floor', 'Skull Dive': 'three in a row, also on people on the floor', 'Grave Toss': 'catch them overhead, spin, punch', 'Heel Drop': 'kick them up, heel them down', 'Blood Lash': 'catches people far away' };
 const need = (i) => i.kos ? num(i.kos) + ' KOs' : i.tier ? 'Season tier ' + i.tier : i.roll ? 'Every 10 KOs' : i.how || 'Free';
 
 export function createUI({ save, renderer, parts, hooks }) {
@@ -86,10 +90,14 @@ export function createUI({ save, renderer, parts, hooks }) {
 
   const VIEWS = {
     fighters() {
-      const im = el('img'); im.src = '/Img/battleground/dragon-slayer.png'; im.alt = '';
-      return el('div', 'drop', btn('row fighter', 'Dragon Slayer, selected', close, im, el('span', '', 'Dragon Slayer'), el('em', '', 'Playing')), el('div', 'row soon', icon('lock'), el('span', '', 'More fighters soon')));
+      const d = el('div', 'drop');
+      for (const F of Object.values(FIGHTERS)) {
+        const im = el('img'), on = save.who === F.id; im.src = F.img; im.alt = '';
+        const b = btn('row fighter ' + F.id + (on ? ' on' : ''), F.name + (on ? ', selected' : ', switch to this fighter'), () => { if (on || hooks.fighter(F.id)) close(); }, im, el('span', '', F.name), el('em', '', on ? 'Playing' : 'Switch')); b.setAttribute('aria-pressed', String(on)); d.append(b);
+      }
+      d.append(el('div', 'row soon', icon('lock'), el('span', '', 'More fighters soon'))); return d;
     },
-    controls() { const s = el('div', 'scroll'); for (const [k, t] of CONTROLS) s.append(el('div', 'row keys', el('kbd', '', k), el('span', '', t))); return el('div', 'drop wide', s); },
+    controls() { const s = el('div', 'scroll'), L = [...CONTROLS]; L.splice(L.findIndex((c) => c[0] === 'G'), 0, ...KITS[save.who][0].map((m, i) => [String(i + 1), m.name + (HOW[m.name] ? ' (' + HOW[m.name] + ')' : '')])); for (const [k, t] of L) s.append(el('div', 'row keys', el('kbd', '', k), el('span', '', t))); return el('div', 'drop wide', s); },
     settings: settingsView, emotes: wheelView, wear: wearView, stats: statsView, gifts: giftView, season: seasonView,
   };
 
@@ -186,13 +194,14 @@ export function createUI({ save, renderer, parts, hooks }) {
 
   // ---------- stats ----------
   function statsView() {
-    const w = el('div', 'statsw', el('h2', '', 'Character Stats')), s = save.s, im = el('img'), shut = folded.ds === true; im.src = '/Img/battleground/dragon-slayer.png'; im.alt = '';
-    const row = btn('srow', 'Dragon Slayer stats', () => { folded.ds = !shut; redraw(); }, im, el('strong', '', 'Dragon Slayer'), el('em', '', '#1')); row.setAttribute('aria-expanded', String(!shut)); w.append(row);
+    const w = el('div', 'statsw', el('h2', '', 'Character Stats'));
+    for (const F of Object.values(FIGHTERS)) { const s = save.chars[F.id], im = el('img'), key = 'st_' + F.id, shut = folded[key] === undefined ? save.who !== F.id : folded[key]; im.src = F.img; im.alt = '';
+    const row = btn('srow ' + F.id, F.name + ' stats', () => { folded[key] = !shut; redraw(); }, im, el('strong', '', F.name), el('em', '', num(s.kos) + (s.kos === 1 ? ' KO' : ' KOs'))); row.setAttribute('aria-expanded', String(!shut)); w.append(row);
     if (!shut) {
       const h = Math.floor(s.time / 3600), m = Math.floor(s.time % 3600 / 60), g = el('dl', 'sgrid'), put = (n, v) => g.append(el('div', '', el('dt', '', n), el('dd', '', v)));
-      for (const [k, n] of STATS) put(n, num(s[k]));
+      for (const [k, n] of STATS) if (k !== 'slings' || F.id === 'dragon') put(n, num(s[k]));
       put('Time played', (h ? h + 'h ' : '') + m + 'm'); put('Damage per KO', s.kos ? num(s.dmg / s.kos) : '-'); w.append(g);
-    }
+    } }
     w.append(el('div', 'srow locked', icon('lock'), el('strong', '', 'Next fighter'), el('em', '', '--'))); return w;
   }
 
@@ -269,7 +278,7 @@ export function createUI({ save, renderer, parts, hooks }) {
     }
     const s = el('div', 'scroll chal'), line = ([, text, , goal, x], n, done) => { const f = el('i'); f.style.width = Math.min(1, (done ? goal : n) / goal) * 100 + '%'; s.append(el('div', 'crow' + (done ? ' got' : ''), el('span', '', text), el('div', 'xbar', f), el('small', '', num(Math.min(goal, done ? goal : n)) + ' / ' + num(goal)), el('em', '', done ? 'Done' : '+' + x + ' XP'))); };
     save.check(); s.append(el('h3', '', 'Today')); for (const c of dailySet(save.day.d)) line(c, save.day.n[c[2]] || 0, save.day.done[c[0]]);
-    s.append(el('h3', '', 'This season')); for (const c of SEASONAL) line(c, save.s[c[2]], save.done[c[0]]);
+    s.append(el('h3', '', 'This season')); for (const c of SEASONAL) line(c, save.total(c[2]), save.done[c[0]]);
     w.append(s); return w;
   }
 

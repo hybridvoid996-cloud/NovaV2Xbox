@@ -3,17 +3,20 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=14';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=15';
 import { startSlam, stepSlam } from './slamdown.mjs?v=6';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
+import { setFighter } from './dragon-slayer.mjs?v=19';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
-const KINDS = new Set(['flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin']);
+const KINDS = new Set(['flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn']);
+// how far away somebody can be when a move takes hold of them (24 for the rest). FREE = it never takes hold of one person
+const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, mark: 30, eater: 32 };
 
 const landWay = (f) => f & F.stick ? 1 : f & F.slide ? 2 : 0;          // how they're landing: fall.mjs
 
@@ -50,7 +53,7 @@ export class Online {
   info(id, p) {
     const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
-    const a = byId[p.a]; if (a && a.kind === 'Aura') { r.wear.aura(p.a); r.f.style = { ...r.f.style, glow: p.a === 'a_violet' ? 0x8a4dff : a.c }; } r.tag.firstChild.textContent = r.name; this.g.people();
+    if (!(r.move && r.f.who !== (p.c === 'garoku' ? p.c : 'dragon'))) setFighter(r.f, p.c === 'garoku' ? p.c : 'dragon', p.a); r.tag.firstChild.textContent = r.name; this.g.people();
   }
   leave(id) {
     const r = this.all.get(id); if (!r) return; this.all.delete(id); if (r.move) this.cancel(r); for (const x of [this.g.me, ...this.all.values()]) if (x.move && held(x.move).includes(r)) this.drop(x, r);
@@ -99,10 +102,10 @@ export class Online {
     if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && mine && (e.T === mine || (Array.isArray(e.L) && e.L.includes(mine)))) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
-    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !(e.s >= 0 && e.s <= 10))) return;
+    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 31)))) return;
     if (T === me) {
-      const low = e.m === 'drop' && !e.w && e.s === 3, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
-        justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || (!fin && e.s === 1), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (e.m === 'ghost' || e.m === 'claws' || e.m === 'extract' ? 60 : e.m === 'breath' ? 44 : 24);
+      const low = (e.m === 'drop' || e.m === 'skull') && !e.w && e.s === 3, onFloor = fin && e.s === 27, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
+        justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && e.s === 30 ? 44 : REACH[e.m] || 24);
       // both grabbed each other at the same moment: the same one wins on both screens
       const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.nid; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
       if (me.ko > 0 || (fin && me.hp > FIN_DMG) || (me.locked && !inIt) || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0 && !justUp && !inIt)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
@@ -110,7 +113,7 @@ export class Online {
     } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
     const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : e.m === 'drop' && e.s === 3 ? { low: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull') && e.s === 3 ? { low: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {

@@ -334,7 +334,7 @@ export function buildMap(scene, low) {
       const items = trees.filter((t) => Math.floor((Math.atan2(t.x, t.z) / TAU + 0.5) * SECT) % SECT === s);
       if (items.length) props.push(new Props(group, geo[s % 3], mats, items, o));
     }
-    for (const t of trees) { t.c = { x: t.x, z: t.z, r: 1.3 * t.s, it: t }; solid.push(t.c); }
+    for (const t of trees) { t.c = { x: t.x, z: t.z, r: 1.3 * t.s, it: t, tree: true }; solid.push(t.c); }
     spots(trees.map((t) => [t.x, t.z, 9.5 * t.s]));
   }
   function spots(list) {
@@ -377,7 +377,7 @@ export function buildMap(scene, low) {
     for (let q = 0; q < 4; q++) for (const d of [290, 336, 382, 428, 474, 520]) for (const s of [-1, 1]) {
       const a = q * Math.PI / 2, lx = s * (STREET + 5), x = Math.cos(a) * lx + Math.sin(a) * d, z = -Math.sin(a) * lx + Math.cos(a) * d;
       if (onTerrace(x, z, 4) || onStairs(x, z, 12) || !free(x, z, 3)) continue;
-      const b = { x, z, y: CURB, s: 1, rot: a + (s > 0 ? -1 : 1) * Math.PI / 2 }; b.c = { x, z, r: 1.6, it: b }; solid.push(b.c); benches.push(b);
+      const b = { x, z, y: CURB, s: 1, rot: a + (s > 0 ? -1 : 1) * Math.PI / 2 }; b.c = { x, z, r: 1.6, it: b, low: true }; solid.push(b.c); benches.push(b);
     }
     const metal = facet(mergeGeometries([new THREE.BoxGeometry(1.5, 1, 1.5).translate(0, 0.5, 0), new THREE.BoxGeometry(0.5, 13, 0.5).translate(0, 7, 0), new THREE.BoxGeometry(1.9, 0.4, 1.9).translate(0, 15.2, 0)]), 1 / 6);
     const bulb = facet(new THREE.BoxGeometry(1.3, 1.5, 1.3).translate(0, 14.2, 0), 1);
@@ -551,6 +551,11 @@ export function buildMap(scene, low) {
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit
     rattle(pos, r) { for (const P of props) if (P.o.kind === 'fall') for (const it of P.items) { const d = Math.hypot(it.x - pos.x, it.z - pos.z); if (d < r) wobble(it, 0.07 * (1 - d / r)); } },
+    // the closest thing you could put somebody's back against, within r. tree = only trees
+    near(p, r, tree) {
+      let best = null, bd = r; for (const c of solid) { if (c.low || (c.it && c.it.st !== 'up') || (tree && !c.tree)) continue; const d = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (d < bd) { bd = d; best = c; } }
+      const l = Math.hypot(p.x, p.z) || 1; if (!tree && FLOOR - l < bd) best = { x: p.x / l * FLOOR, z: p.z / l * FLOOR, r: 2, cliff: true }; return best;
+    },
     // push a fighter out of trees/rocks and keep them in the crater. Returns what they hit, if anything
     collide(p, rad = 1) {
       let hit = null;

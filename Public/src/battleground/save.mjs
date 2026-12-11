@@ -1,6 +1,6 @@
 // Your progress and settings. Saved in this browser.
 import { EMOTES, ALL, byId, TITLES, SEASON, tierItems, DAILY, SEASONAL } from './items.mjs?v=1';
-const KEY = 'nbg.save';
+const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku'];
 export const DEFAULTS = {
   autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,
   sound: true, vol: 0.6,
@@ -19,7 +19,7 @@ export class Save {
     let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* broken save: start fresh */ }
     const old = {}; if (!d.set) { if (localStorage.getItem('nbg.low') === '1') old.fast = true; if (localStorage.getItem('nbg.blood') === '0') old.blood = false; if (localStorage.getItem('nbg.mute') === '1') old.sound = false; const v = parseFloat(localStorage.getItem('nbg.vol')); if (v >= 0 && v <= 1) old.vol = v; }
     this.set = { ...DEFAULTS, ...old }; for (const k in DEFAULTS) if (d.set && typeof d.set[k] === typeof DEFAULTS[k]) this.set[k] = d.set[k];
-    this.chars = { dragon: { ...zero(), ...(d.chars && d.chars.dragon) } }; this.chars.dragon.streak = 0;
+    this.chars = {}; for (const k of FIGHTER_IDS) { this.chars[k] = { ...zero(), ...(d.chars && d.chars[k]) }; this.chars[k].streak = 0; } this.who = FIGHTER_IDS.includes(d.who) ? d.who : 'dragon';
     this.owned = new Set((Array.isArray(d.owned) ? d.owned : []).filter((i) => byId[i]));
     this.wheel = Array.from({ length: 8 }, (_, i) => { const w = d.wheel ? d.wheel[i] : ['e_wave', null, 'e_flex', null, 'e_sit', null, 'e_bow', null][i]; return byId[w] && this.has(w) ? w : null; });
     this.gear = {}; for (const s in d.gear || {}) if (byId[d.gear[s]] && this.has(d.gear[s])) this.gear[s] = d.gear[s];
@@ -31,11 +31,12 @@ export class Save {
   has(id) { const i = byId[id]; return !!i && (!!i.free || this.owned.has(id)); }
   write() {
     clearTimeout(this.t); this.t = 0;
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day })); } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, who: this.who, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day })); } catch { /* storage full or blocked */ }
   }
   soon() { if (!this.t) this.t = setTimeout(() => this.write(), 1500); }
-  get s() { return this.chars.dragon; }
-  get kos() { return this.s.kos; }
+  get s() { return this.chars[this.who]; }        // the fighter you're playing. Unlocks count every fighter together
+  total(k) { const l = Object.values(this.chars).map((c) => c[k]); return k === 'best' ? Math.max(...l) : l.reduce((a, b) => a + b, 0); }
+  get kos() { return this.total('kos'); }
   get tier() { return Math.min(SEASON.tiers, Math.floor(this.xp / SEASON.xp)); }
   get nextEmote() { return (this.rolls + 1) * 10 - this.kos; }
   give(id, why) { if (!byId[id] || this.has(id)) return false; this.owned.add(id); this.on('item', byId[id], why); this.soon(); return true; }
@@ -51,12 +52,11 @@ export class Save {
   }
   check() {
     if (this.day.d !== today()) this.day = { d: today(), n: {}, done: {} };
-    const s = this.s;
     for (const [id, text, stat, n, xp] of dailySet(this.day.d)) if (!this.day.done[id] && (this.day.n[stat] || 0) >= n) { this.day.done[id] = 1; this.xp += xp; this.on('challenge', text, xp); }
-    for (const [id, text, stat, n, xp] of SEASONAL) if (!this.done[id] && s[stat] >= n) { this.done[id] = 1; this.xp += xp; this.on('challenge', text, xp); }
+    for (const [id, text, stat, n, xp] of SEASONAL) if (!this.done[id] && this.total(stat) >= n) { this.done[id] = 1; this.xp += xp; this.on('challenge', text, xp); }
     while (this.kos >= (this.rolls + 1) * 10) { this.rolls++; this.roll('10 KOs'); }
-    for (const i of ALL) if (i.kos && s.kos >= i.kos) this.give(i.id, i.kos + ' KOs');
-    for (const i of TITLES) if (i.stat && s[i.stat[0]] >= i.stat[1]) this.give(i.id, i.how);
+    for (const i of ALL) if (i.kos && this.kos >= i.kos) this.give(i.id, i.kos + ' KOs');
+    for (const i of TITLES) if (i.stat && this.total(i.stat[0]) >= i.stat[1]) this.give(i.id, i.how);
     while (this.tierGot < this.tier) { this.tierGot++; const r = tierItems[this.tierGot]; if (r.id === 'x_roll') this.roll('Tier 7'); else this.give(r.id, 'Tier ' + this.tierGot); }
   }
 }

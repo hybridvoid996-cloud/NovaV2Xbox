@@ -1,7 +1,7 @@
 // Little pictures for the menus: the real fighter model, posed or dressed, drawn once off screen and kept.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Fighter } from './rig.mjs?v=20';
-import { STYLES } from './anims.mjs?v=9';
+import { Fighter } from './rig.mjs?v=21';
+import { STYLES } from './anims.mjs?v=10';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';

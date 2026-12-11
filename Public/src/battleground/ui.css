@@ -40,6 +40,8 @@
 .row.group span{flex:none}
 #menus .row.fighter{background:linear-gradient(90deg,rgba(74,42,150,.92),rgba(14,12,22,.9))}
 #menus .row.fighter:hover{filter:brightness(1.25)}
+#menus .row.fighter.garoku{background:linear-gradient(90deg,rgba(128,10,20,.94),rgba(18,8,10,.92))}
+#menus .row.fighter:not(.on){opacity:.82}#menus .row.fighter:not(.on):hover,#menus .row.fighter:focus-visible{opacity:1}
 .row.fighter img{width:30px;height:30px;object-fit:contain}
 .row em{font-style:normal;font-size:12px;color:#cfc0ff}
 #menus .row.soon{color:#9a9da9}
@@ -113,6 +115,7 @@
 .statsw{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 130px);overflow:auto;display:grid;gap:5px;padding:12px;box-sizing:border-box;background:rgba(14,14,18,.82)}
 #menus .statsw h2{margin-bottom:6px}
 #menus .srow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:4px 14px 4px 8px;box-sizing:border-box;background:linear-gradient(100deg,transparent 30%,rgba(120,80,255,.45)),#15121f}
+#menus .srow.garoku{background:linear-gradient(100deg,transparent 30%,rgba(255,30,44,.42)),#1a0d10}.srow.garoku strong{color:#ffc2bd}
 #menus button.srow:hover{filter:brightness(1.2)}
 .srow img{width:50px;height:50px;object-fit:contain}
 .srow strong{flex:1;font-size:19px;font-weight:800;text-transform:uppercase;color:#cdbdff;text-shadow:0 2px 0 #000}

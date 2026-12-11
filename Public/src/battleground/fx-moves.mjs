@@ -80,20 +80,20 @@ export class MoveFX {
       fragmentShader: 'varying vec2 vUv;uniform float t,a;uniform vec3 c;' + NOISE + `void main(){vec2 q=vUv-vec2(.5,.4);float up=max(q.y+.2,0.);
       q.x+=(n(vec2(q.x*6.,q.y*5.-t*4.5))-.5)*.34*up*1.6;float r=length(q*vec2(1.75+up*1.5,q.y>0.?.92:1.25));
       float nn=n(q*vec2(11.,7.)-vec2(0.,t*6.))*.6+n(q*vec2(22.,13.)-vec2(0.,t*9.))*.4;float f=smoothstep(.43,.12,r+(nn-.5)*.36)*smoothstep(1.,.72,vUv.y)*smoothstep(0.,.12,min(vUv.x,1.-vUv.x));
-      float rim=f*(1.-f)*4.;gl_FragColor=vec4((c*(f*.42+rim*.62)+vec3(.9,.7,1.)*pow(rim,4.)*.3)*a,1.);}` }));
+      float rim=f*(1.-f)*4.;gl_FragColor=vec4((c*(f*.42+rim*.62)+vec3(.9,.7,.4+.6*c.b)*pow(rim,4.)*.3)*a,1.);}` }));
     // and painted tongues of fire licking off his hands, feet and shoulders. x y z size / seed layer tall alpha
     const FN = this.FN = this.low ? 7 : 14, SETS = this.SETS = this.low ? 2 : 4, ALL = FN * SETS, qd = new THREE.PlaneGeometry(1, 1), fg = new THREE.InstancedBufferGeometry(); fg.index = qd.index; fg.setAttribute('position', qd.attributes.position); fg.setAttribute('uv', qd.attributes.uv); fg.instanceCount = FN; this.wild = new Set();
     this.tA = new THREE.InstancedBufferAttribute(new Float32Array(ALL * 4), 4); this.tA.setUsage(THREE.DynamicDrawUsage); fg.setAttribute('iA', this.tA); const tB = new Float32Array(ALL * 4);
     // [joint, size, layer: + in front, - behind]
     this.tongues = [['R', 3.1, 0.8], ['L', 3.1, 0.8], ['S', 4.4, -0.9], ['fR', 2.5, 0.5], ['fL', 2.5, 0.5], ['sR', 3.4, -0.7], ['sL', 3.4, -0.7], ['R', 2.2, -0.5], ['L', 2.2, -0.5], ['fR', 3.2, -0.6], ['fL', 3.2, -0.6], ['S', 3.2, -1], ['sR', 2.2, 0.5], ['sL', 2.2, 0.5]].slice(0, FN);
-    for (let k = 0; k < SETS; k++) this.tongues.forEach((q, i) => tB.set([i * 3.7 + 1 + k * 11, q[2], 1.5 + (i % 3) * 0.25, q[2] > 0 ? 0.8 : 1], (k * FN + i) * 4)); fg.setAttribute('iB', new THREE.InstancedBufferAttribute(tB, 4));
-    this.tongueM = mesh(fg, new THREE.ShaderMaterial({ uniforms: { t: this.flameM.material.uniforms.t, c: this.flameM.material.uniforms.c, a: { value: 1 } }, transparent: true, depthWrite: false,
-      vertexShader: 'attribute vec4 iA,iB;varying vec2 vUv;varying vec4 vB;void main(){vUv=uv;vB=iB;vec4 p=viewMatrix*vec4(iA.xyz,1.);p.xy+=vec2(position.x*iA.w,(position.y+.26)*iA.w*iB.z);p.z+=iB.y;gl_Position=projectionMatrix*p;}',
-      fragmentShader: 'varying vec2 vUv;varying vec4 vB;uniform float t,a;uniform vec3 c;' + NOISE + `void main(){float y=vUv.y,x=vUv.x-.5,s=vB.x;
+    for (let k = 0; k < SETS; k++) this.tongues.forEach((q, i) => tB.set([i * 3.7 + 1 + k * 11, q[2], 1.5 + (i % 3) * 0.25, q[2] > 0 ? 0.8 : 1], (k * FN + i) * 4)); fg.setAttribute('iB', new THREE.InstancedBufferAttribute(tB, 4)); this.tC = new THREE.InstancedBufferAttribute(new Float32Array(ALL * 3), 3); this.tC.setUsage(THREE.DynamicDrawUsage); fg.setAttribute('iC', this.tC);
+    this.tongueM = mesh(fg, new THREE.ShaderMaterial({ uniforms: { t: this.flameM.material.uniforms.t, a: { value: 1 } }, transparent: true, depthWrite: false,
+      vertexShader: 'attribute vec4 iA,iB;attribute vec3 iC;varying vec2 vUv;varying vec4 vB;varying vec3 c;void main(){vUv=uv;vB=iB;c=iC;vec4 p=viewMatrix*vec4(iA.xyz,1.);p.xy+=vec2(position.x*iA.w,(position.y+.26)*iA.w*iB.z);p.z+=iB.y;gl_Position=projectionMatrix*p;}',
+      fragmentShader: 'varying vec2 vUv;varying vec4 vB;varying vec3 c;uniform float t,a;' + NOISE + `void main(){float y=vUv.y,x=vUv.x-.5,s=vB.x;
       x+=(n(vec2(s+y*2.6,s-t*2.6))-.5)*.5*y+(n(vec2(s*3.+x*5.,y*5.-t*6.))-.5)*.22*(y+.15);
       float w=.34*smoothstep(0.,.22,y)*pow(max(0.,1.-y),.75),e=abs(x)+(n(vec2(x*9.+s,y*6.-t*7.))-.5)*.16*(y+.3);
       float f=smoothstep(w,w-.07,e)*smoothstep(0.,.12,y)*smoothstep(1.,.86,y),k=smoothstep(w*.78,w*.3,e+y*.1),k2=smoothstep(w*.42,w*.08,e+y*.18);if(f<.02)discard;
-      vec3 col=mix(c*.62,c,smoothstep(.0,.5,y));col=mix(col,mix(c,vec3(1.,.55,1.),.65),k);col=mix(col,vec3(1.,.9,1.),k2);gl_FragColor=vec4(col,f*(.5+.4*k)*a*vB.w);}` }));
+      vec3 col=mix(c*.62,c,smoothstep(.0,.5,y));col=mix(col,mix(c,vec3(1.,.55,.4+.6*c.b),.65),k);col=mix(col,vec3(1.,.9,.85+.15*c.b),k2);gl_FragColor=vec4(col,f*(.5+.4*k)*a*vB.w);}` }));
     this.tongueM.frustumCulled = false; this.tv = new THREE.Vector3();
     this.flameObj = null; this.flameA = 0;
   }
@@ -110,11 +110,11 @@ export class MoveFX {
   spirit(a, b, dur, s0, s1, right = false) { const o = this.spirits[this.spirits[0].t > 0 ? 1 : 0]; o.t = o.d = dur; o.a.copy(a); o.b.copy(b); o.s0 = s0; o.s1 = s1; o.s.material.map = this.dragonTex[right ? 1 : 0]; }
   _tongues(T) {
     let n = 0; const v = this.tv, put = (f, k) => {
-      if (n >= this.SETS) return; const J = { R: f.hand.R, L: f.hand.L, S: f.spin, fR: f.j.legR, fL: f.j.legL, sR: f.j.armR, sL: f.j.armL }, leg = -f.dims.legTop * 0.82, at = n++ * this.FN;
-      this.tongues.forEach((q, i) => { const o = J[q[0]]; v.set(0, q[0][0] === 'f' ? leg : 0, 0).applyMatrix4(o.matrixWorld); this.tA.setXYZW(at + i, v.x, v.y, v.z, k * q[1] * (0.9 + 0.14 * Math.sin(T * 9 + i * 2))); });
+      if (n >= this.SETS) return; const J = { R: f.hand.R, L: f.hand.L, S: f.spin, fR: f.j.legR, fL: f.j.legL, sR: f.j.armR, sL: f.j.armL }, leg = -f.dims.legTop * 0.82, at = n++ * this.FN, c = f.auraC;
+      this.tongues.forEach((q, i) => { const o = J[q[0]]; v.set(0, q[0][0] === 'f' ? leg : 0, 0).applyMatrix4(o.matrixWorld); this.tA.setXYZW(at + i, v.x, v.y, v.z, k * q[1] * (0.9 + 0.14 * Math.sin(T * 9 + i * 2))); this.tC.setXYZ(at + i, c.r, c.g, c.b); });
     };
     if (this.flameM.visible && this.flameF) put(this.flameF, this.flameA); for (const f of this.wild) put(f, 1);
-    this.tongueM.visible = n > 0; if (n) { this.tongueM.geometry.instanceCount = n * this.FN; this.tA.needsUpdate = true; }
+    this.tongueM.visible = n > 0; if (n) { this.tongueM.geometry.instanceCount = n * this.FN; this.tA.needsUpdate = this.tC.needsUpdate = true; }
   }
   flames(obj, f) { this.flameObj = obj; if (obj) { this.flameM.visible = true; this.flameF = f; } }
   stop() { this.spin.stop(); this.coilT = Math.min(this.coilT, 0.12); this.beamT = Math.min(this.beamT, 0.06); this.galeT = Math.min(this.galeT, 0.15); }

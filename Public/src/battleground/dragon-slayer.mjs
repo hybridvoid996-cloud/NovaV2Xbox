@@ -1,6 +1,15 @@
-// Fighter #1: Dragon Slayer. Plain avatar with a purple dragon glow,
-// eyes and fist. His moves are in moves.mjs.
+// What each fighter looks like. Everyone wears the same plain avatar:
+//   Dragon Slayer    a purple dragon glow, eyes and fist. His moves are in moves.mjs
+//   Monster Garoku   a red one. Awakened he turns black all over and grows horns. His moves are in moves-garoku.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
+import { STYLES } from './anims.mjs?v=10';
+import { byId } from './items.mjs?v=1';
+
+// img = the picture in the menus, aura = the colours he has until you put an aura on
+export const FIGHTERS = {
+  dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
+  garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
+};
 
 export const DRAGON_SLAYER = {
   id: 'dragon-slayer',
@@ -12,7 +21,20 @@ export const DRAGON_SLAYER = {
 // Every fighter wears the same plain avatar. What makes Dragon Slayer different is
 // the purple glow: a soft rim light around the body plus glowing eyes, which flare
 // up during his moves (main.mjs sets f.auraTarget).
-export function dressDragonSlayer(f) { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); }
+export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); setFighter(f, who); }
+// turn this body into somebody else. aura = an aura they picked (a_violet = none, so it keeps the fighter's own colours)
+export function setFighter(f, who, aura) {
+  const F = FIGHTERS[who] || FIGHTERS.dragon, i = aura && aura !== 'a_violet' && byId[aura] && byId[aura].kind === 'Aura' ? byId[aura] : F.aura;
+  f.who = F.id; f.style = { ...F.style, glow: i.fist }; f.auraC.set(i.c); f.auraEye.set(i.eye); f.fist.uC.value.set(i.fist); f.fist.uW.value.set(i.core); f.hornM.emissive.set(i.c).multiplyScalar(0.55);
+}
+// two jagged horns like the ones on his mark. They push out when he awakens
+function horns(f) {
+  const hb = f.parts.geos.head.boundingBox, top = hb.max.y - 0.1, mat = f.hornM = new THREE.MeshLambertMaterial({ color: 0x0b0507, emissive: 0x700008, flatShading: true }), g = new THREE.Group();
+  const spike = (p, w) => { const c = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), t = new THREE.TubeGeometry(c, 7, w, 5), a = t.attributes.position, v = new THREE.Vector3(); for (let i = 0; i <= 7; i++) { c.getPointAt(i / 7, v); const k = (1 - i / 7) ** 0.8 + 0.02; for (let j = 0; j <= 5; j++) { const n = i * 6 + j; a.setXYZ(n, v.x + (a.getX(n) - v.x) * k, v.y + (a.getY(n) - v.y) * k, v.z + (a.getZ(n) - v.z) * k); } } t.computeVertexNormals(); return new THREE.Mesh(t, mat); };
+  for (const s of [-1, 1]) g.add(spike([[s * 0.34, 0, 0.12], [s * 0.6, 0.34, 0.2], [s * 0.56, 0.8, 0.02], [s * 0.82, 1.3, -0.12]], 0.15), spike([[s * 0.58, 0.46, 0.1], [s * 0.86, 0.66, 0.12], [s * 1.08, 1, 0]], 0.09));
+  g.position.y = top; g.scale.setScalar(0.001); g.visible = false; f.j.head.add(g); f.horn = 0;
+  f.extras.push((dt) => { const to = f.who === 'garoku' && f.wild ? 1 : 0; if (!to && !g.visible) return; f.horn += (to - f.horn) * (1 - Math.exp(-dt * 7)); g.visible = f.horn > 0.02; g.scale.setScalar(Math.max(0.001, f.horn)); f.eyes.forEach((e, i) => { const k = f.horn; e.rotation.z = (i ? -0.5 : 0.5) * k; e.scale.set(1 + 1.1 * k, 1 - 0.15 * k, 1); }); });
+}
 
 // a live flame around the right fist: always smouldering, roars when he swings
 function fistFlame(f, color, core) {
@@ -32,12 +54,13 @@ void main() { vec2 q = vUv - vec2(0.5, 0.36); float up = max(q.y, 0.0);
 
 // rim glow + lit eyes for any fighter. rest = how strong it is while standing around
 export function addAura(f, color, eye, rest) {
-  const uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) };
+  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) };
   for (const m of f.mats) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC;
-      sh.fragmentShader = 'uniform float uAura;\nuniform vec3 uAuraC;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC;
+      sh.fragmentShader = 'uniform float uAura, uDark;\nuniform vec3 uAuraC;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	float nbgRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
+	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.008, 0.011), uDark);
 	totalEmissiveRadiance += uAuraC * nbgRim * uAura;`);
     };
     m.customProgramCacheKey = () => 'nbg-aura';
@@ -46,6 +69,7 @@ export function addAura(f, color, eye, rest) {
   const eyeDark = new THREE.Color(0x15171c), eyeGlow = new THREE.Color(eye);
   f.auraTarget = f.auraRest = rest; f.auraC = uAuraC.value; f.auraEye = eyeGlow;      // so aura colors can be swapped
   f.extras.push((dt, fi) => {
+    uDark.value += ((fi.who === 'garoku' && fi.wild ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5));      // black all over
     uAura.value += (fi.auraTarget - uAura.value) * (1 - Math.exp(-dt * 8));
     fi.eyeMat.color.copy(eyeDark).lerp(eyeGlow, Math.min(1, uAura.value * 0.9));
   });

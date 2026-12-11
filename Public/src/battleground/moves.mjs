@@ -8,6 +8,8 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=4'
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=3';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=1';
+import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=1';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
@@ -27,6 +29,8 @@ export const AWAKE_MOVES = [
   { kind: 'breath', name: 'Last Breath', cd: 24, miss: 14, range: 34 },
   { kind: 'extract', name: 'Dragon Extract', cd: 30, miss: 4, range: 48, wakes: 3 },
 ];
+// what each fighter has on 1 to 4 (and 5): [normal, awakened]
+export const KITS = { dragon: [MOVES, AWAKE_MOVES], garoku: [GAROKU_MOVES, GAROKU_AWAKE] };
 // gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts
 export const AWAKEN = { max: 100, gain: 0.62, hurt: 0.8, time: 30, punch: 1.6, speed: 1.22, heal: 2 };
 // flat on the ground right now (not still flying, and not already back on their feet)
@@ -55,7 +59,7 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
 }
 // everybody a move has hold of. Most only ever hold one person
 export const held = (m) => { const T = m.T || m.target; return T ? m.more ? [T, ...m.more] : [T] : []; };
-const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, fin: stepFinish };
+const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, ...GAROKU_STEP, fin: (m, ...q) => (m.v >= 20 ? stepGarokuFinish : stepFinish)(m, ...q) };
 export const stepMove = (m, a, dt, ctx) => { m.t += dt; return STEP[m.kind](m, a, dt, ctx, (k) => (m.done[k] ? false : (m.done[k] = true))); };
 
 // ---------- 1: Fang Flurry ----------

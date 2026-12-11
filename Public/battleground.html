@@ -37,7 +37,10 @@
  .stam i{display:block;height:100%;background:#dfe6f2;transform-origin:left;transition:background .25s}
  .stam.low i{background:#7f8796}.stam.low{border-color:#8a2f2a;animation:tired .7s ease-in-out infinite alternate}
  @keyframes tired{to{border-color:#e0574c}}
- .slots{display:flex;gap:6px;margin-top:8px}
+ .garoku .awbar i{background:linear-gradient(#ff4a52,#a30612)}
+.garoku .awbar.full{border-color:#ffc2bd}.garoku .awbar.full i{background:linear-gradient(#ff8a85,#e8101e)}
+.garoku.awake .awbar i{background:linear-gradient(90deg,#7a0010,#ff1e2c 60%,#ffe0dc)}
+.slots{display:flex;gap:6px;margin-top:8px}
  .slot{position:relative;width:74px;height:74px;box-sizing:border-box;background:rgba(14,14,18,.62);border:2px solid rgba(255,255,255,.16);overflow:hidden}
  .slot .key{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:13px;line-height:1;font-weight:800;text-shadow:0 1px 2px #000;z-index:1}
  .slot .slotname{position:absolute;inset:14px 2px 0;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.15;font-weight:700;text-shadow:0 1px 2px #000,0 0 4px #000}
@@ -48,7 +51,8 @@
  .slot.again{border-color:#fff}.slot.again .fill,.awake .slot .fill{background:linear-gradient(#9b5cff,#5a1fd0)}
  .slot.again .slotname{inset:10px 2px 10px}
  .awake .slot{border-color:#a56bff;background:rgba(44,18,92,.72)}
- .slot[hidden]{display:none}.awake .slot.last{border-color:#ff7a4a;background:rgba(92,20,18,.76)}.awake .slot.last .fill{background:linear-gradient(#ff6a3a,#b3200f)}
+ .garoku.awake .slot{border-color:#ff4a52;background:rgba(70,6,12,.78)}.garoku .slot.again .fill,.garoku.awake .slot .fill{background:linear-gradient(#ff3a46,#8a0612)}
+.slot[hidden]{display:none}.awake .slot.last{border-color:#ff7a4a;background:rgba(92,20,18,.76)}.awake .slot.last .fill{background:linear-gradient(#ff6a3a,#b3200f)}
  .awake .slot.shut{border-color:rgba(255,255,255,.16);background:rgba(14,14,18,.7)}.slot.shut .slotname{opacity:.6;inset:18px 2px 20px}.slot.shut small{font-size:13px;bottom:5px}.slot.shut .fill,.slot.shut .time{display:none}
  #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0%,#f4f1fb 45%,rgba(214,205,240,.7) 100%);mix-blend-mode:screen}
  #clash{position:fixed;inset:0;pointer-events:none}
@@ -84,7 +88,7 @@
  #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
  #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
 </style>
-<link rel="stylesheet" href="/src/battleground/ui.css?v=5">
+<link rel="stylesheet" href="/src/battleground/ui.css?v=6">
 <link rel="stylesheet" href="/src/battleground/loading.css?v=2">
 </head>
 <body>
@@ -111,7 +115,7 @@
 (function () {
   var box = document.getElementById('load'), fill = box.querySelector('.fill'), track = box.querySelector('.track'), txt = box.querySelector('.info span'), pct = box.querySelector('.info b'), tip = box.querySelector('.tip'), again = box.querySelector('button');
   var TIPS = [
-    [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the purple bar is full. Every move gets stronger.'], ['5', 'is Dragon Extract. Awaken three times and the third one lets you use it.'], ['Q', 'dashes. Run into someone to start a combo.'],
+    [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the bar is full. Every move gets stronger.'], ['5', 'is Dragon Extract. Awaken three times and the third one lets you use it.'], ['Q', 'dashes. Run into someone to start a combo.'],
     ['F', 'blocks. Hold it when you see a swing coming.'], ['Shift', 'locks your camera so you always face where you look.'], ['B', 'opens your emotes. KO emotes next to a knocked out fighter give bonus XP.'],
     [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], ['4', 'picks people up off the ground and takes them into the sky.'], [null, 'You unlock a new emote every 10 KOs.'], ['3', 'on two or more people who are nearly out feeds them all to the dragon.'], [null, 'Land the last hit for a finisher. Every punch and every move has a different one.'], ['P', 'starts finisher practice when you are alone. Pick one and land it.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
   ];
@@ -154,6 +158,6 @@
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=68" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=69" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>

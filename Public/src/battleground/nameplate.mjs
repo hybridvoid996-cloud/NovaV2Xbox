@@ -1,4 +1,5 @@
-// The fighter's name above the awakening bar: purple gradient letters that ripple, with a dragon circling them.
+// The fighter's name above the awakening bar. Dragon Slayer: purple gradient letters that ripple, with a dragon circling them.
+// Monster Garoku: torn red letters that twitch, on a splash of black ink, with claw marks ripping through them.
 // It goes behind the top of the word and comes back underneath it, so the name is always readable.
 // The dragon is drawn here as flat inked shapes, because it's only about 40 pixels tall on screen.
 const W = 400, H = 96, FONT = 'italic 900 31px "Nova Inter","Arial Black",system-ui,sans-serif', TAU = Math.PI * 2;
@@ -14,11 +15,11 @@ const P = (d) => new Path2D(d), HEAD = {
 };
 
 export class NamePlate {
-  constructor(canvas, name) {
-    this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+  constructor(canvas, name, who = 'dragon') {
+    this.red = who === 'garoku'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = [false, true].map((hot) => this.drawHead(hot));
+    this.heads = this.red ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -29,10 +30,13 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.red ? '#0a0203' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.red ? '#5c0710' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
+        // slivers torn out of every letter, all along the same slant
+        const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
+        if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
-        o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff'));
+        o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
       x += w + (ch === ' ' ? -1 : 0.5); return o;
     });
@@ -42,7 +46,19 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    this.draw(slow);
+    if (this.red) this.drawRed(); else this.draw(slow);
+  }
+  // ink behind the word, letters that jerk out of line for a moment, and three claw marks that tear across now and then
+  drawRed() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, K = () => g.setTransform(this.k, 0, 0, this.k, 0, 0); K(); g.clearRect(0, 0, W, H);
+    if (t - this.rip > 4.2 - 2.4 * hot) this.rip = t; const r = (t - this.rip) / 0.55, hit = Math.max(0, 1 - r) ** 2;
+    if (!this.ink) { const c = this.ink = document.createElement('canvas'); c.width = W * this.k; c.height = H * this.k; const q = c.getContext('2d'); q.scale(this.k, this.k); q.translate(W / 2, H / 2 + 4); for (const [col, s] of [['rgba(190,10,24,.5)', 1.1], ['rgba(8,2,4,.94)', 1]]) { q.fillStyle = col; q.beginPath(); for (let i = 0; i <= 150; i++) { const a = i / 150 * TAU, z = Math.sin(i * 127.1) * 43758.5, n = z - Math.floor(z), e = (i % 2 ? 0.72 + 0.5 * n * n * n : 0.7) * s; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (this.len / 2 + 22) * e, Math.sin(a) * 33 * e); } q.fill(); } }
+    g.globalAlpha = 0.9; g.save(); g.translate(W / 2, H / 2 + 4); const pl = 1 + 0.03 * Math.sin(t * 5) * (0.4 + hot) + 0.07 * hit; g.scale(pl, pl); g.drawImage(this.ink, -W / 2, -H / 2 - 4, W, H); g.restore(); g.globalAlpha = 1;
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const beat = Math.floor(t * 9), z = Math.sin(i * 12.9 + beat * 78.2) * 43758.5, n = z - Math.floor(z), jerk = n > 0.93 - 0.14 * hot || hit > 0.25 ? 1 : 0, lit = Math.min(1, hit * 1.4 + jerk * 0.5 + hot * (0.35 + 0.3 * Math.sin(t * 7 - i * 0.7)));
+      K(); g.translate(x0 + l.x + l.w / 2 + jerk * (n - 0.5) * 5, H / 2 + 3 + Math.sin(t * 1.9 - i * 0.6) * 1 + jerk * (n * 7 - 5) * 0.6); g.rotate(jerk * (n - 0.5) * 0.16 + (i % 2 ? 0.02 : -0.02)); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
+    K(); if (r < 1) { const cx = W / 2 + Math.sin(this.rip * 7) * this.len * 0.28, a = Math.min(1, r * 5), b = Math.max(0, r * 1.3 - 0.3); g.lineCap = 'round'; for (let i = -1; i <= 1; i++) for (const [c, w] of [['#0a0203', 6], ['#ff1e2c', 3.6], ['#ffffff', 1.5]]) { const X = cx + i * 13, P = (u) => [X + 22 - 44 * u, 10 + 76 * u], p = P(b), q = P(a); g.strokeStyle = c; g.lineWidth = w * (1 - r * 0.6); g.beginPath(); g.moveTo(...p); g.quadraticCurveTo((p[0] + q[0]) / 2 + 5, (p[1] + q[1]) / 2, ...q); g.stroke(); } }
   }
   // the path: a stretched ring around the word. z > 0 = in front, and that half runs along under the letters
   at(p) { const tip = Math.sin(this.t * 0.55) * 4, c = Math.cos(p), s = Math.sin(p); return [W / 2 + c * (this.len / 2 + 20), H / 2 + 5 + s * 23 + c * tip + Math.sin(p * 4 + this.t * 2.2) * 2.4, s]; }

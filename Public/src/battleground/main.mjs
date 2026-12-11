@@ -1,31 +1,32 @@
 // Nova BattleGround: the game itself. Menus live in ui.mjs, progress in save.mjs.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { loadParts, Fighter } from './rig.mjs?v=20';
+import { loadParts, Fighter } from './rig.mjs?v=21';
 import { Ragdoll } from './ragdoll.mjs?v=1';
 import { Blood } from './blood.mjs?v=1';
 import { Scars } from './scars.mjs?v=2';
-import { STYLES } from './anims.mjs?v=9';
+import { STYLES } from './anims.mjs?v=10';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=14';
-import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=14';
-import { MoveFX } from './fx-moves.mjs?v=5';
-import { AwakeFX } from './fx-awake.mjs?v=4';
-import { BreathFX } from './fx-breath.mjs?v=3';
-import { ArtCard } from './fx-art.mjs?v=4';
-import { NamePlate } from './nameplate.mjs?v=2';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=19';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=15';
+import { MoveFX } from './fx-moves.mjs?v=6';
+import { InkFX } from './fx-ink.mjs?v=1';
+import { AwakeFX } from './fx-awake.mjs?v=5';
+import { BreathFX } from './fx-breath.mjs?v=4';
+import { ArtCard } from './fx-art.mjs?v=5';
+import { NamePlate } from './nameplate.mjs?v=3';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=6';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=7';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=8';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=2';
-import { createUI } from './ui.mjs?v=12';
+import { Save } from './save.mjs?v=3';
+import { createUI } from './ui.mjs?v=13';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=12';
+import { Online } from './online.mjs?v=13';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -253,7 +254,11 @@ function makeEntity(f, x, z) {
 
 let me = null;
 const dummies = [];
-let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
+// what a fighter has on 1 to 4, what colour his hits are, and which way he awakens
+const isG = e => !!e && e.f.who === 'garoku', kitOf = (e, aw) => (KITS[e.f.who] || KITS.dragon)[aw ? 1 : 0], mainC = e => !e || e.f.who === undefined ? RED : isG(e) ? 0xff1e2c : PURPLE, paleC = e => isG(e) ? 0xffc2bd : PALE, waking = m => !!m && (m.kind === 'awaken' || m.kind === 'turn');
+const SPLIT = { skull: 9, grave: 19, heel: 24, lash: 18 };      // what his moves do to someone's health, so the last one becomes a finisher
+const clashC = (d, a) => [d, a].map((e, i, l) => e.f.who === undefined ? (isG(l[1 - i]) ? 0xe8e4f5 : RED) : mainC(e));
+let hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, ink = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
@@ -269,7 +274,18 @@ function startEmote(id) {
 }
 function stopEmote(e) { if (!e.emote) return; if (e.override === e.emote.pose) e.override = null; e.emote = null; }
 
-function dress() { wear.set(save.gear); wear.aura(save.aura); mfx.flameM.material.uniforms.c.value.setHex(byId[save.aura].c); me.f.style.glow = save.aura === 'a_violet' ? 0x8a4dff : byId[save.aura].c; titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); if (online && online.net) online.net.info(); }
+function dress() {
+  wear.set(save.gear); setFighter(me.f, save.who, save.aura); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me));
+  if (!plate || plate.who !== save.who) { plate = new NamePlate($('plate'), FIGHTERS[save.who].name, save.who); plate.who = save.who; }
+  titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); if (online && online.net) online.net.info();
+}
+// pick somebody else to play. Not in the middle of a fight
+function pickFighter(who) {
+  if (!FIGHTERS[who] || who === save.who) return false;
+  if (me.move || me.locked || clash || me.ko > 0 || me.down > 0 || me.awT > 0 || me.attack) { ui.toast('Not right now', me.awT > 0 ? 'Wait until your awakening is over' : 'Finish what you are doing first'); return false; }
+  stopEmote(me); save.who = who; save.soon(); me.again = me.chain = null; me.combo = 0; me.wakes = 0; me.f.wild = false; for (const c of me.cds) c.fill(0); if (practicing()) setPractice(-1);
+  dress(); fx.ring(me.pos, 9, 0.45, mainC(me)); fx.burst(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 16, 16, mainC(me), 5); mfx.blast(me.pos, 12, paleC(me)); say('charge', 0.7, isG(me) ? 0.7 : 1.1); if (isG(me)) ink.scraps(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 14, 18, 0.9); return true;
+}
 
 function resetDummies() {
   if (!me) return;
@@ -321,12 +337,12 @@ function endAttack(e) {
 
 // a move that started on thin air but caught someone costs its full recharge
 function endMove(e, m) {
-  const M = (m.set ? AWAKE_MOVES : MOVES)[m.slot], T = m.T;
-  if (T && e.cdMax[m.set][m.slot] < M.cd && !practicing()) { e.cds[m.set][m.slot] += M.cd - M.miss; e.cdMax[m.set][m.slot] = M.cd; lockOn(T); }
+  const M = kitOf(e, m.set)[m.slot], T = m.T; if (!M) return;
+  if (T && !M.charges && e.cdMax[m.set][m.slot] < M.cd && !practicing()) { e.cds[m.set][m.slot] += M.cd - M.miss; e.cdMax[m.set][m.slot] = M.cd; lockOn(T); }
   if (M.twice && T && m.hit && m.landed && !T.ko) e.again = { T, t: M.twice };
 }
-function charge(e, n) { if (e !== me || e.awT > 0 || (e.move && e.move.kind === 'awaken')) return; const was = e.aw; e.aw = Math.min(AWAKEN.max, e.aw + n); if (was < AWAKEN.max && e.aw >= AWAKEN.max) say('charge', 0.8, 1.3); }
-function sleepAgain(e) { e.awT = 0; e.aw = 0; mfx.flames(null); document.body.classList.remove('awake'); say('land', 0.5, 0.7); }
+function charge(e, n) { if (e !== me || e.awT > 0 || waking(e.move)) return; const was = e.aw; e.aw = Math.min(AWAKEN.max, e.aw + n); if (was < AWAKEN.max && e.aw >= AWAKEN.max) say('charge', 0.8, 1.3); }
+function sleepAgain(e) { e.awT = 0; e.aw = 0; e.f.wild = false; mfx.flames(null); document.body.classList.remove('awake'); say('land', 0.5, 0.7); }
 
 // back to the middle of the square, not always on the exact same spot
 function spot(e) { e.pos.set(map.spawn[0] + (Math.random() - 0.5) * 34, 0, map.spawn[1] + (Math.random() - 0.5) * 14); map.collide(e.pos); e.pos.y = map.groundY(e.pos.x, e.pos.z); }
@@ -350,10 +366,10 @@ function stepPlayer(dt) {
   // timers
   clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;
   if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
-  e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; e.hurtT -= dt; e.stamWait -= dt;
+  e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; if (e.chain && !e.move && (e.chain.t -= dt) <= 0) { e.chain = null; e.cds[0][0] = e.cdMax[0][0] = moveCd(kitOf(e)[0].cd); } e.hurtT -= dt; e.stamWait -= dt;
   if (e.stamWait <= 0) e.stam = Math.min(STAM.max, e.stam + STAM.regen * dt);
   if (e.awT > 0) {                        // awakened: never out of breath, slowly heals, burns the bar down
-    if (!e.move || e.move.kind !== 'awaken') e.awT -= dt; e.stam = STAM.max; if (!(e.ko > 0)) e.hp = Math.min(100, e.hp + AWAKEN.heal * dt);
+    if (!waking(e.move)) e.awT -= dt; e.stam = STAM.max; if (!(e.ko > 0)) e.hp = Math.min(100, e.hp + AWAKEN.heal * dt);
     e.aw = Math.max(0, e.awT / AWAKEN.time * AWAKEN.max); if (e.awT <= 0 || e.ko > 0) sleepAgain(e);
   }
   if (held && set.holdPunch && clickBuf < 0.05) clickBuf = 0.05;                  // holding click keeps the combo going
@@ -374,7 +390,7 @@ function stepPlayer(dt) {
     if (e.grounded) { const fr = Math.exp(-dt * drag(e)); e.vel.x *= fr; e.vel.z *= fr; }
     physics(e, dt); stepTumble(e, dt);
     if (!e.brace) e.lie += ((e.grounded ? 1 : 0) - e.lie) * (1 - Math.exp(-dt * 12));
-    if (eBuf > 0 && canClash(e, e.lastHitBy)) { eBuf = 0; clash = startClash(e, e.lastHitBy, [PURPLE, RED]); }
+    if (eBuf > 0 && canClash(e, e.lastHitBy)) { eBuf = 0; clash = startClash(e, e.lastHitBy, clashC(e, e.lastHitBy)); }
     return;
   }
   e.lie += (0 - e.lie) * (1 - Math.exp(-dt * 8));
@@ -390,15 +406,15 @@ function stepPlayer(dt) {
     e.block = false;
     return;
   }
-  // G: awaken once the purple bar is full
+  // G: awaken once the bar is full
   if (awakeBuf > 0 && e.aw >= AWAKEN.max && e.awT <= 0 && !e.attack && e.dashT <= 0 && e.grounded) {
     awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null;
-    e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove('awaken', e, null, false, camYaw); return;
+    e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove(isG(e) ? 'turn' : 'awaken', e, null, false, camYaw); return;
   }
   // moves 1 to 4. While awakened each one is swapped for its stronger version
-  if (abilityBuf > 0 && e.awT <= 0 && abilityKey > 3) abilityBuf = 0;      // 5 only exists while he's awakened
+  if (abilityBuf > 0 && (e.awT <= 0 || isG(e)) && abilityKey > 3) abilityBuf = 0;      // 5 only exists while he's awakened
   if (abilityBuf > 0 && !e.attack && e.dashT <= 0) {
-    const i = abilityKey, aw = e.awT > 0 ? 1 : 0, M = (aw ? AWAKE_MOVES : MOVES)[i], ag = e.again, again = !aw && i === 1 && ag && !ag.T.ko && !ag.T.locked && ag.T.pos.distanceTo(e.pos) < 60;
+    const i = abilityKey, aw = e.awT > 0 ? 1 : 0, M = kitOf(e, aw)[i], gk = isG(e), ag = e.again, again = !aw && i === 1 && ag && !ag.T.ko && !ag.T.locked && ag.T.pos.distanceTo(e.pos) < 60;
     if (M.wakes && e.wakes < M.wakes && !practicing()) { abilityBuf = 0; const n = M.wakes - e.wakes; ui.toast(M.name + ' is locked', 'Awaken ' + n + ' more ' + (n === 1 ? 'time' : 'times') + ' to use it'); return; }
     if (again || (e.grounded && e.cds[aw][i] <= 0)) {
       abilityBuf = 0;
@@ -407,10 +423,13 @@ function stepPlayer(dt) {
       e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
       let T = findTarget(e, foes(), M.range, lock && lock.d, M.floor); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
-      const low = T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
-      if (T && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
+      if (T && gk && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, 7 + i); return; }
+      const low = T && gk ? (M.floor && floored(T) ? { low: true } : null) : T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
+      if (T && !gk && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
       e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.full || (T && !M.free) ? M.cd : M.miss);
+      // three in a row before it has to recharge
+      if (M.charges && T) { const n = e.chain ? e.chain.n + 1 : 1; e.chain = n < M.charges && !practicing() ? { n, t: 4 } : null; if (e.chain) { e.cds[aw][i] = 0; e.cdMax[aw][i] = 1; } }
       if (M.wakes && T) e.wakes = 0;
       save.add('moves'); if (M.stat && (T || M.full)) save.add(M.stat); if (T) lockOn(T);
       return;
@@ -514,6 +533,8 @@ function stepPlayer(dt) {
       at.hit = true;
       tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
       fx.arc(v3.set(e.pos.x, e.pos.y + H * (at.kind === 4 ? 0.5 : 0.62), e.pos.z).addScaledVector(tmp, 0.6), e.yaw, at.kind === 4 || at.kind === 1, at.limb === 'armL' ? -1 : 1, e.f.style.glow);
+      // Garoku's punches: claw marks, a black and red heel, both hands torn down through the air
+      if (isG(e)) { const q = v3.set(e.pos.x + tmp.x * 2.6, e.pos.y + 3.2, e.pos.z + tmp.z * 2.6).clone(), n = at.kind; if (n === 2) mfx.spin.wave(q, tmp, 0.6, 4.6, 0.24, 0xff1e2c, { thick: 0.3 }); else awk.claws(q, [1.15, 0.12, 0, 1.45, 1.5, 0.3][n] * (Math.sin(e.yaw - view.yaw) > 0 ? -1 : 1), n === 3 ? 11 : 7, n === 3 ? 0.6 : 0.36, 0.2, n === 3 ? 5 : 3, n === 3 ? 0.95 : 0.8, n % 2 ? 0xffc2bd : 0xff1e2c); if (n === 3) { mfx.spin.wave(q, tmp, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.cracks(v3.set(e.pos.x + tmp.x * 3, e.pos.y, e.pos.z + tmp.z * 3), 0.9); fx.debris(v3, 7, 0.7); } if (n === 4) mfx.spin.wave(q, UPV, 0.8, 6, 0.3, 0xff1e2c, { thick: 0.26 }); }
       if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32); fx.ring(e.pos, 6, 0.3, PALE); }
     }
     // it can connect for a few frames, not just one, so a step back or a slow frame doesn't make it whiff. Who it's for goes first
@@ -552,14 +573,14 @@ function stepPlayer(dt) {
   e.block = block;
 }
 
-const bloodDir = new THREE.Vector3();
-function spiritOut(p) { const q = new THREE.Vector3(p.x, p.y + 3, p.z); mfx.spirit(q, new THREE.Vector3(p.x, p.y + 15, p.z), 1, 4, 13, moveCtx.camRight({ x: Math.sin(me.yaw), z: Math.cos(me.yaw) })); awk.star(q, 8, 0.32); mfx.spin.wave(q, new THREE.Vector3(0, 1, 0), 1.5, 10, 0.5, 0x9a4dff); }
+const bloodDir = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
+function spiritOut(p, by) { const q = new THREE.Vector3(p.x, p.y + 3, p.z); if (isG(by)) { ink.scraps(q, 22, 26, 1.1); ink.spears(p, 8, 0.45); brt.spark(q, 8, 0.28, [0x1a0004, 0xe8101e, 0xffffff]); mfx.spin.wave(q, UPV, 1.5, 10, 0.5, 0xff1e2c); return; } mfx.spirit(q, new THREE.Vector3(p.x, p.y + 15, p.z), 1, 4, 13, moveCtx.camRight({ x: Math.sin(me.yaw), z: Math.cos(me.yaw) })); awk.star(q, 8, 0.32); mfx.spin.wave(q, new THREE.Vector3(0, 1, 0), 1.5, 10, 0.5, 0x9a4dff); }
 function damage(d, dmg, big) {
   // another player's health belongs to them: show the hit now, their game has the last word
   const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote || (d !== me && practicing() && PRACTICE[practice][2] >= 0 && !(me.move && me.move.kind === 'fin')) ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
   d.f.flash();
   popup(dmg, v3.copy(d.pos).setY(d.pos.y + 5.4), big);
-  fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, big ? PURPLE : PALE);
+  fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, isG(d === me || d.remote ? d.lastHitBy : me) ? (big ? 0xff1e2c : 0xffc2bd) : big ? PURPLE : PALE);
   // blood flies away from whoever hit them, and marks show up on the side that got hit
   const by = d === me || d.remote ? d.lastHitBy : me;
   if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
@@ -573,7 +594,7 @@ function damage(d, dmg, big) {
     if (by === me && d !== me) { if (!practicing()) save.add('kos'); } else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
     if (d === me && by && by.remote) online.koed(by);
     d.shown = false; if (ui) ui.drawPeople();
-    if (!(by && by.move && by.move.kind === 'fin')) spiritOut(d.pos);
+    if (!(by && by.move && by.move.kind === 'fin')) spiritOut(d.pos, by);
     d.ko = d === me ? 3 : practicing() ? 2.2 : 4; say('ko', 0.9, 1, d.pos); popup('KO', v3.copy(d.pos).setY(d.pos.y + 6.4), true); }
 }
 const facing = d => Math.cos(Math.atan2(-tmp.x, -tmp.z) - (d.vyaw === undefined ? d.yaw : d.vyaw)) > 0.1;
@@ -581,21 +602,30 @@ const facing = d => Math.cos(Math.atan2(-tmp.x, -tmp.z) - (d.vyaw === undefined 
 const lastHit = (v, d, dmg) => d.hp <= Math.min(dmg, FIN_DMG) && mayFinish(v), moveCd = s => practicing() ? Math.min(s, 1) : s;
 // finisher practice: the dummies always have one hit left. Pick a finisher and only that hit ends it, so you can do the whole combo first
 const PRACTICE = [['Any finisher', 'Hit a dummy with any punch or move', -1], ['M1', 'Land your first punch', 0], ['M2', 'Punch twice', 1], ['M3', 'Punch three times', 2], ['M4', 'Punch four times, stay on the ground', 3], ['Uppercut', 'Punch three times, then hold Space, look up and click', 4], ['Slam down', 'Punch three times, then hold Space, look down and click', 6], ['Dash hit', 'Back up, then press Q to dash into a dummy', 5], ['Fang Flurry', 'Get close and press 1', 7], ['Ghost Kick', 'Look at a dummy, press 2 and run into it', 8], ['Dragon Sling', 'Look at a dummy and press 3', 9], ['Sky Drop', 'Get close and press 4', 10], ['Dragon Sling on two', 'Press 3 and land on both dummies', 11]], ONE_HIT = 3;
+// the same list for Monster Garoku's moves
+const PRACTICE_G = { 7: ['Skull Dive', 'Get close and press 1'], 8: ['Grave Toss', 'Get close and press 2'], 9: ['Heel Drop', 'Get close and press 3'], 10: ['Blood Lash', 'Look at a dummy and press 4'], 11: ['Wall finisher', 'Punch a dummy with a tree behind it'] };
+const prac = n => isG(me) && PRACTICE_G[PRACTICE[n][2]] || PRACTICE[n];
 let practice = -1, pracEl = null;
-const practicing = () => practice >= 0 && !online.on, mayFinish = v => !practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === v;
-function setPractice(n) { practice = n; resetDummies(); if (n >= 0) me.cds[0].fill(0); if (n >= 0) for (const d of dummies) beside(d); }
+const practicing = () => practice >= 0 && !online.on, wallPractice = () => practicing() && isG(me) && PRACTICE[practice][2] === 11, mayFinish = v => !practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === v || (wallPractice() && v < 6);
+function setPractice(n) {
+  practice = n; resetDummies(); if (wallPractice()) { const W = map.near(me.pos, 600, true); if (W && Math.hypot(W.x - me.pos.x, W.z - me.pos.z) > 30) { const a = Math.atan2(me.pos.x - W.x, me.pos.z - W.z); me.pos.set(W.x + Math.sin(a) * 17, 0, W.z + Math.cos(a) * 17); map.collide(me.pos); me.pos.y = map.groundY(me.pos.x, me.pos.z); } } if (n >= 0) me.cds[0].fill(0); if (n >= 0) for (const d of dummies) beside(d);
+}
 function nextPractice() { if (online.on) { tool('practice'); return; } if (me.move || me.ko || clash) return; setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); if (ui && ui.open === 'settings') ui.redraw(); }
 // dummies get back up close to you instead of back in the middle
-function beside(d) { const s = dummies.indexOf(d) ? 1 : -1, w = camYaw + Math.PI + s * 0.32; d.pos.set(me.pos.x + Math.sin(w) * 13, 0, me.pos.z + Math.cos(w) * 13); map.collide(d.pos); d.pos.y = map.groundY(d.pos.x, d.pos.z); d.yaw = Math.atan2(me.pos.x - d.pos.x, me.pos.z - d.pos.z); }
+function beside(d) {
+  const W = wallPractice() && map.near(me.pos, 60, true); if (W) { const k = dummies.indexOf(d), a = Math.atan2(me.pos.x - W.x, me.pos.z - W.z) + (k ? 1.3 : 0); d.pos.set(W.x + Math.sin(a) * (W.r + 5), 0, W.z + Math.cos(a) * (W.r + 5)); map.collide(d.pos); d.pos.y = map.groundY(d.pos.x, d.pos.z); d.yaw = a; if (!k) camYaw = a; return; }
+  const s = dummies.indexOf(d) ? 1 : -1, w = camYaw + Math.PI + s * 0.32; d.pos.set(me.pos.x + Math.sin(w) * 13, 0, me.pos.z + Math.cos(w) * 13); map.collide(d.pos); d.pos.y = map.groundY(d.pos.x, d.pos.z); d.yaw = Math.atan2(me.pos.x - d.pos.x, me.pos.z - d.pos.z); }
 function practiceLabel() {
   if (!pracEl) { pracEl = document.createElement('div'); pracEl.id = 'prac'; pracEl.setAttribute('role', 'status'); document.body.append(pracEl); }
   const t = practicing() ? practice : -1; if (pracEl.n === t) return; pracEl.n = t; pracEl.hidden = t < 0; if (t < 0) return;
-  const b = document.createElement('b'), p = document.createElement('span'), k = document.createElement('kbd'); b.textContent = 'Finisher practice: ' + PRACTICE[t][0]; p.textContent = PRACTICE[t][1] + '. '; k.textContent = 'P'; p.append(k, t + 1 < PRACTICE.length ? ' next one' : ' turn off'); pracEl.replaceChildren(b, p);
+  const b = document.createElement('b'), p = document.createElement('span'), k = document.createElement('kbd'); b.textContent = 'Finisher practice: ' + prac(t)[0]; p.textContent = prac(t)[1] + '. '; k.textContent = 'P'; p.append(k, t + 1 < PRACTICE.length ? ' next one' : ' turn off'); pracEl.replaceChildren(b, p);
 }
 // v = what it was: 0 to 3 = punches, 4 = uppercut, 5 = dash, 6 = slam down, 7 to 10 = moves 1 to 4, 11 = move 3 on more than one person (more = the others)
 function startFinish(d, v, more) {
   trail.stop(); me.attack = null; me.combo = 0; me.cd = COMBO_CD; me.dashT = 0; me.rush = false; me.again = null; d.str = d.strT = 0; d.hurtT = 0; d.lastHitBy = me;
   if (more) for (const o of more) { o.str = o.strT = 0; o.hurtT = 0; o.lastHitBy = me; }
+  // Monster Garoku has his own. Something to nail them to close by? Then a punch turns into that one
+  if (isG(me)) { if (v < 6 && (!practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === 11) && map.near(d.pos, 14)) v = 11; v += 20; more = null; }
   if (v !== 9 && v !== 11) me.pos.y = map.groundY(me.pos.x, me.pos.z); me.spinX = 0; me.move = startMove('fin', me, d, me.awT > 0, camYaw, more ? { v, more } : { v }); lockOn(d);
 }
 // own = this punch was meant for them. Someone caught next to them doesn't take the lock
@@ -621,12 +651,12 @@ function hitDummy(d, P, finisher, own = true) {
   if (finisher) { shake = 0.5; map.rattle(d.pos, 26); }
 }
 const moveCtx = {
-  get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
+  get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, get ink() { return ink; }, near: (p, r) => map.near(p, r), nudge: (W, r) => { if (W) map.rattle(W, r); }, smash: (W, e) => { if (W) map.smash(W.cliff ? 'cliff' : W, e, 60); }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
   steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   // redraw your own picture. Nothing flashes for people who asked for less motion
   grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1 || q[0] > 3) brt.back(...q); }, get brt() { return brt; },
-  awake: () => { me.awT = AWAKEN.time; if (++me.wakes === 3) ui.toast('Dragon Extract unlocked', 'Press 5 while you are awakened'); me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
-  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6)) save.add('slams'); } damage(d, dmg, big); },
+  awake: () => { me.awT = AWAKEN.time; me.f.wild = true; me.chain = null; if (++me.wakes === 3 && !isG(me)) ui.toast('Dragon Extract unlocked', 'Press 5 while you are awakened'); me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
+  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6 || me.move.v === 26)) save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
   hitstop: v => { hitstop = Math.max(hitstop, v); },
   flash: v => { flashV = Math.max(flashV, v); },
@@ -646,7 +676,7 @@ const moveCtx = {
 // ---------- other players ----------
 // the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
 // (and in endShot: a Dragon Extract that never reached them isn't used up)
-const FILMED = new Set(['maw', 'fin', 'claws', 'breath', 'extract']);
+const FILMED = new Set(['maw', 'fin', 'claws', 'breath', 'extract', 'mark', 'barrage', 'eater']);
 function ctxFor(r) {
   let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && FILMED.has(m.kind), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
@@ -658,7 +688,7 @@ function ctxFor(r) {
   const c = Object.create(moveCtx, Object.getOwnPropertyDescriptors(own));
   Object.defineProperty(c, 'others', { get: () => online.around(r) }); Object.defineProperty(c, 'watching', { get: film }); return c;
 }
-const flames = (r, on) => { if (on) { mfx.wild.add(r.f); say('charge', 0.7, 0.8, r.pos); } else mfx.wild.delete(r.f); };
+const flames = (r, on) => { r.f.wild = on; if (on) { mfx.wild.add(r.f); say('charge', 0.7, 0.8, r.pos); } else mfx.wild.delete(r.f); };
 // somebody's punch landed on you
 function hurtMe(by, h) {
   const n = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), big = !!h.b, gap = Math.hypot(me.pos.x - by.pos.x, me.pos.z - by.pos.z);
@@ -680,13 +710,13 @@ function attackR(r, dt) {
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
-    info: () => ({ k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    info: () => ({ c: save.who, k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
     body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
-    makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressDragonSlayer(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
+    makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
+    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -695,7 +725,7 @@ const RED = 0xff4a3d, calm = matchMedia('(prefers-reduced-motion: reduce)').matc
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
 const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
 function stepMood(real) {
-  if (!clash && !(me.move && (me.move.kind === 'awaken' || me.move.kind === 'extract' || me.move.kind === 'breath'))) dimT = 0;
+  if (!clash && !(me.move && (waking(me.move) || me.move.kind === 'extract' || me.move.kind === 'breath'))) dimT = 0;
   if (Math.abs(dimT - dimV) > 0.001) {
     dimV += (dimT - dimV) * (1 - Math.exp(-real * 9)); if (Math.abs(dimT - dimV) < 0.004) dimV = dimT;
     sun.intensity = 2.7 * (1 - 0.74 * dimV); hemi.intensity = 1.3 * (1 - 0.6 * dimV);
@@ -706,7 +736,7 @@ function stepMood(real) {
   if (canvas.style.filter !== f) canvas.style.filter = f;
   impactT -= real;
 }
-let flashV = 0, tsT = 0, tsScale = 1, cine = null, soft = null, camK = 28; const OWN_CAM = new Set(['ghost', 'sling', 'drop']);
+let flashV = 0, tsT = 0, tsScale = 1, cine = null, soft = null, camK = 28; const OWN_CAM = new Set(['ghost', 'sling', 'drop', 'skull', 'grave', 'heel', 'lash']);
 
 function physics(e, dt) {
   e.vel.y -= MOVE.gravity * dt;
@@ -776,7 +806,7 @@ function stepDummy(d, dt) {
   d.down -= dt; if (d.down <= 0) d.luck = undefined;
   // computer "presses E" a moment after landing if its health is low
   if (!clash && !practicing() && d.down > 0 && d.down < DOWN - 0.5 && d.grounded && canClash(d, d.lastHitBy)) {
-    clash = startClash(d, d.lastHitBy, [RED, PURPLE]);
+    clash = startClash(d, d.lastHitBy, clashC(d, d.lastHitBy));
     return;
   }
   const lieTo = (d.ko || d.down > 0) && d.grounded ? 1 : 0;
@@ -852,14 +882,15 @@ function hud(dt) {
   const aw = Math.round(me.aw * 2) / 2, on = me.awT > 0, full = !on && aw >= AWAKEN.max;
   if (aw !== awShown || on !== awOn) { awShown = aw; awOn = on; awEl.style.transform = 'scaleX(' + aw / AWAKEN.max + ')'; awBox.classList.toggle('full', full); awBox.setAttribute('aria-valuenow', Math.round(aw)); awHint.hidden = !full; }
   plate.update(dt, on, low);
-  const L = on ? AWAKE_MOVES : MOVES, ci = on ? 1 : 0;
+  const L = kitOf(me, on), ci = on ? 1 : 0, five = on && L.length > 4;
   // the fifth one is only there while he's awakened, and shows how many awakenings it still needs
-  { const S = slots[4], need = AWAKE_MOVES[4].wakes, shut = on && me.wakes < need && !practicing(); if (S.el.hidden === on) S.el.hidden = !on; if (on) { S.el.classList.toggle('shut', shut); S.more.hidden = !shut; const w = Math.min(me.wakes, need) + ' / ' + need; if (S.more.textContent !== w) S.more.textContent = w; } }
+  { const S = slots[4], need = AWAKE_MOVES[4].wakes, shut = on && me.wakes < need && !practicing(); if (S.el.hidden === five) S.el.hidden = !five; if (five) { S.el.classList.toggle('shut', shut); S.more.hidden = !shut; const w = Math.min(me.wakes, need) + ' / ' + need; if (S.more.textContent !== w) S.more.textContent = w; } }
   for (let i = 0; i < L.length; i++) {
-    const S = slots[i], c = Math.max(0, me.cds[ci][i]), again = !on && i === 1 && !!me.again && !me.again.T.ko, text = c > 0 && !again && set.cooldowns ? (c >= 1 ? Math.ceil(c) : c.toFixed(1)) : '';
+    const S = slots[i], c = Math.max(0, me.cds[ci][i]), left = !on && i === 0 && me.chain, again = !!left || (!on && i === 1 && !!me.again && !me.again.T.ko), text = c > 0 && !again && set.cooldowns ? (c >= 1 ? Math.ceil(c) : c.toFixed(1)) : '';
     if (S.shown !== L[i].name) { S.shown = L[i].name; S.name.textContent = S.shown; }
-    S.fill.style.transform = 'scaleY(' + (again ? me.again.t / MOVES[1].twice : Math.min(1, c / me.cdMax[ci][i])) + ')';
+    S.fill.style.transform = 'scaleY(' + (left ? Math.max(0, left.t / 4) : again ? me.again.t / MOVES[1].twice : Math.min(1, c / me.cdMax[ci][i])) + ')';
     if (S.time.textContent !== String(text)) S.time.textContent = text;
+    if (i < 4) { const w = left ? (L[0].charges - left.n) + ' more' : 'Press again'; if (again && S.more.textContent !== w) S.more.textContent = w; }
     if (i < 4 && S.more.hidden === again) { S.more.hidden = !again; S.el.classList.toggle('again', again); }
   }
   // M4 hint: shows which finisher your camera is aiming right now, lit up when it's ready
@@ -919,7 +950,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
@@ -939,7 +970,7 @@ function frame() {
   if (dt > 0) stepSound(); online.send();
   syncFighter(me, dt);
   for (const d of dummies) syncFighter(d, dt);
-  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); card.update(real, camera);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); ink.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos);
   clashFx.update(dt, camera);
   stepMood(real);
@@ -1000,18 +1031,18 @@ function setting(k) {
 function tool(name, peek) {
   if (!peek && online.on) { ui.toast('Only while you are alone', 'Training tools are off with other players here'); return undefined; }
   if (name === 'walk') { if (peek) return walkers; walkers = !walkers; for (const d of dummies) d.walk = false; }
-  if (name === 'practice') { if (peek) return practice < 0 ? 'Off' : PRACTICE[practice][0]; if (!me.move) setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); }
+  if (name === 'practice') { if (peek) return practice < 0 ? 'Off' : prac(practice)[0]; if (!me.move) setPractice(practice + 1 < PRACTICE.length ? practice + 1 : -1); }
   if (name === 'slow') { if (peek) return slow; slow = !slow; }
-  if (name === 'style') { if (peek) return me.f.style.name; me.f.style = me.f.style === STYLES.dragon ? STYLES.brawler : STYLES.dragon; }
+  if (name === 'style') { if (peek) return me.f.style.name; if (me.f.style.punch === STYLES.brawler.punch) dress(); else me.f.style = { ...STYLES.brawler, glow: me.f.style.glow }; }
   if (peek) return undefined;
   if (name === 'reset') { resetDummies(); ui.toast('Dummies reset'); }
   if (name === 'awaken') { if (me.awT <= 0) me.aw = AWAKEN.max; ui.toast('Awakening ready', 'Press G'); }
-  if (name === 'extract') { me.wakes = AWAKE_MOVES[4].wakes; ui.toast('Dragon Extract unlocked', 'Awaken, then press 5'); }
+  if (name === 'extract') { if (isG(me)) { ui.toast('That one is Dragon Slayer\'s', 'Switch fighters at the top first'); return; } me.wakes = AWAKE_MOVES[4].wakes; ui.toast('Dragon Extract unlocked', 'Awaken, then press 5'); }
   if (name === 'clash') { for (const d of dummies) d.hp = CLASH.maxHp; CLASH.force = true; ui.toast('Knock a dummy down to clash'); }
 }
 let lockBack = false;
 const hooks = {
-  setting, tool, look: dress, emote: startEmote,
+  setting, tool, look: dress, fighter: pickFighter, emote: startEmote,
   // menus need the mouse, so shift lock lets go and comes back after
   menu: open => { held = false; if (open) { if (shiftLock) { lockBack = true; setShiftLock(false); } } else if (lockBack) { lockBack = false; setShiftLock(true); } },
   where: () => online ? online.net ? online.text + ' · ' + online.count + '/' + MAX : online.text : 'People',
@@ -1022,14 +1053,14 @@ await step(70, 'Calling in the fighters');
 loadParts().then(async parts => {
   await step(80, 'Getting the effects ready');
   H = parts.dims.H;
-  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); card = new ArtCard(scene);
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); ink = new InkFX(scene, fx, low); card = new ArtCard(scene);
   blood = new Blood(scene, map.groundY); blood.low = low;
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;
   clashFx = new ClashFX(scene, low);
   map.onShake = (x, z, v) => { const d = Math.hypot(x - me.pos.x, z - me.pos.z); if (d < 60) shake = Math.max(shake, v * (1 - d / 60)); };
   const hero = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon);
-  dressDragonSlayer(hero);
+  dressFighter(hero, save.who);
   me = makeEntity(hero, map.spawn[0], map.spawn[1]);
   spot(me); me.yaw = Math.PI;
   for (const [x, z] of map.dummySpots.slice(0, 2)) {
@@ -1039,11 +1070,11 @@ loadParts().then(async parts => {
     dummies.push(d);
     makeTag(d);
   }
-  await step(88, 'Suiting up Dragon Slayer');
+  await step(88, 'Suiting up ' + FIGHTERS[save.who].name);
   online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
   ui = createUI({ save, renderer, parts, hooks }); dress(); save.check();
-  plate = new NamePlate($('plate'), DRAGON_SLAYER.name);
+  renderer.initTexture(ink.tex); renderer.initTexture(card.map2);
   for (const x of awk.dragon.textures) renderer.initTexture(x);
   renderer.compile(scene, camera);      // get every effect ready now, so the first move doesn't stutter
   await step(95, 'Stepping into the square');

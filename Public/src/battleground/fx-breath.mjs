@@ -17,8 +17,8 @@ const lerp = (a, b, t) => a + (b - a) * t, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : 
 const NOISE = `float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){return n3(p)*.56+n3(p*2.1+3.7)*.29+n3(p*4.4+9.1)*.15;}`;
-// five flat colours from ember to white. tone slides it from red fire to purple fire
-const RAMP = `uniform float tone;vec3 ramp(float k){vec3 a=mix(vec3(.36,.02,.0),vec3(.16,.02,.42),tone),b=mix(vec3(.93,.13,.0),vec3(.42,.14,.95),tone),c=mix(vec3(1.,.42,.02),vec3(.66,.38,1.),tone),d=mix(vec3(1.,.8,.26),vec3(.88,.74,1.),tone);
+// five flat colours from ember to white. tone slides it from red fire to purple fire. -1 = Garoku's black and crimson
+const RAMP = `uniform float tone;vec3 ramp(float k){if(tone<-.5){vec3 r=mix(vec3(.04,.0,.01),vec3(.42,.0,.02),smoothstep(.2,.26,k));r=mix(r,vec3(.93,.03,.06),smoothstep(.42,.48,k));r=mix(r,vec3(1.,.42,.38),smoothstep(.66,.72,k));return mix(r,vec3(1.),smoothstep(.84,.9,k));}vec3 a=mix(vec3(.36,.02,.0),vec3(.16,.02,.42),tone),b=mix(vec3(.93,.13,.0),vec3(.42,.14,.95),tone),c=mix(vec3(1.,.42,.02),vec3(.66,.38,1.),tone),d=mix(vec3(1.,.8,.26),vec3(.88,.74,1.),tone);
 vec3 o=mix(a,b,smoothstep(.2,.26,k));o=mix(o,c,smoothstep(.42,.48,k));o=mix(o,d,smoothstep(.64,.7,k));return mix(o,vec3(1.,.98,.9),smoothstep(.84,.9,k));}`;
 const VERT = 'varying vec3 vP,vN,vE;varying vec2 vUv;void main(){vUv=uv;vP=position;vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}';
 const fire = (body, o = {}) => new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, a: { value: 0 }, u: { value: 0 }, tone: { value: 0 }, sp: { value: 1 }, ...o.uniforms }, vertexShader: o.vert || VERT, fragmentShader: 'varying vec3 vP,vN,vE;varying vec2 vUv;uniform float t,a,u,sp;' + NOISE + RAMP + body, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o.m });

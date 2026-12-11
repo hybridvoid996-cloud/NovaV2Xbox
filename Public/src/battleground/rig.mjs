@@ -2,7 +2,7 @@
 // and animates those parts in code (walk, idle, punches, block, dash, hurt).
 import * as THREE from '/vendor/three/three.module.min.js';
 import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
-import { JOINTS, blankPose, copyPose, mixPose, sample, strideLen, STYLES } from './anims.mjs?v=9';
+import { JOINTS, blankPose, copyPose, mixPose, sample, strideLen, STYLES } from './anims.mjs?v=10';
 import { Limb, reach } from './limbs.mjs?v=2';
 
 const MODEL_URL = '/models/battleground/fighter.glb?v=1';

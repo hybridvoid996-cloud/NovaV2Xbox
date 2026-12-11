@@ -11,8 +11,8 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 const ADD = { blending: THREE.AdditiveBlending };
 const mat = (frag, o = {}, vert) => new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, a: { value: 0 }, u: { value: 0 }, c: { value: new THREE.Color(0x9a5cff) }, ...o.uniforms }, vertexShader: vert || 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vUv;uniform float t,a,u;uniform vec3 c;' + NOISE + frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...(o.add ? ADD : {}), ...o.m });
 
-// smoke colours: 0 purple, 1 hot pink-white, 2 stone dust, 3 dark dust, 4 fire, 5 white
-const TONES = [[0x6a3be6, 0x8e62fb, 0xb898ff], [0x9a5cfa, 0xc585ff, 0xf0c8ff], [0x7f7b84, 0xaeaab2, 0xdedbe2], [0x3f3c45, 0x67636e, 0x918d98], [0xc9240a, 0xff6a12, 0xffcf5a], [0xb4b2bd, 0xe0dfe6, 0xffffff]].map((l) => l.map((h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace)));
+// smoke colours: 0 purple, 1 hot pink-white, 2 stone dust, 3 dark dust, 4 fire, 5 white, 6 black and crimson
+const TONES = [[0x6a3be6, 0x8e62fb, 0xb898ff], [0x9a5cfa, 0xc585ff, 0xf0c8ff], [0x7f7b84, 0xaeaab2, 0xdedbe2], [0x3f3c45, 0x67636e, 0x918d98], [0xc9240a, 0xff6a12, 0xffcf5a], [0xb4b2bd, 0xe0dfe6, 0xffffff], [0x160306, 0x5c0710, 0xd81c2a]].map((l) => l.map((h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace)));
 
 export class AwakeFX {
   constructor(scene, fx, low) {
@@ -27,13 +27,13 @@ export class AwakeFX {
     const cols = []; for (const l of TONES) cols.push(...l);
     this.smoke = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, gy: { value: 0 }, shade: { value: 1 }, pal: { value: cols } },
       vertexShader: `attribute vec4 iA,iB;varying vec2 vQ;varying vec4 vB;varying float vY;void main(){vQ=position.xy;vB=iB;vY=iA.y+position.y*iA.w*viewMatrix[1][1];vec4 p=viewMatrix*vec4(iA.xyz,1.);p.xy+=position.xy*iA.w;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `varying vec2 vQ;varying vec4 vB;varying float vY;uniform float t,shade,gy;uniform vec3 pal[18];${NOISE}
+      fragmentShader: `varying vec2 vQ;varying vec4 vB;varying float vY;uniform float t,shade,gy;uniform vec3 pal[21];${NOISE}
       float f(vec2 q){return n(q*1.6+vB.y*17.3)*.58+n(q*3.4+vB.y*9.1+vec2(0.,-t*.3))*.29+n(q*7.+vB.y*5.+vec2(t*.2,0.))*.13;}
       void main(){vec2 q=vQ;float r=length(q);if(r>1.)discard;float u=vB.w,k=f(q),e=.5+.5*k-u*u*.62;float m=smoothstep(e,e-.12,r)*smoothstep(.1,2.2+k*1.5,vY-gy);if(m<.01)discard;
       float hgt=f(q)-r*r*.55,lit=hgt-(f(q+vec2(.2,-.26))-dot(q+vec2(.2,-.26),q+vec2(.2,-.26))*.55);
-      int i=int(vB.z+.5)*3;vec3 a0,a1,a2;if(i==0){a0=pal[0];a1=pal[1];a2=pal[2];}else if(i==3){a0=pal[3];a1=pal[4];a2=pal[5];}else if(i==6){a0=pal[6];a1=pal[7];a2=pal[8];}else if(i==9){a0=pal[9];a1=pal[10];a2=pal[11];}else if(i==12){a0=pal[12];a1=pal[13];a2=pal[14];}else{a0=pal[15];a1=pal[16];a2=pal[17];}
+      int i=int(vB.z+.5)*3;vec3 a0,a1,a2;if(i==0){a0=pal[0];a1=pal[1];a2=pal[2];}else if(i==3){a0=pal[3];a1=pal[4];a2=pal[5];}else if(i==6){a0=pal[6];a1=pal[7];a2=pal[8];}else if(i==9){a0=pal[9];a1=pal[10];a2=pal[11];}else if(i==12){a0=pal[12];a1=pal[13];a2=pal[14];}else if(i==15){a0=pal[15];a1=pal[16];a2=pal[17];}else{a0=pal[18];a1=pal[19];a2=pal[20];}
       vec3 c=mix(a0,a1,smoothstep(-.22,.12,lit));c=mix(c,a2,smoothstep(.06,.36,lit)*.8);c=mix(c,a2,smoothstep(.2,.0,e-r)*.22);
-      if(i<6){vec2 g=q*13.+vB.y*31.;float sp=h(floor(g));c=mix(c,vec3(1.,.9,1.),step(.965,sp)*smoothstep(.34,.1,length(fract(g)-.5))*(.5+.5*sin(t*9.+sp*300.)));}else if(i!=12)c*=shade;gl_FragColor=vec4(c,m*vB.x);}` }));
+      if(i<6){vec2 g=q*13.+vB.y*31.;float sp=h(floor(g));c=mix(c,vec3(1.,.9,1.),step(.965,sp)*smoothstep(.34,.1,length(fract(g)-.5))*(.5+.5*sin(t*9.+sp*300.)));}else if(i!=12&&i!=18)c*=shade;gl_FragColor=vec4(c,m*vB.x);}` }));
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 2; scene.add(this.smoke);
     this.puffs = Array.from({ length: N }, () => ({ p: V(), v: V(), t: 0, d: 1, s0: 1, s1: 1, a: 1, tone: 0, seed: 0, up: 0 })); this.pi = 0;
 
