@@ -1,10 +1,10 @@
 // Nova BattleGround: the game itself. Menus live in ui.mjs, progress in save.mjs.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { loadParts, Fighter } from './rig.mjs?v=19';
+import { loadParts, Fighter } from './rig.mjs?v=20';
 import { Ragdoll } from './ragdoll.mjs?v=1';
 import { Blood } from './blood.mjs?v=1';
 import { Scars } from './scars.mjs?v=2';
-import { STYLES } from './anims.mjs?v=8';
+import { STYLES } from './anims.mjs?v=9';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=14';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
@@ -138,11 +138,13 @@ document.addEventListener('pointerlockchange', () => {
 // ---------- lock-on: hit someone and you stay on them ----------
 let lock = null;                  // { d, t, hard }
 const LOCK = { time: 5, range: 55 };
-function lockOn(d, hard) { lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard) }; }
+// a target picked with C is only let go of with C (or when they're out or far away), never because somebody else got hit
+function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard) }; }
 function toggleLock() {
-  if (lock) { lock = null; return; }
-  let best = null, bd = LOCK.range;
-  for (const d of dummies) { const r = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z); if (!d.ko && r < bd) { bd = r; best = d; } }
+  if (lock && lock.hard) { lock = null; return; }
+  if (lock && !lock.d.ko) { lockOn(lock.d, true); return; }      // already fighting someone: stay on them
+  let best = null, bd = 1e9; const lx = -Math.sin(camYaw), lz = -Math.cos(camYaw);
+  for (const d of dummies) { const dx = d.pos.x - me.pos.x, dz = d.pos.z - me.pos.z, r = Math.hypot(dx, dz) || 1, s = r * (1.6 - (dx * lx + dz * lz) / r); if (!d.ko && r < LOCK.range && s < bd) { bd = s; best = d; } }      // closest to where you're looking
   if (best) lockOn(best, true);
 }
 function stepLock(dt) {
@@ -224,6 +226,20 @@ const CHAIN = 0.66;               // how far through a hit the next one can cut 
 const STRING = { max: 4, reset: 1.1, guard: 0.8 };
 const KNOCK = { push: 28, lift: 15, fling: 1.3 };
 const safe = d => d.down > 0 || d.guard > 0;
+const AIM = { range: 10, reach: 7, window: 0.1 };      // how far a punch carries you, how far it lands on who it's meant for, how long it can still connect
+const open = d => !d.ko && !d.locked && !d.move && !safe(d) && d.lie < 0.5;
+// The one you're already hitting comes first, whoever else is standing around. Otherwise whoever is closest to where you're aiming
+function aimAt(e, face, aimed) {
+  const L = lock && lock.d, gap = d => Math.hypot(d.pos.x - e.pos.x, d.pos.z - e.pos.z), dot = (d, x, z, r) => ((d.pos.x - e.pos.x) * x + (d.pos.z - e.pos.z) * z) / (r || 1);
+  if (L && open(L) && Math.abs(L.pos.y - e.pos.y) < 5) { const r = gap(L); if (r < (lock.hard ? 16 : AIM.range + 1) && (lock.hard || !aimed || r < 2.5 || dot(L, face.x, face.z, r) > -0.5)) return L; }
+  let best = null, bs = 1e9; const bx = Math.sin(e.yaw), bz = Math.cos(e.yaw);
+  for (const d of foes()) {
+    if (!open(d) || Math.abs(d.pos.y - e.pos.y) > 5) continue; const r = gap(d); if (r > AIM.range) continue;
+    const c = Math.max(dot(d, face.x, face.z, r), aimed ? -1 : dot(d, bx, bz, r)); if (c < (r < 4.5 ? -0.1 : 0.4)) continue;
+    const s = r - c * 4; if (s < bs) { bs = s; best = d; }
+  }
+  return best;
+}
 const REACH = 5.4, COMBO_WINDOW = 0.9, COMBO_CD = 0.45;
 
 function makeEntity(f, x, z) {
@@ -280,12 +296,13 @@ function toScreen(p) {
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), dir = new THREE.Vector3(), tmp = new THREE.Vector3();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-function startAttack(e, kind, gap = 0) {
-  e.attack = { kind, t: 0, hit: false };
+function startAttack(e, kind, T = null) {
+  const gap = T ? Math.hypot(T.pos.x - e.pos.x, T.pos.z - e.pos.z) : 0;
+  e.attack = { kind, t: 0, hit: false, T, got: [] };
   e.stanceT = 1.4;
-  // locked on: the punch carries you to them. Otherwise a short step
-  const home = kind !== 5 && gap > 3.6 && gap < 9, step = gap && gap <= 3.6 ? 0 : kind === 3 ? 13 : kind === 5 ? 0 : 7;
-  e.attack.home = home ? lock.d : null;
+  // the punch carries you to who it's for. Otherwise a short step
+  const home = gap > 3.6, step = gap && gap <= 3.6 ? 0 : kind === 3 ? 13 : kind === 5 ? 0 : 7;
+  e.attack.home = home ? T : null;
   e.vel.addScaledVector(tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw)), step);
   if (kind === 4) say('rise', 0.7); else say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1 - (kind < 3 ? kind * 0.05 : 0));
   const st = e.f.style, limb = st.limb[kind];
@@ -408,6 +425,7 @@ function stepPlayer(dt) {
     e.rush = e.grounded && (face === null || Math.cos(Math.atan2(e.dashDir.x, e.dashDir.z) - face) > 0.5);
     e.dashK = tired(e, STAM.dashK); spend(e, e.rush ? STAM.rush : STAM.dash);      // a tired dash is slower and shorter
     say('dash', (e.rush ? 0.75 : 0.5) * e.dashK, (e.rush ? 0.95 : 1.25) * (0.75 + 0.25 * e.dashK));
+    if (e.rush) { fx.glow(e.f.hand.R, MOVE.rushT + 0.1, 3); trail.start(e.f, 'armR', e.f.style.glow, 1.3); }
     e.dashCd = e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0;
     if (e.rush) { const y = Math.atan2(e.dashDir.x, e.dashDir.z); v3.set(e.pos.x, e.pos.y + 2.8, e.pos.z); trail.gate(v3.addScaledVector(e.dashDir, -0.8), y); }
     if (!(lock && lock.hard) && !shiftLock) e.yaw = Math.atan2(e.dashDir.x, e.dashDir.z);
@@ -421,28 +439,26 @@ function stepPlayer(dt) {
     clickBuf = 0;
     // aim help: swing at whoever is right in front of you
     const face = moving && !shiftLock ? dir : fwd;
-    if (!lock) { const y = e.yaw; e.yaw = Math.atan2(face.x, face.z); const t = findSlamTarget(e, foes(), null); e.yaw = y; if (t) lockOn(t); }
-    else if (!lock.hard && moving && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
-    const fl = faceLock(), gap = fl === null ? 0 : Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z);
-    e.yaw = fl !== null && gap < (lock.hard ? 16 : 10) ? fl : Math.atan2(face.x, face.z);
+    const T = aimAt(e, face, moving || shiftLock); if (T) { if (!lock || lock.d !== T) lockOn(T); } else if (lock && !lock.hard && moving && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
+    e.yaw = T && T.pos.distanceTo(e.pos) > 0.4 ? Math.atan2(T.pos.x - e.pos.x, T.pos.z - e.pos.z) : T ? e.yaw : Math.atan2(face.x, face.z);
     const air = e.combo === 3 && (!e.grounded || keys.has(' ') || jumpBuf > 0);
     if (air && camPitch >= LOOK_UP) {
       jumpBuf = 0; e.combo = 0; e.cd = COMBO_CD;
-      const target = findSlamTarget(e, foes(), lock && lock.d);
+      const target = findSlamTarget(e, foes(), T || (lock && lock.d));
       if (target && target.hp <= SLAM.dmg && mayFinish(6)) { startFinish(target, 6); return; }
       e.move = startSlam(e, target, foes(), map.groundY);
       if (target) lockOn(target);
       return;
     }
-    startAttack(e, air ? 4 : e.combo, gap);
+    startAttack(e, air ? 4 : e.combo, T);
     if (air) { jumpBuf = 0; const h = e.pos.y - map.groundY(e.pos.x, e.pos.z); e.vel.y = Math.max(0, 15 - h * 4); e.grounded = false; e.pos.y += 0.06; }
   }
 
   // movement
-  const hm = e.attack && !e.attack.hit && e.attack.home;
+  const hm = e.attack && !e.attack.got.length && e.attack.t < PUNCH[e.attack.kind].dur * PUNCH[e.attack.kind].at + AIM.window && e.attack.home && !e.attack.home.ko && !e.attack.home.locked ? e.attack.home : null;
   if (hm) {
     // slide in so the fist arrives exactly when the hit lands
-    const dx = hm.pos.x - e.pos.x, dz = hm.pos.z - e.pos.z, g = Math.hypot(dx, dz) || 1, P = PUNCH[e.attack.kind], v = Math.min(58, Math.max(0, g - 3.4) / Math.max(0.03, P.dur * P.at - e.attack.t));
+    const dx = hm.pos.x - e.pos.x, dz = hm.pos.z - e.pos.z, g = Math.hypot(dx, dz) || 1, P = PUNCH[e.attack.kind], v = Math.min(66, Math.max(0, g - 3.3) / Math.max(0.03, P.dur * P.at - e.attack.t));
     e.vel.x = dx / g * v; e.vel.z = dz / g * v; e.yaw = Math.atan2(dx, dz);
   } else if (e.dashT > 0) {
     e.dashT -= dt;
@@ -451,11 +467,17 @@ function stepPlayer(dt) {
       const want = lock && lock.hard && faceLock() !== null ? faceLock() : moving ? Math.atan2(dir.x, dir.z) : shiftLock ? camYaw + Math.PI : e.yaw;
       e.yaw += wrap(want - e.yaw) * (1 - Math.exp(-dt * 5)); e.dashDir.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
       if ((e.trailT -= dt) <= 0) { e.trailT = 0.045; fx.big.puff(e.pos.x, e.pos.y + 0.35, e.pos.z, -e.dashDir.x * 6, 1.6, -e.dashDir.z * 6, 1.5, 0.42, 0xc9c6cc, 0.38, 0.9); }
-      let close = false;
-      for (const d of dummies) { if (d.ko || safe(d) || d.lie > 0.5 || Math.abs(d.pos.y - e.pos.y) > 4) continue; const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, r = Math.hypot(dx, dz); if (r < 5 && (dx * e.dashDir.x + dz * e.dashDir.z) / (r || 1) > 0.5) close = true; }
+      // bends toward whoever you're charging at, and swings once they're in reach. The one you were fighting wins if several are
+      let close = null, cs = 1e9, pull = null, ps = 1e9;
+      for (const d of foes()) {
+        if (!open(d) || Math.abs(d.pos.y - e.pos.y) > 5) continue; const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, r = Math.hypot(dx, dz) || 1, c = (dx * e.dashDir.x + dz * e.dashDir.z) / r, s = r - (lock && lock.d === d ? 8 : 0);
+        if (r < 6.5 && c > (r < 3.5 ? 0 : 0.4) && s < cs) { cs = s; close = d; } if (r < 24 && c > 0.86 && s < ps) { ps = s; pull = d; }
+      }
+      if (pull && !close) e.yaw += wrap(Math.atan2(pull.pos.x - e.pos.x, pull.pos.z - e.pos.z) - e.yaw) * (1 - Math.exp(-dt * 7));
       // hits whoever you run into, or swings early if you click. Otherwise you just keep running
-      if (close || clickBuf > 0.06) { clickBuf = 0; e.dashT = 0; e.rush = false; startAttack(e, 5); e.vel.x *= close ? 0.3 : 0.7; e.vel.z *= close ? 0.3 : 0.7; }
+      if (close || clickBuf > 0.06) { clickBuf = 0; e.dashT = 0; e.rush = false; const T = close || aimAt(e, e.dashDir, true); if (T) { lockOn(T); e.yaw = Math.atan2(T.pos.x - e.pos.x, T.pos.z - e.pos.z); } startAttack(e, 5, T); e.vel.x *= close ? 0.3 : 0.7; e.vel.z *= close ? 0.3 : 0.7; }
     }
+    if (e.dashT <= 0 && !e.attack) trail.stop();
     if (e.dashT > 0) { const v = e.dashK * (e.rush ? MOVE.rush : MOVE.dash) * (0.38 + 0.62 * Math.sin(Math.min(1, e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) * 1.35) * Math.PI / 2));          // fast out of the gate, slides to a stop
     e.vel.x = e.dashDir.x * v; e.vel.z = e.dashDir.z * v; }
   } else {
@@ -484,16 +506,19 @@ function stepPlayer(dt) {
     if (at.kind === 4) e.vel.y += MOVE.gravity * 0.62 * dt;                  // hang for a moment behind the fist
     if (!at.hit && at.t >= P.dur * P.at) {
       at.hit = true;
-      if (at.home) { e.vel.x *= 0.08; e.vel.z *= 0.08; }
       tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
       fx.arc(v3.set(e.pos.x, e.pos.y + H * (at.kind === 4 ? 0.5 : 0.62), e.pos.z).addScaledVector(tmp, 0.6), e.yaw, at.kind === 4 || at.kind === 1, at.limb === 'armL' ? -1 : 1, e.f.style.glow);
       if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32); fx.ring(e.pos, 6, 0.3, PALE); }
-      for (const d of dummies) {
-        if (d.ko || d.move) continue;
-        const dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz);
-        if (dist > REACH || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < 0.35) || Math.abs(d.pos.y - e.pos.y) > 4) continue;
-        if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
-        hitDummy(d, P, at.kind === 3 || at.kind === 4); if (e.move) return;
+    }
+    // it can connect for a few frames, not just one, so a step back or a slow frame doesn't make it whiff. Who it's for goes first
+    if (at.hit && at.t <= P.dur * P.at + AIM.window + dt) {
+      for (const d of at.T ? [at.T, ...dummies.filter(o => o !== at.T)] : [...dummies]) {
+        if (d.ko || d.move || d.locked || at.got.includes(d)) continue;
+        const main = d === at.T, dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz); tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+        if (dist > (main ? AIM.reach : REACH) || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < (main ? 0 : 0.35)) || Math.abs(d.pos.y - e.pos.y) > (main ? 5 : 4)) continue;
+        at.got.push(d); if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
+        if (at.home) { e.vel.x *= 0.08; e.vel.z *= 0.08; }
+        hitDummy(d, P, at.kind === 3 || at.kind === 4, main || !at.T); if (e.move) return;
       }
     }
     // once the pose has landed you can walk out of it instead of waiting for it to finish
@@ -567,8 +592,9 @@ function startFinish(d, v, more) {
   if (more) for (const o of more) { o.str = o.strT = 0; o.hurtT = 0; o.lastHitBy = me; }
   if (v !== 9 && v !== 11) me.pos.y = map.groundY(me.pos.x, me.pos.z); me.spinX = 0; me.move = startMove('fin', me, d, me.awT > 0, camYaw, more ? { v, more } : { v }); lockOn(d);
 }
-function hitDummy(d, P, finisher) {
-  lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
+// own = this punch was meant for them. Someone caught next to them doesn't take the lock
+function hitDummy(d, P, finisher, own = true) {
+  if (own) lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
   const which = me.attack ? me.attack.kind : PUNCH.indexOf(P);
   if (dmg >= d.hp && dmg <= FIN_DMG && mayFinish(which) && !(d.remote && d.block && !finisher && facing(d))) { startFinish(d, which); return; }
@@ -651,7 +677,7 @@ function makeOnline(parts) {
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
     endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken') && a.cancelled) awk.dragon.hide(); if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
-    swing: swingR, attack: attackR, dust: r => { fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
+    swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }

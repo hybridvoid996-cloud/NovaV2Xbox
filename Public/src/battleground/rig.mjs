@@ -2,7 +2,7 @@
 // and animates those parts in code (walk, idle, punches, block, dash, hurt).
 import * as THREE from '/vendor/three/three.module.min.js';
 import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
-import { JOINTS, blankPose, copyPose, mixPose, sample, strideLen, STYLES } from './anims.mjs?v=8';
+import { JOINTS, blankPose, copyPose, mixPose, sample, strideLen, STYLES } from './anims.mjs?v=9';
 import { Limb, reach } from './limbs.mjs?v=2';
 
 const MODEL_URL = '/models/battleground/fighter.glb?v=1';
@@ -265,7 +265,10 @@ export class Fighter {
         // front knee drives through and reaches for the floor, back leg stretches out behind
         const go = smooth(u), whip = smooth(clamp01((u - 0.25) / 0.75));
         Q.legL.x = lerp(-1.6, -1.05, go); Q.legL.b = lerp(1.75, 0.3, go); Q.legR.x = lerp(0.72, 0.05, whip); Q.legR.b = lerp(0.05, 1.45, whip); Q.legR.f = 0.1;
-        Q.armR.x = lerp(-1.15, -0.1, go); Q.armR.b = lerp(0.9, 1.4, go); Q.armR.z = -0.18; Q.armL.x = lerp(1.15, 0.15, go); Q.armL.b = lerp(0.3, 1.2, go); Q.armL.z = 0.2 + 0.12 * air;
+        const jab = clamp01((u - 0.1) / 0.16), hitOut = 1 - (1 - jab) ** 3, over = Math.sin(Math.PI * clamp01((u - 0.2) / 0.22));
+        Q.armR.x = lerp(0.75, -2.28, hitOut) - 0.12 * over; Q.armR.b = lerp(1.75, 0.03, hitOut); Q.armR.z = lerp(-0.42, 0.06, hitOut); Q.armR.pz = lerp(-0.2, 0.5, hitOut) + 0.14 * over;
+        Q.armL.x = lerp(-0.95, 0.75, hitOut); Q.armL.b = lerp(1.1, 1.65, hitOut); Q.armL.z = 0.22;
+        Q.torso.y = lerp(-0.6, 0.62, hitOut); Q.by += lerp(-0.1, 0.22, hitOut); Q.head.y = -Q.torso.y - lerp(-0.1, 0.22, hitOut); Q.torso.x += 0.12 * hitOut;
         this.phase = Math.floor(this.phase) + 0.93;              // the run picks up on that front foot
       } else if (f < -0.5) {
         Q.bx = -0.2 + 0.3 * land; Q.bob = -0.35 * push + 0.35 * air - 0.35 * land; Q.by = this.hip;
