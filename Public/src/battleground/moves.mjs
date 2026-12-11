@@ -6,7 +6,7 @@ import { PURPLE, PALE } from './fx.mjs?v=14';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=3';
 import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=4';
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
-import { stepBreath, stepExtract } from './moves-breath.mjs?v=2';
+import { stepBreath, stepExtract } from './moves-breath.mjs?v=3';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
 export { DOWN, FIN_DMG };
 
@@ -24,7 +24,7 @@ export const AWAKE_MOVES = [
   { kind: 'wall', name: 'Cliff Breaker', cd: 9, miss: 9, range: 24, free: true, full: true },
   { kind: 'claws', name: 'Hundred Fangs', cd: 10, miss: 4, range: 60, free: true },
   { kind: 'maw', name: 'Dragon Maw', cd: 16, miss: 4, range: 15 },
-  { kind: 'breath', name: 'Last Breath', cd: 24, miss: 4, range: 34 },
+  { kind: 'breath', name: 'Last Breath', cd: 24, miss: 14, range: 34 },
   { kind: 'extract', name: 'Dragon Extract', cd: 30, miss: 4, range: 48, wakes: 3 },
 ];
 // gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts

@@ -8,10 +8,10 @@ import { STYLES } from './anims.mjs?v=9';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=14';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=13';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=14';
 import { MoveFX } from './fx-moves.mjs?v=5';
 import { AwakeFX } from './fx-awake.mjs?v=4';
-import { BreathFX } from './fx-breath.mjs?v=2';
+import { BreathFX } from './fx-breath.mjs?v=3';
 import { ArtCard } from './fx-art.mjs?v=4';
 import { NamePlate } from './nameplate.mjs?v=2';
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=6';
@@ -25,7 +25,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=11';
+import { Online } from './online.mjs?v=12';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -383,7 +383,8 @@ function stepPlayer(dt) {
     const m = e.move;
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
-      if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'claws') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove('claws', e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'claws' || m.kind === 'breath') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove(m.kind, e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      if (m.kills && m.kind === 'extract') { e.wakes = 0; e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); }      // it got somebody without aiming at them: that's used up too
       e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
     e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
     e.block = false;
@@ -623,7 +624,7 @@ const moveCtx = {
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
   steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   // redraw your own picture. Nothing flashes for people who asked for less motion
-  grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1) brt.back(...q); }, get brt() { return brt; },
+  grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1 || q[0] > 3) brt.back(...q); }, get brt() { return brt; },
   awake: () => { me.awT = AWAKEN.time; if (++me.wakes === 3) ui.toast('Dragon Extract unlocked', 'Press 5 while you are awakened'); me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
   hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6)) save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
@@ -694,7 +695,7 @@ const RED = 0xff4a3d, calm = matchMedia('(prefers-reduced-motion: reduce)').matc
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
 const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
 function stepMood(real) {
-  if (!clash && !(me.move && (me.move.kind === 'awaken' || me.move.kind === 'extract'))) dimT = 0;
+  if (!clash && !(me.move && (me.move.kind === 'awaken' || me.move.kind === 'extract' || me.move.kind === 'breath'))) dimT = 0;
   if (Math.abs(dimT - dimV) > 0.001) {
     dimV += (dimT - dimV) * (1 - Math.exp(-real * 9)); if (Math.abs(dimT - dimV) < 0.004) dimV = dimT;
     sun.intensity = 2.7 * (1 - 0.74 * dimV); hemi.intensity = 1.3 * (1 - 0.6 * dimV);

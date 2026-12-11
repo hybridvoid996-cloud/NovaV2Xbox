@@ -3,7 +3,9 @@
 //   heart   the burning core in his chest
 //   hole    the clouds punched open, high above
 //   mark    our own brushed mark, burning in the air
-//   behind  everything in the background swapped for speed lines, a burning sky, white paper or black
+//   behind  everything in the background swapped for speed lines, a burning sky, white paper, black or a storm
+//   halo    a thick hoop of energy that swells, climbs and tears apart
+//   bolt    lightning out of the sky
 //   slabs   the whole square split into giant tilted pieces
 //   grade   redraws the finished frame as something else: grey, on fire, red ink, pen lines, ink wash. It works on
 //           what is really on screen, so every drawing is our own fighters and our own dragon
@@ -11,7 +13,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 
 const HASH = 'float h1(float p){p=fract(p*.1031);p*=p+33.33;return fract(p*p*2.);}';
-const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const lerp = (a, b, t) => a + (b - a) * t, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const NOISE = `float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){return n3(p)*.56+n3(p*2.1+3.7)*.29+n3(p*4.4+9.1)*.15;}`;
@@ -54,8 +56,18 @@ export class BreathFX {
       gl_FragColor=tone>1.5?vec4(vec3(1.),f*a*.6):vec4(ramp((k-cut)*1.5+.34+.3*(1.-y)),f*a);}`, { uniforms: { sd: { value: 0 } } }), 4)));
 
     // a wall of light standing on the floor. c = the colour at its edges
-    this.pillars = [0, 1].map(() => item(add(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, 0.5, 0), fire(`uniform vec3 c;void main(){float y=vUv.y,th=atan(vP.z,vP.x);vec2 d=vec2(cos(th),sin(th));float f=abs(dot(normalize(vN),normalize(vE)));float s=fb(vec3(d*9.,y*1.3-t*5.))*.7+fb(vec3(d*24.,y*2.-t*8.))*.3;float k=f*1.05+(s-.5)*.75-y*.25;
-      vec3 q=mix(c*.8,c,smoothstep(.18,.22,k));q=mix(q,mix(c,vec3(1.,.82,.3),.7),smoothstep(.42,.47,k));q=mix(q,vec3(1.,.97,.86),smoothstep(.66,.72,k));float al=smoothstep(.02+u*.75,.12+u*.75,k+.1)*smoothstep(1.,.55,y+(s-.5)*.5);if(al<.02)discard;gl_FragColor=vec4(q,al*a);}`, { uniforms: { c: { value: new THREE.Color() } } }), 4)));
+    this.pillars = [0, 1, 2, 3, 4, 5].map(() => item(add(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, 0.5, 0), fire(`uniform vec3 c;void main(){float y=vUv.y,th=atan(vP.z,vP.x);vec2 d=vec2(cos(th),sin(th));float f=abs(dot(normalize(vN),normalize(vE)));float s=fb(vec3(d*9.,y*1.3-t*5.))*.7+fb(vec3(d*24.,y*2.-t*8.))*.3;float k=f*1.05+(s-.5)*.75-y*.25;
+      vec3 q=mix(c*.8,c,smoothstep(.18,.22,k));float cool=step(c.r,c.b);q=mix(q,mix(c,mix(vec3(1.,.82,.3),vec3(.82,.66,1.),cool),.7),smoothstep(.42,.47,k));q=mix(q,mix(vec3(1.,.97,.86),vec3(.98,.95,1.),cool),smoothstep(.66,.72,k));float al=smoothstep(.02+u*.75,.12+u*.75,k+.1)*smoothstep(1.,.55,y+(s-.5)*.5);if(al<.02)discard;gl_FragColor=vec4(q,al*a);}`, { uniforms: { c: { value: new THREE.Color() } } }), 4)));
+
+    // hoops of energy: a ring with a wall, so you see the inside and the outside of it
+    const hp = []; for (let i = 0; i <= 8; i++) { const k = i / 8, w = Math.PI * k; hp.push(new THREE.Vector2(0.84 + 0.2 * Math.sin(w), -0.34 * Math.cos(w))); }
+    const hoop = new THREE.LatheGeometry(hp, low ? 48 : 80);
+    this.halos = Array.from({ length: low ? 7 : 12 }, () => item(add(hoop, fire(`uniform float sd;void main(){float y=vUv.y,th=atan(vP.z,vP.x);vec2 c=vec2(cos(th-t*sp),sin(th-t*sp));float k=fb(vec3(c*3.2,y*1.6-t*1.5+sd))*.7+fb(vec3(c*11.,y*3.-t*3.+sd))*.4;float b=1.-abs(y-.5)*2.;
+      float q=b*.95+(k-.55)*1.25+.12-u*.62;if(q<.1)discard;gl_FragColor=vec4(ramp(q*.95+.12),a*smoothstep(.1,.2,q));}`, { uniforms: { sd: { value: 0 } } }), 4)));
+    // lightning: one jagged line with a branch, redrawn many times a second
+    this.bolts = Array.from({ length: low ? 4 : 7 }, () => item(add(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), fire(`uniform float sd;float pa(float y,float s){return (n3(vec3(y*3.,s,1.))-.5)*.9+(n3(vec3(y*9.,s,4.))-.5)*.34+(n3(vec3(y*26.,s,7.))-.5)*.12;}
+      void main(){float y=vUv.y,x=(vUv.x-.5)*2.,s=sd+floor(t*22.)*.31,e=smoothstep(0.,.12,y),p0=pa(y,s)*e*.8;float d=abs(x-p0);float yb=.62,br=step(y,yb)*smoothstep(.12,.3,y);float d2=abs(x-p0-(yb-y)*(1.1*sign(sin(sd*9.)))-(n3(vec3(y*14.,s,2.))-.5)*.2*(yb-y)*4.);
+      float co=max(smoothstep(.05,.022,d),smoothstep(.028,.01,d2)*br),gl=max(exp(-d*8.),exp(-d2*13.)*br*.6);vec3 c=mix(ramp(.5),vec3(1.),co);float al=max(co,gl*.75)*smoothstep(1.,.85,abs(x));if(al<.02)discard;gl_FragColor=vec4(c,al*a);}`, { uniforms: { sd: { value: 0 } } }), 4)));
 
     // our mark, burning in the air
     this.markT = markTexture(); this.mark = item(add(new THREE.PlaneGeometry(2, 2), fire(`uniform sampler2D tex;void main(){vec2 q=vUv;vec2 w=vec2(fb(vec3(q*5.,t*1.6)),fb(vec3(q*5.+4.,t*1.6)))-.5;float m=texture2D(tex,q+w*.05).r;float g=0.;for(int i=1;i<6;i++){float f=float(i);g+=texture2D(tex,vec2((q.x-.5)/(1.+f*.09)+.5,q.y)+w*.12).r*(1.-f*.16);g+=texture2D(tex,q+vec2(0.,-.03*f)+w*.14).r*(1.-f*.16);}g*=.2;
@@ -68,10 +80,12 @@ export class BreathFX {
       for(int i=0;i<3;i++){float f=float(i),R=.5+.17*f,tt=th-t*(5.-f*1.2)+f*2.1,arc=smoothstep(-.35,.75,cos(tt));float l=smoothstep(.075,.0,abs(r-R+.03*sin(th*3.+t*4.)))*arc;vec3 k=mix(vec3(.28,.22,1.),vec3(.62,.36,1.),w);k=mix(k,vec3(1.),smoothstep(.6,1.,l)*.8);col=mix(col,k,l);al=max(al,l);}
       float sm=smoothstep(.45,.7,w)*smoothstep(.28,.5,r)*smoothstep(1.,.7,r)*.65;col=mix(col,vec3(.55,.4,1.),sm*(1.-dk));al=max(al,sm);gl_FragColor=vec4(col,al*a);}` }), 0));
 
-    // everything behind them swapped for something else. 0 speed lines, 1 burning sky, 2 white, 3 black
+    // everything behind them swapped for something else. 0 speed lines, 1 burning sky, 2 white, 3 black, 4 purple storm, 5 red storm
     this.behind = item(add(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, a: { value: 0 }, u: { value: 0 }, kind: { value: 0 }, dir: { value: V(0, 1, 0) } }, side: THREE.BackSide, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec3 vP;uniform float t,kind;uniform vec3 dir;' + NOISE + `void main(){vec3 p=normalize(vP);vec3 o;if(kind<.5){float y=dot(p,dir);vec3 r=normalize(p-dir*y);float k=fb(r*7.+dir*(y*.8+t*5.)),q=fb(r*19.+dir*(y+t*9.));o=mix(vec3(.05,.04,.16),vec3(.11,.09,.36),smoothstep(.42,.5,k));o=mix(o,vec3(.2,.2,.52),smoothstep(.62,.66,q));o=mix(o,vec3(.86,.88,1.),smoothstep(.74,.77,q));}
       else if(kind<1.5){float k=fb(vec3(p.x*3.,p.y*5.-t*.12,p.z*3.))*.7+fb(vec3(p*9.+t*.1))*.3;float h=p.y+ (k-.5)*.5;o=mix(vec3(1.,.83,.3),vec3(1.,.58,.12),smoothstep(-.05,.14,h));o=mix(o,vec3(.97,.36,.07),smoothstep(.14,.4,h));o=mix(o,vec3(.8,.14,.05),smoothstep(.42,.75,h));}
+      else if(kind>3.5){float h=abs(p.y)+.22,w=t*.35+1.3/h*.35;vec2 q=mat2(cos(w),-sin(w),sin(w),cos(w))*p.xz/h;float k=fb(vec3(q*1.5,t*.25))*.65+fb(vec3(q*4.2,t*.5+3.))*.35,r=kind-4.;float fl=smoothstep(.6,.85,n3(vec3(t*3.1,2.,5.)));vec3 a=mix(vec3(.035,.01,.1),vec3(.09,.0,.015),r),b=mix(vec3(.2,.06,.46),vec3(.45,.03,.03),r),c=mix(vec3(.52,.24,.98),vec3(1.,.26,.06),r),d=mix(vec3(.93,.82,1.),vec3(1.,.82,.5),r);
+        o=mix(a,b,smoothstep(.36,.5,k));o=mix(o,c,smoothstep(.53,.64,k)*(.75+.25*fl));o=mix(o,d,smoothstep(.66,.74,k)*(.35+.65*fl));o=mix(o,mix(b,c,.35),smoothstep(.2,.0,abs(p.y))*.7);}
       else o=kind<2.5?vec3(1.):vec3(0.);gl_FragColor=vec4(o,1.);}` }), -1));
     // a head of fire with a long tail. Points along +z
     const pts = []; for (let i = 0; i <= 26; i++) { const k = i / 26, z = 1.15 - k * 6; pts.push(new THREE.Vector2(0.02 + 1.18 * Math.sqrt(c01(k * 5.2)) * (1 - k) ** 0.75, z)); }
@@ -143,14 +157,18 @@ export class BreathFX {
   // a crescent round p. rx, ry, rz = how it is turned. tone 2 = white wind
   arc(p, r, dur, rx, ry, rz, tone = 0, go = null) { const o = this._on(this._idle(this.arcs), p, r, dur, tone); o.m.rotation.set(rx, ry, rz, 'YXZ'); o.m.material.uniforms.sd.value = Math.random() * 30; o.go = go; return o; }
   pillar(p, r, h, dur, color = 0xff8a30) { const o = this._on(this._idle(this.pillars), p, r, dur); o.h = h; o.m.position.y = this.fx.ground(p.x, p.z) - 0.2; o.m.material.uniforms.c.value.setHex(color, THREE.LinearSRGBColorSpace); return o; }
+  // a hoop of energy round p, growing r0 to r1. o: tone 0 fire 1 purple, rise = how fast it climbs, tilt, thick, wait, spin
+  halo(p, r0, r1, dur, o = {}) { const h = this._on(this._idle(this.halos), p, r0, dur, o.tone === undefined ? 1 : o.tone), U = h.m.material.uniforms; h.r1 = r1; h.rise = o.rise || 0; h.thick = o.thick || 1; h.wait = o.wait || 0; U.sp.value = o.spin === undefined ? 1.5 : o.spin; U.sd.value = Math.random() * 30; if (o.dir) h.m.quaternion.setFromUnitVectors(this.Y.set(0, 1, 0), this.X.copy(o.dir).normalize()); else h.m.rotation.set(rnd(-1, 1) * (o.tilt || 0), 0, rnd(-1, 1) * (o.tilt || 0)); return h; }
+  // lightning standing on p
+  bolt(p, h, w, dur = 0.26, tone = 1) { const o = this._on(this._idle(this.bolts), p, w, dur, tone); o.h = h; o.m.material.uniforms.sd.value = Math.random() * 60; return o; }
   // our mark in the air, facing the camera. Every frame
   sign(p, s, al = 1) { const o = this.mark; this._on(o, p, s, 0.08); o.live = al; }
   floorLight(p, r, dur) { const o = this._on(this.pool, p, r, dur); o.m.position.y = this.fx.ground(p.x, p.z) + 0.2; }
-  // swap what is behind them. Every frame. kind: 0 speed lines along dir, 1 burning sky, 2 white, 3 black
+  // swap what is behind them. Every frame. kind: 0 speed lines along dir, 1 burning sky, 2 white, 3 black, 4 purple storm, 5 red storm
   back(kind, p, r, dir = null) { const o = this.behind; this._on(o, p, r, 0.05); o.m.material.uniforms.kind.value = kind; if (dir) o.m.material.uniforms.dir.value.copy(dir).normalize(); }
-  // mode: 1 grey 2 on fire 3 red ink 4 pen lines 5 ink wash 6 red horizon 7 beam and hoops 8 sparkles 9 black spikes 10 cross of light 11 ink splat 12 our mark 13 hot dust 14 black shapes in fire 15 red over blue. Eases to `to`; snap = right away
+  // mode: 1 grey 2 on fire 3 red ink 4 pen lines 5 ink wash 6 red horizon 10 cross of light 11 ink splat 12 our mark 13 hot dust 14 black shapes in fire 15 red over blue. Eases to `to`; snap = right away
   grade(mode, to = 1, rate = 9, o = {}) { const g = this.grading; if (mode && mode !== g.mode) { g.mode = mode; g.k = 0; g.seed = Math.random() * 40; } g.to = to; g.rate = rate; if (o.snap) g.k = to; if (o.p !== undefined) g.p = o.p; if (o.at) g.v.copy(o.at); if (o.seed !== undefined) g.seed = o.seed; g.hold = o.hold === undefined ? 0 : o.hold; }
-  stop() { for (const l of [this.shells, this.walls, this.balls, this.comets, this.tubes, this.sparks, this.arcs, this.pillars, [this.star, this.mark, this.pool, this.behind, this.heart, this.hole]]) for (const o of l) o.t = Math.min(o.t, 0.12); this.grade(0, 0, 9); if (this.slab.on) this.slab.t = Math.max(this.slab.t, this.slab.d - 1); }
+  stop() { for (const l of [this.shells, this.walls, this.balls, this.comets, this.tubes, this.sparks, this.arcs, this.pillars, this.halos, this.bolts, [this.star, this.mark, this.pool, this.behind, this.heart, this.hole]]) for (const o of l) o.t = Math.min(o.t, 0.12); this.grade(0, 0, 9); if (this.slab.on) this.slab.t = Math.max(this.slab.t, this.slab.d - 1); }
 
   update(dt, cam) {
     this.t += dt; const T = this.t;
@@ -168,6 +186,8 @@ export class BreathFX {
     for (const o of this.sparks) run(o, (u, U) => { const k = o.s * (1 - o.grow + o.grow * out(Math.min(1, u * 2.5))); o.m.quaternion.copy(cam.quaternion).multiply(this.Q.setFromAxisAngle(this.Y.set(0, 0, 1), o.roll)); o.m.scale.set(k * o.wide, k, k); U.a.value = Math.min(1, (1 - u) * 4); });
     for (const o of this.arcs) run(o, (u, U) => { if (o.go) o.m.position.addScaledVector(o.go, dt); const k = o.s * (0.75 + 0.4 * u); o.m.scale.setScalar(k); U.a.value = Math.min(1, (1 - u) * 3); });
     for (const o of this.pillars) run(o, (u, U) => { const w = o.s * (0.55 + 0.5 * out(Math.min(1, u * 3))); o.m.scale.set(w, o.h * out(Math.min(1, u * 6)), w); U.u.value = u * u; U.a.value = Math.min(1, (1 - u) * 4); });
+    for (const o of this.halos) { if (o.wait > 0) { o.wait -= dt; o.m.visible = false; continue; } run(o, (u, U) => { const r = lerp(o.s, o.r1, out(u)); o.m.position.y += o.rise * dt * (1 - 0.6 * u); o.m.scale.set(r, r * 0.42 * o.thick, r); U.a.value = Math.min(1, u * 9) * Math.min(1, (1 - u) * 3); }); }
+    for (const o of this.bolts) run(o, (u, U) => { o.m.rotation.y = Math.atan2(cam.position.x - o.p.x, cam.position.z - o.p.z); o.m.scale.set(o.s, o.h, 1); U.a.value = Math.min(1, (1 - u) * 2.5); });
     run(this.pool, (u, U) => { const o = this.pool; o.m.scale.setScalar(o.s * (0.35 + 0.65 * out(Math.min(1, u * 4)))); U.a.value = Math.min(1, u * 12) * Math.min(1, (1 - u) * 4); });
     run(this.behind, () => { this.behind.m.scale.setScalar(this.behind.s); });
     const w = this.slab; if (w.on) {
@@ -198,10 +218,6 @@ float L(vec2 q){return dot(texture2D(tex,q).rgb,vec3(.3,.59,.11));}
 float edge(vec2 q,float w){vec2 e=vec2(w)/res.y*vec2(1./asp,1.);float a=L(q+e*vec2(-1,-1)),b=L(q+e*vec2(0,-1)),c=L(q+e*vec2(1,-1)),d=L(q+e*vec2(-1,0)),f=L(q+e*vec2(1,0)),g=L(q+e*vec2(-1,1)),i=L(q+e*vec2(0,1)),j=L(q+e*vec2(1,1));return length(vec2(c+2.*f+j-a-2.*d-g,g+2.*i+j-a-2.*b-c));}
 // ink thrown at the page: round blots with spikes and drops around them
 float blots(vec2 q,float s,float amt){float o=0.;vec2 g=floor(q*s);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=g+vec2(x,y);float r0=h(c+sd);if(r0>amt)continue;vec2 d=q*s-c-.5-(vec2(h(c+sd+1.7),h(c+sd+5.1))-.5)*.7;float r=length(d),th=atan(d.y,d.x),R=.12+.3*h(c+sd+9.);R*=.72+.55*pow(n(vec2(th*3.2+c.x*3.,c.y+sd)),2.);o=max(o,smoothstep(R,R-.05,r));}return o;}
-float star4(vec2 d,float s){d/=s;float a=abs(d.x),b=abs(d.y);return smoothstep(1.,.0,(pow(a,.5)+pow(b,.5)))*1.6+smoothstep(.16,.0,length(d));}
-// a solid hoop seen from a little above: outside wall, dark inside
-vec3 hoop(vec3 o,vec2 d,float R,float y,float H){float fl=.2;vec2 e=vec2(d.x,(d.y-y)/fl),f=vec2(d.x,(d.y-y-H)/fl),g=vec2(d.x,(d.y-y-H*.8)/fl);float A=length(e)-R,B=length(f)-R,C=length(f)-R*.88,D=length(g)-R*.86;float body=max(step(A,0.),step(B,0.));if(abs(d.x)<R&&d.y>y&&d.y<y+H)body=1.;
-if(body>.5){float v=clamp((d.y-y+R*fl)/(H+R*fl),0.,1.);vec3 c=mix(vec3(.66,.06,1.),vec3(.42,.02,.8),smoothstep(.25,.75,v));if(C<0.){if(D<0.)return o;c=vec3(.16,.02,.3);}return c;}return o;}
 float spk(float th,float N,float s){float a=(th/6.28318+.5)*N,i=floor(a),f=abs(fract(a)-.5)*2.;return (1.-f)*(.25+.75*h(vec2(i,s)));}
 void main(){vec2 q=vUv;vec3 s=texture2D(tex,q).rgb,o=s;float l=dot(s,vec3(.3,.59,.11));vec2 c=(q-.5)*vec2(asp,1.);float vg=length(c);
 if(mode==1){                                   // the colour drains out of everything but the fire
@@ -219,16 +235,6 @@ if(mode==1){                                   // the colour drains out of every
   float soak=smoothstep(p*1.5-.25,p*1.5-.5,vg+(fb(c*4.+sd)-.5)*.7);o=mix(paper,ink,soak);float b=blots(c,2.2,.32),b2=blots(c+7.,7.,.16);o=mix(o,vec3(.45,.24,.17),b*.8*smoothstep(.25,.55,vg));o=mix(o,vec3(.08,.02,.015),b2*smoothstep(.2,.5,vg));
 }else if(mode==6){                             // nothing left but a red line where the ground should be
   float y=c.y-.06-c.x*.07,w=.006+.01*fb(vec2(c.x*9.-t*3.,t*2.));float ln=smoothstep(w,0.,abs(y)),gl=exp(-abs(y)*9.)*(.45+.55*fb(vec2(c.x*5.-t*6.,2.)));vec3 g=vec3(.62,.03,.01)*gl*(y<0.?1.:.35)+vec3(1.,.3,.12)*ln;float sp=step(.988,h(floor(vec2(c.x*60.-t*30.,c.y*90.))+sd))*smoothstep(.3,.0,abs(y));o=g*p+vec3(1.,.35,.1)*sp*p;float bx=step(abs(c.x-.03-c.y*.22),.045+c.y*.07)*step(.22+.02*sin(t*3.),c.y);o=max(o,vec3(.62,.07,.04)*bx*p*(.75+.4*(c.y-.2)));
-}else if(mode==7){                             // one beam in the dark, then hoops stacking up over a burning plate
-  vec2 d=(q-ctr)*vec2(asp,1.);o=vec3(0.);
-  if(p<.3){vec2 b=d-vec2(0.,.2);float x=b.x-b.y*.2;o=mix(o,vec3(1.),step(abs(x),.085*(1.-.3*smoothstep(.2,.3,p))));float E=abs(length(vec2(b.x,b.y/.12))-.2);o=mix(o,vec3(1.),step(E,.012)*step(b.y,0.));}
-  else{float P=(p-.3)/.7,R=.55*smoothstep(0.,.45,P);vec2 e=vec2(d.x,d.y/.22);float r=length(e)/max(R,.01),th=atan(e.y,e.x),j=n(vec2(th*5.,2.))*.12+n(vec2(th*13.,5.))*.06;if(r<1.-j*.6){vec3 c=vec3(.95,.04,.01);if(fb(vec2(cos(th),sin(th))*3.4+r*2.6)>.53)c=vec3(.6,.0,.0);if(r<.66-j)c=vec3(1.,.55,.05);if(r<.42-j*.8)c=vec3(1.,.93,.66);o=c;}
-   o=mix(o,vec3(1.),step(abs(d.x+.006*sin(d.y*40.+t*30.)),.007+.004*n(vec2(d.y*20.,t*20.)))*step(0.,d.y)*smoothstep(.1,.3,P));
-   float a1=smoothstep(.02,.3,P),a2=smoothstep(.3,.62,P),a3=smoothstep(.55,.95,P);if(a1>0.)o=hoop(o,d,.06+.16*a1,.05,.02+.02*a1);if(a2>0.)o=hoop(o,d,.1+.36*a2,.06+.16*a2,.05*a2);if(a3>0.)o=hoop(o,d,.12+.6*a3,.12+.34*a3,.07*a3);}
-}else if(mode==8){                             // light catching in the dark. A couple of big ones, they turn, then crosses everywhere
-  float v=0.,S=p<.34?0.:p<.67?1.:2.,N=S<.5?2.:S<1.5?3.:7.,u=fract(p*2.99);for(int i=0;i<7;i++){float f=float(i);if(f>=N)break;vec2 z=(vec2(h(vec2(f,sd+S)),h(vec2(sd+S,f+3.)))-.5)*vec2(asp*.75,.7);float R=S>.5&&S<1.5?.6+.2*f:0.;vec2 d=mat2(cos(R),-sin(R),sin(R),cos(R))*(c-z);v+=star4(d,(.4+.5*h(vec2(f+2.,sd+S)))*(.75+.5*u));}o=vec3(min(1.,v));
-}else if(mode==9){                             // black thrown out from the middle of a white page
-  vec2 d=(q-ctr)*vec2(asp,1.);float r=length(d),th=atan(d.y,d.x),w=th+(n(vec2(r*9.,th*2.+sd))-.5)*.16;float f=max(spk(w,11.,sd),spk(w+.7,17.,sd+3.)*.8);float ink=step(r,.12+.62*f*f+.03*sin(th*31.+r*20.));ink=max(ink,step(d.y,-.15-.06*sin(d.x*9.+sd)-.12*spk(d.x*2.2,9.,sd)));float E=abs(length(vec2(d.x,d.y/.16))-.16);ink=max(ink*step(.1,r),step(E,.012));o=vec3(1.-ink);
 }else if(mode==10){                            // one cross of light on black, the rest only in outline
   vec2 w=q+(vec2(n(q*30.+sd),n(q*30.+sd+9.))-.5)*.004;float ln=smoothstep(.22,.4,min(edge(w,1.6),edge(w,4.)*.8));vec2 d=(q-ctr)*vec2(asp,1.);d=mat2(.999,-.04,.04,.999)*d;float j=n(vec2(d.x*26.,sd))*.016+n(vec2(d.y*26.,sd+2.))*.016;float v=step(abs(d.y),.042*(1.-abs(d.x)/.62)+j-.012)*step(abs(d.x),.62)+step(abs(d.x),.034*(1.-abs(d.y)/.6)+j-.012)*step(abs(d.y),.6);float r=length(d);v=max(v,step(r,.07+j));vec2 g=fract(q*res/(res.y/90.))-.5;v=max(v,step(length(g),.62*smoothstep(.3,.08,r)));o=mix(vec3(ln*.85),vec3(1.,1.,.94),min(1.,v));
 }else if(mode==11){                            // ink thrown at paper. p = how far it has got
