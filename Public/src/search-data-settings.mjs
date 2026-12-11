@@ -1,4 +1,7 @@
-import {clearSearchData} from './search-data-reset.mjs';
+import {coordinateSearchReset} from './search-reset-coordination.mjs';
+import {clearSearchData,clearSearchSessionStorage} from './search-data-reset.mjs';
+const fresh=()=>{const url=new URL(location.href);url.searchParams.delete('url');url.searchParams.set('fresh',Date.now());location.replace(url.href)};
+const reset=coordinateSearchReset({close:async()=>{await window.NovaSearchTools?.closeForReset?.();clearSearchSessionStorage(sessionStorage)},onComplete:fresh});
 const pane=document.querySelector('[data-pane="history"]');
 if(pane){
  const section=document.createElement('section');section.style.cssText='margin-top:28px;padding-top:20px;border-top:1px solid #ffffff20';
@@ -10,9 +13,9 @@ if(pane){
  for(const b of [confirm,cancel])b.style.cssText='padding:11px 15px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff10;color:inherit;font:600 13px system-ui;cursor:pointer';confirm.style.background='#eee';confirm.style.color='#111';
  section.querySelector('button').onclick=()=>{status.textContent='';dialog.showModal()};cancel.onclick=()=>dialog.close();dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
  confirm.onclick=async()=>{if(busy)return;busy=true;confirm.disabled=cancel.disabled=true;status.textContent='Clearing browsing data…';try{
-  await window.NovaSearchTools?.closeForReset?.();
+  await reset.begin();
   const warnings=await clearSearchData();
   if(warnings.length){status.textContent='Some data was cleared. '+warnings.join(' ');confirm.textContent='Try again';return}
-  const url=new URL(location.href);url.searchParams.delete('url');url.searchParams.set('fresh',Date.now());location.replace(url.href);
+  reset.finish();fresh();
  }catch(e){status.textContent='Could not clear all data. '+e.message;confirm.textContent='Try again'}finally{busy=false;confirm.disabled=cancel.disabled=false}};
 }
