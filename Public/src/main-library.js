@@ -52,3 +52,5 @@ categoryMenu.classList.add('nova-liquid-glass');categoryMenu.style.setProperty('
 const statusButton=el('button',null,'library-status-pill');statusButton.type='button';statusButton.setAttribute('aria-label','Open game status');count.replaceWith(statusButton);statusButton.append(count);statusButton.onclick=async()=>{const dialog=el('dialog',null,'library-status-dialog'),close=el('button','×','library-status-close'),content=el('div');close.setAttribute('aria-label','Close game status');close.onclick=()=>dialog.close();dialog.append(close,content);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.showModal();if(!reduced())dialog.animate([{opacity:0,translate:'0 14px',scale:.97},{opacity:1,translate:'0 0',scale:1}],{duration:240,easing:'ease-out'});const {mountGameStatus}=await import('./game-status.js');if(dialog.isConnected)await mountGameStatus(content)};
 
 addEventListener('nova-roblox-access-changed',()=>{if(page==='apps'&&!host.hidden)filter()});
+
+window.NovaHomeUI?.ready("library");
