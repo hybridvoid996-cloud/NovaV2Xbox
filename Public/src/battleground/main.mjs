@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=8';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=14';
 import { DRAGON_SLAYER, dressDragonSlayer, addAura } from './dragon-slayer.mjs?v=18';
-import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=10';
+import { MOVES, AWAKE_MOVES, AWAKEN, DOWN, findTarget, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=11';
 import { MoveFX } from './fx-moves.mjs?v=5';
 import { AwakeFX } from './fx-awake.mjs?v=2';
 import { ArtCard } from './fx-art.mjs?v=4';
@@ -24,7 +24,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=8';
+import { Online } from './online.mjs?v=9';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -152,7 +152,7 @@ function stepLock(dt) {
   if (!clash && !me.move) lock.t -= dt;
   if (d.ko || r > LOCK.range || (!lock.hard && lock.t <= 0)) { lock = null; return; }
   // swing the camera around behind you, a little over one shoulder so you don't hide them
-  if (camHands <= 0 && !dragging && !cine && r > 2.2 && (lock.hard || (!shiftLock && fighting()))) camYaw += wrap(Math.atan2(dx, dz) + 0.24 - camYaw) * (1 - Math.exp(-dt * (lock.hard ? Math.min(5.5, r * 0.9) : 2.2)));
+  if (camHands <= 0 && !dragging && !cine && !soft && r > 2.2 && (lock.hard || (!shiftLock && fighting()))) camYaw += wrap(Math.atan2(dx, dz) + 0.24 - camYaw) * (1 - Math.exp(-dt * (lock.hard ? Math.min(5.5, r * 0.9) : 2.2)));
 }
 // Hitting someone only keeps you turned to them while you stay on them. Run off and you run normally.
 // Pressing C (hard) always keeps you facing them.
@@ -596,7 +596,8 @@ const moveCtx = {
   hitstop: v => { hitstop = Math.max(hitstop, v); },
   flash: v => { flashV = Math.max(flashV, v); },
   slowmo: (dur, scale) => { tsT = dur; tsScale = scale; },
-  cine: v => { cine = v; },
+  // normal attacks never take the camera off you: it keeps your angle and just follows (and backs up a little). Only finishers and awakened moves get film shots
+  cine: v => { const m = me.move, own = v && m && !m.aw && OWN_CAM.has(m.kind); cine = own ? null : v; soft = own ? { look: m.kind === 'ghost' ? null : v.look, dist: v.dist } : null; },
   trail: (e, limb, w) => trail.start(e.f, limb, e.f.style.glow, w), trail2: (e, limb, w) => trail2.start(e.f, limb, e.f.style.glow, w), trailEnd: () => { trail.stop(); trail2.stop(); },
   ground: (x, z) => map.groundY(x, z),
   slam: (p, r, power) => map.slam(p, r, power),
@@ -668,7 +669,7 @@ function stepMood(real) {
   if (canvas.style.filter !== f) canvas.style.filter = f;
   impactT -= real;
 }
-let flashV = 0, tsT = 0, tsScale = 1, cine = null;
+let flashV = 0, tsT = 0, tsScale = 1, cine = null, soft = null, camK = 28; const OWN_CAM = new Set(['ghost', 'sling', 'drop']);
 
 function physics(e, dt) {
   e.vel.y -= MOVE.gravity * dt;
@@ -908,16 +909,18 @@ function frame() {
   // a cut jumps straight to the new shot
   const cut = cine && cine.cut && cine.cut !== lastCut; if (cine && cine.cut) lastCut = cine.cut;
   const kc = cut ? 1 : 1 - Math.exp(-real * (cine ? cine.k || (cine.cut ? 11 : 7) : 5));
-  const want = cine ? cine.look : tmp.set(me.pos.x, me.pos.y + 4.2 + set.camH + (shiftLock ? set.slY : 0), me.pos.z);
+  if (soft && (!me.move || !OWN_CAM.has(me.move.kind))) soft = null;
+  const want = cine ? cine.look : soft && soft.look ? tmp.set(soft.look.x, me.pos.y + 4.2 + set.camH, soft.look.z) : tmp.set(me.pos.x, me.pos.y + 4.2 + set.camH + (shiftLock ? set.slY : 0), me.pos.z);
   if (!cine && lock && (lock.hard || fighting())) { lockV.set(lock.d.pos.x - me.pos.x, (lock.d.pos.y - me.pos.y) * 0.6, lock.d.pos.z - me.pos.z).multiplyScalar(0.3).clampLength(0, 5); lockS.lerp(lockV, 1 - Math.exp(-real * 6)); }
   else lockS.multiplyScalar(Math.exp(-real * 6));
   // shift lock sits over the right shoulder
   shoulder += ((shiftLock && !cine ? set.slX : 0) - shoulder) * (1 - Math.exp(-real * 10));
   if (!cine) { want.add(lockS); want.x += Math.cos(view.yaw) * shoulder; want.z -= Math.sin(view.yaw) * shoulder; }
-  camT.lerp(want, cine ? kc : 1 - Math.exp(-real * 28));
+  camK = soft && soft.look ? 22 : Math.min(28, camK + real * 40);      // eases back to following tightly afterwards
+  camT.lerp(want, cine ? kc : 1 - Math.exp(-real * camK));
   view.yaw += wrap((cine ? cine.yaw : camYaw) - view.yaw) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
   view.pitch += ((cine ? cine.pitch : camPitch) - view.pitch) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
-  view.dist += ((cine ? cine.dist : camD) - view.dist) * kc;
+  view.dist += ((cine ? cine.dist : soft ? Math.max(camD, Math.min(camD + 4, soft.dist)) : camD) - view.dist) * kc;
   const fovT = cine && cine.fov ? cine.fov : me.move && me.move.fov ? set.fov + me.move.fov : sprint && Math.hypot(me.vel.x, me.vel.z) > 26 ? set.fov + 9 : me.dashT > 0 ? set.fov + 4 : set.fov;
   if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * kc; camera.updateProjectionMatrix(); }
   const t = camT, camDist = view.dist;

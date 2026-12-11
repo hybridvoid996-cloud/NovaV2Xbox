@@ -25,8 +25,8 @@ export function stepGhost(m, a, dt, ctx, once) {
   }
   if (t < TR) {
     const f = m.f, gear = seg(t, TG, TG + 0.12), yaw0 = a.yaw;
-    if (once('stomp')) { mfx.blast(A, 11); fx.ring(A, 10, 0.35, 0xffffff); fx.big.dust(A, 9, 2, 15, 3.4); fx.cracks(A, 0.9); ctx.shake(0.4); ctx.trail(a, 'legR', 1.5); ctx.trail2(a, 'legL', 1.5); m.fov = 13; m.c = 0.6; m.ft = 0; m.lean = 0; m.gt = 0; mfx.spin.wave(V(A.x, A.y + 2.8, A.z), f, 1.5, 6.5, 0.34, 0xc9a2ff); }
-    if (t > TG && once('gear')) { const p = V(A.x, A.y + 2.8, A.z); m.fov = 24; mfx.blast(A, 13); mfx.shock(A, 15, 0.35); fx.ring(A, 13, 0.35, 0xffffff); fx.cracks(A, 1.1); fx.big.dust(A, 10, 2, 17, 4); mfx.spin.wave(p, f, 1.5, 11, 0.38, 0xffffff, { thick: 0.2 }); mfx.spin.wave(p, f, 1, 7.5, 0.42, 0x9a4dff, { wait: 0.04 }); awk.star(p, 6, 0.22, 0x7a35ff); fx.glow(a.f.spin, 0.9, 3); fx.speedLines(a.f.spin, 0.5); ctx.shake(0.55); }
+    if (once('stomp')) { mfx.blast(A, 11); fx.ring(A, 10, 0.35, 0xffffff); fx.big.dust(A, 9, 2, 15, 3.4); fx.cracks(A, 0.9); ctx.shake(0.4); ctx.trail(a, 'legR', 1.5); ctx.trail2(a, 'legL', 1.5); m.fov = 7; m.c = 0.6; m.ft = 0; m.lean = 0; m.gt = 0; mfx.spin.wave(V(A.x, A.y + 2.8, A.z), f, 1.5, 6.5, 0.34, 0xc9a2ff); }
+    if (t > TG && once('gear')) { const p = V(A.x, A.y + 2.8, A.z); m.fov = 12; mfx.blast(A, 13); mfx.shock(A, 15, 0.35); fx.ring(A, 13, 0.35, 0xffffff); fx.cracks(A, 1.1); fx.big.dust(A, 10, 2, 17, 4); mfx.spin.wave(p, f, 1.5, 11, 0.38, 0xffffff, { thick: 0.2 }); mfx.spin.wave(p, f, 1, 7.5, 0.42, 0x9a4dff, { wait: 0.04 }); awk.star(p, 6, 0.22, 0x7a35ff); fx.glow(a.f.spin, 0.9, 3); fx.speedLines(a.f.spin, 0.5); ctx.shake(0.55); }
     if (m.at) { follow(m, A, dt); a.yaw = turn(a.yaw, m.at.yaw, dt * 12); }
     else {
       const T = m.aim, go = T && !T.ko && !T.locked ? Math.atan2(T.pos.x - A.x, T.pos.z - A.z) : null, s = ctx.steer ? ctx.steer() : null;

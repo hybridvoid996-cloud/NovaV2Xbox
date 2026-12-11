@@ -3,7 +3,7 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=10';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=11';
 import { startSlam, stepSlam } from './slamdown.mjs?v=6';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
