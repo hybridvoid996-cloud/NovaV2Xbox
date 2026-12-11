@@ -321,6 +321,7 @@ function startAttack(e, kind, T = null) {
   // the punch carries you to who it's for. Otherwise a short step
   const home = gap > 3.6, step = gap && gap <= 3.6 ? 0 : kind === 3 ? 13 : kind === 5 ? 0 : 7;
   e.attack.home = home ? T : null;
+  if (T && e.dashT <= 0) { e.vel.x *= 0.2; e.vel.z *= 0.2; }      // a dash still sliding you along doesn't carry you past who you're swinging at
   e.vel.addScaledVector(tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw)), step);
   if (kind === 4) say('rise', 0.7); else say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1 - (kind < 3 ? kind * 0.05 : 0));
   const st = e.f.style, limb = st.limb[kind];
@@ -364,7 +365,7 @@ function stepPlayer(dt) {
   if (moving) dir.normalize();
   wish = moving ? Math.atan2(dir.x, dir.z) : null;
   // timers
-  clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;
+  if (!(e.attack && e.attack.kind === 5 && clickBuf > 0)) clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;      // a click during the dash hit waits for it, so the combo always comes out after
   if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
   e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; if (e.chain && !e.move && (e.chain.t -= dt) <= 0) { e.chain = null; e.cds[0][0] = e.cdMax[0][0] = moveCd(kitOf(e)[0].cd); } e.hurtT -= dt; e.stamWait -= dt;
   if (e.stamWait <= 0) e.stam = Math.min(STAM.max, e.stam + STAM.regen * dt);
@@ -529,6 +530,7 @@ function stepPlayer(dt) {
     if (!at.trail && at.t > P.dur * P.at * 0.3) { at.trail = true; trail.start(e.f, at.limb, e.f.style.glow, at.kind >= 3 && at.kind < 5 ? 1.7 : 1); }
     if (at.trail && at.t > P.dur * P.at + 0.09) trail.stop();
     if (at.kind === 4) e.vel.y += MOVE.gravity * 0.62 * dt;                  // hang for a moment behind the fist
+    if (at.T && !at.hit && !at.T.ko && at.T.pos.distanceTo(e.pos) > 0.5) e.yaw += wrap(Math.atan2(at.T.pos.x - e.pos.x, at.T.pos.z - e.pos.z) - e.yaw) * (1 - Math.exp(-dt * 25));      // keep facing them while it winds up
     if (!at.hit && at.t >= P.dur * P.at) {
       at.hit = true;
       tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
@@ -542,7 +544,7 @@ function stepPlayer(dt) {
       for (const d of at.T ? [at.T, ...dummies.filter(o => o !== at.T)] : [...dummies]) {
         if (d.ko || d.move || d.locked || at.got.includes(d)) continue;
         const main = d === at.T, dx = d.pos.x - e.pos.x, dz = d.pos.z - e.pos.z, dist = Math.hypot(dx, dz); tmp.set(Math.sin(e.yaw), 0, Math.cos(e.yaw));
-        if (dist > (main ? AIM.reach : REACH) || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < (main ? 0 : 0.35)) || Math.abs(d.pos.y - e.pos.y) > (main ? 5 : 4)) continue;
+        if (dist > (main ? AIM.reach : REACH) || (dist > 0.5 && (dx * tmp.x + dz * tmp.z) / dist < (main ? (dist < 4.5 ? -0.5 : 0) : 0.35)) || Math.abs(d.pos.y - e.pos.y) > (main ? 5 : 4)) continue;
         at.got.push(d); if (safe(d)) { if (d.down <= 0) popup('Safe', v3.copy(d.pos).setY(d.pos.y + 5.4), false); continue; }
         if (at.home) { e.vel.x *= 0.08; e.vel.z *= 0.08; }
         hitDummy(d, P, at.kind === 3 || at.kind === 4, main || !at.T); if (e.move) return;
