@@ -3,7 +3,7 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=12';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=13';
 import { startSlam, stepSlam } from './slamdown.mjs?v=6';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
@@ -157,7 +157,7 @@ export class Online {
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
     if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || (m.kind === 'claws' && !m.T)) { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
-    if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 17) { r.locked = false; r.override = null; } return; } r.lockT = 0;
+    if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 19) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {
       r.sim -= dt; r.simT += dt; g.body(r, dt); const agree = n.dn > 0 || n.f & F.ko, way = landWay(n.f);

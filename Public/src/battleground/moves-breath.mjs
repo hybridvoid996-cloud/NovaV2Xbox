@@ -1,9 +1,10 @@
 // The two biggest awakened attacks.
-//   Last Breath     his heart catches fire. He burns a line through the square, sends them into the clouds, goes up after
-//                   them through a ring of flame, and brings them back down as a falling star
-//   Dragon Extract  he pulls the dragon out of himself. It takes them into the sky, winds round him while he loads
-//                   everything into one point, and the three of them come down through the square
-// ctx.brt = the BreathFX effects, ctx.grade = redraw this player's own picture (only for whoever is in the move).
+//   Last Breath     his heart catches fire. He is on them in a blink, tears them down the square in a storm of fire, sends
+//                   them into the clouds, goes up after them, the mark lights up, and he drives them back into the floor
+//   Dragon Extract  he pulls the dragon out of himself. It is big enough to go round the whole square. It takes them into
+//                   the sky, winds round him while he loads everything into one point, and the ground comes apart
+// ctx.brt = the BreathFX effects. ctx.grade = redraw this player's own picture, ctx.back = swap what is behind the fighters
+// (both only for whoever is in the move).
 import { PALE } from './fx.mjs?v=14';
 import { c01, ease, out, lerp, seg, V, TAU, HOT, fling, splash, crater, finish, rocked, limp } from './move-util.mjs?v=3';
 
@@ -29,6 +30,9 @@ const blend = (A, B, u) => (P) => {
   B(P); P.bob = lerp(k.bob, P.bob, u); P.bx = lerp(k.bx, P.bx, u); LIMBS.forEach((n, i) => AX.forEach((v, q) => { P[n][v] = lerp(s[i][q], P[n][v], u); }));
 };
 const REST = () => {};
+// a chain of poses. L = [[when, pose, how it gets there], ...]. Every one eases into the next, so nothing ever snaps
+const keys = (t, L) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++; if (i === L.length - 1) return L[i][1]; const [a, A] = L[i], [b, B, e] = L[i + 1]; return blend(A, B, (e || ease)((t - a) / (b - a))); };
+const snap = (u) => 1 - (1 - u) ** 4, pull = (u) => u * u * u;      // fast then settle, slow then fast
 const clutch = (j) => (P) => { P.bob = -0.55; P.bx = 0.08; P.torso.x = 0.3 + j; P.torso.y = -0.42; P.head.x = 0.12; P.head.y = 0.42; P.armR.x = 0.75; P.armR.z = -0.75; P.armR.b = 1.5; P.armL.x = -0.35; P.armL.z = 0.55; P.armL.b = 1.25; P.legL.x = -0.75; P.legL.b = 0.55; P.legR.x = 0.65; P.legR.b = 0.25; P.legL.z = 0.16; P.legR.z = -0.2; };
 const roarOut = (j) => (P) => { P.bob = -0.35; P.bx = -0.16; P.torso.x = -0.3 + j; P.torso.y = 0.1; P.head.x = -0.35; P.armL.x = 0.5; P.armR.x = 0.5; P.armL.z = 1.15; P.armR.z = -1.15; P.armL.b = P.armR.b = 0.5; P.legL.x = -0.7; P.legR.x = 0.6; P.legL.b = 0.5; P.legR.b = 0.25; P.legL.z = 0.2; P.legR.z = -0.22; };
 const spinLow = (P) => { P.bob = -1.05; P.torso.x = 0.55; P.torso.y = 0.5; P.head.x = -0.3; P.armR.x = -0.7; P.armR.z = -1.25; P.armL.x = -0.5; P.armL.z = 1.35; P.armL.b = P.armR.b = 0.15; P.legL.x = -1.15; P.legL.b = 1; P.legR.x = 0.75; P.legR.b = 0.5; P.legR.z = -0.35; };
@@ -45,124 +49,165 @@ const drained = (j) => (P) => { P.bob = -1.35; P.torso.x = 0.85 + j; P.head.x = 
 const tucked = (j) => (P) => { drained(j)(P); P.bob = 0; P.torso.x = 0.5 + j; P.head.x = 0.15; P.legL.x = -0.9; P.legR.x = 0.1; };
 const point = (P) => { roarOut(0)(P); P.armR.x = -1.65; P.armR.z = 0; P.armR.b = 0.05; P.armR.pz = 0.3; P.torso.y = 0.6; P.torso.x = 0.25; P.head.y = -0.5; P.head.x = -0.1; P.armL.x = 0.7; P.armL.z = 0.6; };
 
+// the arm goes up and over, across his body, then both arms fly open with his chest out
+const reach = (P) => { P.bob = -0.15; P.torso.x = -0.12; P.torso.y = -0.55; P.head.x = -0.15; P.head.y = 0.4; P.armR.x = -2.5; P.armR.z = -0.5; P.armR.b = 0.9; P.armL.x = 0.5; P.armL.z = 0.5; P.armL.b = 0.9; P.legL.x = -0.35; P.legR.x = 0.35; P.legR.b = 0.2; };
+const across = (P) => { P.bob = -0.7; P.torso.x = 0.35; P.torso.y = 0.75; P.head.x = 0.1; P.head.y = -0.6; P.armR.x = -1.25; P.armR.z = 0.75; P.armR.b = 1.35; P.armL.x = 0.4; P.armL.z = 0.8; P.armL.b = 1; P.legL.x = -0.75; P.legL.b = 0.7; P.legR.x = 0.6; P.legR.b = 0.3; P.legL.z = 0.15; P.legR.z = -0.2; };
+const bare = (j) => (P) => { P.bob = -0.62; P.bx = 0.1; P.torso.x = 0.24 + j; P.torso.y = -0.22; P.head.x = 0.16; P.head.y = 0.2; P.head.z = 0.1; P.armR.x = -0.55; P.armR.z = -1.15; P.armR.b = 0.35; P.armL.x = -0.75; P.armL.z = 0.85; P.armL.b = 0.45; P.legL.x = -0.85; P.legL.b = 0.7; P.legR.x = 0.65; P.legR.b = 0.3; P.legL.z = 0.22; P.legR.z = -0.28; };
+const twist = (P) => { P.bob = -1.25; P.torso.x = 0.95; P.torso.y = -0.95; P.head.x = -0.3; P.head.y = 0.7; P.armR.x = 1; P.armR.z = -0.9; P.armR.b = 0.4; P.armL.x = -1.1; P.armL.z = 0.2; P.armL.b = 1.2; P.legL.x = -1.35; P.legL.b = 1.2; P.legR.x = 0.95; P.legR.b = 0.7; P.legR.z = -0.3; };
+const hookR = (P) => { P.bob = -0.5; P.torso.x = 0.35; P.torso.y = 1.05; P.head.y = -0.7; P.armR.x = -1.55; P.armR.z = 0.5; P.armR.b = 0.55; P.armR.pz = 0.3; P.armL.x = 0.8; P.armL.z = 0.9; P.armL.b = 0.9; P.legL.x = -0.8; P.legL.b = 0.5; P.legR.x = 0.9; P.legR.b = 0.5; };
+const kickL = (P) => { P.bob = -0.2; P.torso.x = -0.35; P.torso.y = -0.7; P.torso.z = 0.35; P.head.y = 0.5; P.armR.x = 0.9; P.armR.z = -1.1; P.armL.x = -0.4; P.armL.z = 1.2; P.armL.b = P.armR.b = 0.5; P.legL.x = -1.75; P.legL.z = 0.35; P.legL.b = 0.1; P.legR.x = 0.35; P.legR.b = 0.45; };
+const coilUp = (P) => { P.bob = -1.5; P.torso.x = 0.75; P.torso.y = -0.7; P.head.x = -0.75; P.head.y = 0.5; P.armR.x = 1.15; P.armR.z = -0.45; P.armR.b = 0.7; P.armL.x = -0.9; P.armL.z = 0.35; P.armL.b = 1.1; P.legL.x = -1.45; P.legL.b = 1.35; P.legR.x = 0.6; P.legR.b = 1; P.legL.z = 0.2; P.legR.z = -0.25; };
+const overhead = (P) => { P.torso.x = -0.35; P.torso.y = -0.6; P.head.x = 0.15; P.head.y = 0.45; P.armR.x = -2.7; P.armR.z = -0.35; P.armR.b = 1.1; P.armL.x = -1.1; P.armL.z = 0.35; P.armL.b = 0.5; P.legL.x = -0.6; P.legL.b = 1.1; P.legR.x = 0.45; P.legR.b = 0.9; };
+const smash = (w) => (P) => { P.torso.x = 0.4; P.torso.y = 0.75; P.head.x = -0.35; P.head.y = -0.45; P.armR.x = -2.35; P.armR.b = 0.02; P.armR.pz = 0.4; P.armL.x = 0.95 + w; P.armL.z = 0.75; P.armL.b = 1; P.legL.x = 0.5 + w; P.legL.b = 0.8; P.legR.x = -0.25 - w; P.legR.b = 1; };
+// side-on: one fist and one knee in the floor, the other leg straight out behind
+const spent = (j) => (P) => { P.bob = -1.55; P.bx = 0.12; P.torso.x = 0.82 + j; P.torso.y = 0.12; P.head.x = 0.35; P.armR.x = -1.0; P.armR.z = -0.12; P.armR.b = 0.02; P.armL.x = -0.75; P.armL.z = 0.3; P.armL.b = 0.5; P.legL.x = -1.45; P.legL.b = 1.5; P.legR.x = 1.15; P.legR.b = 0.1; P.legL.z = 0.15; P.legR.z = -0.12; };
+const hand = (a, o = V()) => a.f.hand.R.getWorldPosition(o);
+
 // ---------- awakened 4: Last Breath ----------
-const BEATS = [0.75, 1.2, 1.55, 1.8, 1.96];
+const BEATS = [0.95, 1.3, 1.6, 1.82, 1.96];
 export function stepBreath(m, a, dt, ctx, once) {
   if (!m.T) return breathMiss(m, a, dt, ctx, once);
   const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, T = m.T, f = m.f, W = mfx.spin, sd = m.side, D = awk.dragon;
-  const TI = 2.1, TS = 2.72, TD = 3.5, TU = 4.45, TK = 5.35, TV = 6.05, TP = 6.8, TF = 7.75, TG = 8.6, TB = 9.05, TX = 10.3, TN = 11.05, TE = 12.5;
-  if (!m.Y) { m.X = m.a0.clone(); m.Y = inside(m.X.clone().addScaledVector(f, 34), ctx); m.len = Math.hypot(m.Y.x - m.X.x, m.Y.z - m.X.z); m.gy = m.Y.y; m.G = inside(m.Y.clone().addScaledVector(f, 10), ctx); ctx.hud(false); }
-  const X = m.X, Y = m.Y, G = m.G, g = m.g, at = around(V(X.x, g, X.z), f), yt = around(V(Y.x, m.gy, Y.z), f), gt = around(G, f), j = Math.sin(t * 78) * 0.02;
+  const TO = 2, TC = 2.45, TD = 3.2, TG = 3.45, TR = 3.6, TS = 4.95, TU = 5.22, TL = 6, TV = 6.5, TE = 6.95, TP = 7.8, TF = 8.25, TT = 9.3, TM = 10.1, TB = 10.68, TX = 12, TK = 12.5, TN = 13.35, END = 14.2;
+  if (!m.Y) {
+    m.X = m.a0.clone(); m.Y = inside(m.X.clone().addScaledVector(f, 30), ctx); m.len = Math.hypot(m.Y.x - m.X.x, m.Y.z - m.X.z); m.Z = inside(m.Y.clone().addScaledVector(f, 36), ctx); m.run = Math.hypot(m.Z.x - m.Y.x, m.Z.z - m.Y.z); m.gy = m.Z.y; m.G = inside(m.Z.clone().addScaledVector(f, 6), ctx); ctx.hud(false);
+  }
+  const X = m.X, Y = m.Y, Z = m.Z, G = m.G, g = m.g, at = around(V(X.x, g, X.z), f), zt = around(V(Z.x, m.gy, Z.z), f), gt = around(G, f), j = Math.sin(t * 78) * 0.02, side = V(f.z * sd, 0, -f.x * sd);
 
-  // ---- his heart stops, the world goes grey, and it catches ----
-  if (t < TS) {
-    const u = ease(seg(t, 0, 0.4)), ig = out(seg(t, TI, TI + 0.16)), beat = Math.max(0, ...BEATS.map((b) => (t > b ? Math.exp(-(t - b) * 9) : 0))), hot = ease(seg(t, 1.3, TI - 0.05));
-    if (once('start')) { ctx.grade(1, 1, 6); ctx.say('charge', 0.7, 0.5); }
+  // ---- the colour goes, and his heart is the only thing left ----
+  if (t < TD) {
+    const beat = Math.max(0, ...BEATS.map((b) => (t > b ? Math.exp(-(t - b) * 9) : 0))), hot = t < TO ? ease(seg(t, 1.3, 1.9)) : t < TC ? 0 : 1;
+    a.yaw = m.yaw; A.copy(X); A.y = ctx.ground(A.x, A.z); a.override = keys(t, [[0, REST], [0.3, reach], [0.68, across], [1, bare(j * (0.4 + hot)), snap], [2.9, bare(j * 1.4)], [3.12, twist]]);
+    if (once('start')) ctx.say('charge', 0.7, 0.5); if (t > 0.5 && t < TC) ctx.grade(1, 1, 5);
     BEATS.forEach((b, i) => { if (t > b && once('beat' + i)) { ctx.say('land', 1, 0.45); ctx.say('hit', 0.35 + i * 0.1, 0.4); ctx.shake(0.12 + i * 0.06); } });
-    a.yaw = m.yaw; A.copy(X); A.y = ctx.ground(A.x, A.z); a.override = t < TI ? blend(REST, clutch(j * (0.3 + hot)), u) : blend(clutch(0), roarOut(j), ig);
-    if (t < TI + 0.3) brt.core(chest(a), (0.85 + 0.35 * beat + 0.75 * hot) * (1 + 1.6 * ig), hot, u * (1 - ig)); if (hot > 0.2) embers(ctx, dt, chest(a, 0.7), 26 * hot, 0.35, 5, 0.9);
-    { const k = out(seg(t, TI, TI + 0.5)), q = m.p0; T.pos.set(lerp(q.x, Y.x, k), 0, lerp(q.z, Y.z, k)); T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.yaw = m.yaw + Math.PI; T.override = rocked(t > TI ? Math.floor(t * 6) : 0, t > TI ? 1.1 * (1 - 0.6 * k) : 0.15); }
-    if (t > TI && once('ignite')) {
-      ctx.grade(2, 1, 9, { snap: true }); ctx.grade(2, 0, 3.4); ctx.flash(0.5); ctx.shake(1.4); ctx.hitstop(0.07); ctx.say('slam', 1, 0.8); ctx.say('roar', 0.8, 1.25); brt.shell(V(A.x, A.y + 3, A.z), 7, 0.5); brt.wall(A, 9, 9, 0.7); mfx.blast(A, 20, 0xffc890); mfx.shock(A, 36, 0.6, 0xffd9b0); fx.ring(A, 18, 0.5, EMBER); fx.burst(V(A.x, A.y + 3, A.z), 40, 30, FIRE, 10); fx.cracks(A, 1.7); fx.big.dust(A, 8, 3, 18, 4); fx.glow(a.f.spin, TU - TI, 5);
+    const c = chest(a, 0.62); if (t > 0.72) brt.core(c, (0.8 + 0.26 * beat + 0.1 * hot) * (t > TC ? 1.15 : 1), hot, seg(t, 0.72, 0.95)); if (hot > 0.2) embers(ctx, dt, c, 34 * hot, 0.35, 5, 0.9);
+    if (t > TO && once('pop')) { brt.spark(chest(a, 0.9), 2.7, 0.17, [0xff7a10, 0xff8c12, 0xffa41e], { kind: 1, grow: 0.6 }); ctx.say('heavy', 0.9, 0.7); ctx.say('rise', 0.8, 1.4); ctx.shake(0.5); }
+    if (t > TC - 0.11 && once('white')) { ctx.grade(4, 1, 60, { snap: true, p: 0 }); ctx.say('hit', 0.8, 1.7); }
+    if (t > TC && once('ignite')) {            // back to colour, all at once
+      ctx.grade(0, 0, 60, { snap: true }); ctx.flash(0.35); ctx.shake(1.5); ctx.hitstop(0.06); ctx.say('slam', 1, 0.8); ctx.say('roar', 0.8, 1.25); const b = V(A.x - f.x * 3.5, A.y + 3.6, A.z - f.z * 3.5); brt.spark(b, 11, 0.5, [0xff8c0a, 0xffc814, 0xffee7a], { behind: true, roll: 0.3, grow: 0.7 }); brt.wall(A, 10, 10, 0.75); mfx.blast(A, 20, 0xffc890); mfx.shock(A, 40, 0.6, 0xffd9b0); fx.ring(A, 20, 0.5, EMBER); fx.burst(V(A.x, A.y + 3, A.z), 40, 30, FIRE, 10); fx.cracks(A, 1.9); fx.glow(a.f.spin, TS - TC, 5);
       for (const d of ctx.others) if (d !== T && !d.ko && !d.locked && !(d.down > 0) && !(d.guard > 0)) { const dx = d.pos.x - A.x, dz = d.pos.z - A.z, r = Math.hypot(dx, dz) || 1; if (r < 24) fling(a, d, V(dx / r, 0, dz / r), 40, 20, 1.5, ctx); }
     }
-    // round from his back to his chest, then hold on the core while it beats
-    if (t < TI + 0.1) { const k = ease(seg(t, 0, 0.62)), z = ease(seg(t, 0.6, TI)), w = lerp(2.4, 0.42, k) * sd, r = lerp(8.5, lerp(4.4, 3.1, z), k), c = chest(a, 0); c.y += lerp(0, 0.42 - 0.2 * z, k); film(ctx, m, 'core', V(A.x + f.x * Math.cos(w) * r + f.z * Math.sin(w) * r, A.y + lerp(3.6, 2.5, k), A.z + f.z * Math.cos(w) * r - f.x * Math.sin(w) * r), c, lerp(60, 50 - 5 * beat, k), t < 0.05 ? 99 : 14, lerp(0, -0.13, k) * sd); }
-    else { const k = seg(t, TI + 0.1, TS); film(ctx, m, 'core', at(lerp(4.4, 7.5, k), lerp(1.7, 1.2, k), lerp(1.2, 2.4, k) * sd), V(A.x, A.y + 3.4, A.z), lerp(54, 62, k), 13, -0.1 * sd); }
+    if (t > TC + 0.22 && once('burst2')) brt.spark(V(A.x - f.x * 4, A.y + 4, A.z - f.z * 4), 15, 0.3, [0xffa010, 0xffd21e, 0xfff09a], { behind: true, roll: 1.1 });
+    if (t > 2.86 && once('flare')) { brt.spark(chest(a, 1), 5.5, 0.28, [0xff6a10, 0xff8a20, 0xffd070], { kind: 2, roll: -0.16, wide: 1.3 }); ctx.say('hit', 0.8, 1.5); }
+    { const k = out(seg(t, TC, TC + 0.5)), q = m.p0; T.pos.set(lerp(q.x, Y.x, k), 0, lerp(q.z, Y.z, k)); T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.yaw = m.yaw + Math.PI; T.override = rocked(t > TC ? Math.floor(t * 6) : 0, t > TC ? 1.1 * (1 - 0.6 * k) : 0.15); }
+    // round from his back to his front, then right down into his chest with his face over it
+    const k = ease(seg(t, 0, 1)), z = ease(seg(t, 0.85, TO)), w = lerp(Math.PI, 0.3, k) * sd, r = lerp(lerp(14, 8.5, k), 4.3, z), y = lerp(lerp(5, 2.6, k), 2.3, z); film(ctx, m, 'core', V(A.x + f.x * Math.cos(w) * r + f.z * Math.sin(w) * r, A.y + y, A.z + f.z * Math.cos(w) * r - f.x * Math.sin(w) * r), V(lerp(A.x, c.x, z * 0.75), A.y + lerp(3, 3.55, z), lerp(A.z, c.z, z * 0.75)), lerp(62, 56 - 4 * beat, k), t < 0.05 ? 99 : 14, -0.12 * z * sd);
     return false;
   }
-  // ---- it winds up round him ----
-  if (t < TD) {
-    const u = seg(t, TS, TD), k = u * u; if (once('wind')) { brt.shell(V(), 6.5, TD - TS + 0.25, 0, a.f.spin); ctx.trail(a, 'armR', 2.6, FIRE); ctx.trail2(a, 'armL', 2.2, EMBER); ctx.say('rise', 1, 0.6); ctx.say('charge', 0.9, 0.9); }
-    if (u > 0.35 && once('wind2')) { brt.shell(V(), 9.5, (TD - TS) * 0.65 + 0.2, 0, a.f.spin); brt.wall(A, 7, 6, 0.6); ctx.say('rise', 1, 0.9); }
-    A.copy(X); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw + TAU * 4 * (u * 0.3 + k * 0.7); a.override = spinLow; T.pos.copy(Y); T.override = rocked(0, 0.4); ctx.shake(0.25 + 0.4 * u);
-    if (tick(m, 'sw', t, 0.085)) { const n = m.sw; mfx.slash(V(A.x, A.y + 2 + (n % 3), A.z), n * 2.1, 6 + 3 * u, [0.4, -0.5, 0.1][n % 3], 0.24, n % 2 ? FIRE : EMBER); W.wave(V(A.x, A.y + 0.6, A.z), UP, 2, 8 + 7 * u, 0.32, n % 2 ? 0xffffff : 0xff6a1e); fx.burst(V(A.x, A.y + 1.5, A.z), 8, 20, n % 2 ? EMBER : FIRE, 8); fx.big.dust(A, 2, 2, 14, 3); }
-    embers(ctx, dt, V(A.x, A.y + 2, A.z), 40, 4 + 2 * u, 9, 2.6); film(ctx, m, 'wind', at(lerp(-17, -13, u), lerp(5, 3, u), lerp(4, 1.5, u) * sd), V(A.x + f.x * 4, A.y + 3.2, A.z + f.z * 4), lerp(58, 72, u), 10); return false;
+  // ---- one breath. Then he is gone ----
+  if (t < TR) {
+    const u = pull(seg(t, TG, TR)), p = at(lerp(0, m.len - 3, u)); A.set(p.x, ctx.ground(p.x, p.z), p.z); a.yaw = m.yaw; a.spinX = 1.1 * Math.min(1, u * 3); a.override = t < TG ? keys(t, [[TD, twist], [TG, coilUp]]) : glide(0); T.pos.copy(Y); T.override = rocked(0, 0.3);
+    if (t < TG) embers(ctx, dt, V(A.x, A.y + 2, A.z), 50, 1.4, 6, 2);
+    if (t > TG && once('go')) { const o = at(3, 4); W.wave(o, f, 4, 17, 0.4, 0xffffff, { thick: 0.42 }); W.wave(at(9, 4), f, 3, 12, 0.45, 0xffffff, { thick: 0.3, wait: 0.04 }); W.wave(at(16, 4), f, 2, 9, 0.5, 0xffffff, { thick: 0.22, wait: 0.07 }); brt.ball(at(6, 3), 5, 0.4); mfx.blast(X, 18, 0xffffff); mfx.shock(X, 46, 0.5, 0xffffff); fx.debris(X, 18, 1.2); fx.cracks(X, 1.6); fx.big.dust(X, 9, 3, 22, 4); ctx.say('dash', 1, 0.55); ctx.say('slam', 1, 1.2); ctx.shake(1.4); ctx.flash(0.3); }
+    if (t > TG) { brt.wind(at(-14, 4), at(m.len + 20, 4), 13, 0.9, 0.58, 2.6); brt.comet(V(A.x, A.y + 2.5, A.z), f, 2.6, 2); }
+    film(ctx, m, 'wide', at(-17, 2.6, 1.2 * sd), at(20, 4.2), 62, 12); return false;
   }
-  // ---- straight down the middle, the floor burning behind him ----
-  if (t < TU) {
-    const u = seg(t, TD, TU - 0.1), k = u * 0.55 + u * u * 0.45, b = lerp(0, m.len - 3.4, Math.min(1, k)), p = at(b); A.set(p.x, ctx.ground(p.x, p.z) + 0.25, p.z); a.yaw = m.yaw; a.spinX = lerp(1.15, 0.55, seg(u, 0.75, 1)); a.override = glide(Math.sin(t * 30) * 0.12); T.pos.copy(Y); T.override = rocked(0, 0.35 + 0.3 * u);
-    if (once('dash')) { ctx.say('dash', 1, 0.6); ctx.say('slam', 0.8, 1.2); ctx.shake(1); ctx.flash(0.25); mfx.blast(A, 14, 0xffb060); awk.tunnel(at(-2, 3), m.yaw, m.len + 10, 6, 0.6, 0xff7a2a); brt.ball(at(-1, 2.5), 7, 0.5); fx.debris(A, 14, 1); }
-    const c = V(A.x, A.y + 2.4, A.z); brt.comet(c, f, 2.5, 1.5); brt.tunnel(at(b - 22, 3), at(b + 34, 3), 8.5, 0.95, 0, 0.56, 1);
-    if (tick(m, 'gr', t, 0.04)) { const s = m.gr % 2 ? 1 : -1, q = at(b - 2, 0, s * rnd(1, 3)); q.y = ctx.ground(q.x, q.z); awk.puff(q.x, q.y + 1, q.z, f.z * s * 9 - f.x * 6, rnd(4, 9), -f.x * s * 9 - f.z * 6, 1.6, rnd(3, 4.6), 0.6, 4, 0.95, 2); fx.burst(q, 5, 16, FIRE, 10); awk.streak(at(b + rnd(-6, 12), rnd(0.5, 7), rnd(-8, 8)), f, rnd(9, 18), rnd(0.15, 0.4), 0.2, m.gr % 3 ? 0xff7a20 : 0xffffff); if (m.gr % 3 === 0) { fx.cracks(q, 0.9); W.wave(c, f, 2, 7, 0.28, m.gr % 2 ? 0xffffff : 0xff7a2a); } } ctx.shake(0.45);
-    film(ctx, m, 'dash', at(b - 10.5, 2.7, 1.6 * sd), at(b + 9, 2.9, 0), 80, 26, 0.12 * sd * Math.sin(t * 5)); return false;
+  // ---- he takes them with him down the square, hitting from every side ----
+  if (t < TS) {
+    const u = seg(t, TR, TS), b = m.len + m.run * (u * 0.75 + 0.25 * ease(u)), cen = at(b); cen.y = ctx.ground(cen.x, cen.z); const w = t * 15, lift = ease(seg(u, 0.12, 0.8));
+    if (once('first')) { ctx.trail(a, 'armR', 3, FIRE); ctx.trail2(a, 'legL', 2.8, EMBER); ctx.hit(T, 8, true, a); ctx.hitstop(0.09); ctx.impact(); brt.spark(V(cen.x, cen.y + 3, cen.z), 7, 0.22); ctx.say('heavy', 1, 1); }
+    const q = around(cen, f)(Math.cos(w) * 2.9, 0.4 + 3.2 * lift + 1.1 * Math.sin(w * 0.5), Math.sin(w) * 2.9); ctx.collide(q); A.copy(q); a.spinX = 0.25 * Math.sin(w); a.yaw = m.yaw + t * 17; const n = Math.floor(t / 0.16) % 3; a.override = keys(t, [[Math.floor(t / 0.16) * 0.16, [hookR, kickL, spinLow][n]], [Math.floor(t / 0.16) * 0.16 + 0.16, [kickL, spinLow, hookR][n], snap]]);
+    T.pos.set(cen.x + f.x * 3 * u, cen.y + 1 + 11 * lift, cen.z + f.z * 3 * u); T.yaw = m.yaw + Math.PI - t * 9; T.spinX = -TAU * 1.5 * u; T.override = limp;
+    const mid = V(cen.x, cen.y + 3 + 3 * lift, cen.z); brt.wind(at(b - 20, 5), at(b + 34, 5), 12, 0.8 * (1 - 0.4 * u), 0.6, 2.4); if (u < 0.8) embers(ctx, dt, mid, 46, 4, 5, 1.9);
+    if (tick(m, 'ar', t, 0.05)) { const i = m.ar, go = V(f.x * 22, 0, f.z * 22), th = u > 0.72; brt.arc(mid.clone().add(V(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2))), (th ? 11 : 7) + rnd(0, 4), th ? 0.34 : 0.42, i * 2.1, rnd(-0.9, 0.9), rnd(-0.9, 0.9), i % 3 === 1 ? 2 : 0, go); if (i % 3 === 0) { fx.burst(mid, 8, 26, EMBER, 8); fx.cracks(cen, 1); } if (i % 4 === 0) { ctx.say('swingBig', 0.7, 0.9 + rnd(0, 0.4)); ctx.say('hit', 0.6, 0.8 + rnd(0, 0.4)); ctx.shake(0.7); } if (i % 5 === 0 && !th) brt.spark(T.pos.clone().setY(T.pos.y + 2.5), 4.5, 0.12); const p = at(b - 3, 0, rnd(-5, 5)); p.y = ctx.ground(p.x, p.z); if (i % 3 === 0) awk.puff(p.x, p.y + 0.4, p.z, -f.x * 4, rnd(1, 3), -f.z * 4, 0.8, rnd(1.8, 3), 0.35, 4, 0.8, 1); }
+    ctx.shake(0.35); film(ctx, m, 'rush', at(b - lerp(15, 12, u), lerp(2.8, 1.8, u), lerp(1.5, 4, u) * sd), at(b + 7, 3.8 + 3.5 * lift, 0), 84, 20, (0.1 * Math.sin(t * 7) - 0.08) * sd); return false;
   }
-  // ---- the uppercut: up through them, and they are gone into the clouds ----
-  const CY = m.gy + 128;                         // how high the clouds are
-  if (t < TK) {
-    const e = t - TU;
-    if (once('upper')) {
-      ctx.trailEnd(); ctx.trail(a, 'armR', 3.2, FIRE); const p = yt(-0.8, 3); ctx.hit(T, 10, true, a); ctx.hitstop(0.13); ctx.impact(); ctx.flash(0.5); ctx.shake(1.7); ctx.say('heavy', 1, 0.8); ctx.say('slam', 1, 0.9); awk.star(yt(-3, 4), 8, 0.2, RED); brt.ball(yt(-7, 3), 5, 0.45, 0, 1.6); brt.wall(Y, 17, 15, 0.8); W.wave(p, UP, 1.5, 14, 0.45, 0xffffff); W.wave(p, UP, 1, 10, 0.5, 0xff6a1e, { wait: 0.05 }); mfx.slash(p, m.yaw, 10, 1.45 * sd, 0.3, FIRE); awk.column(Y, 4, 120, 0.55, 0xffb070); fx.cracks(Y, 2); fx.debris(Y, 18, 1.2); fx.burst(p, 40, 34, EMBER, 22); mfx.shock(Y, 30, 0.5, 0xffd0a0); awk.billow(Y, 12, 5, 20, 7, 1.2, 5, 7, 0.95); splash(a, Y, 12, 8, T, ctx);
+  // ---- low slide, and up through them ----
+  const CY = m.gy + 130, up0 = m.gy + 12;
+  if (t < TL) {
+    const e = t - TU, p = zt(-2.6 + 1.4 * out(seg(t, TS, TU)) - 3 * (1 - out(seg(t, TS, TU)))); ctx.collide(p); A.set(p.x, ctx.ground(p.x, p.z) + 1.6 * Math.sin(Math.PI * c01(e / 0.45)), p.z); a.spinX = 0; a.yaw = m.yaw + lerp(-1.2 * sd, 0, out(seg(t, TS, TU)));
+    a.override = keys(t, [[TS, spinLow], [TS + 0.1, coilUp], [TU - 0.07, coilUp], [TU + 0.1, uppercut(1), snap], [TU + 0.32, uppercut(1)], [TU + 0.5, watching], [TL - 0.12, coilUp], [TL, coilUp]]); const fist = hand(a);
+    if (e < 0.3) { brt.comet(fist, V(0, 1, 0).addScaledVector(f, e < 0 ? 1 : 0.1), 1.7, 0.8); embers(ctx, dt, fist, 70, 0.8, 4, 2.4); }
+    if (once('slide')) { ctx.trailEnd(); ctx.trail(a, 'armR', 3.2, FIRE); ctx.say('dash', 1, 0.8); embers(ctx, 1, V(A.x, A.y + 2.5, A.z), 26, 2, 9, 2.2); ctx.grade(14, 1, 60, { snap: true, hold: 0.13 }); }
+    if (e > 0 && once('upper')) {
+      const h = V(Z.x, up0 - 4, Z.z); ctx.hit(T, 10, true, a); ctx.hitstop(0.14); ctx.impact(); ctx.flash(0.45); ctx.shake(1.9); ctx.say('heavy', 1, 0.8); ctx.say('slam', 1, 0.9); brt.spark(h, 8, 0.2, undefined, { behind: true }); brt.arc(zt(0, 5), 11, 0.45, m.yaw + Math.PI / 2, Math.PI / 2 * sd, 0); brt.arc(zt(0, 4), 8, 0.4, m.yaw + Math.PI / 2, Math.PI / 2 * sd, 0.4); W.wave(h, UP, 1.5, 18, 0.5, 0xffffff); W.wave(h, UP, 1, 12, 0.55, 0xff6a1e, { wait: 0.05 }); awk.column(Z, 3.4, 130, 0.5, 0xffb070); fx.cracks(Z, 2.2); fx.debris(Z, 24, 1.4); fx.burst(h, 40, 34, EMBER, 22); mfx.shock(Z, 40, 0.6, 0xffffff); splash(a, Z, 12, 8, T, ctx);
     }
-    const p = yt(-2.6); A.set(p.x, ctx.ground(p.x, p.z) + 1.3 * Math.sin(Math.PI * c01(e / 0.5)), p.z); a.spinX = 0; a.yaw = m.yaw - TAU * (1 - out(seg(t, TU, TU + 0.3))); a.override = blend(uppercut(seg(e, -0.02, 0.24)), watching, ease(seg(e, 0.42, 0.62)));
-    const r = out(c01(e / 0.85)); T.pos.set(Y.x, m.gy + 1 + (CY - 12 - m.gy) * r, Y.z); T.spinX = -TAU * 2.6 * r; T.override = limp;
-    if (e < 0.5) embers(ctx, dt, T.pos, 60, 1.5, -6, 3); if (e > 0.1 && e < 0.55 && tick(m, 'up', t, 0.06)) W.wave(T.pos.clone(), UP, 2, 8, 0.35, m.up % 2 ? 0xffffff : 0xff7a2a);
-    if (e > 0.4 && once('hole')) { brt.clouds(V(Y.x, CY, Y.z), 190, 5.2); ctx.say('land', 1, 0.5); }
-    if (e > 0.56 && once('flare')) { awk.star(T.pos, 15, 0.34, 0xff8a1e); awk.streak(T.pos, V(f.z, 0, -f.x), 110, 1.1, 0.4, 0xff9a40); awk.streak(T.pos, V(f.z, 0, -f.x), 60, 0.7, 0.35, 0xffffff); W.wave(T.pos.clone(), UP, 4, 34, 0.7, 0xffffff); ctx.say('hit', 0.8, 1.6); }
-    if (e < 0.3) film(ctx, m, 'hit', yt(5.2, 1.3, 6.6 * sd), yt(-1.4, lerp(2.6, 5.5, seg(e, 0.05, 0.3))), 66, 18, -0.1 * sd);
-    else { const k = ease(seg(e, 0.3, 0.9)); film(ctx, m, 'sky', yt(-7.5, 1.2, 2.6 * sd), V(lerp(A.x, Y.x, 0.6), lerp(m.gy + 16, m.gy + 40, k), lerp(A.z, Y.z, 0.6)), 74, 12, 0.04 * sd); }
+    if (e > 0.12 && once('smoke')) { awk.billow(Z, 16, 7, 30, 10, 1.1, 5, 12, 0.95); fx.big.dust(Z, 10, 5, 26, 6); }
+    const r = e < 0 ? 0 : out(c01(e / 0.8)); T.pos.set(Z.x, e < 0 ? up0 - 3 * seg(t, TS, TU) : lerp(up0 - 3, CY - 10, r), Z.z); T.spinX = -TAU * (1.5 + 2.6 * r); T.yaw = m.yaw + Math.PI; T.override = limp;
+    if (e > 0) brt.wind(V(Z.x, m.gy - 4, Z.z), V(Z.x, m.gy + 80, Z.z), 15, 0.8 * (1 - seg(e, 0.4, 0.75)), 0.56, 3); if (e > 0.22 && once('hole')) { brt.clouds(V(Z.x, CY, Z.z), 210, 5.4); ctx.say('land', 1, 0.5); }
+    if (e > 0.45 && tick(m, 'gl', t, 0.06)) embers(ctx, 1, V(A.x, A.y + 1, A.z), 20, 2, 5, 2.4);
+    if (e < 0) film(ctx, m, 'slide', zt(2.2, 1.1, 5.6 * sd), V(A.x, A.y + 2.4, A.z), 66, 18, 0.2 * sd);
+    else if (e < 0.26) film(ctx, m, 'rise', zt(1.2, 0.8, 5.2 * sd), zt(-0.8, lerp(5.5, 11, seg(e, 0, 0.26))), 82, 20, -0.12 * sd);
+    else { const k = ease(seg(e, 0.26, 0.7)); film(ctx, m, 'sky', zt(-8.5, 1.1, 3.4 * sd), V(lerp(A.x, Z.x, 0.6), lerp(m.gy + 8, m.gy + 13, k), lerp(A.z, Z.z, 0.6)), 78, 12, 0.05 * sd); }
     return false;
   }
-  // ---- up after them, through a ring of fire, and the dragon comes up out of it with him ----
-  if (t < TP) {
-    const u = seg(t, TK, TP), k = u * 0.35 + 0.65 * u ** 1.8, y = lerp(m.gy, CY - 16, k), w = t * 5, VY = m.gy + 46;
-    if (once('leap')) { ctx.trailEnd(); ctx.say('rise', 1, 0.7); ctx.say('slam', 0.8, 1.1); ctx.shake(1); mfx.blast(A, 16, 0xffc080); fx.debris(A, 14, 1.1); fx.cracks(A, 1.6); awk.billow(A, 9, 4, 18, 6, 1, 5, 3, 0.9); brt.wall(A, 6, 10, 0.6); brt.shell(V(Y.x, VY, Y.z), 24, 1.5); brt.shell(V(Y.x, VY + 4, Y.z), 15, 1.5); m.J = A.clone(); }
-    A.set(lerp(m.J.x, Y.x, ease(u)), y, lerp(m.J.z, Y.z, ease(u))); a.yaw = m.yaw; a.spinX = -0.15; a.override = blend(soar(0.1 * Math.sin(w)), fistUp(0.12 * Math.sin(t * 26)), ease(seg(t, TV - 0.1, TV + 0.12)));
-    T.pos.set(Y.x, CY - 12 + 0.8 * Math.sin(t * 3), Y.z); T.spinX = -TAU * 2.6 - (t - TK) * 1.2; T.override = limp;
-    if (tick(m, 'ri', t, 0.1)) { W.wave(V(A.x, A.y + 3, A.z), UP, 3, 13, 0.4, m.ri % 2 ? 0xffffff : 0xff6a1e, { thick: 0.24 }); awk.streak(V(A.x + rnd(-9, 9), A.y + rnd(-4, 16), A.z + rnd(-9, 9)), UP, rnd(12, 22), rnd(0.15, 0.35), 0.24, m.ri % 2 ? 0xffffff : 0xff8a3a); }
-    if (t > TV - 0.12) {
-      if (once('drg')) { const tail = []; for (let i = 0; i < 90; i++) { const q = -i * 0.13, r = 6.5 + i * 0.06; tail.push(V(Y.x + Math.cos(q) * r, y - 1 - i * 0.75, Y.z + Math.sin(q) * r)); } D.start(tail); D.fire(1); ctx.say('roar', 1, 0.85); ctx.flash(0.35); ctx.shake(1.2); brt.ball(V(Y.x, y, Y.z), 15, 0.6); W.wave(V(Y.x, y + 2, Y.z), UP, 4, 30, 0.6, 0xffffff); }
-      const e = seg(t, TV - 0.12, TP), q = e * 5.2, r = 6.5 * (1 - e * e), p = V(Y.x + Math.cos(q) * r, y + lerp(-1, 9, e), Y.z + Math.sin(q) * r), d = V(-Math.sin(q) * (1 - e), 1.1 + e, Math.cos(q) * (1 - e)).normalize(); D.set(p, d, 2.7, 0.25 + 0.9 * e, 1, 1, 1.2); brt.comet(V(A.x, A.y + 3.4, A.z), UP, 3, 1.1, 0.9); embers(ctx, dt, p, 50, 2.5, -4, 3.4); ctx.shake(0.5);
-    }
-    if (t < TV - 0.1) { const c = ease(seg(t, TK, TV - 0.1)); film(ctx, m, 'leap', V(A.x - f.x * 6 + f.z * 3.4 * sd, A.y + lerp(1, 6.8, c), A.z - f.z * 6 - f.x * 3.4 * sd), V(A.x + f.x * 1.4, A.y + lerp(7, 9.5, c), A.z + f.z * 1.4), 78, 24, 0.14 * sd); }
-    else { const c = seg(t, TV - 0.1, TP); film(ctx, m, 'dragon', V(A.x - f.x * 13 + f.z * 19 * sd, A.y - 5 + 4 * c, A.z - f.z * 13 - f.x * 19 * sd), V(A.x, A.y + lerp(3, 10, c), A.z), lerp(66, 60, c), 22, -0.16 * sd); }
+  // ---- straight up after them ----
+  if (t < TE) {
+    const u = seg(t, TL, TV), y = t < TV ? lerp(m.gy, CY - 34, u ** 0.8) : lerp(CY - 34, CY, seg(t, TV, TE)); A.set(lerp(zt(-1.2).x, Z.x, u), y, lerp(zt(-1.2).z, Z.z, u)); a.yaw = m.yaw; a.spinX = -0.1; a.override = keys(t, [[TL, coilUp], [TL + 0.12, fistUp(0), snap], [TV - 0.05, fistUp(0)], [TV + 0.2, soar(0.06 * Math.sin(t * 20)), out]]);
+    T.pos.set(Z.x + f.x * 5, CY + 16 + Math.sin(t * 3), Z.z + f.z * 5); T.spinX = -t * 2; T.override = limp;
+    if (once('leap')) { brt.spark(V(A.x, A.y + 1, A.z), 6.5, 0.26, [0xff5a14, 0xffa01e, 0xfff0a0], { roll: 0.2 }); ctx.say('rise', 1, 0.7); ctx.say('slam', 1, 1.1); ctx.shake(1.3); mfx.blast(A, 20, 0xffc080); mfx.shock(A, 50, 0.5, 0xffffff); fx.debris(A, 18, 1.3); fx.cracks(A, 2); awk.billow(A, 12, 5, 24, 7, 1, 5, 5, 0.9); brt.wall(A, 4.5, 12, 0.5); ctx.flash(0.25); }
+    const c = V(A.x, A.y + 3.5, A.z); brt.comet(c, UP, t < TV ? 3.2 : 1.6, 1.4, t < TV ? 1 : 0.5); if (t < TV && tick(m, 'ri', t, 0.07)) W.wave(c.clone(), UP, 2, 12, 0.45, m.ri % 2 ? 0xffffff : 0xff6a1e, { thick: 0.22 });
+    if (t > TV - 0.18 && once('glint')) { brt.spark(c, 13, 0.3, [0xff2a10, 0xff5a20, 0xffe0c0], { kind: 2, roll: 0, wide: 5.5 }); brt.spark(c, 7, 0.22, [0xff3a10, 0xff9a30, 0xffffff]); ctx.say('hit', 0.9, 1.6); }
+    if (t < TV) film(ctx, m, 'sky', zt(-8.5, 1.1, 3.4 * sd), V(Z.x, lerp(m.gy + 13, m.gy + 58, ease(seg(u, 0.05, 0.6))), Z.z), lerp(78, 70, u), 13, 0.05 * sd);
+    else { const k = seg(t, TV, TE); if (tick(m, 'sp', t, 0.045)) awk.streak(V(A.x + rnd(-8, 8), A.y + rnd(-6, 10), A.z + rnd(-8, 8)), UP, rnd(9, 18), rnd(0.12, 0.3), 0.2, 0xffffff); if (t > TE - 0.14 && once('wedge')) { ctx.flash(0.75); brt.spark(V(A.x, A.y + 6, A.z), 20, 0.2, [0xff8a14, 0xffffff, 0xffffff], { behind: true }); } film(ctx, m, 'above', V(A.x + f.x * 2.5, A.y + lerp(15, 10, k), A.z + f.z * 2.5), V(A.x, A.y + 2.5, A.z), 66, 24, lerp(-0.25, 0.1, k) * sd); }
     return false;
   }
-  if (t < TP + 0.35) { const k = seg(t, TP, TP + 0.3); D.set(V(Y.x, CY - 8 + 60 * k, Y.z), UP, 2.7 * (1 + 0.2 * k), 1, 1, 1 - k, 2.4); }
-  // ---- the fist lands, and keeps going ----
-  const TOP = CY + 52;
+  // ---- the mark lights up over him, and the dragon comes out of it, round him, to his fist ----
+  const st = around(V(Z.x, CY, Z.z), f);
   if (t < TF) {
-    const u = seg(t, TP, TF), y = lerp(CY - 16, TOP, u * 0.8 + 0.2 * u * u), w = Math.sin(t * 34);
-    if (once('smash')) { const p = V(Y.x, CY - 12, Y.z); ctx.hit(T, 10, true, a); ctx.hitstop(0.16); ctx.shake(2); ctx.say('heavy', 1, 0.6); ctx.say('slam', 1, 1.05); awk.star(p, 26, 0.36, RED); brt.ball(p, 17, 0.7); brt.shell(p, 24, 0.7); W.wave(p, UP, 3, 34, 0.6, 0xffffff); W.wave(p, UP, 2, 24, 0.65, 0xff5a14, { wait: 0.05 }); fx.burst(p, 50, 46, EMBER, 4); ctx.grade(3, 1, 40, { snap: true, hold: 0.34 }); }
-    A.set(Y.x, y, Y.z); a.yaw = m.yaw; a.spinX = 0; a.override = fistUp(0.1 * w); T.pos.set(Y.x + 0.25 * w, y + H * 0.86, Y.z); T.spinX = 1.5; T.yaw = m.yaw + Math.PI / 2; T.override = limp;
-    const c = V(Y.x, y + 4.6, Y.z); brt.comet(c, UP, 3.4, 1.7); embers(ctx, dt, c, 70, 2, -14, 3); if (tick(m, 'sk', t, 0.05)) { awk.streak(V(Y.x + rnd(-8, 8), y + rnd(-6, 14), Y.z + rnd(-8, 8)), UP, rnd(12, 26), rnd(0.2, 0.5), 0.18, m.sk % 2 ? 0xff8a30 : 0xffffff); if (m.sk % 3 === 0) W.wave(V(Y.x, y + 7, Y.z), UP, 1.5, 9, 0.3, m.sk % 2 ? 0xffffff : RED); } ctx.shake(0.55);
-    if (t > TF - 0.17 && once('pen')) { ctx.grade(4, 1, 60, { snap: true, p: 1, hold: 0.17 }); ctx.say('heavy', 0.9, 1.3); }
-    if (t < TF - 0.3) { const w2 = lerp(0.9, -0.5, u) * sd; film(ctx, m, 'push', V(Y.x - f.x * 8.5 * Math.cos(w2) + f.z * 8.5 * Math.sin(w2 + 0.9 * sd), y - 2.4, Y.z - f.z * 8.5 * Math.cos(w2) - f.x * 8.5 * Math.sin(w2 + 0.9 * sd)), V(Y.x, y + 4.8, Y.z), 62, 30, 0.42 * sd); }
-    else film(ctx, m, 'grip', V(Y.x + f.x * 3 + f.z * 4.6 * sd, y + 7.2, Y.z + f.z * 3 - f.x * 4.6 * sd), V(Y.x, y + 5.2, Y.z), 60, 40, -0.3 * sd);
+    const u = seg(t, TE, TP), e = t - TP, R = 1.5; A.copy(st(0, 0.5 * Math.sin(t * 5))); a.yaw = m.yaw; a.spinX = 0; a.override = keys(t, [[TE, soar(0)], [TE + 0.3, soar(0.05 * Math.sin(t * 9))], [TP - 0.22, overhead], [TP - 0.06, overhead], [TP + 0.07, smash(0.05 * Math.sin(t * 40)), snap], [TF, smash(0.05)]]);
+    if (once('mark')) { ctx.say('roar', 1, 0.8); ctx.say('charge', 1, 0.8); ctx.flash(0.2); W.wave(st(7, 8.5), f, 4, 22, 0.6, 0xffffff); m.run2 = [[8, 8.5, 0], [5, 7, -6 * sd], [-0.5, 3.4, -8.5 * sd], [-4.6, -1.6, -5 * sd], [-5, -2.4, 1 * sd], [-1.5, 1.6, 6.6 * sd], [2.6, 4.4, 5.8 * sd]].map((q) => st(...q)); }
+    const s = ease(seg(t, TE, TE + 0.25)); brt.sign(st(8, 8.5 + 0.2 * Math.sin(t * 9)), 9 * (0.7 + 0.3 * s) * (1 + 0.12 * beatOf(t)), s * (1 - 0.65 * ease(seg(t, TP - 0.2, TP + 0.2))));
+    if (u > 0.1) { const q = ease(seg(u, 0.1, 0.98)), C = m.curve || (m.curve = curveOf(m.run2)), p = C(q), d = C(Math.min(1, q + 0.02)).sub(C(Math.max(0, q - 0.02))).normalize(); if (once('out')) { const tail = []; for (let i = 0; i < 70; i++) tail.push(st(9 + i, 8.5 + i * 0.12, 0)); D.start(tail); D.drawn(2); ctx.say('rise', 1, 0.5); } if (q > 0.97) d.copy(f).multiplyScalar(0.5).addScaledVector(side, 0.8).normalize(); D.set(p, d, R, 0.15 + 0.85 * seg(u, 0.75, 1), 1, 1, 1.2); if (tick(m, 'dr', t, 0.04)) awk.puff(p.x, p.y, p.z, rnd(-4, 4), rnd(-1, 5), rnd(-4, 4), 1.2, rnd(2.6, 4.4), 0.5, 4, 0.8, 2); }
+    T.pos.copy(st(lerp(6, 3.6, ease(u)), lerp(17, 0.2, pull(u)), -1.2 * sd * u)); T.spinX = lerp(-9, 0.4, u); T.yaw = m.yaw + Math.PI; T.override = limp; const fist = hand(a);
+    if (t > TP - 0.35) embers(ctx, dt, fist, 60, 0.5, 3, 1.8);
+    if (e > 0) {
+      if (once('smash')) { ctx.hit(T, 10, true, a); ctx.hitstop(0.12); ctx.shake(2.2); ctx.flash(0.4); ctx.say('heavy', 1, 0.6); ctx.say('slam', 1, 1.05); ctx.say('ko', 0.6, 0.8); W.wave(fist, f, 3, 38, 0.6, 0xffffff); W.wave(fist, f, 2, 26, 0.65, 0xff5a14, { wait: 0.05 }); fx.burst(fist, 50, 46, EMBER, 4); ctx.slowmo(0.2, 0.5); }
+      if (tick(m, 'bs', t, 0.11)) brt.spark(fist, lerp(9, 15, seg(e, 0, 0.3)), 0.16, [0xff2a0c, 0xff7a26, 0xffdc9a], { grow: 0.15 });
+      if (e > 0.28 && once('page')) { ctx.grade(12, 1, 60, { snap: true }); ctx.say('heavy', 1, 1.2); }
+    }
+    const k = ease(u), w = lerp(0.25, 0.6, k) * sd; film(ctx, m, 'mark', st(-15.5 * Math.cos(w) + 0.04 * Math.sin(t * 60) * (e > 0 ? 4 : 0), lerp(0.6, 2.4, k), 15.5 * Math.sin(w)), st(1.5, lerp(5.6, 4.6, k), 0.6 * sd), lerp(70, 62, k), 16, 0.06 * sd); return false;
+  }
+  // ---- and drives it down ----
+  const dir = V(f.x * 0.5, -1, f.z * 0.5).normalize(), TOP = gt(0, 4).addScaledVector(dir, -170);
+  if (t < TM) {
+    const v = seg(t, TF, TM), c = TOP.clone().addScaledVector(dir, 150 * (v * 0.6 + 0.4 * v * v)), w = Math.sin(t * 36); if (once('down')) { ctx.grade(0, 0, 60, { snap: true }); D.hide(); ctx.say('dash', 1, 0.5); ctx.say('roar', 0.8, 1.3); ctx.trailEnd(); }
+    A.copy(c); A.y -= H / 2; a.yaw = m.yaw; a.spinX = 2.55; a.override = smash(0.09 * w); T.pos.copy(c).addScaledVector(dir, 4.4); T.pos.y -= H / 2; T.spinX = 0.9; T.yaw = m.yaw + Math.PI; T.override = limp; const fist = hand(a), fl = fist.clone().addScaledVector(dir, 0.8); ctx.shake(0.55);
+    if (t < TT - 0.28) {                       // close, tilted, the sky gone to lines
+      ctx.back(0, c, 34, dir); brt.comet(fist, dir, 2, 1.15); embers(ctx, dt, c, 60, 1.6, 10, 3); if (tick(m, 'bs', t, 0.09)) brt.spark(fl, rnd(4.6, 6), 0.13, [0xff2a0c, 0xff7a26, 0xffdc9a], { grow: 0.1 });
+      const k = seg(t, TF, TT - 0.4); if (t < TT - 0.4) film(ctx, m, 'drive', c.clone().addScaledVector(side, lerp(8.6, 7.2, k)).addScaledVector(dir, 3.2).add(V(0, 1.2, 0)), c.clone().addScaledVector(dir, 1.2), 60, 40, lerp(0.5, 0.62, k) * sd); else film(ctx, m, 'near', c.clone().addScaledVector(side, 3.4).addScaledVector(dir, 2.6), c.clone().addScaledVector(dir, 0.8), 58, 40, 0.75 * sd);
+    } else if (t < TT) {                       // two drawn frames: light on black, then black on white
+      if (t < TT - 0.14) { ctx.back(3, c, 34); if (once('cross')) { ctx.grade(10, 1, 60, { snap: true, at: { x: 0.36, y: 0.36 } }); ctx.say('heavy', 1, 0.6); ctx.say('slam', 1, 1.3); } } else { ctx.back(2, c, 34); brt.comet(fist, dir, 2.6, 1.2); if (once('cut')) { ctx.grade(4, 1, 60, { snap: true, p: 3 }); ctx.say('hit', 1, 0.6); } }
+      film(ctx, m, 'frame', c.clone().addScaledVector(side, 9.5).addScaledVector(dir, 2.5), c.clone().addScaledVector(dir, 1.5), 60, 40, 0.45 * sd);
+    } else {                                   // coming straight at you down a throat of fire
+      if (once('throat')) { ctx.grade(0, 0, 60, { snap: true }); ctx.flash(0.3); ctx.say('dash', 1, 0.45); ctx.say('roar', 1, 1); } brt.hoops(c.clone().addScaledVector(dir, 16), c.clone().addScaledVector(dir, -92), 13, 15, 0.7); brt.comet(fl, dir, 2.5, 1.5); if (tick(m, 'st', t, 0.05)) awk.streak(c.clone().add(V(rnd(-9, 9), rnd(-12, 12), rnd(-9, 9))), dir, rnd(14, 26), rnd(0.2, 0.5), 0.18, m.st % 2 ? 0xffc070 : 0xffffff);
+      const k = seg(t, TT, TM); film(ctx, m, 'throat', c.clone().addScaledVector(dir, lerp(14, 10.5, k)).addScaledVector(side, 3.6).add(V(f.x * 2, 2.2, f.z * 2)), c.clone().addScaledVector(dir, -3), 82, 40, lerp(0.35, -0.25, k) * sd);
+    }
     return false;
   }
-  // ---- and back down, turning, with them under his fist ----
+  a.spinX = 0; a.yaw = m.yaw; A.copy(gt(-1.6)); A.y = ctx.ground(A.x, A.z) + (t > TK && t < TN ? 4.6 : t > TX ? 0.9 * (1 - ease(seg(t, END - 0.6, END - 0.1))) : 0);
+  // ---- a falling star, seen from the floor ----
   if (t < TB) {
-    const u = seg(t, TF, TB), k = u * 0.5 + 0.5 * u * u, y = lerp(TOP, G.y + 1, k), x = lerp(Y.x, G.x, k), z = lerp(Y.z, G.z, k), dir = V(G.x - Y.x, G.y - TOP, G.z - Y.z).normalize(), sw = t * 15;
-    if (once('turn')) { ctx.say('dash', 1, 0.5); ctx.say('roar', 0.7, 1.3); ctx.trailEnd(); } A.set(x, y, z); a.yaw = m.yaw + sw; a.spinX = Math.PI * 0.94; a.override = spear(0.08 * Math.sin(t * 30)); T.pos.set(x, Math.max(G.y, y - H * 0.78), z); T.yaw = a.yaw; T.spinX = 1.5; T.override = limp;
-    const c = V(x, y + 1.6, z); brt.comet(c, dir, 4.4, 1.8); ctx.shake(0.5);
-    if (t < TG) { brt.tunnel(c.clone().addScaledVector(dir, -22), c.clone().addScaledVector(dir, 70), 10, 1, 0, 0.36, 2.2); if (tick(m, 'st', t, 0.05)) awk.streak(c.clone().add(V(rnd(-7, 7), rnd(-20, 6), rnd(-7, 7))), dir, rnd(14, 26), rnd(0.2, 0.5), 0.18, m.st % 2 ? 0xffc070 : 0xffffff); film(ctx, m, 'fall', c.clone().addScaledVector(dir, -13).add(V(f.z * 2.2 * sd, 0, -f.x * 2.2 * sd)), c.clone().addScaledVector(dir, 12), lerp(84, 74, u), 40, 2.6 * u * sd); }
-    else { if (t > TB - 0.12 && once('touch')) { awk.star(gt(0, 2), 12, 0.2, 0xffd9a0); awk.dome(gt(0, 1), 11, 0.4, 0xffe6c8); W.wave(gt(0, 4), UP, 4, 10, 0.35, 0xffb060); ctx.flash(0.35); ctx.say('hit', 1, 1.5); } embers(ctx, dt, c, 80, 2.5, 8, 4); const s = seg(t, TG, TB); film(ctx, m, 'star', gt(-40, 3, 19 * sd), gt(0, lerp(38, 7, s * s)), lerp(78, 58, s), 22); }
-    return false;
+    const u = seg(t, TM, TM + 0.2), tip = G.clone().addScaledVector(dir, lerp(-74, -1, u)); if (u < 1) { a.f.root.visible = false; T.f.root.visible = false; } A.copy(gt(0)); a.override = spent(0); T.pos.copy(gt(0.6, 0.1)); T.spinX = 1.5; T.override = limp; brt.meteor(tip, dir, 30, 150, 1 - seg(t, TM + 0.34, TB - 0.06)); ctx.shake(0.6);
+    if (u >= 1 && once('touch')) { awk.dome(gt(0, 1), 34, 0.36, 0xff4a7a); awk.dome(gt(0, 1), 22, 0.3, 0xff86a8); W.wave(gt(0, 1), UP, 4, 48, 0.4, 0xff6a90); W.wave(gt(0, 6), UP, 4, 30, 0.35, 0xff6a90); ctx.dim(0.6); ctx.say('slam', 1, 0.9); ctx.say('hit', 1, 0.5); ctx.shake(1.8); fx.debris(G, 20, 1.2); }
+    if (t > TM + 0.36 && once('beam')) { awk.column(G, 1.3, 160, 0.45, 0xffb070); awk.dome(gt(0, 1), 12, 0.36, 0xffdca8); awk.fan(G, 26, 0.36, 0xffa050); brt.spark(gt(0, 1.4), 13, 0.36, [0xff6a1a, 0xffa040, 0xffffff], { kind: 2, roll: 0, wide: 4 }); ctx.say('charge', 1, 1.3); ctx.flash(0.2); }
+    film(ctx, m, 'star', gt(-9, 1.6, 46 * sd), gt(-5, 17), 68, 30); return false;
   }
-  a.yaw = m.yaw; a.spinX = 0; A.copy(gt(-1.6)); A.y = ctx.ground(A.x, A.z) + (t > TX ? 1 - ease(seg(t, TE - 0.5, TE)) : 0);      // up on the broken stone, not down in it
-  // ---- dark. Rings, one line of light, and then nothing for a moment ----
+  // ---- dark. One beam, the hoops, and then it is only ink and light ----
   if (t < TX) {
-    const u = seg(t, TB, TB + 0.76); a.override = planted(j); T.lie = 0; T.spinX = 1.5; T.yaw = m.yaw; T.pos.copy(gt(0.6, 0.1)); T.override = limp;
-    if (once('dark')) { ctx.grade(7, 1, 60, { snap: true, p: 0, at: { x: 0.5, y: 0.3 } }); ctx.say('charge', 1, 0.7); } if (t < TB + 0.76) ctx.grade(7, 1, 60, { p: u });
-    [0.15, 0.24, 0.33, 0.42].forEach((b, i) => { if (t > TB + b && once('rg' + i)) ctx.say('rise', 0.5, 0.8 + i * 0.18); });
-    if (t > TB + 0.76 && once('line')) { awk.column(A, 2.2, 90, 0.8, 0xffffff); awk.fan(A, 16, 0.5); W.wave(gt(0, 7), UP, 12, 12.5, 0.6, 0xffffff); ctx.grade(4, 1, 60, { snap: true, p: 1 }); ctx.say('heavy', 1, 0.5); }
-    if (t > TB + 0.92) { if (once('spark')) { ctx.grade(8, 1, 60, { snap: true, p: 0 }); ctx.say('hit', 0.7, 1.9); } ctx.grade(8, 1, 60, { p: seg(t, TB + 0.92, TX) }); }
-    film(ctx, m, 'line', gt(9.5, 1.6, 8 * sd), gt(0, 4.2), 62, 30, 0.05 * sd); return false;
+    const e = t - TB; a.f.root.visible = T.f.root.visible = true; a.override = spent(j); T.lie = 0; T.spinX = 1.5; T.yaw = m.yaw; T.pos.copy(gt(0.6, 0.1)); T.override = limp;
+    if (once('dark')) { ctx.dim(0); ctx.grade(7, 1, 60, { snap: true, p: 0, at: { x: 0.5, y: 0.28 } }); ctx.say('heavy', 1, 0.5); } if (e < 0.62) ctx.grade(7, 1, 60, { p: e < 0.16 ? 0.29 * e / 0.16 : lerp(0.3, 1, seg(e, 0.16, 0.6)) }); [0.17, 0.27, 0.38, 0.49].forEach((b, i) => { if (e > b && once('rg' + i)) ctx.say('rise', 0.6, 0.7 + i * 0.2); });
+    if (e > 0.62 && once('spikes')) { ctx.grade(9, 1, 60, { snap: true, at: { x: 0.52, y: 0.3 } }); ctx.say('slam', 1, 1.3); awk.rocks(G, 24, 30, 2.2); awk.plates(G, 12, 2, 1.5); } if (e > 0.75) { if (e < 0.87) ctx.back(2, G, 90); if (once('rocks')) { ctx.grade(4, 1, 60, { snap: true, p: 0 }); ctx.say('heavy', 0.8, 1.2); } }
+    if (e > 0.87) { if (once('spark')) ctx.grade(8, 1, 60, { snap: true, p: 0 }); [0.87, 1.01, 1.15].forEach((b, i) => { if (e > b && once('sp' + i)) ctx.say('hit', 0.8, 1.5 + i * 0.25); }); ctx.grade(8, 1, 60, { p: seg(e, 0.87, TX - TB) }); }
+    film(ctx, m, 'line', gt(13, 1.3, 11 * sd), gt(0, 4), 62, 30, 0.05 * sd); return false;
   }
   if (once('blow')) {
-    const c = gt(0, 4); ctx.hit(T, 42, true, a); T.pos.copy(gt(2.5, 1)); fling(a, T, f, 92, 44, 3.2, ctx); T.f.flash(); crater(G, G.y, 1.7, ctx, false); ctx.slam(V(G.x, 0, G.z), 10, 1.4); brt.ball(c, 19, 1.5, 0, 2.6); brt.ball(gt(0, 2), 25, 1.25, 0, 1); brt.ball(gt(0, 22), 13, 1.5, 0, 1.6); brt.wall(G, 17, 24, 1.5); brt.wall(G, 28, 15, 1.7); brt.shell(gt(0, 8), 24, 0.9); awk.column(G, 9, 130, 0.9, 0xff8a50); awk.star(gt(0, 8), 42, 0.45, 0xff3a6a); awk.dome(gt(0, 2), 44, 0.8, 0xffd0b0); awk.wheel(gt(0, 6), 46, 0.9, 0xffa060, 0.16); awk.plates(G, 10, 1.6, 5); awk.rocks(G, 40, 46, 1.4, V(-f.x * 0.3 + f.z * sd, 0, -f.z * 0.3 - f.x * sd));
-    W.wave(gt(0, 1.2), UP, 4, 40, 0.7, 0xffffff); W.wave(gt(0, 1.6), UP, 3, 30, 0.75, 0xa050ff, { wait: 0.06 }); awk.billow(G, 14, 12, 34, 10, 1.6, 4, 9, 0.95); awk.billow(G, 10, 6, 18, 9, 1.8, 3, 8, 0.8); fx.burst(c, 60, 56, EMBER, 20); mfx.shock(G, 64, 0.9, 0xffd0a0); splash(a, G, 24, 18, T, ctx);
-    ctx.grade(2, 0, 30, { snap: true }); ctx.grade(2, 0.95, 5); ctx.flash(1); ctx.shake(2.8); ctx.hitstop(0.1); ctx.slowmo(0.45, 0.45); ctx.say('slam', 1, 0.5); ctx.say('heavy', 1, 0.45); ctx.say('ko', 0.8, 0.55); ctx.say('roar', 0.8, 0.7);
+    const c = gt(0, 4); ctx.grade(0, 0, 60, { snap: true }); ctx.hit(T, 34, true, a); T.pos.copy(gt(2.5, 1)); fling(a, T, f, 92, 44, 3.2, ctx); T.f.flash(); crater(G, G.y, 1.7, ctx, false); ctx.slam(V(G.x, 0, G.z), 10, 1.6); brt.pillar(G, 19, 170, 0.62, 0xff4a84); brt.pillar(G, 11, 200, 0.6, 0xff9a3a); awk.star(gt(0, 8), 60, 0.35, 0xff5a9a); brt.spark(gt(-6, 14, -20 * sd), 22, 0.4, [0xff7a50, 0xffb090, 0xffffff], { kind: 2, roll: 0 }); brt.spark(gt(8, 5, 26 * sd), 12, 0.35, [0xff7ad0, 0xffb0e0, 0xffffff], { kind: 2, roll: 0 });
+    awk.rocks(G, 40, 50, 2, V(-f.x * 0.3 + f.z * sd, 0, -f.z * 0.3 - f.x * sd)); W.wave(gt(0, 1.2), UP, 5, 62, 0.8, 0xffffff); W.wave(gt(0, 1.6), UP, 4, 46, 0.85, 0xff6ab0, { wait: 0.06 }); fx.burst(c, 60, 60, EMBER, 22); mfx.shock(G, 90, 0.9, 0xffd0a0); splash(a, G, 26, 18, T, ctx); ctx.flash(0.8); ctx.shake(3); ctx.hitstop(0.08); ctx.say('slam', 1, 0.5); ctx.say('heavy', 1, 0.45); ctx.say('ko', 0.8, 0.55); ctx.say('roar', 0.8, 0.7);
   }
-  // ---- alone, on one knee, under a burning sky ----
-  a.override = blend(planted(j * (1 - seg(t, TX, TN))), REST, ease(seg(t, TE - 0.5, TE))); if (t < TE - 0.4) { embers(ctx, dt, gt(rnd(-10, 12), 0.5, rnd(-12, 12)), 30, 3, 7, 4); if (t > TN && tick(m, 'fl', t, 0.35)) brt.wall(gt(rnd(-26, -8), 0, rnd(-8, 22)), rnd(3, 6), rnd(4, 8), 1.1); }
-  if (t > TN - 0.2 && once('cool')) ctx.grade(2, 0.74, 2);
-  if (t < TX + 0.62) film(ctx, m, 'blow', gt(-34, 4, 26 * sd), gt(4, lerp(9, 15, seg(t, TX, TX + 0.6))), 74, 14, 0.04 * sd);
-  else if (t < TE - 0.45) { const k = ease(seg(t, TX + 0.62, TE - 0.45)), q = around(A, f); film(ctx, m, 'knee', q(lerp(5.6, 8.6, k), lerp(1.3, 2, k), lerp(-5, -5.6, k)), q(-0.4, lerp(2.1, 2.7, k), lerp(0.3, 0.9, k)), 58, 14); }
-  else { ctx.cine(null); if (once('clear')) { ctx.grade(2, 0, 1.5); ctx.hud(true); } }
-  if (t < TE) return false; finish(a, m); return true;
+  if (t > TX + 0.17 && once('dome')) { brt.ball(gt(0, 3), 30, 0.5, 0, 1.2); awk.dome(gt(0, 2), 52, 0.5, 0xff2a2a); brt.wall(G, 30, 30, 1.6); brt.wall(G, 18, 22, 1.5); awk.billow(G, 16, 14, 40, 12, 0.7, 4, 9, 0.95); ctx.say('slam', 1, 0.7); ctx.shake(2); }
+  if (t > TK - 0.08 && once('white2')) ctx.flash(1);
+  a.override = keys(t, [[TX, spent(j)], [TN + 0.1, spent(j * 0.5)], [END - 0.1, REST]]);
+  if (t < TX + 0.22) film(ctx, m, 'blow', gt(-26, 1.8, 32 * sd), gt(2, 20), 80, 14, 0.03 * sd);
+  else if (t < TK) film(ctx, m, 'dome', gt(-15, 3, 21 * sd), gt(2, 8), 84, 14, -0.03 * sd);
+  // ---- side on, on one knee, with the whole sky burning behind him ----
+  else if (t < TN) { const k = seg(t, TK, TN); if (once('cool')) { ctx.grade(14, 1, 60, { snap: true }); for (const P of [...awk.puffs, ...fx.big.puffs]) P.t = Math.min(P.t, 0.02); } ctx.back(1, A, 62); embers(ctx, dt, gt(rnd(-9, 9), 0.5, rnd(-3, -16) * sd), 26, 3, 7, 3); film(ctx, m, 'knee', around(A, f)(lerp(0.4, -0.2, k), 0.7, lerp(6.4, 8, k) * sd), around(A, f)(-0.9, 2.6), 62, 20); }
+  else { if (once('dust')) ctx.grade(13, 0.95, 60, { snap: true }); if (t > TN + 0.35 && once('thin')) ctx.grade(13, 0, 1.6); if (t < END - 0.35) film(ctx, m, 'back', gt(lerp(-17, -15, seg(t, TN, END)), 6.5, 2 * sd), V(A.x + f.x * 3, A.y + 3, A.z + f.z * 3), 66, 14); else ctx.cine(null); if (once('clear')) ctx.hud(true); }
+  if (t < END) return false; ctx.hud(true); finish(a, m); return true;
 }
+const beatOf = (t) => Math.max(0, Math.sin(t * 16)) ** 6;
+// a smooth line through points, walked at an even speed
+function curveOf(P) { const L = [], at = (k) => { const n = P.length - 1, x = Math.min(n - 1e-4, Math.max(0, k * n)), i = Math.floor(x), u = x - i, p = P[Math.max(0, i - 1)], a = P[i], b = P[i + 1], q = P[Math.min(n, i + 2)], h = (A, B, C, D) => 0.5 * (2 * B + (C - A) * u + (2 * A - 5 * B + 4 * C - D) * u * u + (3 * B - A - 3 * C + D) * u ** 3); return V(h(p.x, a.x, b.x, q.x), h(p.y, a.y, b.y, q.y), h(p.z, a.z, b.z, q.z)); }; let d = 0, o = at(0); for (let i = 0; i <= 60; i++) { const q = at(i / 60); d += q.distanceTo(o); L.push(d); o = q; } return (k) => { const w = c01(k) * d; let i = 1; while (i < 60 && L[i] < w) i++; return at((i - 1 + (w - L[i - 1]) / (L[i] - L[i - 1] || 1)) / 60); }; }
 // nobody in front of him: it still lights, and he burns a short line through the air
 function breathMiss(m, a, dt, ctx, once) {
   const { fx, mfx, brt } = ctx, t = m.t, A = a.pos, f = m.f, u = seg(t, 0.2, 0.62), p = m.a0.clone().addScaledVector(f, 24 * out(u)); ctx.collide(p); p.y = ctx.ground(p.x, p.z); A.copy(p); a.yaw = m.yaw;
@@ -175,109 +220,115 @@ function breathMiss(m, a, dt, ctx, once) {
 // ---------- awakened 5: Dragon Extract ----------
 export function stepExtract(m, a, dt, ctx, once) {
   if (!m.T) return extractMiss(m, a, dt, ctx, once);
-  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, T = m.T, f = m.f, W = mfx.spin, sd = m.side, D = awk.dragon, S = 2.7;
-  const TL = 0.4, TO = 1.45, TA = 2.85, TH = 3.75, TS = 4.75, TC = 5.75, TQ = 6.6, Q2 = TQ + 0.3, Q3 = Q2 + 0.42, Q4 = Q3 + 0.5, TD = Q4 + 0.2, TK = TD + 1.05, TX = TK + 0.55, TN = TX + 1.35, TE = TN + 1.5;
-  if (!m.X) { m.X = m.p0.clone(); m.X.y = ctx.ground(m.X.x, m.X.z); m.d = Math.hypot(m.X.x - m.a0.x, m.X.z - m.a0.z); m.C = inside(m.a0.clone().addScaledVector(f, Math.max(16, m.d * 0.6)), ctx).setY(m.g + 104); m.E = inside(m.X.clone().addScaledVector(f, 4), ctx); }
+  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, T = m.T, f = m.f, W = mfx.spin, sd = m.side, D = awk.dragon, S = 8;      // S = how big the dragon is. It fills the square
+  const TO = 1.55, TA = 3.1, TH = 3.55, TU = 4.1, TF = 4.5, TS = 4.95, TC = 6.05, TJ = 6.8, TI = 7.1, I1 = TI + 0.2, I2 = I1 + 0.2, I3 = I2 + 0.2, I4 = I3 + 0.2, I5 = I4 + 0.2, TW = I5 + 0.16, TD = TW + 0.45, TK = TD + 0.95, TX = TK + 0.6, TN = TX + 1.5, TE = TN + 1.9;
+  if (!m.X) { m.X = m.p0.clone(); m.X.y = ctx.ground(m.X.x, m.X.z); m.d = Math.hypot(m.X.x - m.a0.x, m.X.z - m.a0.z); m.C = inside(m.a0.clone().addScaledVector(f, Math.max(10, m.d * 0.6)), ctx).setY(m.g + 150); m.E = inside(m.X.clone().addScaledVector(f, 3), ctx); }
   const o0 = m.a0, g = m.g, X = m.X, C = m.C, E = m.E, at = around(V(o0.x, g, o0.z), f), ct = around(C, f), et = around(E, f), j = Math.sin(t * 80) * 0.02;
+  // the camera under him in the sky, and the ring the dragon makes behind him as seen from there
+  const look0 = ct(-13, -22, 9 * sd).sub(C).normalize(), ringX = V().crossVectors(UP, look0).normalize(), ringY = V().crossVectors(look0, ringX);
 
-  // where its head is: round him on the floor, over his shoulder into them, up with them, round him in the sky
-  const W1 = 0.6 + TAU * 1.9;
+  // where its head is: out of the floor, round the whole square, away behind you, then in under the camera and into them
   const path = (q) => {
-    if (q < TA) { const u = seg(q, TO, TA), w = lerp(0.6, W1, u), r = lerp(3.5, 17, out(u)); return at(Math.cos(w) * r, lerp(-2, 4.5, c01(u * 2.2)), Math.sin(w) * r * sd); }
-    if (q < TH) { const u = seg(q, TA, TH), p = at(Math.cos(W1) * 17, 4.5, Math.sin(W1) * 17 * sd), v = at(Math.cos(W1) * 17 - Math.sin(W1) * 22, 12, (Math.sin(W1) * 17 + Math.cos(W1) * 22) * sd); return bez([p, v, at(-16, 34), V(X.x, g + 3, X.z)], u * 0.6 + 0.4 * u * u); }
-    if (q < TS) { const u = seg(q, TH, TS); return bez([V(X.x, g + 3, X.z), at(m.d + 34, 2), ct(14, -36, -12 * sd), ct(14, -10)], u * 0.75 + 0.25 * u * u); }
-    const w = (q - TS) * 4.1, r = lerp(14, 11, seg(q, TS, TQ)); return ct(Math.cos(w) * r, -1.5 - 8.5 * Math.cos(w) + 3 * seg(q, TS, TQ), Math.sin(w) * r * sd);      // low in front of him, high behind, so you always see him through it
+    if (q < TA) { const u = seg(q, TO, TA), w = lerp(1.2, 9.2, u * 0.85 + 0.15 * u * u), r = u < 0.85 ? lerp(5, 43, out(Math.min(1, u * 2.6))) : lerp(43, 86, ease((u - 0.85) / 0.15)), y = u < 0.85 ? lerp(-6, 21, out(Math.min(1, u * 2.2))) + 6 * Math.sin(w) : lerp(21 + 6 * Math.sin(w), 62, ease((u - 0.85) / 0.15)); return at(Math.cos(w) * r, y, Math.sin(w) * r * sd); }
+    if (q < TH) { const u = seg(q, TA, TH), w = 9.2, p = at(Math.cos(w) * 86, 62 + 6 * Math.sin(w) * 0, Math.sin(w) * 86 * sd); return bez([p, at(-96, 58, 6 * sd), at(-44, 34), V(X.x, g + 3, X.z)], u * 0.45 + 0.55 * u * u); }
+    if (q < TS) { const u = seg(q, TU - 0.1, TS); return bez([V(X.x, g + 2, X.z), V(X.x, g + 60, X.z), ct(-10, -60, -40 * sd), C.clone().addScaledVector(look0, -14).addScaledVector(ringX, 27)], u); }
+    const w = (q - TS) * 2.5, r = lerp(27, 21, seg(q, TS, TC)); return C.clone().addScaledVector(look0, -13 + 3 * Math.sin(w * 1.7)).addScaledVector(ringX, Math.cos(w) * r).addScaledVector(ringY, Math.sin(w) * r * 0.82 + 2);
   };
-  if (t > TO && t < TQ) {
-    const p = path(t), d = path(t + 0.03).sub(path(t - 0.03)).normalize(); if (once('come')) { const tail = []; for (let i = 0; i < 40; i++) tail.push(at(3.5, -3 - i, 0)); D.start(tail); D.fire(0); }
-    const bite = seg(t, TH - 0.35, TH); D.set(p, d, S, t < TH ? 0.15 + bite * 0.95 : 0.34, 1, 1, t > TC ? 1.4 : 0.35 + 0.5 * bite); m.P = p; m.D = d;
-    if (t > TH) { T.pos.copy(p).addScaledVector(d, 2.15 * S); T.pos.y -= H / 2 + 0.6; T.yaw = Math.atan2(d.x, d.z) + Math.PI / 2; T.spinX = 1.4; T.spinZ = 0; T.override = limp; }
+  if (t > TO && t < TJ) {
+    const p = path(t), d = path(t + 0.02).sub(path(t - 0.02)).normalize(); if (once('come')) { const tail = []; for (let i = 0; i < 60; i++) tail.push(at(4, -8 - i * 2, 0)); D.start(tail); D.drawn(1); } const bite = seg(t, TH - 0.3, TH);
+    if (t > TH && t < TU - 0.1) D.set(V(X.x, g - 14, X.z), V(f.x * 0.6, -0.8, f.z * 0.6), S, 1, 1, 1, 0.5); else D.set(p, d, t > TS - 0.5 ? S * 0.86 : S, t < TH ? 0.12 + bite : 0.32, 1, 1, 0.4); if (t > TF - 0.08 && t < TS) D.root.visible = false; m.P = p; m.D = d;
+    if (t > TH) { T.f.root.visible = false; T.pos.copy(p); T.pos.y = Math.max(T.pos.y, g); T.override = limp; }
   }
-  if (t < TH) { T.pos.copy(X); T.yaw = face(X, o0); T.override = rocked(0, 0.2 + 0.5 * seg(t, TA, TH)); }
+  if (t < TH) { T.pos.copy(X); T.yaw = face(X, o0); T.spinX = 0; T.override = rocked(0, 0.2 + 0.7 * seg(t, TO, TH)); }
+  // one wide shot from high up behind him. It never moves, the dragon does
+  const wide = (k) => film(ctx, m, 'lift', at(lerp(-15, -70, k), lerp(14, 84, k), 8 * sd * k), at(lerp(0, 6, k), lerp(3, 0, k)), lerp(62, 54, k), t < 0.06 ? 99 : 15);
 
-  // ---- he folds up round it, and you leave him there, smaller and smaller ----
-  if (t < TA) {
-    const b = seg(t, 0.5, TO); A.copy(o0); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw; const dr = drained(j * (1 + 2 * b)); a.override = t < TO ? blend(REST, dr, ease(seg(t, 0, 0.35))) : blend(dr, roarOut(j * 2), out(seg(t, TO, TO + 0.2)));
-    if (once('fold')) { ctx.hud(false); ctx.say('charge', 1, 0.45); fx.cracks(A, 1.2); } ctx.dim(0.45 * b);
-    if (t > 0.35 && t < TO) {                    // it comes up out of his chest, and everything is pulled toward it
-      const orb = V(A.x, A.y + lerp(3.4, 13, ease(b)), A.z); brt.core(orb, lerp(0.4, 2.6, ease(b)) * (1 + 0.12 * Math.sin(t * 40)), 0.2 + 0.8 * b, c01(b * 5));
-      if (tick(m, 'in', t, 0.07)) { const w = Math.random() * TAU, r = rnd(10, 20), c = Math.cos(w), s = Math.sin(w); awk.puff(A.x + c * r, g + rnd(0.5, 3), A.z + s * r, -c * r * 2.6, rnd(4, 10), -s * r * 2.6, 1, rnd(2, 3.4), 0.55, 0, 0.9, 3); awk.streak(V(A.x + c * r * 0.6, orb.y + rnd(-4, 4), A.z + s * r * 0.6), V(-c, 0, -s), rnd(6, 12), 0.22, 0.25, m.in % 2 ? 0xa35cff : 0xffffff); if (m.in % 4 === 0) W.wave(orb, UP, 9, 1.5, 0.35, 0xb88aff); }
+  // ---- he folds up round it, and you leave him there, a dot in the middle of the square ----
+  if (t < TU) {
+    A.copy(o0); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw; const b = seg(t, 0.7, TO), dr = drained(j * (1 + 2 * b)); a.override = keys(t, [[0, REST], [0.28, dr], [TO, dr], [TO + 0.16, roarOut(j * 2), snap], [TA + 0.1, roarOut(j * 2)], [TH - 0.12, point], [TU, point]]);
+    if (once('fold')) { ctx.hud(false); ctx.say('charge', 1, 0.45); fx.cracks(A, 1.2); } ctx.dim(0.42 * b * (1 - seg(t, TH, TU)));
+    if (t > 0.8 && t < TO) { const o = V(A.x, A.y + 3.4, A.z); if (tick(m, 'in', t, 0.05)) { const w = Math.random() * TAU, r = rnd(16, 34), c = Math.cos(w), s = Math.sin(w); awk.puff(A.x + c * r, g + rnd(1, 4), A.z + s * r, -c * r * 2.4, rnd(2, 8), -s * r * 2.4, 2, rnd(4, 7), 0.55, 0, 0.9, 2); awk.streak(V(A.x + c * r * 0.6, g + rnd(1, 8), A.z + s * r * 0.6), V(-c, 0, -s), rnd(12, 24), 0.6, 0.22, m.in % 2 ? 0xa35cff : 0xffffff); if (m.in % 4 === 0) W.wave(V(A.x, g + 1, A.z), UP, 22, 2, 0.4, 0xb88aff); } awk.puff(o.x + rnd(-1, 1), o.y, o.z + rnd(-1, 1), 0, 5, 0, 1.4, 3, 0.35, 0, 0.5, 2); }
+    if (t > TO && once('burst')) {               // a white ring, a purple burst, and it is loose
+      const c = V(A.x, g + 5, A.z); brt.spark(c, 30, 0.34, [0x7a3cff, 0xb48cff, 0xffffff], { grow: 0.6 }); W.wave(V(A.x, g + 2, A.z), UP, 5, 30, 0.5, 0xffffff, { thick: 0.34 }); W.wave(V(A.x, g + 4, A.z), UP, 4, 58, 0.8, 0xffffff); W.wave(V(A.x, g + 3, A.z), UP, 3, 46, 0.85, 0x6a4dff, { wait: 0.08, thick: 0.3 }); fx.ring(A, 44, 0.5, 0xffffff); mfx.shock(A, 110, 1, 0xd9ccff); mfx.blast(A, 46, 0xc9a8ff); brt.ball(c, 15, 0.5, 1); brt.floorLight(A, 46, TU - TO + 0.5); awk.billow(A, 18, 10, 52, 15, 1.5, 0, 8, 0.9); awk.billow(A, 12, 6, 30, 12, 1.2, 1, 12, 0.8); awk.rocks(A, 30, 46, 2); fx.debris(A, 24, 1.6); fx.cracks(A, 3); ctx.flash(0.5); ctx.shake(2); ctx.say('slam', 1, 0.6); ctx.say('roar', 1, 0.6); splash(a, A, 18, 8, T, ctx);
     }
-    if (t > TO) {
-      if (once('burst')) {                       // a white ring, then everything purple at once
-        fx.ring(A, 20, 0.4, 0xffffff); mfx.shock(A, 46, 0.7, 0xffffff); mfx.blast(A, 26, 0xc9a8ff); W.wave(V(A.x, g + 1, A.z), UP, 3, 30, 0.6, 0xffffff); W.wave(V(A.x, g + 1.4, A.z), UP, 2, 22, 0.65, 0x8a4dff, { wait: 0.06 }); brt.shell(V(A.x, g + 4, A.z), 20, 0.5, 1); brt.shell(V(A.x, g + 2, A.z), 11, 0.75, 1); brt.ball(V(A.x, g + 3, A.z), 12, 0.6, 1); brt.wall(A, 17, 11, 1.3, 1); awk.star(V(A.x, g + 5, A.z), 24, 0.35, 0x7a30ff); awk.wheel(V(A.x, g + 5, A.z), 30, 0.8, 0x9a5cff, 0.4); awk.billow(A, 16, 6, 30, 8, 1.4, 0, 4, 0.9); crater(A, g, 1.2, ctx, true); awk.rocks(A, 22, 34, 1.2); ctx.flash(0.6); ctx.shake(1.8); ctx.say('slam', 1, 0.6); ctx.say('roar', 1, 0.65); splash(a, A, 14, 8, T, ctx);
-      }
-      ctx.shake(0.4); if (tick(m, 'cl', t, 0.07)) { const p = m.P; fx.big.dust(V(p.x, g, p.z), 2, 2, 10, 3.4); awk.puff(p.x, g + 1.5, p.z, rnd(-9, 9), rnd(2, 8), rnd(-9, 9), 2, rnd(4, 6.5), 0.8, m.cl % 3 ? 0 : 1, 0.9, 1); if (m.cl % 4 === 0) { fx.cracks(V(p.x, g, p.z), 1.3); W.wave(V(A.x, g + 1 + m.cl % 5, A.z), UP, 4, 20, 0.5, m.cl % 8 ? 0x9a4dff : 0xffffff); } } if (t > TO + 0.5 && once('wall2')) brt.wall(A, 22, 8, 0.9, 1);
+    if (t > TO && t < TH) {                      // smoke pours off it, light runs round the pit
+      ctx.shake(0.45); if (tick(m, 'cl', t, 0.035)) { const p = m.P, i = m.cl; awk.puff(p.x + rnd(-5, 5), p.y + rnd(-5, 3), p.z + rnd(-5, 5), -m.D.x * 12 + rnd(-8, 8), rnd(-2, 8), -m.D.z * 12 + rnd(-8, 8), 6, rnd(11, 18), 0.8, i % 4 ? 0 : 1, 0.75, 1); if (i % 7 === 0) { W.wave(V(A.x, g + 2 + i % 5, A.z), UP, 20, 48, 0.6, i % 2 ? 0x5a50ff : 0xffffff, { thick: 0.16 }); brt.arc(V(A.x, g + 4, A.z), rnd(26, 44), 0.5, i, rnd(-0.15, 0.15), rnd(-0.15, 0.15), i % 3 ? 1 : 2); } if (i % 5 === 0) { const w = i; fx.burst(at(Math.cos(w) * 12, 2, Math.sin(w) * 12), 6, 30, 0xb48cff, 18); } } if (t > TA - 0.2 && once('in2')) { ctx.say('roar', 1, 0.8); ctx.say('dash', 1, 0.4); }
+      if (t > TA && tick(m, 'fly', t, 0.05)) { awk.streak(V(m.P.x + rnd(-16, 16), m.P.y + rnd(-10, 14), m.P.z + rnd(-16, 16)), m.D, rnd(30, 56), rnd(0.4, 0.9), 0.2, m.fly % 2 ? 0xffffff : 0xa35cff); }
     }
-    const k = ease(seg(t, TL - 0.25, TO)); film(ctx, m, 'lift', at(lerp(-11, -15, k), lerp(5, 48, k), 2 * sd * (1 - k)), V(A.x + f.x * 3 * k, g + lerp(3, 1, k), A.z + f.z * 3 * k), lerp(62, 66, k), 12); return false;
+    if (t > TH && once('snatch')) {
+      const p = V(X.x, g + 5, X.z); ctx.hit(T, 8, true, a); ctx.hitstop(0.16); ctx.impact(); ctx.shake(2.6); ctx.flash(0.5); brt.spark(p, 34, 0.34, [0x6a2cff, 0xb48cff, 0xffffff]); brt.ball(p, 24, 0.75, 1, 1.5); brt.shell(p, 30, 0.5, 1); brt.wall(X, 30, 26, 0.9, 1); awk.dome(p, 42, 0.8, 0xe8e0ff); mfx.blast(X, 40, 0xd9c2ff); mfx.shock(X, 110, 0.9, 0xe2ccff); W.wave(p, UP, 6, 60, 0.7, 0xffffff, { thick: 0.3 }); awk.billow(X, 20, 14, 56, 17, 1.5, 0, 14, 0.9); awk.billow(X, 12, 8, 30, 12, 1.4, 2, 12, 0.9); fx.debris(X, 34, 2); fx.cracks(X, 3.4); awk.rocks(X, 50, 60, 2.6); fx.burst(p, 60, 60, HOT, 24); ctx.say('heavy', 1, 0.5); ctx.say('slam', 1, 0.6); ctx.say('ko', 0.8, 0.6); splash(a, X, 18, 12, T, ctx);
+    }
+    wide(ease(seg(t, 0.3, 1.05))); return false;
   }
-  ctx.dim(t < TQ - 0.5 ? 0.45 : 0);
-  // ---- over his shoulder and straight into them ----
-  if (t < TH) {
-    if (once('go')) { ctx.say('roar', 1, 0.85); ctx.say('dash', 1, 0.5); } const u = seg(t, TA, TH), q = ease(seg(t, TA, TA + 0.2)); A.copy(o0); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw; a.override = blend(roarOut(j), point, ease(seg(u, 0.35, 0.6)));
-    if (tick(m, 'tr', t, 0.05)) { const p = m.P; awk.puff(p.x, p.y, p.z, rnd(-7, 7), rnd(-3, 5), rnd(-7, 7), 2, rnd(4, 7), 0.7, m.tr % 3 ? 0 : 1, 0.85, 0); if (m.tr % 3 === 0) W.wave(p.clone(), m.D, 3, 11, 0.36, m.tr % 2 ? 0xffffff : 0x9a4dff); } ctx.shake(0.4 + 0.5 * u);
-    film(ctx, m, 'over', at(lerp(-21, -15, q), lerp(17, 9.5, u), 6 * sd), at(lerp(4, m.d * 0.8, ease(u)), lerp(7, 4, u)), 72, 12, 0.05 * sd); return false;
+  // ---- it goes up like a spear, and he goes after it ----
+  if (t < TS) {
+    ctx.dim(0); T.f.root.visible = false; const u = seg(t, TF + 0.18, TS); if (once('spear')) { const p = V(X.x, g + 4, X.z); awk.column(X, 5, 190, 0.5, 0x7a3cff); brt.spark(p, 20, 0.25, [0x5a1cff, 0xc8a8ff, 0xffffff]); W.wave(p, UP, 5, 50, 0.6, 0xb48cff); ctx.say('rise', 1, 0.5); ctx.say('dash', 1, 0.5); ctx.shake(1.4); }
+    A.copy(o0); A.y = lerp(ctx.ground(o0.x, o0.z), C.y * 0.6, pull(u)); a.yaw = m.yaw; a.override = keys(t, [[TU, point], [TU + 0.25, coilUp], [TF + 0.16, coilUp], [TF + 0.26, fistUp(0), snap]]);
+    if (u > 0 && once('after')) { mfx.blast(A, 30, 0xffffff); mfx.shock(A, 60, 0.6, 0xffffff); fx.debris(A, 18, 1.5); awk.column(A, 4, 150, 0.5, 0xffffff); awk.billow(A, 12, 5, 26, 8, 1, 5, 6, 0.9); ctx.say('rise', 1, 0.8); ctx.say('slam', 0.9, 1.2); ctx.flash(0.5); ctx.shake(1.4); } if (u > 0) brt.wind(V(A.x, A.y - 30, A.z), V(A.x, A.y + 50, A.z), 9, 1, 0.5, 2);
+    if (t < TF - 0.06) wide(1); else if (t < TF + 0.2) { const c = chest(a, 0.4); film(ctx, m, 'face', V(c.x + f.x * 2.6 + f.z * 1.1 * sd, c.y + 0.6, c.z + f.z * 2.6 - f.x * 1.1 * sd), V(c.x, c.y + 1, c.z), 58, 18, -0.3 * sd); } else film(ctx, m, 'gone', V(A.x + f.x * 5, A.y - 2.5, A.z + f.z * 5), V(A.x, A.y + 5, A.z), 78, 30, -0.2 * sd); return false;
   }
-  // ---- gone, up, with them in its teeth. He goes after it ----
-  if (t < TQ) {
-    if (once('snatch')) { const p = V(X.x, g + 3, X.z); ctx.hit(T, 8, true, a); ctx.hitstop(0.14); ctx.impact(); ctx.shake(1.8); ctx.flash(0.4); awk.star(p, 17, 0.28, 0x7a30ff); brt.ball(p, 11, 0.6, 1, 1.6); brt.shell(p, 14, 0.6, 1); brt.wall(X, 11, 13, 0.8, 1); mfx.blast(X, 22, 0xd9c2ff); mfx.shock(X, 40, 0.6, 0xe2ccff); awk.billow(X, 12, 6, 24, 8, 1.2, 0, 8, 0.9); fx.debris(X, 20, 1.4); fx.cracks(X, 2); awk.rocks(X, 18, 36, 1.2); fx.burst(p, 40, 40, HOT, 18); ctx.say('heavy', 1, 0.6); ctx.say('slam', 1, 0.8); splash(a, X, 14, 12, T, ctx); }
-    const u = seg(t, TH + 0.25, TS), y = lerp(g, C.y, u * u * 0.5 + u * 0.5); if (u > 0 && once('after')) { mfx.blast(A, 18, 0xd9c2ff); fx.debris(A, 14, 1.2); awk.column(A, 3, 90, 0.5, 0xb48cff); ctx.say('rise', 1, 0.7); }
-    if (t < TS) { A.set(lerp(o0.x, C.x, ease(u)), y, lerp(o0.z, C.z, ease(u))); a.yaw = m.yaw; a.override = blend(point, soar(0.1 * Math.sin(t * 9)), ease(seg(t, TH + 0.15, TH + 0.35))); }
-    else { A.set(C.x, C.y + 0.7 * Math.sin(t * 2.6), C.z); a.yaw = m.yaw + lerp(0.5, -0.3, seg(t, TS, TQ)) * sd; a.override = blend(soar(0.08 * Math.sin(t * 4)), tucked(j * 2), ease(seg(t, TC - 0.1, TC + 0.2))); }
-    const mid = V(A.x, A.y + 3.2, A.z), P = m.P;
-    if (t < TQ - 0.5 && tick(m, 'sk', t, 0.06)) { awk.puff(P.x, P.y, P.z, rnd(-5, 5), rnd(-5, 3), rnd(-5, 5), 2, rnd(3.5, 6), 0.8, m.sk % 3 ? 0 : 5, 0.8, 0); if (t < TS) awk.streak(V(P.x + rnd(-9, 9), P.y + rnd(-9, 9), P.z + rnd(-9, 9)), m.D, rnd(14, 26), rnd(0.2, 0.4), 0.22, m.sk % 2 ? 0xa35cff : 0xffffff); }
+  // ---- up there. He just hangs, and it winds round behind him ----
+  if (t < TJ) {
+    const c1 = ease(seg(t, TC - 0.05, TC + 0.25)), mid = V(C.x, C.y + 3.2, C.z), P = m.P; A.set(C.x, C.y + 0.7 * Math.sin(t * 2.6), C.z); a.spinX = 0; a.yaw = face(C, C.clone().add(look0)) + lerp(1.1, 0.15, ease(seg(t, TS, TC))); a.override = blend(soar(0.1 * Math.sin(t * 4)), tucked(j * 2), c1);
+    if (once('sky')) { ctx.flash(0.25); ctx.say('roar', 0.9, 0.7); } if (tick(m, 'sk', t, 0.05) && t < TC) awk.puff(P.x, P.y, P.z, rnd(-5, 5), rnd(-5, 3), rnd(-5, 5), 4, rnd(8, 12), 0.7, m.sk % 3 ? 0 : 5, 0.6, 0);
     if (t > TC) {                                // all of it into one point
-      const q = seg(t, TC, TQ); if (once('load')) { ctx.hit(T, 8, true, a); awk.star(mid, 34, 0.4, 0xff8a20); brt.ball(mid, 9, 0.4, 0); brt.shell(mid, 12, 0.45, 0); W.wave(mid, f, 3, 28, 0.6, 0xffffff); fx.burst(mid, 50, 44, EMBER, 0); ctx.flash(0.8); ctx.shake(1.4); ctx.hitstop(0.1); ctx.say('slam', 1, 1.1); ctx.say('charge', 1, 0.6); }
-      brt.comet(mid, UP, 2.6 + q, 0.75, 0.9); brt.core(chest(a, 1.1), 2.2 + 1.6 * q, 1, 1); ctx.shake(0.4 + q); if (t < TQ - 0.4) embers(ctx, dt, mid, 60, 3, 4, 3);
-      if (tick(m, 'lr', t, 0.09)) { W.wave(mid, V(Math.sin(m.lr * 2.4) * 0.6, 0.9, Math.cos(m.lr * 2.4) * 0.6), 14, 2.5, 0.4, m.lr % 2 ? 0xff5a2a : 0xffffff, { thick: 0.2 }); const w = Math.random() * TAU, n = V(Math.cos(w), rnd(-1, 1), Math.sin(w)).normalize(); awk.streak(mid.clone().addScaledVector(n, 9), n.negate(), 10, 0.35, 0.25, m.lr % 2 ? 0xff7a30 : 0xffffff); }
+      const q = seg(t, TC, TJ), bh = mid.clone().addScaledVector(look0, -5); if (once('load')) { ctx.hit(T, 8, true, a); brt.spark(bh, 34, 0.3, [0xff8a14, 0xffffff, 0xffffff], { behind: true }); brt.spark(bh, 46, 0.2, [0xffb030, 0xffe9b0, 0xffffff], { behind: true, roll: 2 }); W.wave(mid, look0, 3, 34, 0.6, 0xffffff); fx.burst(mid, 50, 44, EMBER, 0); ctx.flash(0.75); ctx.shake(1.8); ctx.hitstop(0.1); ctx.say('slam', 1, 1.1); ctx.say('charge', 1, 0.6); }
+      if (t > TC + 0.15) brt.sign(mid.clone().addScaledVector(look0, -4).add(V(0, 5, 0)), 7, 0.9 * seg(t, TC + 0.15, TC + 0.4)); if (t > TC + 0.1 && t < TC + 0.5 && once('orb')) brt.shell(mid, 6.5, 0.5); brt.core(chest(a, 1), 1.7 + q, 1, 1); ctx.shake(0.4 + q); embers(ctx, dt, mid, 60, 2.4, 4, 2.6);
+      if (t < TJ - 0.25 && tick(m, 'lr', t, 0.07)) { const w = m.lr * 2.4, v = V(Math.cos(w), Math.sin(w), 0), p = mid.clone().addScaledVector(look0, -7).addScaledVector(ringX, v.x * 5).addScaledVector(ringY, v.y * 5); awk.puff(p.x, p.y, p.z, ringX.x * v.x * 14, v.y * 12, ringX.z * v.x * 14, 5, rnd(10, 15), 0.6, 3, 0.95, 0); W.wave(mid, look0, 14, 3, 0.4, m.lr % 3 ? 0xffffff : 0xff5a2a, { thick: 0.12 }); }
     }
-    if (t < TH + 0.42) film(ctx, m, 'snatch', V(X.x - f.x * 14 + f.z * 17 * sd, g + 2.4, X.z - f.z * 14 - f.x * 17 * sd), V(X.x + f.x * 4, g + lerp(4, 16, seg(t, TH, TH + 0.42)), X.z + f.z * 4), 70, 16, -0.07 * sd);
-    else if (t < TS + 0.1) film(ctx, m, 'climb', V(C.x + f.x * 24 + f.z * 12 * sd, Math.max(g + 8, P.y - 24), C.z + f.z * 24 - f.x * 12 * sd), V(P.x, P.y + 2, P.z), 66, 11, 0.12 * sd);
-    else { const u2 = seg(t, TS + 0.1, TQ), w = lerp(0.75, -0.25, ease(u2)) * sd, r = lerp(30, 20, ease(seg(t, TC, TQ))); film(ctx, m, 'coil', V(A.x + (f.x * Math.cos(w) + f.z * Math.sin(w)) * r, A.y - lerp(7, 3, u2), A.z + (f.z * Math.cos(w) - f.x * Math.sin(w)) * r), V(A.x, A.y + 3.2, A.z), 60, 14, lerp(-0.1, 0.1, u2) * sd); }
+    const k = ease(seg(t, TS, TC)), r = t < TC ? lerp(42, 14, k) : lerp(16, 13, seg(t, TC, TJ)); film(ctx, m, 'coil', mid.clone().addScaledVector(look0, r).addScaledVector(ringX, 2 * sd * (1 - k)), mid.clone().add(V(0, lerp(4, 0.6, k), 0)), lerp(66, 62, k), t < TS + 0.06 ? 99 : 11, lerp(-0.2, 0.06, k) * sd); return false;
+  }
+  // ---- its jaws close over him, and for a second it is only ink ----
+  if (t < TW) {
+    const n = t < TI ? -1 : t < I1 ? 0 : t < I2 ? 1 : t < I3 ? 2 : t < I4 ? 3 : t < I5 ? 4 : 5, R = 5, hd = ct(0, 14), dd = f, mid = V(C.x, C.y + 3.2, C.z); T.f.root.visible = false; T.pos.copy(ct(-30, 0));
+    const loc = (x, y, z) => V(hd.x + f.x * z * R + f.z * x * R, hd.y + y * R, hd.z + f.z * z * R - f.x * x * R);
+    if (once('jaws')) { const tail = []; for (let i = 0; i < 70; i++) tail.push(ct(-6 - i * 2, 14 + Math.sin(i * 0.2) * 9 + i * 0.5, Math.sin(i * 0.16) * 16)); D.start(tail); D.drawn(1); ctx.say('roar', 1, 0.6); ctx.shake(1.5); }
+    const open = n < 0 ? ease(seg(t, TJ, TI)) : n === 2 ? 0.3 : n === 3 ? 0.18 : 0.3 + 0.9 * ease(seg(t, n === 0 ? TI : I4, (n === 0 ? TI : I4) + 0.16));
+    if (n < 0) { D.set(ct(-5.5, 11.5), V(f.x, -0.5, f.z).normalize(), 5.4, open, 1, 1, 0.8); A.copy(C); a.yaw = m.yaw; a.override = keys(t, [[TJ, tucked(j)], [TI - 0.12, overhead], [TI, smash(0), snap]]); const h = hand(a); if (tick(m, 'bs', t, 0.09)) brt.spark(h, lerp(2, 6.5, seg(t, TJ, TI)), 0.14, [0xff3a10, 0xff9a26, 0xfff0c0]); film(ctx, m, 'jaws', ct(16, -1, 6 * sd), ct(-1, 7), 68, 18, 0.12 * sd); return false; }
+    D.set(hd, dd, R, open, 1, 1, 0); A.copy(ct(-60, -40)); a.override = tucked(0); if (n === 1) ctx.back(2, C, 400); else ctx.back(n === 5 ? 3 : 2, hd, 150);
+    if (once('ink' + n)) { ctx.say(['heavy', 'slam', 'hit', 'heavy', 'roar', 'heavy'][n], 1, [0.7, 1.2, 0.6, 1, 0.65, 0.5][n]); ctx.shake(0.6); if (n === 1) ctx.grade(11, 1, 60, { snap: true, p: 0, at: { x: 0.5, y: 0.5 } }); else if (n === 5) ctx.grade(4, 1, 60, { snap: true, p: 2, seed: 5 }); else ctx.grade(5, 1, 60, { snap: true, p: 1.9, seed: [4, 0, 17, 23, 31][n] }); }
+    if (n === 1) ctx.grade(11, 1, 60, { p: out(seg(t, I1, I1 + 0.14)) }); const z = (p0, p1) => lerp(p0, p1, seg(t, TI + n * 0.2, TI + n * 0.2 + 0.2));
+    if (n === 0) film(ctx, m, 'i0', loc(2.9 * sd, 1, z(5, 4.5)), loc(0.2 * sd, 0.2, 1), 48, 40, 0.5 * sd);
+    else if (n === 2) film(ctx, m, 'i2', loc(5.5 * sd, 2.2, z(6.8, 6)), loc(-0.4 * sd, 0.4, 0), 44, 40, 0.35 * sd);
+    else if (n === 3) film(ctx, m, 'i3', loc(z(3.1, 2.8) * sd, 0.9, 2.5), loc(0.2 * sd, 0.3, 1.1), 50, 40, -0.22 * sd);
+    else if (n === 4) film(ctx, m, 'i4', loc(z(1.7, 1.3) * sd, -0.1, z(4.6, 3.9)), loc(0, 0, 1.2), 58, 40, 0.1 * sd);
+    else if (n === 5) film(ctx, m, 'i5', loc(4.4 * sd, 1, 4.6), loc(0, 0.1, 0.6), 48, 40, 0.3 * sd);
     return false;
   }
-  // ---- for a second it is only a drawing ----
-  if (t < TD) {
-    const hd = ct(0, 26), n = t < Q2 ? 0 : t < Q3 ? 1 : t < Q4 ? 2 : 3; if (once('ink')) { const tail = []; for (let i = 0; i < 90; i++) tail.push(ct(-4 - i * 0.9, 26 + Math.sin(i * 0.13) * 5, Math.sin(i * 0.09) * 9)); D.start(tail); T.f.root.visible = false; }
-    const loc = (x, y, z) => V(hd.x + f.x * z * S + f.z * x * S, hd.y + y * S, hd.z + f.z * z * S - f.x * x * S); D.set(hd, f, S, 0.12 + (n < 2 ? 0 : 1.05 * ease(seg(t, Q3 - 0.05, Q3 + 0.28))), 1, 1, n < 2 ? 0.3 : 0.8);
-    A.copy(C); a.yaw = m.yaw; a.override = tucked(j); T.pos.copy(ct(-30, 0));
-    if (once('ink' + n)) { ctx.say(n === 2 ? 'roar' : 'heavy', 1, [0.7, 1.1, 0.6, 0.9][n]); ctx.shake(0.5); }
-    if (n === 0) { ctx.grade(5, 1, 60, { snap: true, p: 0.25 + 1.2 * seg(t, TQ, Q2) }); film(ctx, m, 'i0', V(A.x + f.x * 5 + f.z * 2 * sd, A.y + 2.8, A.z + f.z * 5 - f.x * 2 * sd), V(A.x, A.y + 3.6, A.z), 46, 30, 0.14 * sd); }
-    else if (n === 1) { const u = seg(t, Q2, Q3); ctx.grade(5, 1, 60, { p: 0.5 + 1.1 * u, seed: 11 }); film(ctx, m, 'i1', loc(lerp(3.1, 2.6, u) * sd, 0.75, lerp(2.3, 1.9, u)), loc(0.5 * sd, 0.42, 0.75), 42, 20, -0.12 * sd); }
-    else if (n === 2) { const u = seg(t, Q3, Q4); ctx.grade(5, 1, 60, { p: 0.8 + 0.9 * u, seed: 23 }); film(ctx, m, 'i2', loc(lerp(1.5, 0.9, u) * sd, -0.1, lerp(5, 3.9, u)), loc(0, 0, 1), 56, 20, 0.1 * sd); }
-    else { if (once('pen')) ctx.grade(4, 1, 60, { snap: true, p: 2, seed: 5 }); film(ctx, m, 'i3', loc(0.9 * sd, 0.1, 4.6), loc(0, 0, 1), 62, 30, 0.22 * sd); }
-    return false;
-  }
-  // ---- down. All three of them ----
+  // ---- down. First you can't tell which way is up ----
+  const dir = V(f.x * 0.45, -1, f.z * 0.45).normalize(), side = V(f.z * sd, 0, -f.x * sd), TOP = E.clone().addScaledVector(dir, -190);
   if (t < TK) {
-    const u = seg(t, TD, TK), k = u * 0.55 + 0.45 * u * u, top = ct(-6, 40), dir = E.clone().sub(top).normalize(), p = top.clone().lerp(E, k), w = t * 9;
-    if (once('dive')) { T.f.root.visible = true; ctx.grade(0, 0, 60, { snap: true }); ctx.flash(0.5); ctx.say('dash', 1, 0.45); ctx.say('roar', 1, 1); const tail = []; for (let i = 0; i < 80; i++) tail.push(top.clone().addScaledVector(dir, -14 - i)); D.start(tail); }
-    const s = V(f.z, 0, -f.x), n = V().crossVectors(dir, s), off = (r, q) => p.clone().addScaledVector(s, Math.cos(q) * r).addScaledVector(n, Math.sin(q) * r); D.set(off(3.4, w).addScaledVector(dir, 5), dir, S, 0.9, 1, 1, 2); A.copy(p); A.y -= H / 2; a.yaw = m.yaw + t * 6; a.spinX = Math.PI * 0.92; a.override = spear(0.08 * Math.sin(t * 32)); T.pos.copy(p).addScaledVector(dir, 4.6); T.pos.y -= H / 2; T.spinX = 1.5; T.yaw = a.yaw; T.override = limp;
-    brt.comet(p.clone().addScaledVector(dir, 3), dir, 4.6, 1.6); brt.tunnel(p.clone().addScaledVector(dir, -26), p.clone().addScaledVector(dir, 80), 12, 1, 0, 0.42, 1.4); if (tick(m, 'dv', t, 0.05)) { awk.streak(off(rnd(4, 9), rnd(0, 6)).addScaledVector(dir, rnd(-8, 16)), dir, rnd(16, 34), rnd(0.25, 0.6), 0.18, [0x3a7aff, 0xffffff, 0xff7a30][m.dv % 3]); if (m.dv % 3 === 0) W.wave(p.clone().addScaledVector(dir, 10), dir, 3, 11, 0.3, m.dv % 2 ? 0xffffff : 0x3a7aff); } if (u > 0.45 && once('rays')) awk.rays(E, (TK - TD) * 0.6, 0xff4a20); ctx.shake(0.5 + 0.7 * u);
-    film(ctx, m, 'dive', p.clone().addScaledVector(dir, lerp(-16, -20, u)).addScaledVector(s, 3 * sd), p.clone().addScaledVector(dir, 16), lerp(72, 92, u), 40, 1.5 * u * sd); return false;
+    const v = seg(t, TW, TK), c = TOP.clone().addScaledVector(dir, 180 * (v * 0.65 + 0.35 * v * v)), w = t * 13, fire = t < TD; if (once('fall')) { D.hide(); T.f.root.visible = true; ctx.grade(14, 1, 60, { snap: true }); ctx.flash(0.4); ctx.say('dash', 1, 0.45); ctx.say('roar', 1, 1); }
+    A.copy(c); A.y -= H / 2; T.pos.copy(c).addScaledVector(dir, 4.6); T.pos.y -= H / 2; T.yaw = m.yaw + Math.PI; T.override = limp; ctx.shake(0.6 + 0.6 * v); a.yaw = m.yaw;
+    if (fire) { a.spinX = w; T.spinX = -w * 0.8; a.override = tucked(0.3 * Math.sin(w)); T.pos.addScaledVector(side, 4); brt.tunnel(c.clone().addScaledVector(dir, -30), c.clone().addScaledVector(dir, 44), 11, 1, 0, 0.3, 2.6);  const k = seg(t, TW, TD); film(ctx, m, 'tumble', c.clone().addScaledVector(side, lerp(9, 7, k)).addScaledVector(dir, lerp(-4, 5, k)), c, 72, 40, lerp(-0.6, 1, k) * sd); return false; }
+    if (once('red')) { ctx.grade(15, 1, 60, { snap: true, p: 0 }); ctx.say('dash', 1, 0.7); } const k = seg(t, TD, TK); ctx.grade(15, 1, 60, { p: ease(seg(k, 0.3, 0.85)) }); a.spinX = 2.6; T.spinX = 0.9; a.override = smash(0.08 * Math.sin(t * 36)); const fl = hand(a).addScaledVector(dir, 0.8); brt.comet(fl, dir, 2.2, 1.5); if (tick(m, 'bs', t, 0.09)) brt.spark(fl, rnd(4, 6), 0.12, [0xff3a10, 0xff9a26, 0xfff0c0]);
+    brt.tunnel(c.clone().addScaledVector(dir, 26), c.clone().addScaledVector(dir, -110), 15, 1, 0, 0.36, 0.5); brt.wind(c.clone().addScaledVector(dir, 26), c.clone().addScaledVector(dir, -110), 12, 1, 0.6, 0.3); if (tick(m, 'dv', t, 0.03)) { const q = Math.random() * TAU, r = rnd(5, 11), n = V().crossVectors(dir, side); awk.streak(c.clone().addScaledVector(side, Math.cos(q) * r).addScaledVector(n, Math.sin(q) * r).addScaledVector(dir, rnd(-22, 14)), dir, rnd(22, 46), rnd(0.25, 0.7), 0.16, [0xffffff, 0xff5a2a, 0xff3a4a, 0xb48cff][m.dv % 4]); }
+    film(ctx, m, 'dive', c.clone().addScaledVector(dir, lerp(24, 11, k)).addScaledVector(side, 2.4).add(V(f.x * 3, 3, f.z * 3)), c.clone().addScaledVector(dir, -2), lerp(70, 78, k), 40, lerp(0.3, -0.15, k) * sd); return false;
   }
   a.spinX = 0; a.yaw = m.yaw; A.copy(et(-2.4)); A.y = ctx.ground(A.x, A.z) + (t > TX ? 0.35 * (1 - ease(seg(t, TE - 0.6, TE - 0.1))) : 0);
-  if (t < TX) {                                  // nothing. One red line
-    if (once('black')) { ctx.say('charge', 0.9, 0.35); D.hide(); } a.override = planted(0); T.pos.copy(et(0.8, 0.1)); T.spinX = 1.5; T.override = limp;
-    if (t < TX - 0.07) ctx.grade(6, 1, 60, { snap: true, p: Math.min(1, seg(t, TK, TK + 0.16) * 1.2) * (1 - seg(t, TX - 0.18, TX - 0.08)) }); else if (once('sil')) { brt.ball(et(6, 4), 14, 0.5); awk.fan(E, 26, 0.5); ctx.grade(4, 1, 60, { snap: true, p: 1 }); }
-    film(ctx, m, 'hit', et(-44, 17, 30 * sd), et(2, 10), 72, 30); return false;
+  if (t < TX) {                                  // nothing. One red line, and something coming down
+    if (once('black')) ctx.say('charge', 0.9, 0.35); a.override = spent(0); T.pos.copy(et(0.8, 0.1)); T.spinX = 1.5; T.override = limp;
+    if (t >= TX - 0.12) ctx.back(1, E, 190);
+    if (t < TX - 0.12) ctx.grade(6, 1, 60, { snap: true, p: Math.min(1, seg(t, TK, TK + 0.1) * 1.2) }); else if (once('sil')) { awk.rocks(E, 50, 90, 8); brt.ball(et(0, 6), 18, 0.3); ctx.grade(14, 1, 60, { snap: true }); ctx.say('hit', 1, 0.5); }
+    film(ctx, m, 'hit', et(-60, 44, 46 * sd), et(2, 10), 64, 30, 0.04 * sd); return false;
   }
   if (once('blow')) {
-    const c = et(0, 5); ctx.hit(T, 74, true, a); T.pos.copy(et(3, 1)); fling(a, T, f, 120, 56, 3.4, ctx); T.f.flash(); ctx.slam(V(E.x, 0, E.z), 10, 1.8, true); mfx.shock(E, 40, 0.6, 0xffffff); fx.ring(E, 42, 0.5, 0xffffff); fx.debris(E, 30, 1.6); fx.big.dust(E, 14, 12, 26, 7); ctx.impact(); brt.breakFloor(E, 17, 8.5, A);      // the whole floor comes up, so no hole in it brt.ball(c, 30, 1.35, 0, 1.5); brt.ball(et(0, 14), 21, 1.3, 0, 2.2); brt.ball(et(0, 2), 38, 1.2, 0, 0.7); brt.wall(E, 28, 34, 1.9); brt.wall(E, 42, 20, 2.1); brt.shell(et(0, 10), 40, 1.1); brt.shell(et(0, 14), 26, 1.2, 1); awk.column(E, 12, 150, 1.1, 0xff7a40); awk.star(et(0, 10), 60, 0.5, RED); awk.dome(et(0, 2), 62, 1, 0xffd0b0); awk.dome(et(0, 2), 40, 0.8, 0xffffff); awk.wheel(et(0, 8), 64, 1.1, 0xff9a50, 0.14); awk.rocks(E, 56, 62, 2, V(-f.x + f.z * 0.7 * sd, 0, -f.z - f.x * 0.7 * sd)); W.wave(et(0, 1.5), UP, 5, 60, 0.9, 0xffffff); W.wave(et(0, 2), UP, 4, 46, 0.95, 0xff5a14, { wait: 0.06 }); W.wave(et(0, 2.5), UP, 3, 34, 1, 0x9a4dff, { wait: 0.12 });
-    awk.billow(E, 18, 16, 46, 14, 2, 4, 12, 0.95); awk.billow(E, 12, 10, 26, 12, 2.2, 3, 11, 0.85); fx.burst(c, 70, 70, EMBER, 26); fx.burst(c, 40, 50, PALE, 16); mfx.shock(E, 90, 1.1, 0xffd0a0); splash(a, E, 34, 30, T, ctx); ctx.grade(2, 0, 30, { snap: true }); ctx.grade(2, 0.72, 2.2); ctx.flash(1); ctx.shake(3.4); ctx.hitstop(0.12); ctx.slowmo(0.6, 0.4); ctx.say('slam', 1, 0.42); ctx.say('heavy', 1, 0.4); ctx.say('ko', 1, 0.45); ctx.say('roar', 1, 0.55);
+    const c = et(0, 6); ctx.grade(0, 0, 60, { snap: true }); ctx.hit(T, 74, true, a); T.pos.copy(et(3, 1)); fling(a, T, f, 120, 56, 3.4, ctx); T.f.flash(); ctx.slam(V(E.x, 0, E.z), 10, 2.4, true); brt.breakFloor(E, 10, m.yaw + 0.4); brt.spark(et(0, 12), 70, 0.35, [0xff5a14, 0xffb050, 0xffffff], { grow: 0.6 }); brt.pillar(E, 27, 92, 1.5, 0xffa02a); brt.pillar(E, 18, 130, 1.3, 0xffd24a); brt.wall(E, 44, 34, 1.7); brt.wall(E, 62, 24, 1.9); brt.ball(et(-10, 8, -34 * sd), 17, 0.8, 0, 1.5); brt.ball(et(32, 7, 4 * sd), 17, 0.9, 0, 1.4);
+    awk.column(E, 12, 220, 1, 0xffe0b0); awk.star(et(0, 10), 80, 0.45, RED); awk.dome(et(0, 2), 80, 1, 0xffd0b0); awk.wheel(et(0, 5), 90, 1.3, 0xffffff, 0.1); awk.rocks(E, 60, 78, 9); fx.debris(E, 40, 2.2); for (const [r, w, c2] of [[70, 0, 0xffffff], [54, 0.07, 0xffffff], [100, 0.12, 0xffb070], [40, 0.2, 0xffffff]]) W.wave(et(0, 2), UP, 8, r, 1, c2, { wait: w, thick: 0.14 });
+    awk.billow(E, 20, 24, 60, 22, 2.2, 4, 16, 0.95); awk.billow(E, 14, 12, 34, 18, 2.4, 3, 18, 0.85); fx.burst(c, 70, 80, EMBER, 30); fx.burst(c, 40, 60, PALE, 20); mfx.shock(E, 150, 1.3, 0xffd0a0); splash(a, E, 44, 30, T, ctx); ctx.flash(1); ctx.shake(3.8); ctx.hitstop(0.12); ctx.slowmo(0.5, 0.45); ctx.say('slam', 1, 0.42); ctx.say('heavy', 1, 0.4); ctx.say('ko', 1, 0.45); ctx.say('roar', 1, 0.55);
   }
-  if (t > TX + 0.5 && once('boom2')) { brt.ball(et(27, 5, 17), 14, 1.2, 0, 1.6); ctx.say('slam', 0.8, 0.7); ctx.shake(1.2); } if (t > TX + 0.8 && once('boom3')) { brt.ball(et(-26, 5, 18), 12, 1.1, 0, 1.6); ctx.say('slam', 0.6, 0.85); ctx.shake(0.8); }
-  a.override = blend(planted(j * (1 - seg(t, TX, TN))), REST, ease(seg(t, TE - 0.6, TE - 0.1))); if (t < TE - 0.5) embers(ctx, dt, et(rnd(-16, 18), 0.5, rnd(-18, 18)), 34, 4, 8, 5);
-  if (t < TN) { const k = ease(seg(t, TX + 0.2, TN)); film(ctx, m, 'hit', et(lerp(-44, -50, k), lerp(17, 24, k), 30 * sd), et(2, lerp(10, 8, k)), 72, 12, 0.03 * sd); }
-  else if (t < TE - 0.5) { const k = ease(seg(t, TN, TE - 0.5)); if (once('fade')) ctx.grade(2, 0, 1.3); const q = around(A, f); film(ctx, m, 'after', q(lerp(7, 12.5, k), lerp(2.4, 6.5, k), lerp(-5, -7, k)), q(-1.5, lerp(2.2, 2.8, k)), 64, 12); }
+  if (t > TX + 0.25 && once('fog')) ctx.grade(13, 0.8, 3); for (const [i, b, r, q] of [[0, 0.45, 13, [44, 6, 14 * sd]], [1, 0.75, 12, [36, 5, -30 * sd]], [2, 1.05, 14, [2, 5, -46 * sd]]]) if (t > TX + b && once('boom' + i)) { brt.ball(et(...q), r, 0.7, 0, 1.5); brt.wall(et(...q), r * 0.8, 16, 0.9); ctx.say('slam', 0.8 - i * 0.15, 0.6 + i * 0.12); ctx.shake(1.4 - i * 0.3); }
+  a.override = keys(t, [[TX, spent(j)], [TE - 0.7, spent(0)], [TE - 0.1, REST]]); if (t < TE - 0.8) embers(ctx, dt, et(rnd(-26, 26), 1, rnd(-26, 26)), 26, 6, 9, 2.6);
+  if (t < TN) { const k = ease(seg(t, TX + 0.1, TN)); if (t > TN - 0.16 && once('chunk')) ctx.flash(0.6); film(ctx, m, 'hit', et(lerp(-60, -68, k), lerp(44, 50, k), 46 * sd), et(2, 10), lerp(64, 68, k), 12, 0.04 * sd); }
+  else if (t < TE - 0.55) { const k = ease(seg(t, TN, TE - 0.55)); if (t > TN + 0.3 && once('fade')) ctx.grade(13, 0, 1.1); film(ctx, m, 'after', et(lerp(-40, -34, k), lerp(17, 14, k), lerp(16, 10, k) * sd), V(A.x + f.x * 6, A.y + 2, A.z + f.z * 6), 66, 10); }
   else { ctx.cine(null); if (once('clear')) ctx.hud(true); }
-  if (t < TE) return false; finish(a, m); return true;
+  if (t < TE) return false; ctx.hud(true); finish(a, m); return true;
 }
 // nobody near: it still comes out, goes round once and leaves. It stays unlocked for the next try
 function extractMiss(m, a, dt, ctx, once) {
   const { fx, mfx, awk, brt } = ctx, t = m.t, A = a.pos, f = m.f, g = m.g, D = awk.dragon, W = mfx.spin, at = around(V(m.a0.x, g, m.a0.z), f), TO = 0.35, TE = 1.5; A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw;
   if (t > TO) {
-    if (once('g')) { const tail = []; for (let i = 0; i < 30; i++) tail.push(at(-3, -3 - i)); D.start(tail); D.fire(0); mfx.blast(A, 18, 0xc9a8ff); brt.shell(V(A.x, g + 3, A.z), 11, 0.7, 1); brt.wall(A, 8, 7, 0.7, 1); W.wave(V(A.x, g + 1, A.z), UP, 2, 16, 0.5, 0xffffff); W.wave(V(A.x, g + 1.4, A.z), UP, 1.5, 11, 0.55, 0x8a4dff, { wait: 0.05 }); fx.cracks(A, 1.5); ctx.say('roar', 0.9, 0.95); ctx.shake(0.8); }
+    if (once('g')) { const tail = []; for (let i = 0; i < 30; i++) tail.push(at(-3, -3 - i)); D.start(tail); D.drawn(1); mfx.blast(A, 18, 0xc9a8ff); brt.shell(V(A.x, g + 3, A.z), 11, 0.7, 1); brt.wall(A, 8, 7, 0.7, 1); W.wave(V(A.x, g + 1, A.z), UP, 2, 16, 0.5, 0xffffff); W.wave(V(A.x, g + 1.4, A.z), UP, 1.5, 11, 0.55, 0x8a4dff, { wait: 0.05 }); fx.cracks(A, 1.5); ctx.say('roar', 0.9, 0.95); ctx.shake(0.8); }
     const path = (q) => { const u = (q - TO) / (TE - TO), w = 3 + u * 6, r = 5 + 4 * u; return at(Math.cos(w) * r + 30 * u * u * u, 1 + 46 * u * u, Math.sin(w) * r); }; D.set(path(t), path(t + 0.03).sub(path(t - 0.03)).normalize(), 2, 0.5, 1, 1 - seg(t, TE - 0.4, TE), 0.4);
   }
   a.override = t < TO ? blend(REST, drained(0), ease(t / TO)) : blend(roarOut(0), REST, ease(seg(t, TE - 0.3, TE)));

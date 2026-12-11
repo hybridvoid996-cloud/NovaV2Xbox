@@ -106,11 +106,14 @@ const N3 = 'float dh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);
 export class Dragon {
   constructor(scene, low) {
     this.t = 0; this.keep = 0; this.low = low; this.q = V(0, 0, 0); this.hist = [];
-    this.U = { dT: { value: 0 }, dA: { value: 1 }, dHot: { value: 0 }, dFire: { value: 0 } };
+    this.U = { dT: { value: 0 }, dA: { value: 1 }, dHot: { value: 0 }, dFire: { value: 0 }, dCel: { value: 0 }, cA: { value: rgb(0) }, cB: { value: rgb(0) }, cC: { value: rgb(0) }, cI: { value: rgb(0) }, dOut: { value: 0.05 } };
+    // the outline: every part again, inside out and a little fatter, in one dark colour. Only there in the drawn look
+    this.inks = []; const line = (grow) => new THREE.ShaderMaterial({ uniforms: { cI: this.U.cI, g: grow, dA: this.U.dA }, side: THREE.BackSide, vertexShader: 'uniform float g;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*g,1.);}', fragmentShader: 'uniform vec3 cI;uniform float dA;void main(){if(dA<.5)discard;gl_FragColor=vec4(cI,1.);}' });
+    this.inkHead = line({ value: 0.055 }); this.inkBody = line(this.U.dOut); this.ink = (m, to, body) => { const x = new THREE.Mesh(m.geometry, body ? this.inkBody : this.inkHead); x.frustumCulled = false; x.visible = false; x.matrixAutoUpdate = m.matrixAutoUpdate; to.add(x); this.inks.push(x); };
     const root = this.root = new THREE.Group(); root.visible = false; scene.add(root); const head = this.head = new THREE.Group(); root.add(head);
     const skinT = plates(low ? 256 : 512, 14), coatT = coat(low ? 512 : 1024, 24); this.textures = [skinT.map, skinT.normalMap, coatT.map, coatT.normalMap];
-    const skin = this.make({ ...skinT, normalScale: new THREE.Vector2(0.9, 0.9) }, 1), coatM = this.make({ ...coatT }, 1), bone = this.make({ roughness: 0.42, metalness: 0.05 }, 0), hair = this.make({ roughness: 0.6, metalness: 0, side: THREE.DoubleSide }, 2);
-    const add = (geos, mat, to) => { for (const g of geos) for (const k of Object.keys(g.attributes)) if (!KEEP.has(k) && !(mat === hair && k === 'sway')) g.deleteAttribute(k); const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat); m.frustumCulled = false; m.castShadow = !low; to.add(m); return m; };
+    const skin = this.make({ ...skinT, normalScale: new THREE.Vector2(0.9, 0.9) }, 1), coatM = this.make({ ...coatT }, 3), bone = this.make({ roughness: 0.42, metalness: 0.05 }, 0), hair = this.make({ roughness: 0.6, metalness: 0, side: THREE.DoubleSide }, 2);
+    const add = (geos, mat, to) => { for (const g of geos) for (const k of Object.keys(g.attributes)) if (!KEEP.has(k) && !(mat === hair && k === 'sway')) g.deleteAttribute(k); const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat); m.frustumCulled = false; m.castShadow = !low; to.add(m); if (to !== root) this.ink(m, to, false); return m; };
 
     // ---- head ----
     add([paint(loft(UP, -1.9, 3.02, low ? 40 : 64, low ? 48 : 84, sculptUp), headTone)], skin, head);
@@ -160,7 +163,7 @@ export class Dragon {
       const o = j * (SIDE + 1) + i, u = i / SIDE, n = Math.sin(u * TAU); uv[o * 2] = u; uv[o * 2 + 1] = j * this.gap / 5.2; c.copy(VIOLET); if (n > 0) c.lerp(INDIGO, 0.8 * n ** 1.6); else c.lerp(LILAC, sm(0.1, 0.7, -n)); if (n < -0.68) c.copy(BELLY); col.set([c.r, c.g, c.b], o * 3);
       if (j < RN - 1 && i < SIDE) { const a = o, b = a + SIDE + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     }
-    bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.setIndex(idx); const body = this.body = new THREE.Mesh(bg, coatM); body.frustumCulled = false; body.castShadow = !low; root.add(body);
+    bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.setIndex(idx); const body = this.body = new THREE.Mesh(bg, coatM); body.frustumCulled = false; body.castShadow = !low; root.add(body); this.ink(body, root, true);
     // fins down its back: curved blades, tall at the shoulders
     const fin = limb([V(0, -0.15, 0.25), V(0, 0.5, 0), V(0, 0.95, -0.6), V(0, 1.1, -1.35)], (t) => 0.42 * (1 - t) ** 0.8 + 0.003, 8, 8, 1), fw = fin.w; fin.scale(0.28, 1, 1); paint(fin, (x, y, z, i) => lerpC(rgb(0x3a1499), rgb(0xe6c8ff), fw[i] * 1.2));
     this.fins = new THREE.InstancedMesh(fin, bone, RN); this.fins.frustumCulled = false; this.fins.castShadow = !low; this.fins.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(this.fins);
@@ -182,19 +185,31 @@ export class Dragon {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       if (kind === 2) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sway;uniform float dT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat dk=sway*sway;transformed+=vec3(sin(dT*5.+position.z*1.6+position.y*2.),cos(dT*4.3+position.z*1.4+position.x*2.),0.)*dk*.2;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dT,dA,dHot,dFire;' + N3).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(dA<.995&&dn(gl_FragCoord.xy*.05)*.75+dh(floor(gl_FragCoord.xy*.5))*.25>dA*1.02)discard;')
-        .replace('#include <map_fragment>', kind === 1 ? '#include <map_fragment>\ndiffuseColor.a=1.;' : '#include <map_fragment>')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dT,dA,dHot,dFire,dCel;uniform vec3 cA,cB,cC,cI;' + N3).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(dA<.995&&dn(gl_FragCoord.xy*.05)*.75+dh(floor(gl_FragCoord.xy*.5))*.25>dA*1.02)discard;')
+        .replace('#include <map_fragment>', kind & 1 ? '#include <map_fragment>\ndiffuseColor.a=1.;' : '#include <map_fragment>')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float dr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=vec3(.42,.2,1.)*dr*(.55+dHot*1.2);${kind === 1 ? 'float dg=smoothstep(.22,.02,texture2D(map,vMapUv).a);totalEmissiveRadiance+=vec3(.55,.16,1.)*dg*(.35+.5*dn(vMapUv*3.+vec2(0.,dT*1.5))+dHot*1.6);' : ''}${kind === 2 ? 'totalEmissiveRadiance+=diffuseColor.rgb*(.4+dHot*.5);' : ''}totalEmissiveRadiance+=diffuseColor.rgb*(.16+dHot*.3);`)
+        float dr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);totalEmissiveRadiance+=vec3(.42,.2,1.)*dr*(.55+dHot*1.2);${kind & 1 ? 'float dg=smoothstep(.22,.02,texture2D(map,vMapUv).a);totalEmissiveRadiance+=vec3(.55,.16,1.)*dg*(.35+.5*dn(vMapUv*3.+vec2(0.,dT*1.5))+dHot*1.6);' : ''}${kind === 2 ? 'totalEmissiveRadiance+=diffuseColor.rgb*(.4+dHot*.5);' : ''}totalEmissiveRadiance+=diffuseColor.rgb*(.16+dHot*.3);`)
         // made of flame: the same shape, shaded in four flat fire colours that crawl along it
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if(dFire>0.){float fl=dot(gl_FragColor.rgb,vec3(.4,.45,.3))*.9+(dn(gl_FragCoord.xy*.035-vec2(0.,dT*5.))-.5)*.5+dr*.5;vec3 fc=mix(vec3(.3,.0,.0),vec3(.95,.07,.0),smoothstep(.12,.2,fl));fc=mix(fc,vec3(1.,.28,.01),smoothstep(.42,.5,fl));fc=mix(fc,vec3(1.,.72,.2),smoothstep(.78,.86,fl));gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,dFire);}`);
+      // drawn: three flat tones, ink between the scales. This writes the finished colour, so nothing washes it out
+      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if(dCel>0.){vec3 nn=normalize(normal);float li=dot(nn,normalize(vec3(.3,.85,.45)));vec3 q=li>.18?cA:li>-.42?cB:cC;float ik=0.;
+        ${kind === 3 ? `float be=abs(vMapUv.x-.75);vec2 g=vMapUv*vec2(10.,13.);float aa=fwidth(g.x)+fwidth(g.y);
+        if(be<.115){q=mix(cA,vec3(1.),.42);float f=fract(g.y*.8);ik=smoothstep(.1+aa,.1,min(f,1.-f)+.0)+smoothstep(.1,.115,be);if(li<-.3)q=mix(q,cB,.6);}
+        else for(int k=1;k>=0;k--){float r=floor(g.y)-float(k),l=(g.y-r)/2.,x=g.x+.5*mod(r,2.),c=fract(x)-.5,w=l<.3?.56:.56*(1.-pow((l-.3)/.7,1.25));
+          if(abs(c)<w){float d=(w-abs(c))*(l<.3?1.:.85);ik=smoothstep(.085+aa,.085,d);if(c>0.)q=mix(q,cB,.5);if(l>.62)q=mix(q,vec3(1.),.14);if(l<.4)q=mix(q,cC,.55);break;}if(k==0)ik=1.;}` : ''}
+        ${kind === 1 ? 'ik=smoothstep(.34,.14,texture2D(map,vMapUv).a)*.75;vec3 vc=vColor.rgb;if(vc.r>.6&&vc.b>.7)q=mix(q,vec3(1.),.4);if(vc.r>vc.b*1.15)q=cC;' : ''}
+        ${kind === 0 ? 'q=mix(q,vec3(1.,.97,.92),.72);if(vColor.r>vColor.b*1.15)q=cC;' : ''}${kind === 2 ? 'q=mix(cB,mix(cA,vec3(1.),.3),smoothstep(.2,.75,dot(vColor.rgb,vec3(.4))));if(li<-.2)q=mix(q,cC,.5);' : ''}
+        q=mix(q,cI,min(1.,ik));q+=cA*dr*dHot*.35;gl_FragColor.rgb=mix(gl_FragColor.rgb,q,dCel);}`);
     };
     m.customProgramCacheKey = () => 'dragon' + kind; return m;
   }
 
   // tail = points the body starts out along, from the neck back
-  start(tail) { this.len = 1; this.fire(0); this.hist = tail.map((p) => p.clone()); this.root.visible = true; }
+  start(tail) { this.len = 1; this.fire(0); this.drawn(0); this.hist = tail.map((p) => p.clone()); this.root.visible = true; }
+  // 0 = itself, 1 = drawn in purple, 2 = drawn in red
+  drawn(v) { const U = this.U, set = (a, b, c, i) => { [U.cA, U.cB, U.cC, U.cI].forEach((q, n) => q.value.setHex([a, b, c, i][n], THREE.LinearSRGBColorSpace)); }; U.dCel.value = v ? 1 : 0; if (v === 2) set(0xff3a1c, 0xe01208, 0x8c0404, 0x2a0000); else set(0xb59cff, 0x8560f5, 0x4a24b8, 0x14053a); for (const x of this.inks) x.visible = !!v; this.halo.visible = !v; }
   // 1 = made of fire, 0 = itself
   fire(v) { this.U.dFire.value = v; this.halo.material.color.setHex(v ? 0xff4a14 : 0x7a3dff); this.throat.material.color.setHex(v ? 0xffa040 : 0xc26bff); }
   // call every frame it should be on screen. dir = where it looks, jaw 0..1, eye 0..1, a = how solid, hot = how brightly it burns
@@ -202,7 +217,7 @@ export class Dragon {
     this.keep = 0.1; this.root.visible = true; const H = this.head; H.position.copy(pos); this.q.copy(pos).add(dir); H.up.set(0, 1, 0); if (Math.abs(dir.y) > 0.96) H.up.set(-dir.x * Math.sign(dir.y), 0.1, -dir.z * Math.sign(dir.y) - 0.01); H.lookAt(this.q); H.scale.setScalar(scale); this.sc = scale;
     this.jaw.rotation.x = 0.04 + jaw * 0.8; this.U.dA.value = a; this.U.dHot.value = hot;
     const e = eye * a; this.eyeMat.color.setScalar(0.25 + 0.95 * eye); for (const s of this.flare) { s.scale.setScalar(0.6 + 0.6 * e); s.material.opacity = e * 0.5; } this.halo.scale.setScalar(8); this.halo.material.opacity = (0.16 + hot * 0.25) * a; this.throat.scale.setScalar(1.6 + hot * 1.5); this.throat.material.opacity = c01(jaw * 1.2) * (0.35 + Math.min(1, hot) * 0.6) * a;
-    const h = this.hist; if (!h.length || h[0].distanceTo(pos) > 0.35) { h.unshift(pos.clone()); if (h.length > 520) h.pop(); } else h[0].copy(pos); this.laid = false;
+    const h = this.hist; this.U.dOut.value = 0.05 * scale; if (!h.length || h[0].distanceTo(pos) > 0.35 * Math.max(1, scale / 3)) { h.unshift(pos.clone()); if (h.length > 520) h.pop(); } else h[0].copy(pos); this.laid = false;
   }
   hide() { this.root.visible = false; this.hist.length = 0; }
   // where someone stands on it: on top of the head, between the horns. Writes the spot into out, gives back [forward, up]
