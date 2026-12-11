@@ -35,6 +35,19 @@ MAX_DATAGRAM = 1024
 HOST = re.compile(r"(?:[a-z0-9-]{1,63}\.)+qdmux\.roblox\.com\Z")
 
 
+class GameOutgoingQueue(asyncio.Queue):
+    """Bound small-packet bursts by bytes and batch adjacent stream payloads."""
+    def put_frame(self, item, size):
+        if (isinstance(item, bytes) and len(item) >= 5 and item[0] == 2
+                and self._queue):
+            previous, previous_size = self._queue[-1]
+            if (isinstance(previous, bytes) and previous[:5] == item[:5]
+                    and len(previous) + len(item) - 5 <= MAX_FRAME):
+                self._queue[-1] = (previous + item[5:], previous_size + size)
+                return
+        self.put_nowait((item, size))
+
+
 @dataclass
 class Target:
     host: str
@@ -255,7 +268,9 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
         active.add(ws)
         # Tiny QUIC chunks can arrive in a single game-state burst. Bound memory
         # by bytes without treating a modest number of small chunks as overflow.
-        outgoing = asyncio.Queue(maxsize=4096)
+        # The old 4096-frame cap could disconnect a small burst even while
+        # well below MAX_QUEUE. Retain the byte budget and a bounded object cap.
+        outgoing = GameOutgoingQueue(maxsize=65536)
         queued_bytes = 0
         overflowing = False
 
@@ -266,11 +281,12 @@ def create_app(*, target_policy=validate_target, session_factory=game_session, o
             size = len(item) if isinstance(item, bytes) else 512
             if queued_bytes + size > MAX_QUEUE or outgoing.full():
                 overflowing = True
-                print('Nova game tunnel receive buffer exhausted', flush=True)
+                print('Nova game tunnel receive buffer exhausted / bytes ' + str(queued_bytes)
+                      + ' / frames ' + str(outgoing.qsize()), flush=True)
                 asyncio.create_task(ws.close(code=1011, message=b"Game receive limit"))
                 return
             queued_bytes += size
-            outgoing.put_nowait((item, size))
+            outgoing.put_frame(item, size)
 
         async def sender():
             nonlocal queued_bytes

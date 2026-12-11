@@ -131,7 +131,9 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
         async def target(url,options):return bridge.Target('test.qdmux.roblox.com','127.0.0.1',443,'/game')
         @asynccontextmanager
         async def session(target,emit):
-            yield SimpleNamespace(start_forwarding=lambda:[emit(b'\x01game') for _ in range(300)])
+            # Real startup bursts exceeded the old 4096-frame count while
+            # remaining comfortably inside the byte budget.
+            yield SimpleNamespace(start_forwarding=lambda:[emit(b'\x01game') for _ in range(5000)])
         runner=web.AppRunner(bridge.create_app(target_policy=target,session_factory=session))
         await runner.setup();site=web.TCPSite(runner,'127.0.0.1',0);await site.start()
         try:
@@ -139,10 +141,28 @@ class RelayTests(unittest.IsolatedAsyncioTestCase):
                 async with client.ws_connect('http://127.0.0.1:'+str(site._server.sockets[0].getsockname()[1])+'/game',headers={'Origin':'http://localhost:8780'}) as socket:
                     await socket.send_json({'type':'connect','url':'https://test.qdmux.roblox.com/game'})
                     self.assertEqual((await socket.receive_json(timeout=3))['type'],'ready')
-                    for _ in range(300):self.assertEqual((await socket.receive(timeout=3)).data,b'\x01game')
+                    for _ in range(5000):self.assertEqual((await socket.receive(timeout=3)).data,b'\x01game')
                     self.assertFalse(socket.closed)
                     await socket.send_json({'type':'close'})
         finally:await runner.cleanup()
+
+    async def test_adjacent_stream_chunks_are_batched_without_crossing_streams(self):
+        queue=bridge.GameOutgoingQueue(maxsize=65536)
+        header=b'\x02'+struct.pack('<I',4)
+        for _ in range(5000):queue.put_frame(header+b'ab',7)
+        other=b'\x02'+struct.pack('<I',8)+b'next'
+        queue.put_frame(other,len(other))
+        first,cost=queue.get_nowait()
+        self.assertEqual(first,header+b'ab'*5000)
+        self.assertEqual(cost,35000)
+        self.assertEqual(queue.get_nowait()[0],other)
+
+    async def test_stream_batches_stay_within_wire_frame_limit(self):
+        queue=bridge.GameOutgoingQueue(maxsize=65536)
+        frame=b'\x02'+struct.pack('<I',4)+b'x'*40000
+        queue.put_frame(frame,len(frame));queue.put_frame(frame,len(frame))
+        self.assertEqual(queue.qsize(),2)
+        while not queue.empty():self.assertLessEqual(len(queue.get_nowait()[0]),bridge.MAX_FRAME)
 
     async def test_pinned_certificate_lifetime_and_digest(self):
         bridge.validate_pinned_certificate(self.cert,(bytes.fromhex(self.pin),))

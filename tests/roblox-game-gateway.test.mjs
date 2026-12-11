@@ -83,3 +83,25 @@ test('resetting an outgoing stream does not kill the game transport',async()=>{
 test('slow but continuously draining connections are not treated as stalled',async t=>{t.mock.timers.enable({apis:['Date','setInterval'],now:1000});const {EventEmitter}=await import('node:events');const source=new EventEmitter();let failed='';Object.assign(source,{readyState:WebSocket.OPEN,pause(){},resume(){}});const target={readyState:WebSocket.OPEN,bufferedAmount:2000000,send(){}};forwardGameFrame(source,target,Buffer.from('game'),true,cause=>failed=cause);for(let i=0;i<16;i++){target.bufferedAmount-=50000;t.mock.timers.tick(1000);}assert.equal(failed,'');target.bufferedAmount=0;t.mock.timers.tick(10);assert.equal(source.listenerCount('close'),0);});
 
 test('a connection that makes no progress still disconnects',async t=>{t.mock.timers.enable({apis:['Date','setInterval'],now:1000});const {EventEmitter}=await import('node:events');const source=new EventEmitter();let failed='';Object.assign(source,{readyState:WebSocket.OPEN,pause(){},resume(){}});const target={readyState:WebSocket.OPEN,bufferedAmount:2000000,send(){}};forwardGameFrame(source,target,Buffer.from('game'),true,cause=>failed=cause);t.mock.timers.tick(10020);assert.equal(failed,'buffer-stalled');assert.equal(source.listenerCount('close'),0);});
+
+test('synchronous relay setup failures are logged without exposing the game URL',async t=>{
+ const messages=[];t.mock.method(globalThis,'BroadcastChannel',function(){return {postMessage(value){messages.push(value)},close(){}}});
+ const {createRelayedWebTransport}=await import('../Public/src/roblox-game-tunnel.mjs');
+ const WT=createRelayedWebTransport({relayURL:'wss://relay.example/game',WebSocketImpl:class{constructor(){throw new DOMException('private join data','SecurityError')}}});
+ assert.throws(()=>new WT('https://test.qdmux.roblox.com:57018/game?secret=private'),{name:'SecurityError'});
+ assert(messages.includes('Game relay setup failed (SecurityError)'));
+ assert(!messages.join(' ').includes('private'));
+});
+
+test('engine cancellation before readiness is recorded and cancels the handshake timer',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const messages=[];
+ t.mock.method(globalThis,'BroadcastChannel',function(){return {postMessage(value){messages.push(value)},close(){}}});
+ const {createRelayedWebTransport}=await import('../Public/src/roblox-game-tunnel.mjs');
+ class Socket extends EventTarget{readyState=0;close(){this.readyState=3}}
+ const WT=createRelayedWebTransport({relayURL:'wss://relay.example/game',WebSocketImpl:Socket});
+ const transport=new WT('https://test.qdmux.roblox.com/game');
+ const rejected=assert.rejects(transport.ready,/closed/);transport.close();await rejected;await transport.closed;
+ t.mock.timers.tick(21000);
+ assert(messages.includes('Game engine closed tunnel before handshake completed'));
+ assert(!messages.some(value=>value.includes('timed out')));
+});

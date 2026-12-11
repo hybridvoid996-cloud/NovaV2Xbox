@@ -30,10 +30,11 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
  if(endpoint.protocol==='ws:'&&!['localhost','127.0.0.1','[::1]'].includes(endpoint.hostname))
   throw new TypeError('A public game relay must use WSS');
  return class RelayedWebTransport {
-  #ws;#ready=pending();#closed=pending();#isReady=false;#done=false;#sequence=0;
+  #ws;#timer;#ready=pending();#closed=pending();#isReady=false;#done=false;#sequence=0;
   #requests=new Map();#streams=new Map();#readers=new Set();#incomingBytes=0;
   #incomingUni;#incomingBi;#datagramRead;
   constructor(url,options={}){
+   try{
    console.info('[Nova game proxy] Opening relayed game transport');
    report('Connecting game tunnel…');
    const target=new URL(url);
@@ -59,10 +60,11 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
      const out=new Uint8Array(data.byteLength+1);out[0]=1;out.set(data,1);await this.#send(out);
     }})};
    this.#ws=new WebSocketImpl(endpoint.href);this.#ws.binaryType='arraybuffer';
-   const timer=setTimeout(()=>this.#abort(failure('Game relay handshake timed out')),20000);
+   const timer=this.#timer=setTimeout(()=>this.#abort(failure('Game relay handshake timed out')),20000);
    this.#ws.addEventListener('open',async()=>{
-    try{const auth=await authorize();if(!this.#done)this.#ws.send(JSON.stringify({type:'connect',url:target.href,
-     auth,options:{serverCertificateHashes:pins}}));}catch{this.#abort(failure('Nova game authorization is unavailable'));}
+    report('Game relay socket opened');
+    try{const auth=await authorize();if(!this.#done){this.#ws.send(JSON.stringify({type:'connect',url:target.href,
+     auth,options:{serverCertificateHashes:pins}}));report('Game relay authorization sent');}}catch{this.#abort(failure('Nova game authorization is unavailable'));}
    });
    this.#ws.addEventListener('message',event=>{
     try{
@@ -87,6 +89,13 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
    });
    this.#ws.addEventListener('error',()=>{clearTimeout(timer);this.#abort(failure('Game relay connection failed'));});
    this.#ws.addEventListener('close',event=>{clearTimeout(timer);if(!this.#done)this.#abort(failure('Game relay disconnected (WebSocket '+event.code+(event.reason?': '+String(event.reason).slice(0,100):'')+')'));});
+   }catch(error){
+    // Constructor errors never reach socket listeners. Report their category,
+    // not the exception text, which can contain private game connection URLs.
+    clearTimeout(this.#timer);
+    report('Game relay setup failed ('+(['TypeError','RangeError','SecurityError','SyntaxError','NetworkError'].includes(error?.name)?error.name:'Error')+')');
+    throw error;
+   }
   }
   #reader(cancel,datagram=false){
    let controller,waiting=false,ended=false,stopped=false;const queue=[];
@@ -153,6 +162,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   createBidirectionalStream(){return this.#open(false)}
   #finish(info,error){
    if(this.#done)return;this.#done=true;
+   clearTimeout(this.#timer);
    const reason=error||failure('Game connection closed');
    if(!this.#isReady)this.#ready.reject(reason);
    for(const request of this.#requests.values())request.reject(reason);this.#requests.clear();
@@ -165,6 +175,7 @@ export function createRelayedWebTransport({relayURL,WebSocketImpl=globalThis.Web
   #abort(error){report(error.message);console.warn('[Nova game proxy] '+error.message);this.#finish(null,error)}
   close({closeCode=0,reason=''}={}){
    if(this.#done)return;
+   if(!this.#isReady)report('Game engine closed tunnel before handshake completed');
    if(this.#ws.readyState===1)this.#ws.send(JSON.stringify({type:'close',closeCode,reason:String(reason).slice(0,128)}));
    this.#finish({closeCode,reason:String(reason).slice(0,128)});
   }

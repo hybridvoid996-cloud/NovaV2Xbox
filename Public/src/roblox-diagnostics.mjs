@@ -27,7 +27,7 @@ export async function startRobloxDiagnostics(){
  };
  const fail=value=>{const [code,message]=startupFailure(value);const phase=seen.has('game-visible')?'After game opened: ':'';const kind=['RuntimeError','TypeError','RangeError','AbortError','NetworkError','OperationError'].includes(value?.name)?' ['+value.name+']':'';record('error-'+code,code+kind+': '+phase+message,{error:true});};
  instance={record,fail,joinResponse(status,body){record('join-response-'+status,joinResponseSummary(status,body),{error:status>=400})},resourceRequested(target){const kind=robloxResourceKind(target);record('request-start-'+kind,kind+' HTTP request started')},resourceResponse(target,status){const kind=robloxResourceKind(target);record('resource-'+kind+'-'+status,kind+' HTTP response: '+status,{error:status>=400})}};window.NovaRobloxDiagnostics=instance;
- record('diagnostic-version','Startup diagnostics v8');
+ record('diagnostic-version','Startup diagnostics v9');
  const resourceLabels=new Set(['WasmPlayer.js','WebClient-proxy.js','WebClient.js','WebClient.wasm','WebClient.fsindex.txt','PinnedFlags.json','shaders_glsles3_web.pack','shaders_webgpu.pack','engine pack','engine font','engine asset']);
  navigator.serviceWorker?.addEventListener('message',event=>{
   if(event.source!==navigator.serviceWorker.controller)return;
@@ -58,6 +58,10 @@ export async function startRobloxDiagnostics(){
  if(diagnostics)diagnostics.onmessage=({data})=>{
   if(data==='Game proxy engine loaded')return record('engine-loaded','Engine scripts loaded');
   if(data==='Connecting game tunnel…')return record('tunnel-opening','Connecting the game tunnel');
+  if(data==='Game relay socket opened')return record('relay-socket-open',data);
+  if(data==='Game relay authorization sent')return record('relay-auth-sent',data);
+  if(data==='Game engine closed tunnel before handshake completed')return record('relay-engine-closed',data,{error:true});
+  if(typeof data==='string'&&/^Game relay setup failed \((?:TypeError|RangeError|SecurityError|SyntaxError|NetworkError|Error)\)$/.test(data))return record('relay-setup-failed',data,{error:true});
   if(data==='Game tunnel connected')return record('tunnel-connected','Game tunnel connected');
   if(data==='Game data channel opened')return record('data-channel','Game data channel opened');
   if(/^Game endpoint port \d{1,5}$/.test(data))return record('game-port',data);
