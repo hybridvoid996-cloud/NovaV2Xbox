@@ -2,8 +2,8 @@
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
 import { DEFAULTS, dailySet } from './save.mjs?v=3';
 import { Thumbs } from './thumbs.mjs?v=4';
-import { FIGHTERS } from './dragon-slayer.mjs?v=21';
-import { KITS } from './moves.mjs?v=55';
+import { FIGHTERS } from './dragon-slayer.mjs?v=25';
+import { KITS } from './moves.mjs?v=60';
 
 // names typed by players only ever go in as plain text, never as HTML
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; for (const k of kids) if (k != null) n.append(k); return n; };

@@ -30,11 +30,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.red ? '#0a0203' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.red ? '#5c0710' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.gal ? '#04051a' : this.red ? '#0a0203' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.gal ? '#2b2c9e' : this.red ? '#5c0710' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.gal) { o.a = draw(face('#ffffff', '#cdb8ff', '#8456ff', '#2c1490')); o.b = draw(face('#ffffff', '#f6eeff', '#ff9ae6', '#6fd3ff')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -54,19 +54,24 @@ export class NamePlate {
   }
   drawGal() {
     const g = this.g, t = this.t, x0 = (W - this.len) / 2, K = () => g.setTransform(this.k, 0, 0, this.k, 0, 0); K(); g.clearRect(0, 0, W, H);
-    if (!this.sky) {
-      const c = this.sky = document.createElement('canvas'); c.width = W * this.k; c.height = H * this.k; const q = c.getContext('2d'); q.scale(this.k, this.k);
-      const blob = (x, y, rx, ry, col) => { q.save(); q.translate(x, y); q.scale(1, ry / rx); const r = q.createRadialGradient(0, 0, 0, 0, 0, rx); r.addColorStop(0, col); r.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = r; q.beginPath(); q.arc(0, 0, rx, 0, TAU); q.fill(); q.restore(); };
-      blob(W / 2, H / 2 + 4, 190, 40, 'rgba(14,6,40,.92)'); blob(W * 0.3, H * 0.45, 90, 26, 'rgba(110,40,220,.55)'); blob(W * 0.62, H * 0.55, 100, 24, 'rgba(230,80,200,.35)'); blob(W * 0.8, H * 0.4, 70, 22, 'rgba(70,150,255,.45)'); blob(W * 0.45, H * 0.62, 60, 16, 'rgba(160,110,255,.4)');
-      this.pts = Array.from({ length: 30 }, (_, i) => { const z = Math.sin(i * 91.7) * 43758.5, n = z - Math.floor(z), z2 = Math.sin(i * 37.3 + 4) * 24634.6, m = z2 - Math.floor(z2); return [W * 0.12 + n * W * 0.76, H * 0.18 + m * H * 0.64, 0.6 + ((i * 7) % 5) * 0.35, i]; });
+    const cy = H / 2 + 3, L0 = x0 - 26, L1 = x0 + this.len + 26;
+    // a thin band of night behind the name, fading out at both ends
+    const band = g.createLinearGradient(L0, 0, L1, 0); band.addColorStop(0, 'rgba(5,7,30,0)'); band.addColorStop(0.18, 'rgba(5,7,30,.82)'); band.addColorStop(0.82, 'rgba(5,7,30,.82)'); band.addColorStop(1, 'rgba(5,7,30,0)');
+    g.fillStyle = band; g.fillRect(L0, cy - 17, L1 - L0, 34);
+    const line = g.createLinearGradient(L0, 0, L1, 0); line.addColorStop(0, 'rgba(120,220,255,0)'); line.addColorStop(0.3, 'rgba(120,220,255,.9)'); line.addColorStop(0.7, 'rgba(190,120,255,.9)'); line.addColorStop(1, 'rgba(190,120,255,0)');
+    g.fillStyle = line; g.fillRect(L0, cy + 16, L1 - L0, 1.5); g.globalAlpha = 0.45; g.fillRect(L0 + 30, cy - 17, L1 - L0 - 60, 1); g.globalAlpha = 1;
+    // a few stars with cross spikes, two little constellations between them
+    const P = [[-0.04, -0.9, 0], [0.12, -0.55, 2], [0.27, -0.95, 1], [0.5, -1.0, 2], [0.7, -0.6, 0], [0.86, -0.92, 1], [1.04, -0.5, 2], [0.2, 0.95, 2], [0.62, 1.0, 0], [0.95, 0.9, 2]].map(([u, v, c]) => [x0 + u * this.len, cy + v * 15, c]);
+    const COL = ['#8fe6ff', '#ff8fe0', '#ffffff'];
+    g.lineWidth = 0.8; for (const [path, c] of [[[0, 1, 2], 'rgba(255,140,225,.6)'], [[4, 5, 6], 'rgba(140,225,255,.6)']]) { g.strokeStyle = c; g.beginPath(); path.forEach((i, j) => g[j ? 'lineTo' : 'moveTo'](P[i][0], P[i][1])); g.stroke(); }
+    for (const [i, [x, y, c]] of P.entries()) {
+      const a = 0.45 + 0.55 * Math.max(0, Math.sin(t * (1.6 + (i % 3) * 0.7) + i * 2.1)), r = (i % 3 === 2 ? 3.2 : 5.5) * (0.75 + 0.35 * a); g.globalAlpha = a; g.strokeStyle = g.fillStyle = COL[c];
+      g.lineWidth = 0.9; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); g.beginPath(); g.arc(x, y, 1.1, 0, TAU); g.fill();
     }
-    g.globalAlpha = 0.95; g.drawImage(this.sky, Math.sin(t * 0.4) * 3, 0, W, H); g.globalAlpha = 1;
-    const P = this.pts; g.lineWidth = 0.8; g.strokeStyle = 'rgba(170,215,255,' + (0.35 + 0.2 * Math.sin(t * 2)).toFixed(2) + ')'; g.beginPath(); for (const [a, b] of [[0, 3], [3, 7], [7, 12], [12, 5], [9, 14], [14, 20], [20, 25], [17, 22], [22, 28]]) { g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); } g.stroke();
-    for (const [x, y, r, i] of P) { const a = 0.4 + 0.6 * Math.max(0, Math.sin(t * (2 + (i % 4)) + i * 1.7)), s = r * (0.8 + a * 0.6); g.globalAlpha = a; g.fillStyle = i % 5 ? '#e8f2ff' : '#ffb3f0'; g.beginPath(); g.moveTo(x, y - s * 2.2); g.lineTo(x + s * 0.5, y - s * 0.5); g.lineTo(x + s * 2.2, y); g.lineTo(x + s * 0.5, y + s * 0.5); g.lineTo(x, y + s * 2.2); g.lineTo(x - s * 0.5, y + s * 0.5); g.lineTo(x - s * 2.2, y); g.lineTo(x - s * 0.5, y - s * 0.5); g.fill(); }
-    g.globalAlpha = 1; const sweep = (t * 0.55) % 1.8 - 0.4;
+    g.globalAlpha = 1; const sweep = (t * 0.45) % 1.8 - 0.4;
     for (const [i, l] of this.L.entries()) {
-      if (!l.a) continue; const cx = x0 + l.x + l.w / 2, w = Math.sin(t * 2.2 - i * 0.5), lit = Math.max(0, 1 - Math.abs(sweep - i / this.L.length) * 5) + this.hot * 0.25 * (0.6 + 0.4 * w);
-      K(); g.translate(cx, H / 2 + 3 + w * 1.4); g.rotate(w * 0.02); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = Math.min(1, lit); g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+      if (!l.a) continue; const cx = x0 + l.x + l.w / 2, w = Math.sin(t * 2 - i * 0.5), lit = Math.max(0, 1 - Math.abs(sweep - i / this.L.length) * 6) + this.hot * 0.2;
+      K(); g.translate(cx, cy + w * 0.8); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = Math.min(1, lit); g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
     K();
   }
