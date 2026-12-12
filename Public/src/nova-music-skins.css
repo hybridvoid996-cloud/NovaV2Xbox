@@ -284,3 +284,85 @@ html.reduce-motion .nmc.skin-apple .nmc-lyrics-lines .active,html.reduce-motion 
  background:linear-gradient(135deg,#fa2d48,#fc5c7d);
  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 17.5a3 3 0 1 1-2-2.83V5.6l13-2.4v11.3a3 3 0 1 1-2-2.83V7.7L9 9.4z'/%3E%3C/svg%3E") center/contain no-repeat}
 .nmc.skin-apple .nmc-search .nmc-suggestions>.nmc-muted::after{content:"Try an artist, a song or a mood";font-size:11px;color:rgba(255,255,255,.35)}
+/* Spotify desktop proportions, with Nova's blurred wallpaper visible behind panels. */
+.nmc.skin-spotify{--sk-panel:rgba(18,18,18,.88);--nmc-muted:#b3b3b3;grid-template-columns:272px minmax(0,1fr) 300px;grid-template-rows:64px minmax(0,1fr) 88px;gap:8px;padding:0 8px 8px;background:rgba(0,0,0,.3);font-family:Inter,'Segoe UI',system-ui,sans-serif;font-size:14px}
+.nmc.skin-spotify.nmc-no-right{grid-template-columns:272px minmax(0,1fr)}
+.nmc.skin-spotify.nmc-compact-sidebar{grid-template-columns:76px minmax(0,1fr) 300px}
+.nmc.skin-spotify.nmc-compact-sidebar.nmc-no-right{grid-template-columns:76px minmax(0,1fr)}
+.nmc.skin-spotify .nmc-top{gap:10px;padding:8px 10px}
+.nmc.skin-spotify .nmc-brand{width:auto;margin-right:12px;font-size:19px;letter-spacing:-.7px}
+.nmc.skin-spotify .nmc-brand img{width:30px;height:30px}
+.nmc.skin-spotify .nmc-search{max-width:560px;height:48px;margin-inline:auto;border-radius:28px!important;background:#242424e8!important;box-shadow:none!important}
+.nmc.skin-spotify .nmc-search input{font-size:14px}
+.nmc.skin-spotify .nmc-source{display:none}
+.nmc.skin-spotify .nmc-profile{width:38px;min-width:38px;height:38px;padding:4px;border:5px solid #222;background:#333;border-radius:50%}
+.nmc.skin-spotify .nmc-profile-name{display:none}
+.nmc.skin-spotify .nmc-sidebar{padding:8px;overflow:hidden;display:flex;flex-direction:column}
+.nmc.skin-spotify .nmc-side-nav{padding:4px 0 12px;border-bottom:1px solid #ffffff0c!important}
+.nmc.skin-spotify .nmc-nav-button{height:43px;border-radius:6px;padding:0 12px;gap:14px;color:#b3b3b3;font-size:14px;font-weight:650}
+.nmc.skin-spotify .nmc-nav-button:hover{color:#fff;background:#ffffff09}
+.nmc.skin-spotify .nmc-nav-button[aria-current=page]{color:#fff;background:#ffffff12}
+.nmc.skin-spotify .nmc-library-heading{padding:18px 10px 12px;font-size:15px;font-weight:700;color:#b3b3b3}
+.nmc.skin-spotify .nmc-side-library{min-height:0;display:flex;flex:1;flex-direction:column}
+.nmc.skin-spotify .nmc-library-list{overflow:auto;min-height:0}
+.nmc.skin-spotify .nmc-library-entry{border-radius:6px;padding:8px;gap:12px;min-height:62px}
+.nmc.skin-spotify .nmc-library-entry img{width:46px;height:46px;border-radius:4px}
+.nmc.skin-spotify .nmc-content{padding:24px 24px 40px;scrollbar-gutter:stable;background:linear-gradient(180deg,rgba(58,65,61,.48),transparent 300px),var(--sk-panel)!important}
+.nmc.skin-spotify .nmc-home-heading{margin:0 0 20px}
+.nmc.skin-spotify .nmc-home-heading .nmc-overline,.nmc.skin-spotify .nmc-home-heading>p{display:none}
+.nmc.skin-spotify .nmc-home-heading h1{font-size:30px;font-weight:800;letter-spacing:-1px;margin:0}
+.nmc.skin-spotify .nmc-moods{gap:8px;display:flex;overflow:auto;flex-wrap:nowrap;padding-bottom:8px;margin-bottom:20px;scrollbar-width:none}
+.nmc.skin-spotify .nmc-moods .nmc-chip{white-space:nowrap;padding:7px 14px;font-size:13px;font-weight:500}
+.nmc.skin-spotify .nmc-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:26px}
+.nmc.skin-spotify .nmc-quick-track{height:64px;font-size:13px}
+.nmc.skin-spotify .nmc-quick-track img{height:64px!important;width:64px!important}
+.nmc.skin-spotify .nmc-section{margin-top:30px}
+.nmc.skin-spotify .nmc-section-heading{align-items:baseline;margin-bottom:12px}
+.nmc.skin-spotify .nmc-section-heading h2,.nmc.skin-spotify .nmc-recent-heading{font-size:23px;font-weight:750;letter-spacing:-.6px;margin-bottom:14px}
+.nmc.skin-spotify .nmc-section-heading>small{font-size:12px;color:#b3b3b3}
+.nmc.skin-spotify .nmc-card-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.nmc.skin-spotify .nmc-track-card{padding:12px;text-align:left;min-width:0}
+.nmc.skin-spotify .nmc-card-art{aspect-ratio:1;border-radius:6px;box-shadow:0 8px 20px #0004;margin-bottom:12px;overflow:hidden}
+.nmc.skin-spotify .nmc-track-card>strong{font-size:14px;font-weight:650;line-height:1.5}
+.nmc.skin-spotify .nmc-track-card>small{font-size:13px;line-height:1.5;color:#b3b3b3}
+.nmc.skin-spotify .nmc-artist-card .nmc-card-art{border-radius:50%}
+.nmc.skin-spotify .nmc-card-play{width:48px;height:48px;bottom:10px;right:10px;background:#1ed760;color:#000;box-shadow:0 6px 14px #0006;transition:opacity .18s,transform .18s}
+.nmc.skin-spotify .nmc-player{background:#080909e8!important;border:0!important;border-radius:8px;padding:10px 14px;box-shadow:none!important;grid-template-columns:minmax(140px,1fr) minmax(230px,1.4fr) minmax(140px,1fr);gap:20px}
+.nmc.skin-spotify .nmc-player-info>img{width:56px;height:56px;border-radius:4px}
+.nmc.skin-spotify .nmc-play-toggle{background:#fff!important;color:#000!important;width:34px;height:34px;border-radius:50%}
+.nmc.skin-spotify .nmc-timeline{gap:8px;font-size:11px}
+.nmc.skin-spotify .nmc-output{justify-content:flex-end;gap:10px}
+.nmc.skin-spotify input[type=range]{accent-color:#fff}
+.nmc.skin-spotify input[type=range]:hover{accent-color:#1ed760}
+.nmc.skin-spotify .nmc-right{padding:20px;background:var(--sk-panel)!important}
+.nmc.skin-spotify .nmc-now-art{border-radius:8px}
+.nmc.skin-spotify .nmc-right h2{font-size:24px;letter-spacing:-.8px}
+@media(max-width:1100px){.nmc.skin-spotify,.nmc.skin-spotify.nmc-no-right{grid-template-columns:220px minmax(0,1fr)}.nmc.skin-spotify .nmc-right{display:none}.nmc.skin-spotify .nmc-top>.nmc-icon-button{width:32px;min-width:32px}.nmc.skin-spotify .nmc-brand strong{display:none}.nmc.skin-spotify .nmc-player{grid-template-columns:minmax(130px,1fr) minmax(210px,1.3fr) minmax(100px,.8fr);gap:12px}.nmc.skin-spotify .nmc-output>input{width:70px}}
+@media(max-width:760px){.nmc.skin-spotify,.nmc.skin-spotify.nmc-no-right,.nmc.skin-spotify.nmc-compact-sidebar,.nmc.skin-spotify.nmc-compact-sidebar.nmc-no-right{grid-template-columns:64px minmax(0,1fr);grid-template-rows:60px minmax(0,1fr) 82px}.nmc.skin-spotify .nmc-sidebar .nmc-nav-button span,.nmc.skin-spotify .nmc-library-heading>span,.nmc.skin-spotify .nmc-library-entry>span{display:none}.nmc.skin-spotify .nmc-sidebar{padding:4px}.nmc.skin-spotify .nmc-brand{display:none}.nmc.skin-spotify .nmc-content{padding:20px 12px}.nmc.skin-spotify .nmc-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nmc.skin-spotify .nmc-player{grid-template-columns:minmax(100px,1fr) minmax(170px,1.2fr);gap:8px;padding:8px}.nmc.skin-spotify .nmc-output{display:none}.nmc.skin-spotify .nmc-player-info>img{width:40px;height:40px}.nmc.skin-spotify .nmc-top{gap:6px}.nmc.skin-spotify .nmc-profile{display:none}.nmc.skin-spotify .nmc-home-heading h1{font-size:25px}.nmc.skin-spotify .nmc-quick-grid{grid-template-columns:1fr}}
+/* In-game music uses the window's width, not the game monitor's width. */
+.nova-music-window{width:min(1180px,calc(100vw - 40px));height:min(780px,calc(100dvh - 64px));border-radius:16px;background:#101112c9;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);box-shadow:0 24px 80px #0009}
+.nova-music-window>header{flex-basis:42px;padding:0 14px;background:#080909d9;gap:12px}
+.nova-music-window>header span{color:#aaa}
+.nova-music-window>header button{border:0;background:#ffffff0c;border-radius:50%;width:28px;height:28px;font-size:20px}
+.nova-music-window-body{container-type:inline-size}
+.nova-music-window #nova-music{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0}
+.nova-music-window .nmc.skin-spotify,.nova-music-window .nmc.skin-spotify.nmc-no-right{grid-template-columns:220px minmax(0,1fr);grid-template-rows:60px minmax(0,1fr) 84px;background:#090a0b40}
+.nova-music-window .nmc.skin-spotify.nmc-compact-sidebar{grid-template-columns:76px minmax(0,1fr)}
+.nova-music-window .nmc.skin-spotify .nmc-brand{width:auto;margin-right:4px}
+.nova-music-window .nmc.skin-spotify .nmc-content{padding:22px 20px 32px}
+.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(150px,1fr) minmax(220px,1.3fr) minmax(100px,.7fr)}
+@container(max-width:900px){.nova-music-window .nmc.skin-spotify,.nova-music-window .nmc.skin-spotify.nmc-no-right,.nova-music-window .nmc.skin-spotify.nmc-compact-sidebar{grid-template-columns:72px minmax(0,1fr)}.nova-music-window .nmc-sidebar .nmc-nav-button span,.nova-music-window .nmc-library-heading>span,.nova-music-window .nmc-library-entry>span,.nova-music-window .nmc-top .nmc-brand,.nova-music-window .nmc-profile-name{display:none!important}.nova-music-window .nmc-sidebar{padding:6px}.nova-music-window .nmc-library-heading{padding:12px 2px}.nova-music-window .nmc-library-heading>.nmc-icon-button:not(.nmc-sidebar-toggle){display:none}.nova-music-window .nmc-player{gap:12px!important}.nova-music-window .nmc-output input{width:64px!important}.nova-music-window .nmc-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.nova-music-window .nmc-search{min-width:0!important}.nova-music-window .nmc-player-info>img{width:44px!important;height:44px!important}}
+@container(max-width:650px){.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(110px,1fr) minmax(170px,1.3fr)}.nova-music-window .nmc-output,.nova-music-window .nmc-top>.nmc-profile,.nova-music-window .nmc-top>.nmc-settings-button{display:none!important}.nova-music-window .nmc-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nova-music-window .nmc-quick-grid{grid-template-columns:1fr!important}.nova-music-window .nmc-content{padding:18px 12px!important}}
+@media(max-height:650px){.nova-music-window{height:calc(100dvh - 24px);width:calc(100vw - 24px)}.nova-music-window>header{flex-basis:36px}.nova-music-window>header span{display:none}}
+@media(prefers-reduced-motion:reduce){.nmc.skin-spotify *{scroll-behavior:auto!important}}
+/* Use a clean desktop type scale rather than Nova's decorative interface face. */
+.nmc.skin-spotify,.nmc.skin-spotify :is(button,input,h1,h2,h3,strong,b,p,small,span){font-family:Arial,'Segoe UI',sans-serif!important}
+.nmc.skin-spotify .nmc-home-heading h1{font-weight:750!important}
+.nmc.skin-spotify :is(.nmc-section-heading h2,.nmc-recent-heading){font-weight:700!important}
+.nmc.skin-spotify :is(.nmc-quick-track strong,.nmc-track-card>strong,.nmc-library-entry strong){font-weight:600!important}
+.nmc.skin-spotify .nmc-library-heading{white-space:nowrap;gap:8px}
+.nmc.skin-spotify .nmc-library-heading>span{flex:1;min-width:0}
+.nmc.skin-spotify .nmc-library-heading .nmc-icon-button{width:28px;min-width:28px;height:28px}
+@container(max-width:900px){.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(130px,1fr) minmax(230px,1.3fr) 174px!important;gap:12px!important}.nova-music-window .nmc-output{gap:5px!important;min-width:0}.nova-music-window .nmc-output>.nmc-icon-button{width:26px;min-width:26px}.nova-music-window .nmc-output>[aria-label='Share current song']{display:none}.nova-music-window .nmc-output>input{width:64px!important;min-width:64px;flex:0 0 64px}.nova-music-window .nmc-library-list{overflow-x:hidden}.nova-music-window .nmc-library-entry{width:52px;min-width:0;padding:5px;justify-content:center}.nova-music-window .nmc-library-entry>.nmc-liked-cover{display:grid!important;width:42px;height:42px;flex:0 0 42px}.nova-music-window .nmc-library-entry>img{width:42px;height:42px}}
+@container(max-width:650px){.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(100px,1fr) minmax(170px,1.3fr)!important}}
+@container(max-width:900px){.nova-music-window .nmc-sidebar{overflow:hidden!important}.nova-music-window .nmc-side-nav{flex:0 0 auto;padding:2px 0 8px!important}.nova-music-window .nmc-nav-button{height:36px!important;min-height:36px!important}.nova-music-window .nmc-side-library{flex:1;min-height:90px;overflow:hidden!important}.nova-music-window .nmc-library-heading{flex:0 0 44px;padding:6px 2px!important}.nova-music-window .nmc-library-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden!important}}

@@ -42,6 +42,13 @@ export function createMusicProviderHandler({primary,service,alternative,noah,ach
     const q=params.get('q');if(!q?.trim()||q.length>160)return reply(400,{error:'Enter a music search up to 160 characters.'});
     try{const data=await bounded(unified(q),2000);return reply(200,{queries:[q,...data.tracks.slice(0,3).map(t=>t.title.slice(0,160))],artists:data.artists.slice(0,2),releases:data.releases.slice(0,2)})}catch{return reply(200,{queries:[q],artists:[],releases:[]})}
    }
+   if(op==='catalog-fast'){
+    const q=params.get('q');if(!q?.trim()||q.length>160)return reply(400,{error:'Enter a music search up to 160 characters.'});
+    // Home can render its preferred source without waiting for every secondary catalog.
+    const fast=await bounded(Promise.resolve().then(()=>alternative.catalog?alternative.catalog(q):null),1800).catch(()=>null);
+    if(fast?.tracks?.length)return reply(200,{...rankMusicCatalog(fast,q),catalogSources:['Void']});
+    return reply(200,await unified(q));
+   }
    if(['catalog','search','import-search'].includes(op)){
     const q=params.get('q');if(!q?.trim()||q.length>160)return reply(400,{error:'Enter a music search up to 160 characters.'});
     return reply(200,await unified(q,op));
