@@ -156,7 +156,7 @@ export class Online {
 
   step(r, dt) {
     const g = this.g; if (!this.net || !r.news) return; const n = r.news;
-    r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = r.grounded && !r.brace && r.lie > 0.5 && !r.ko ? 0 : 0.8; else r.guard -= dt;
+    r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = r.grounded && !r.ko && (r.brace ? !!r.brace.land : r.lie > 0.5) ? 0 : 0.8; else r.guard -= dt;
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
     if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || ((m.kind === 'claws' || m.kind === 'breath') && !m.T)) { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }

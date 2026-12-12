@@ -26,7 +26,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=16';
+import { Online } from './online.mjs?v=17';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -229,7 +229,7 @@ const CHAIN = 0.66;               // how far through a hit the next one can cut 
 const STRING = { max: 4, reset: 1.1, guard: 0.8 };
 const KNOCK = { push: 28, lift: 15, fling: 1.3 };
 // knocked down and flying = can't be touched. Once they've landed and are lying there, you can run over and hit them again: it picks them up
-const lying = d => d.down > 0 && d.grounded && !d.tumble && !d.brace && !(d.ko > 0) && d.lie > 0.5;
+const lying = d => d.down > 0 && d.grounded && !(d.ko > 0) && (d.brace ? !!d.brace.land : !d.tumble);      // landed, whichever way they fell
 const safe = d => (d.down > 0 && !lying(d)) || d.guard > 0;
 const AIM = { range: 10, reach: 7, window: 0.1 };      // how far a punch carries you, how far it lands on who it's meant for, how long it can still connect
 const open = d => !d.ko && !d.locked && !d.move && !safe(d) && (d.lie < 0.5 || lying(d));
@@ -634,7 +634,7 @@ function startFinish(d, v, more) {
 }
 // own = this punch was meant for them. Someone caught next to them doesn't take the lock
 function hitDummy(d, P, finisher, own = true) {
-  if (lying(d)) { d.down = 0; d.lie = 0; d.spinX = 0; d.vel.y = 14; d.grounded = false; d.pos.y += 0.1; if (d.f.rag) d.f.rag.stop(); }      // picked up off the floor by the hit
+  if (lying(d)) { d.brace = undefined; d.tumble = 0; d.down = 0; d.lie = 0; d.spinX = 0; d.vel.y = 14; d.grounded = false; d.pos.y += 0.1; if (d.f.rag) d.f.rag.stop(); }      // picked up off the floor by the hit
   if (own) lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
   const which = me.attack ? me.attack.kind : PUNCH.indexOf(P);
@@ -698,7 +698,7 @@ const flames = (r, on) => { r.f.wild = on; if (on) { mfx.wild.add(r.f); say('cha
 function hurtMe(by, h) {
   const n = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), big = !!h.b, gap = Math.hypot(me.pos.x - by.pos.x, me.pos.z - by.pos.z);
   if (me.ko > 0 || (me.down > 0 && !lying(me)) || me.guard > 0 || me.locked || me.move || gap > 17) return;
-  if (lying(me)) { me.down = 0; me.lie = 0; me.spinX = 0; me.vel.y = 14; me.grounded = false; me.pos.y += 0.1; if (me.f.rag) me.f.rag.stop(); }
+  if (lying(me)) { me.brace = undefined; me.tumble = 0; me.down = 0; me.lie = 0; me.spinX = 0; me.vel.y = 14; me.grounded = false; me.pos.y += 0.1; if (me.f.rag) me.f.rag.stop(); }
   let x = n(h.x, -1, 1), z = n(h.z, -1, 1); const l = Math.hypot(x, z) || 1; x /= l; z /= l; let dmg = Math.round(n(h.d, 0, 13));
   if (me.emote) stopEmote(me); me.lastHitBy = by; me.stanceT = 1.4;
   if (me.block && !big && Math.cos(Math.atan2(-x, -z) - me.yaw) > 0.1) { me.vel.x += x * 4; me.vel.z += z * 4; say('hit', 0.45, 0.7); popup('Blocked', v3.copy(me.pos).setY(me.pos.y + 5.4), false); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2.4, 0xffffff); return; }
