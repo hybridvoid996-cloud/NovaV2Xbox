@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=10';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=19';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=49';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=50';
 import { MoveFX } from './fx-moves.mjs?v=7';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=8';
@@ -26,7 +26,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=18';
+import { Online } from './online.mjs?v=19';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -403,7 +403,7 @@ function stepPlayer(dt) {
     if (abilityBuf > 0 && m.re === false && m.slot === abilityKey && e === me) { m.re = true; abilityBuf = 0; if (online) online.again(m); }      // pressed again mid-move (Skull Dive: come down now)
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
-      if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'claws' || m.kind === 'breath') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove(m.kind, e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
+      if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'grave') { if (lastHit(8, T, SPLIT.grave)) { save.add('moves'); startFinish(T, 8); return; } e.move = startMove('grave', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.kind === 'claws' || m.kind === 'breath') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove(m.kind, e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
       if (m.kills && m.kind === 'extract') { e.wakes = 0; e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); }      // it got somebody without aiming at them: that's used up too
       e.move = null; if (m.slot !== undefined) endMove(e, m); e.vel.set(0, 0, 0); e.stanceT = 1.2; cine = null; document.body.classList.remove('shot'); }
     e.grounded = e.pos.y <= map.groundY(e.pos.x, e.pos.z) + 0.01;
