@@ -1,3 +1,4 @@
+import {openGiftFast,grantGiftInventory} from './shop-gift-open.mjs';
 import {checkCoinTransfer} from './code-coin-hold.mjs';
 // Nova Shop gifts: a player sends a crate opening, one of their cosmetics, or a daily-shop
 // cosmetic to another player. The sender pays (or gives up the item) when the gift is sent;
@@ -72,7 +73,7 @@ export function settleOpenGift(root,uid,id,now){
  const gift=root.shopGifts?.[uid]?.[id];if(!gift)throw Error('Gift not found.');
  if(gift.opened)return gift;
  root.inventory||={};const inventory=root.inventory[uid]||={};
- for(const item of gift.items||[])inventory[item]={...inventory[item],count:(inventory[item]?.count||0)+1,unlockedAt:inventory[item]?.unlockedAt||now};
+ grantGiftInventory(inventory,gift,now);
  gift.opened=true;gift.openedAt=now;return gift;
 }
 
@@ -100,9 +101,8 @@ export async function giftAction({db,uid,account,action,b,now,initial,items,roll
  }
  if(action==='openGift'){
   if(!validId(b.id))throw Error('Choose a gift.');
-  const {root}=await transact(db,root=>settleOpenGift(root,uid,b.id,now));
-  const gift=root.shopGifts?.[uid]?.[b.id];if(!gift?.opened)throw Error('Gift could not be opened. Retry.');
-  return {ok:true,gift:publicGift(gift,items),inventory:root.inventory?.[uid]||{}};
+  const {gift,inventory}=await openGiftFast(db,uid,b.id,now);
+  return {ok:true,gift:publicGift(gift,items),inventory};
  }
  // sendGift
  const plan=giftPlan(b,items,now,roll);

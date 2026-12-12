@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {openGiftFast} from '../server/shop-gift-open.mjs';import {setup} from './helpers/account-support-fixture.mjs';
+test('simultaneous opens cannot duplicate an award',async()=>{const f=setup(),id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';f.set('novaControl/shopGifts/one/'+id,{id,items:['gem'],opened:false});await Promise.all(Array.from({length:10},()=>openGiftFast(f.db,'one',id,100)));assert.equal(f.get('novaControl/inventory/one/gem/count'),1)});

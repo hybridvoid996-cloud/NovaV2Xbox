@@ -177,3 +177,22 @@ body.nova-shop-page .shop-hacks .nova-hack-tile{padding:0!important;margin:0!imp
 .nova-hack-paused{position:absolute;left:6px;right:6px;bottom:7px;padding:3px 0;border-radius:8px;background:#000c;color:#ffb3bd;font-size:10px;font-style:normal;font-weight:800;letter-spacing:.4px;text-align:center}
 .is-unavailable .nova-hack-price{color:#ff9aa8}
 .hack-unavailable{color:#ffb3bd}
+/* A compact, readable gift card on laptop screens. */
+.nova-unbox.nova-gift{width:min(620px,calc(100vw - 32px));grid-template-columns:180px minmax(0,1fr);gap:24px;padding:32px;border-radius:20px;border:1px solid #ffffff22;background:linear-gradient(135deg,#191b1d,#0b0d0e);box-shadow:0 24px 90px #0009;--gift-a:#c8ded5;--gift-b:#8bada1;--gift-c:#dce4de;font-family:'Segoe UI',Arial,sans-serif}
+.nova-gift .gift-stage{min-height:210px;max-width:180px;isolation:isolate}
+.nova-gift .gift-stage .fx-rays{opacity:.16}
+.nova-gift .gift-spark{opacity:.35}
+.nova-gift .gift-title{font:700 27px/1.15 'Segoe UI',Arial,sans-serif;letter-spacing:-.8px;color:#f5f6f5;background:none;-webkit-text-fill-color:currentColor;margin:0 0 12px}
+.nova-gift .gift-from{font-size:13px;color:#aeb6b1;margin:0 0 8px}
+.nova-gift .gift-what{font-size:12px;color:#dce1de;line-height:1.6}
+.nova-gift .gift-note{border:1px solid #ffffff10;border-left:2px solid #839b8e;padding:12px;margin:16px 0;background:#ffffff04;border-radius:8px;color:#c3cbc6;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.nova-gift .gift-error{font-size:12px;line-height:1.6;color:#a8b5ad;min-height:1.6em;margin:12px 0}
+.nova-gift .gift-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.nova-gift .gift-open{background:#f1f4f2;color:#151a17;border:0;border-radius:9px;padding:11px 22px;font:650 13px 'Segoe UI',sans-serif;box-shadow:none;min-width:110px}
+.nova-gift .gift-open:hover{background:#fff;transform:translateY(-1px)}
+.nova-gift .gift-open:disabled{opacity:.65;transform:none}
+.nova-gift .gift-later{background:#ffffff07;border:1px solid #ffffff18;border-radius:9px;padding:10px 12px;color:#bbc5be;font:500 12px 'Segoe UI',sans-serif}
+.nova-gift .gift-later:hover{background:#ffffff10;color:#fff}
+.nova-gift .gift-box.is-shaking svg{animation:gift-float 2s ease-in-out infinite}
+@media(max-width:580px){.nova-unbox.nova-gift{grid-template-columns:1fr;padding:24px;gap:4px}.nova-gift .gift-stage{min-height:130px;width:130px;max-width:130px;margin:auto}.nova-gift .gift-copy{text-align:center}.nova-gift .gift-actions{justify-content:center}.nova-gift .gift-title{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.nova-gift *{animation:none!important;transition:none!important}}

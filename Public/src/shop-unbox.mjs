@@ -97,21 +97,21 @@ const GIFT_SVG=`<svg viewBox="0 0 240 220" aria-hidden="true"><defs>
 /** Home gift popup: shows the wrapped gift, who sent it and their note, then opens it. */
 export function giftIntro(gift,{open,onEquip,onPreview,pool=[]}){
  return new Promise(resolve=>{
-  const d=overlay('You received a gift');d.classList.add('nova-gift');let opening=false;d.addEventListener('close',()=>{if(!opening)resolve()},{once:true});
+  const d=overlay('You received a gift');d.classList.add('nova-gift');let opening=false,background=false,revealing=false,waitingTimer;d.addEventListener('close',()=>{clearTimeout(waitingTimer);if(!revealing){background=opening;resolve()}},{once:true});
   const box=el('div','gift-box');box.innerHTML=GIFT_SVG;
   const title=el('h2','gift-title','You received a gift!'),from=el('p','gift-from');from.append('from ',el('b','',gift.fromName||'A Nova player'));
   const what=el('p','gift-what',gift.type==='crate'?gift.label:'A cosmetic for your profile');
   const note=gift.note?el('blockquote','gift-note',gift.note):null;if(note)note.append(el('cite','','— '+(gift.fromName||'A Nova player')));
-  const error=el('p','gift-error');error.setAttribute('role','alert');
+  const error=el('p','gift-error');error.setAttribute('role','status');error.setAttribute('aria-live','polite');
   const button=el('button','gift-open','Open');button.type='button';
   const later=el('button','gift-later','Later');later.type='button';later.onclick=()=>d.close();
   const row=el('div','gift-actions');row.append(button,later);
   const copy=el('div','gift-copy');copy.append(title,from,what);if(note)copy.append(note);copy.append(error,row);
   const stagebox=el('div','gift-stage');stagebox.append(rays(),box);for(let k=0;k<10;k++){const sp=el('i','gift-spark');sp.style.setProperty('--i',k);stagebox.append(sp)}d.append(stagebox,copy);
-  button.onclick=async()=>{opening=true;button.disabled=true;later.disabled=true;error.textContent='';button.textContent='Opening…';box.classList.add('is-shaking');
-   try{const opened=await open(gift);box.classList.remove('is-shaking');box.classList.add('is-open');d.classList.add('is-unwrapping');confetti(d,{count:90,x:25,y:40,spread:1.2});
-    await new Promise(r=>setTimeout(r,reduced()?0:750));d.close();
+  button.onclick=async()=>{opening=true;button.disabled=true;later.disabled=false;later.textContent='Continue browsing';error.textContent='Adding your gift to your locker…';button.textContent='Opening…';button.setAttribute('aria-busy','true');box.classList.add('is-shaking');waitingTimer=setTimeout(()=>{if(d.open)error.textContent='Still connecting. You can keep browsing; your gift will stay saved.'},5000);
+   try{const opened=await open(gift);clearTimeout(waitingTimer);dispatchEvent(new CustomEvent('nova-gift-opened',{detail:{id:gift.id}}));if(background)return;box.classList.remove('is-shaking');box.classList.add('is-open');d.classList.add('is-unwrapping');confetti(d,{count:90,x:25,y:40,spread:1.2});
+    await new Promise(r=>setTimeout(r,reduced()?0:400));if(background)return;revealing=true;d.close();
     await unboxReveal(opened.items||[],{pool,title:gift.type==='crate'?'Gift from '+(gift.fromName||'a friend'):'A gift from '+(gift.fromName||'a friend'),subtitle:gift.label?.toUpperCase(),onEquip,onPreview});resolve();
-   }catch(e){opening=false;box.classList.remove('is-shaking');error.textContent=e.message;button.disabled=false;later.disabled=false;button.textContent='Try again'}};
+   }catch(e){clearTimeout(waitingTimer);opening=false;if(background)return;box.classList.remove('is-shaking');error.textContent=e.message;button.disabled=false;button.removeAttribute('aria-busy');later.disabled=false;later.textContent='Later';button.textContent='Try again'}};
  });
 }
