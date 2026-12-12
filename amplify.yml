@@ -9,6 +9,8 @@ frontend:
       commands:
         - npm run build
         - if [ "${NOVA_ASSETS_PREUPLOADED:-false}" != "true" ]; then aws s3 sync Public/content "s3://${NOVA_ASSET_BUCKET:-nova-public-assets-542601847620}/content" --only-show-errors --region "${NOVA_ASSET_REGION:-us-east-2}"; fi
+        # New catalog entries still need their files even when the large base archive was preuploaded.
+        - if [ "${NOVA_ASSETS_PREUPLOADED:-false}" = "true" ]; then aws s3 sync Public/content/niche-import "s3://${NOVA_ASSET_BUCKET:-nova-public-assets-542601847620}/content/niche-import" --exclude "source-*.json" --exclude "import-report.json" --only-show-errors --region "${NOVA_ASSET_REGION:-us-east-2}"; fi
         - node deploy/aws/build-amplify.mjs
   artifacts:
     baseDirectory: .amplify-hosting

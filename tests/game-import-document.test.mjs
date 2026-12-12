@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {unwrapGameDocument} from '../scripts/game-import-document.mjs';
+test('Google gadget CDATA wrappers become runnable HTML without changing the game code',()=>{const html='<html><head></head><body><script>startGame()</script></body></html>';assert.equal(unwrapGameDocument('<Module><ModulePrefs title="Game"/><Content type="html"><![CDATA[\n'+html+'\n]]></Content></Module>'),html)});
+test('ordinary HTML and script CDATA are preserved',()=>{const html='<html><script>//<![CDATA[\nstart();\n//]]></script></html>';assert.equal(unwrapGameDocument(html),html)});

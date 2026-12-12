@@ -1,3 +1,4 @@
+import {unwrapGameDocument} from './game-import-document.mjs';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 const pub='Public',dir=`${pub}/content/niche-import`,report=JSON.parse(await fs.readFile(`${dir}/import-report.json`,'utf8'));
@@ -18,7 +19,7 @@ await Promise.all(Array.from({length:12},async()=>{while(cursor<report.added.len
  const nameMatch=knownNames.get(key(g.name));if(nameMatch)throw Error('Duplicate title: '+nameMatch);
  let source=g.url;
  if(source.startsWith('https://raw.githack.com/'))source=source.replace('https://raw.githack.com/','https://raw.githubusercontent.com/');
- const r=await fetch(source,{signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error('HTTP '+r.status);let html=await r.text();if(!/<(?:html|head|body|script|!doctype)\b/i.test(html)||/Couldn't find the requested file/.test(html))throw Error('Not game HTML');if(Buffer.byteLength(html)>8e6)throw Error('Entry exceeds safe catalog size');
+ const r=await fetch(source,{signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error('HTTP '+r.status);let html=unwrapGameDocument(await r.text());if(!/<(?:html|head|body|script|!doctype)\b/i.test(html)||/Couldn't find the requested file/.test(html))throw Error('Not game HTML');if(Buffer.byteLength(html)>8e6)throw Error('Entry exceeds safe catalog size');
  const base=html.match(/<base\b[^>]*href=["']([^"']+)/i)?.[1]||g.url;
  // A missing first-party bootstrap is a broken game, even when its entry returns HTTP 200.
  const relative=[...html.matchAll(/<script\b[^>]*src=["']([^"']+)/gi)].map(m=>m[1]).filter(u=>!/^https?:|^\/\/|^data:|^blob:/i.test(u)).slice(0,2);
