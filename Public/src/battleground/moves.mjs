@@ -8,8 +8,8 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=8'
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=25';
-import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=1';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=28';
+import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=3';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone

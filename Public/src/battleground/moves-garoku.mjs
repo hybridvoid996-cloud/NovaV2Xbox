@@ -7,8 +7,8 @@ import { kit, blow, quake, rush, film, open, nose, shade, whiff, blend, keys, RE
 // charges = how many times in a row he can use it before it has to recharge
 export const GAROKU_MOVES = [
   { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3 },
-  { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 9 },
-  { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9 },
+  { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 28 },
+  { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9, air: true },
   { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 36, floor: 2 },
 ];
 export const GAROKU_AWAKE = [
@@ -23,121 +23,144 @@ const eye = (m, p, dist = 18, ctx) => ctx.cine(look(p, p.y, m.camYaw || 0, 0.1, 
 const mid = (a, T) => V((a.pos.x + T.pos.x) / 2, 0, (a.pos.z + T.pos.z) / 2);
 
 // ---------- 1: Skull Dive ----------
-// Grabs them by the head, puts them in the floor, springs off backwards and comes down on top like a comet
+// Springs way up into the sky off a red burst. Press 1 again up there (or wait) and he comes straight down on them like a red spear,
+// throws them across the floor and flips back off them. Three in a row before it recharges
+const tk = (m, n, iv) => { const i = Math.floor(m.t / iv); if (m['_' + n] === i) return false; m['_' + n] = i; return true; };
+const runP = (c) => (P) => { const q = Math.sin(c), z = Math.cos(c); P.bob = -1 + Math.abs(z) * 0.2; P.torso.x = 0.95; P.torso.y = 0.35; P.head.x = -0.6; P.armR.x = -0.85; P.armR.z = -0.2; P.armR.pz = 0.3; P.armR.b = 0.05; P.armL.x = 1.1; P.armL.z = 0.4; P.armL.b = 0.2; P.legL.x = -0.25 - q * 1.2; P.legR.x = -0.25 + q * 1.2; P.legL.b = 0.5 + 0.8 * Math.max(0, z); P.legR.b = 0.5 + 0.8 * Math.max(0, -z); };
+const slamP = (k) => (P) => { carry(1 - k)(P); P.bob = -0.35 - 0.75 * k; P.torso.x = lerp(-0.12, 0.95, k); P.head.x = lerp(-0.3, 0.3, k); P.armL.x = P.armR.x = lerp(-3, -0.9, k); P.armL.z = 0.22 * (1 - k) + 0.1; P.armR.z = -0.22 * (1 - k) - 0.1; P.legL.x = lerp(-0.4, -1, k); P.legL.b = lerp(0.35, 1.2, k); P.legR.x = lerp(0.35, 0.9, k); };
 function stepSkull(m, a, dt, ctx, once) {
-  if (!m.T) return whiff(m, a, ctx, once); const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, T1 = 0.13, T2 = 0.32, T3 = 0.64, T4 = 0.82, T5 = 1.12, TE = 1.38, TOP = 13;
-  if (t < T1) { const u = out(seg(t, 0, T1)); put(a, lerp(-d0, -2.1, u)); a.override = tackle(u); if (m.low) { T.lie = 1; T.override = flat; } else T.override = rocked(0); if (once('go')) { ctx.say('dash', 0.8, 1.1); ctx.trail(a, 'armR', 1.8); fx.big.dust(A, 4, 1.2, 8, 2.4); } return false; }
-  if (t < T2) {                                // hand on the face, head into the floor
-    const u = seg(t, T1, T2), k = pull(c01(u * 1.15)); put(a, lerp(-2.1, -1.3, u)); a.override = blend(tackle(1), sink(1), ease(u)); put(T, 0.8 * u, 1.6 * Math.sin(Math.PI * u)); T.lie = m.low ? 1 : k; T.override = flat;
-    if (u > 0.86 && once('grab')) { ctx.hit(T, 3, false, a); const p = at(0.6, 0.7); blow(ctx, p, UP, 1.5, { rate: 0.8 }); mfx.slash(at(0, 1.2), m.yaw, 6, 0.15, 0.26, RED); fx.ring(p, 8, 0.32, WHITE); fx.cracks(p, 1); fx.debris(p, 8, 0.8); fx.big.dust(p, 7, 1.6, 10, 2.8); }
-    return false;
+  const { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, f = m.f, T = m.T, TOP = 24, T1 = 0.14, T2 = 0.5, HANG = 0.9, DV = 0.2;
+  if (m.re === undefined) m.re = false;
+  const g0 = m.a0.y, P = m.P || (m.P = T ? T.pos.clone() : (() => { const p = m.a0.clone().addScaledVector(f, 9); ctx.collide(p); p.y = ctx.ground(p.x, p.z); return p; })());
+  const top = m.top || (m.top = V(lerp(m.a0.x, P.x, 0.3), g0 + TOP, lerp(m.a0.z, P.z, 0.3)));
+  if (T) { if (m.low) { T.lie = 1; T.override = flat; } else if (!m.hitT) T.override = rocked(0); }
+  const cam = (d) => eye(m, V((A.x + P.x) / 2, (A.y + P.y) / 2, (A.z + P.z) / 2), d, ctx);
+  if (t < T1) { const u = t / T1; A.copy(m.a0); a.override = sink(ease(u)); ink.pool(A, 5 * u, 0.1); cam(17); return false; }
+  if (t < T2) {                                // off a red burst, straight up
+    if (once('go')) { const p = m.a0.clone(); brt.ball(V(p.x, p.y + 1.2, p.z), 2.4, 0.32, -1, 1.2); W.wave(V(p.x, p.y + 0.5, p.z), UP, 1, 10, 0.36, WHITE, { thick: 0.3 }); W.wave(V(p.x, p.y + 0.5, p.z), UP, 0.6, 7, 0.4, RED, { wait: 0.04 }); fx.big.dust(p, 8, 2, 12, 3); fx.cracks(p, 0.8); fx.debris(p, 8, 0.8); awk.streak(V(p.x, p.y + 1, p.z), UP, 22, 0.9, 0.3, RED); ctx.say('jump', 1, 0.8); ctx.say('rise', 0.8, 1); ctx.shake(0.5); }
+    const u = seg(t, T1, T2), k = out(u); A.set(lerp(m.a0.x, top.x, k), lerp(g0, top.y, k), lerp(m.a0.z, top.z, k)); a.spinX = -TAU * ease(u); a.override = tuck; if (tk(m, 'sh', 0.05)) shade(ctx, a, 0.22, RED, 0.6); cam(18 + A.y - g0); return false;
   }
-  T.lie = 1; T.override = flat;
-  if (t < T3) {                                // back flip up into the air
-    const u = seg(t, T2, T3), k = out(u); put(a, lerp(-1.3, -5.6, k), TOP * k); a.spinX = -TAU * ease(u); a.override = blend(tuck, hunch(0.4), ease(seg(u, 0.7, 1))); put(T, 0.8, 0.7 * Math.sin(Math.PI * c01(u * 1.6)));
-    if (once('hop')) { ctx.say('jump', 0.9, 0.9); const p = at(-1.2, 0.8); W.wave(p, UP, 1, 8, 0.36, WHITE, { thick: 0.26 }); W.wave(p, UP, 0.6, 5, 0.4, RED, { wait: 0.04 }); brt.spark(p, 4, 0.2, STAR); ink.scraps(p, 8, 15, 0.8, UP); fx.big.dust(p, 5, 1.2, 8, 2.4); }
-    if (tick('sh', 0.06)) shade(ctx, a, 0.22); return false;
+  if (m.dv === undefined) { if (m.re || t > T2 + HANG) { m.dv = t; ctx.say('dash', 1, 0.75); } }
+  if (m.dv === undefined) {                    // up there, looking down at them. Press 1 again
+    const u = t - T2; A.copy(top); A.y += 0.4 * Math.sin(u * 5) - 0.6 * u; a.spinX = 0; a.yaw = Math.atan2(P.x - A.x, P.z - A.z); a.override = wide(0.7 + 0.15 * Math.sin(u * 6));
+    if (tk(m, 'au', 0.14)) shade(ctx, a, 0.25, RED, 0.5); if (tk(m, 'em', 0.08)) fx.burst(V(A.x, A.y + 2.4, A.z), 2, 5, RED, 2); if (once('top')) { W.wave(V(A.x, A.y + 2, A.z), UP, 1, 6, 0.4, WHITE, { thick: 0.15 }); ctx.say('charge', 0.5, 1.4); }
+    cam(18 + TOP * 0.9); return false;
   }
-  if (t < T4) {                                // and down, head first, all red
-    const u = seg(t, T3, T4), k = u * u * 0.6 + u * 0.4, dir = V(f.x * 5.4, -TOP, f.z * 5.4).normalize(); put(a, lerp(-5.6, -0.2, k), lerp(TOP, 0.6, k)); put(T, 0.8); a.spinX = nose(5.4, -TOP); a.override = plunge(0.25 * Math.sin(t * 50));
-    const p = V(A.x, A.y + 2.4, A.z); brt.comet(p, dir, 2.1, 0.9, 1, -1); if (tick('st', 0.025)) rush(ctx, p, dir, 2, 11, 2.2); if (once('dive')) { ctx.say('dash', 1, 0.75); W.wave(p, dir, 1, 7, 0.3, WHITE); } return false;
+  const t0 = m.dv, hd = Math.hypot(P.x - top.x, P.z - top.z);
+  if (t < t0 + DV) {                           // down like a spear, all red
+    const u = seg(t, t0, t0 + DV), k = u * u * 0.7 + u * 0.3, s = V(top.x, top.y, top.z); A.lerpVectors(s, V(P.x, P.y + 0.6, P.z), k); a.spinX = nose(hd, -TOP); a.yaw = Math.atan2(P.x - top.x, P.z - top.z); a.override = plunge(0.2 * Math.sin(t * 50));
+    const dir = V(P.x - top.x, P.y - top.y, P.z - top.z).normalize(), p = V(A.x, A.y + 2.4, A.z); brt.comet(p, dir, 2.1, 0.9, 1, -1); if (tk(m, 'st', 0.02)) rush(ctx, p, dir, 2, 12, 2.2);
+    if (once('dive')) { W.wave(p, dir, 1, 7, 0.3, WHITE); awk.streak(p, dir, TOP, 1.2, 0.25, RED); } cam(20 + A.y - g0); return false;
   }
-  if (once('crash')) { ctx.trailEnd(); quake(ctx, at(0.8), 0.9); ctx.hit(T, 6, true, a); const p = T.pos.clone(); if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 8, 22, 2.2, ctx); splash(a, p, 8, 4, T, ctx); a.spinX = Math.PI; }
-  if (t < T5) { const u = seg(t, T4, T5); put(a, lerp(-0.4, -5.4, ease(u)), 5.5 * Math.sin(Math.PI * u)); a.spinX = lerp(nose(5.4, -TOP), 0, ease(u)); a.override = blend(tuck, sink(0.9), ease(seg(u, 0.65, 1))); return false; }
-  if (once('land')) { fx.big.dust(A, 5, 1.2, 6, 2.2); ctx.say('land', 0.6, 1); }
-  put(a, -5.4); a.spinX = 0; a.override = blend(sink(0.9), REST, ease(seg(t, T5 + 0.05, TE))); if (t < TE) return false; finish(a, m); return true;
+  if (once('crash')) {
+    m.hitT = t; ctx.trailEnd(); quake(ctx, P, T ? 1.1 : 0.7); const c = V(P.x, P.y + 1.2, P.z); brt.spark(c, 6, 0.24, STAR); fx.burst(c, 26, 26, RED, 6); mfx.blast(P, 12, PINK); fx.ring(P, 10, 0.35, RED); fx.debris(P, 14, 1.1); fx.big.dust(P, 9, 2.4, 13, 3);
+    if (T) { ctx.hit(T, 9, true, a); blow(ctx, chest(T), f, 2.6); ink.spears(P, 5, 0.35); awk.plates(P, 3.2, 0.45, 1.6); fling(a, T, f, 22, 18, 2.2, ctx); splash(a, P, 8, 4, T, ctx); ctx.say('slam', 1, 0.8); } else ctx.say('land', 1, 0.8);
+  }
+  const t1 = t0 + DV, BK = 0.42, TE = t1 + BK + 0.28, B = P.clone().addScaledVector(f, -6); ctx.collide(B); B.y = ctx.ground(B.x, B.z);
+  if (t < t1 + BK) { const u = seg(t, t1, t1 + BK); A.set(lerp(P.x, B.x, ease(u)), lerp(P.y, B.y, u) + 6 * Math.sin(Math.PI * u), lerp(P.z, B.z, ease(u))); a.yaw = Math.atan2(f.x, f.z); a.spinX = lerp(nose(hd, -TOP), -TAU, ease(u)); a.override = blend(tuck, sink(0.9), ease(seg(u, 0.7, 1))); cam(17); return false; }
+  if (once('land')) { fx.big.dust(B, 5, 1.2, 6, 2.2); ctx.say('land', 0.6, 1); }
+  A.copy(B); a.spinX = 0; a.override = blend(sink(0.9), REST, ease(seg(t, t1 + BK + 0.04, TE))); cam(17); if (t < TE) return false; finish(a, m); return true;
 }
+const chest = (e, y = 2.9) => V(e.pos.x, e.pos.y + y, e.pos.z);
 
 // ---------- 2: Grave Toss ----------
-// Hits them, takes an arm and swings them round himself along the floor, hoists them flat over his head, holds them there, and slams them down in front of him
+// Puts his head down and runs them down, wind round his feet. Scoops them up, slams them, picks them up again, jumps and puts them through the floor
 function stepGrave(m, a, dt, ctx, once) {
-  if (!m.T) return whiff(m, a, ctx, once); const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink, H } = ctx, t = m.t, A = a.pos, W = mfx.spin, T1 = 0.14, TW = 0.98, TL = 1.22, TH = 1.86, TS = 2.02, TE = 2.45, UPY = H * 0.5 + 1.4, R = 3.6;
-  eye(m, A, 15, ctx);
-  if (t < T1) {                                // straight in, one hit
-    const u = out(seg(t, 0, T1)); put(a, lerp(-d0, -2.2, u)); a.override = blend(tackle(u), punch(1), seg(t, T1 * 0.6, T1)); T.override = rocked(0); if (once('go')) ctx.say('dash', 0.6, 1.2); return false;
+  const { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, f = m.f, SP = 46;
+  const feet = () => { if (tk(m, 'wr', 0.11)) { W.wave(V(A.x, A.y + 0.4, A.z), UP, 0.8, 3.6, 0.3, WHITE, { thick: 0.18 }); fx.big.dust(A, 2, 1, 7, 2); } if (tk(m, 'gh', 0.06)) shade(ctx, a, 0.2, RED, 0.4); };
+  if (!m.T) {                                  // nobody there: a short run and he pulls up
+    const u = c01(t / 0.7); A.copy(m.a0).addScaledVector(f, SP * 0.55 * (u - 0.4 * u * u)); ctx.collide(A); A.y = ctx.ground(A.x, A.z); a.override = blend(runP(t * 26), REST, ease(seg(t, 0.6, 0.85))); if (t < 0.6) feet(); if (once('go')) ctx.say('dash', 0.8, 1.1);
+    eye(m, A, 16, ctx); if (t < 0.9) return false; finish(a, m); return true;
   }
-  if (once('hit')) { const p = chest(T, 2.8); ctx.hit(T, 5, false, a); blow(ctx, p, f, 1.8); awk.dome(p, 7, 0.32, WHITE); W.wave(p, f, 1, 6, 0.3, WHITE, { thick: 0.3 }); ctx.say('heavy', 0.7, 1.15); }
-  const swing = (k, j = 0) => (P) => { P.bob = -0.85; P.torso.x = 0.32; P.torso.y = -0.55 + j; P.head.x = -0.2; P.head.y = 0.45; P.armR.x = -1.5; P.armR.z = -0.35; P.armR.pz = 0.4; P.armR.b = 0.08; P.armL.x = -1.2; P.armL.z = 0.25; P.armL.pz = 0.3; P.armL.b = 0.2; P.legL.x = -0.75 * k; P.legL.b = 0.85; P.legR.x = 0.8 * k; P.legR.b = 0.35; P.legL.z = 0.25; P.legR.z = -0.25; };
-  if (t < TW) {                                // round and round along the floor, faster every turn
-    const u = seg(t, T1, TW), w = TAU * (0.55 * u + 1.25 * u * u), q = m.yaw + w; a.yaw = q; put(a, -2.2 * (1 - out(c01(u * 4)))); a.override = swing(1, 0.1 * Math.sin(t * 30));
-    const r = lerp(2.4, R, out(c01(u * 3))), yy = 1.1 + 0.6 * u + 0.25 * Math.sin(t * 22); T.pos.set(A.x + Math.sin(q) * r, g + yy, A.z + Math.cos(q) * r); T.yaw = q + Math.PI; T.spinX = -Math.PI / 2 * 0.9; T.spinZ = 0; T.override = flat; T.lie = 0;
-    ink.pool(A, 3 + 3 * u, 0.1); if (tick('sw', 0.09 - 0.04 * u)) { const c = V(A.x, g + 0.4, A.z); W.wave(c, UP, R, R + 2, 0.26, m._sw % 2 ? RED : WHITE, { thick: 0.08 }); fx.big.dust(T.pos.clone().setY(g), 3, 1.4, 10, 2.6); ctx.say('swing', 0.35 + 0.4 * u, 0.8 + 0.6 * u); }
-    if (tick('sc', 0.05)) ink.scraps(T.pos, 2, 9 + 10 * u, 0.6, UP); if (tick('wh', 0.3)) fx.big.whirl(A, 7, 0.4, 0xff2a36); ctx.shake(0.06 + 0.18 * u); return false;
+  const { T, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), UPY = 6.2, TR = Math.max(0.2, (d0 - 2.4) / SP), TL = TR + 0.24, TS = TL + 0.14, TL2 = TS + 0.3, TJ = TL2 + 0.3, TS2 = TJ + 0.16, TE = TS2 + 0.55;
+  eye(m, mid(a, T), 17, ctx);
+  if (t < TR) { const u = t / TR; put(a, lerp(-d0, -2.2, u)); a.override = runP(t * 28); T.override = rocked(0); feet(); if (once('go')) { ctx.say('dash', 0.9, 1); W.wave(V(A.x, A.y + 0.5, A.z), UP, 1, 6, 0.3, WHITE, { thick: 0.25 }); } if (tick('ln', 0.03)) rush(ctx, ch(a), f, 2, 9, 1.4); return false; }
+  if (once('grab')) { ctx.hit(T, 3, false, a); blow(ctx, ch(T), f, 1.6); ctx.say('heavy', 0.7, 1.1); }
+  const over = (y = UPY) => { T.pos.set(A.x, A.y + y, A.z); T.yaw = m.yaw + Math.PI / 2; T.spinX = -Math.PI / 2; T.override = flat; };
+  if (t < TL) { const u = ease(seg(t, TR, TL)); put(a, lerp(-2.2, -0.6, u)); a.override = blend(runP(TR * 28), carry(1), u); put(T, lerp(0, -0.6, u), lerp(0, UPY, u)); T.spinX = -Math.PI / 2 * u; T.override = flat; return false; }
+  if (t < TS) { const u = seg(t, TL, TS), k = u * u; put(a, -0.6); a.override = slamP(pull(u)); put(T, lerp(-0.6, 2, k), lerp(UPY, 0.3, k)); T.spinX = -Math.PI / 2; T.override = flat; if (once('dn')) ctx.say('swingBig', 1, 0.8); return false; }
+  if (once('slam1')) { const p = at(2), c = at(2, 1.4); ctx.hit(T, 5, false, a); quake(ctx, p, 0.9, { flash: 0.1 }); blow(ctx, c, UP, 2.6, { rate: 0.8 }); brt.spark(c, 5, 0.22, STAR); ink.spears(p, 5, 0.3); fx.burst(c, 22, 24, RED, 6); W.wave(V(p.x, p.y + 0.5, p.z), UP, 1, 9, 0.32, WHITE, { thick: 0.3 }); fx.cracks(p, 1); fx.debris(p, 10, 0.9); ctx.say('slam', 0.9, 0.9); }
+  if (t < TL2) { const u = ease(seg(t, TS + 0.06, TL2)); put(a, -0.6); a.override = blend(slamP(1), carry(1), u); put(T, lerp(2, -0.6, u), lerp(0.3, UPY, u)); T.spinX = -Math.PI / 2; T.override = flat; return false; }
+  if (t < TJ) { const u = seg(t, TL2, TJ); put(a, lerp(-0.6, 0.6, u), 7 * out(u)); a.override = carry(1); over(); if (once('jump')) { ctx.say('jump', 1, 0.8); fx.big.dust(A, 6, 1.6, 9, 2.6); W.wave(V(A.x, A.y + 0.5, A.z), UP, 1, 7, 0.32, RED); } return false; }
+  if (t < TS2) { const u = seg(t, TJ, TS2), k = u * u; put(a, lerp(0.6, 1, u), 7 * (1 - k)); a.override = slamP(pull(u)); put(T, lerp(0.6, 3.2, k), lerp(7 + UPY, 0.3, k)); T.spinX = -Math.PI / 2; T.override = flat; if (tick('dl', 0.02)) rush(ctx, ch(T), V(f.x * 0.4, -1, f.z * 0.4).normalize(), 2, 10, 2.4); return false; }
+  if (once('slam2')) {
+    const p = at(3.2), c = at(3.2, 1.6); T.spinX = 0; ctx.hit(T, 11, true, a); quake(ctx, p, 1.3, { flash: 0.15 }); blow(ctx, c, UP, 3.2, { rate: 0.7 }); awk.plates(p, 3.6, 0.85, 3); fx.ring(p, 13, 0.4, RED); mfx.blast(p, 14, PINK); fx.big.dust(p, 12, 3, 16, 4); fx.debris(p, 18, 1.2); ink.spears(p, 6, 0.36);
+    if (!T.ko) fling(a, T, f, 14, 14, 2, ctx); else fling(a, T, f, 18, 22, 2.2, ctx); splash(a, p, 7, 4, T, ctx); ctx.shake(1); ctx.say('slam', 1, 0.75);
   }
-  if (t < TL) {                                // up over his head
-    const u = seg(t, TW, TL), k = ease(u); if (once('lift')) { a.yaw = m.yaw; ctx.say('swingBig', 0.8, 0.8); fx.ring(A, 9, 0.35, RED); fx.cracks(A, 0.7); } a.yaw = m.yaw; put(a, 0); a.override = blend(swing(1), carry(1), k);
-    const r = lerp(R, 0, k); T.pos.set(A.x - Math.sin(m.yaw) * r, g + lerp(1.7, UPY, k) + 2.2 * Math.sin(Math.PI * u), A.z - Math.cos(m.yaw) * r); T.yaw = m.yaw + Math.PI / 2 * k; T.spinX = -Math.PI / 2; T.override = flat; return false;
-  }
-  if (t < TH) {                                // held up there, flat, like a trophy
-    const u = seg(t, TL, TH); put(a, 0); a.override = carry(1.05, 0.04 * Math.sin(t * 40) * u); T.pos.set(A.x, g + UPY + 0.1 * Math.sin(t * 9), A.z); T.yaw = m.yaw + Math.PI / 2; T.spinX = -Math.PI / 2; T.override = flat;
-    if (once('hold')) { ctx.say('charge', 0.8, 0.8); W.wave(V(A.x, g + UPY + H / 2, A.z), UP, 1.5, 8, 0.36, WHITE); fx.big.dust(A, 6, 1.6, 9, 2.6); } ink.pool(A, 4 + 2 * u, 0.1); if (tick('ha', 0.2)) brt.halo(V(A.x, g + 0.4, A.z), 3, 6, 0.36, { tone: -1, thick: 0.4 }); if (tick('sc', 0.08)) ink.scraps(V(A.x, g + 0.5, A.z), 2, 10, 0.6, UP, -0.2); ctx.shake(0.05 + 0.2 * u); return false;
-  }
-  const slamP = (k) => (P) => { carry(1 - k)(P); P.bob = -0.35 - 0.75 * k; P.torso.x = lerp(-0.12, 0.95, k); P.head.x = lerp(-0.3, 0.3, k); P.armL.x = P.armR.x = lerp(-3, -0.9, k); P.armL.z = 0.22 * (1 - k) + 0.1; P.armR.z = -0.22 * (1 - k) - 0.1; P.legL.x = lerp(-0.4, -1, k); P.legL.b = lerp(0.35, 1.2, k); P.legR.x = lerp(0.35, 0.9, k); };
-  if (t < TS) {                                // and down in front of him
-    const u = seg(t, TH, TS), k = u * u; put(a, 0); a.override = slamP(pull(u)); put(T, lerp(0, 3, k), lerp(UPY, 0.3, k) + 1.2 * Math.sin(Math.PI * u)); T.yaw = m.yaw + Math.PI / 2 * (1 - u); T.spinX = -Math.PI / 2; T.override = flat; if (once('down')) { ctx.say('swingBig', 1, 0.7); ctx.trail(a, 'armR', 2); ctx.trail2(a, 'armL', 2); } if (tick('ln', 0.02)) rush(ctx, chest(T), V(f.x * 0.4, -1, f.z * 0.4).normalize(), 2, 10, 2.4); return false;
-  }
-  if (once('slam')) {
-    ctx.trailEnd(); const p = at(3), c = at(3, 1.6); T.spinX = 0; quake(ctx, p, 1.1, { flash: 0.12 }); blow(ctx, c, UP, 3, { rate: 0.75 }); awk.billow(p, 8, 3, 14, 4, 1, 2, 4); fx.big.dust(p, 12, 3.2, 16, 4); fx.debris(p, 16, 1.1); mfx.blast(p, 14, PINK);
-    ctx.hit(T, 14, true, a); if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 10, 24, 2.2, ctx); splash(a, p, 6, 4, T, ctx); ctx.shake(0.9); ctx.say('slam', 1, 0.85);
-  }
-  put(a, 0); a.override = blend(slamP(1), REST, ease(seg(t, TS + 0.15, TE))); if (t < TE) return false; finish(a, m); return true;
+  put(a, 1); a.override = blend(slamP(1), REST, ease(seg(t, TS2 + 0.15, TE))); if (t < TE) return false; finish(a, m); return true;
 }
 
 // ---------- 3: Heel Drop ----------
-// The floor kicks them both up, three spinning kicks on the way, then his heel takes them all the way back down
+// On the ground: one kick, and they go sliding off across the floor in a line of dust.
+// In the air (use it while jumping): spinning kicks on the way down, then his heel puts them in the floor
 function stepHeel(m, a, dt, ctx, once) {
-  if (!m.T) return whiff(m, a, ctx, once); const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, T1 = 0.17, KT = [0.4, 0.6, 0.8], T2 = 1.06, T3 = 1.26, T4 = 1.56, TE = 1.82, TOP = 17;
-  eye(m, mid(a, T), 18 + 5 * Math.sin(Math.PI * seg(t, 0.1, T4)), ctx);
-  if (t < T1) { const u = seg(t, 0, T1); put(a, lerp(-d0, -2.2, out(u))); a.override = sink(ease(u)); T.override = rocked(0); ink.pool(at(-1), 6 * u, 0.1); if (once('go')) ctx.say('dash', 0.6, 1.1); return false; }
-  const u = seg(t, T1, T2), y = TOP * out(c01(u * 1.1));
+  if (!m.T) return whiff(m, a, ctx, once); const { T, f, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin;
+  if (!m.air) {
+    const T1 = 0.2, T2 = 0.95, TE = 1.2, L = 30; eye(m, t < T1 ? mid(a, T) : V((A.x + T.pos.x) / 2, 0, (A.z + T.pos.z) / 2), 18 + 8 * c01((t - T1) / 0.5), ctx);
+    if (t < T1) { const u = seg(t, 0, T1); put(a, lerp(-d0, -2.4, out(c01(u * 1.6)))); a.override = blend(load(1, 0.2), round(1, 0.2), ease(seg(u, 0.5, 1))); T.override = rocked(0); if (once('go')) ctx.say('dash', 0.6, 1.1); return false; }
+    if (once('kick')) { const p = ch(T, 2.6); ctx.hit(T, 24, true, a); ctx.hitstop(0.06); blow(ctx, p, f, 2.6); awk.dome(p, 4, 0.25, WHITE); W.wave(p, f, 1, 8, 0.3, WHITE, { thick: 0.3 }); mfx.slash(V(A.x, A.y + 2.6, A.z), m.yaw, 6, 0.2, 0.24, WHITE); brt.spark(p, 4, 0.2, STAR); ctx.shake(0.8); ctx.say('heavy', 1, 0.85); ctx.trail(a, 'legR', 2); }
+    put(a, -2.4); a.override = blend(round(1, 1), REST, ease(seg(t, T2 - 0.2, TE)));
+    if (t < T2) { const u = seg(t, T1, T2), k = out(u); put(T, L * k, 1.6 * Math.sin(Math.PI * c01(u * 2.2)) * (1 - u)); T.override = limp; T.lie = c01(u * 3); T.spinX = -0.5 - 3 * k; T.yaw = m.yaw + Math.PI;
+      if (tick('tr', 0.03)) { const p = at(L * k, 0.3); fx.big.dust(p, 3, 1.2, 8, 2.6); ink.scraps(p, 2, 10, 0.6, UP); if (m._tr % 3 === 0) fx.cracks(p, 0.5); } return false; }
+    if (once('stop')) { ctx.trailEnd(); T.spinX = 0; if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 6, 8, 1.5, ctx); fx.big.dust(T.pos, 5, 1.6, 8, 2.6); }
+    if (t < TE) return false; finish(a, m); return true;
+  }
+  // in the air
+  const y0 = m.y0a === undefined ? (m.y0a = Math.max(3, A.y - g)) : m.y0a, KT = [0.1, 0.27, 0.44], T2 = 0.6, T3 = 0.78, T4 = 0.92, T5 = 1.25, TE = 1.5, H = y0 + 2.5;
+  eye(m, mid(a, T), 18 + 3 * Math.sin(Math.PI * seg(t, 0, T4)), ctx);
   if (t < T2) {
-    if (once('jump')) { const p = at(-1); ctx.hit(T, 3, false, a); ctx.say('rise', 1, 0.9); blow(ctx, chest(T, 2.4), UP, 1.6); mfx.blast(p, 12, PINK); fx.ring(p, 12, 0.4, RED); W.wave(V(p.x, g + 0.6, p.z), UP, 1, 10, 0.4, WHITE); ink.spears(p, 6, 0.32); fx.cracks(p, 1.1); fx.debris(p, 10, 0.9); fx.big.dust(p, 8, 2, 11, 3); ctx.trail(a, 'legR', 2.2); }
-    const n = t < KT[0] ? -1 : t < KT[1] ? 0 : t < KT[2] ? 1 : 2, q = n % 2 ? -1 : 1, fl = seg(t, KT[2] + 0.08, T2); put(T, lerp(0, 2.4, u), y); T.override = limp; T.spinX = -0.35 - 0.25 * (n + 1);
-    if (n >= 0 && n !== m.n) { m.n = n; const p = chest(T, 2.6); ctx.hit(T, 3, false, a); blow(ctx, p, V(f.x, 0.5, f.z).normalize(), 1.5 + 0.3 * n, { rate: 0.95 + 0.1 * n }); mfx.slash(V(A.x, A.y + 2.8, A.z), m.yaw, 5.6, 0.4 * q, 0.24, n % 2 ? WHITE : RED); }
-    const k0 = n < 0 ? T1 + 0.05 : KT[n], k1 = n < 2 ? KT[n + 1] : 9, w = seg(t, k0, Math.min(k1, k0 + 0.2));
-    if (fl <= 0) { put(a, lerp(-2.2, -0.3, u), Math.max(0, y - 0.8)); a.yaw = m.yaw + TAU * ease(w) * -q; a.override = round(-q, n >= 2 ? 1 - w : ease(seg(w, 0.5, 1))); a.spinX = 0; }
-    else { a.yaw = m.yaw; put(a, lerp(-0.3, 0.5, fl), y - 0.8 + 4.6 * ease(fl)); a.spinX = TAU * ease(c01(fl * 1.25)); a.override = blend(tuck, heel(1, 0), ease(seg(fl, 0.45, 0.9))); if (once('over')) ctx.say('swingBig', 0.8, 0.8); }
+    const n = t < KT[0] ? -1 : t < KT[1] ? 0 : t < KT[2] ? 1 : 2, q = n % 2 ? -1 : 1, u = seg(t, 0, T2), y = lerp(y0, H, out(u));
+    put(a, lerp(-Math.min(d0, 4), -1.9, out(c01(u * 3))), y - 0.4); put(T, 0.5 * u, n < 0 ? lerp(0, y, out(seg(t, 0, KT[0]))) : y); T.override = limp; T.spinX = -0.3 - 0.2 * (n + 1);
+    const k0 = n < 0 ? 0 : KT[n], w = seg(t, k0, k0 + 0.17); a.yaw = m.yaw + TAU * ease(w) * -q; a.override = round(-q, ease(seg(w, 0.4, 1)));
+    if (n >= 0 && n !== m.n) { m.n = n; const p = ch(T, 2.6); ctx.hit(T, 4, false, a); ctx.hitstop(0.04); blow(ctx, p, V(f.x, 0.3, f.z).normalize(), 1.6 + 0.3 * n); W.wave(V(A.x, A.y + 2.6, A.z), UP, 1.5, 7, 0.28, WHITE, { thick: 0.22 }); mfx.slash(V(A.x, A.y + 2.8, A.z), m.yaw, 5.6, 0.4 * q, 0.24, n % 2 ? WHITE : RED); if (n === 0) { brt.spark(p, 3, 0.2, STAR); ctx.trail(a, 'legR', 2.2); } ctx.say('swing', 0.8, 0.9 + 0.1 * n); }
     if (tick('sh', 0.07)) shade(ctx, a, 0.2, RED, 0.6); return false;
   }
-  a.yaw = m.yaw; a.spinX = 0;
-  if (t < T3) {                                // heel on the back of the neck, all the way to the floor
-    const v = seg(t, T2, T3), k = v * v * 0.5 + v * 0.5, yy = lerp(TOP, 0, k), d = V(f.x * 0.3, -1, f.z * 0.3).normalize(); if (once('heel')) { const p = chest(T, 3.6); ctx.hit(T, 4, false, a); blow(ctx, p, d, 2.5); brt.spark(p, 6, 0.22, STAR); mfx.slash(V(A.x, A.y + 1, A.z), m.yaw, 8, 1.5, 0.3, RED); ctx.say('dash', 0.9, 0.7); }
-    put(T, lerp(2.4, 5, k), yy); T.spinX = lerp(-0.9, -Math.PI / 2, v); T.override = fold; put(a, lerp(0.5, 4, k), yy + lerp(4, 2.2, k)); a.override = blend(heel(1, 0), heel(1, 1), snap(c01(v * 2.5))); if (tick('ln', 0.02)) rush(ctx, chest(T, 2), d, 3, 15, 3.2); return false;
+  a.yaw = m.yaw;
+  if (t < T3) { const u = seg(t, T2, T3); put(T, 0.5, H); T.override = limp; put(a, lerp(-1.9, -0.2, u), H + 3.2 * Math.sin(Math.PI * u * 0.8)); a.spinX = TAU * ease(u); a.override = blend(tuck, heel(1, 0), ease(seg(u, 0.5, 1))); if (once('over')) ctx.say('swingBig', 0.9, 0.8); return false; }
+  a.spinX = 0;
+  if (t < T4) {                                // the heel, all the way down
+    const v = seg(t, T3, T4), k = v * v * 0.5 + v * 0.5, yy = lerp(H, 0, k), d = V(f.x * 0.2, -1, f.z * 0.2).normalize();
+    if (once('heel')) { const p = ch(T, 3.4); ctx.hit(T, 4, false, a); blow(ctx, p, d, 2.4); brt.spark(p, 5, 0.22, STAR); mfx.slash(V(A.x, A.y + 1, A.z), m.yaw, 7, 1.5, 0.28, RED); awk.streak(p, d, H, 0.8, 0.22, RED); ctx.say('dash', 0.9, 0.7); }
+    put(T, lerp(0.5, 1.2, k), yy); T.spinX = lerp(-0.6, -Math.PI / 2, v); T.override = fold; put(a, lerp(-0.2, 0.6, k), yy + lerp(3, 2.2, k)); a.override = blend(heel(1, 0), heel(1, 1), snap(c01(v * 2.5))); if (tick('ln', 0.02)) rush(ctx, ch(T, 2), d, 3, 14, 3); return false;
   }
-  if (once('crash')) { ctx.trailEnd(); const p = at(5); quake(ctx, p, 1.1); ctx.hit(T, 8, true, a); T.spinX = 0; fling(a, T, f, 14, 24, 2, ctx); splash(a, p, 10, 6, T, ctx); }
-  if (t < T4) { const v = seg(t, T3, T4); put(a, lerp(4, -1.5, ease(v)), lerp(2, 0, v) + 5 * Math.sin(Math.PI * v)); a.spinX = -TAU * ease(v); a.override = blend(tuck, sink(0.9), ease(seg(v, 0.7, 1))); return false; }
-  if (once('land')) { fx.big.dust(A, 5, 1.2, 6, 2.2); ctx.say('land', 0.6, 0.95); } put(a, -1.5); a.override = blend(sink(0.9), REST, ease(seg(t, T4 + 0.04, TE))); if (t < TE) return false; finish(a, m); return true;
+  if (once('crash')) { ctx.trailEnd(); const p = at(1.2); quake(ctx, p, 1.1, { flash: 0.12 }); ctx.hit(T, 8, true, a); T.spinX = 0; brt.ball(V(p.x, p.y + 1, p.z), 2.6, 0.3, -1, 1); awk.claws(V(p.x, p.y + 0.4, p.z), 0.4, 7, 0.6, 0.35, 3, 1, RED); ink.spears(p, 5, 0.34); fx.ring(p, 11, 0.36, RED); fx.debris(p, 12, 1); if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 10, 18, 2, ctx); splash(a, p, 8, 4, T, ctx); ctx.say('slam', 1, 0.8); }
+  if (t < T5) { const v = seg(t, T4, T5); put(a, lerp(0.6, -2.5, ease(v)), lerp(2.2, 0, v) + 4 * Math.sin(Math.PI * v)); a.spinX = -TAU * ease(v); a.override = blend(tuck, sink(0.9), ease(seg(v, 0.7, 1))); return false; }
+  if (once('land')) { fx.big.dust(A, 5, 1.2, 6, 2.2); ctx.say('land', 0.6, 0.95); } a.spinX = 0; put(a, -2.5); a.override = blend(sink(0.9), REST, ease(seg(t, T5 + 0.04, TE))); if (t < TE) return false; finish(a, m); return true;
 }
 
 // ---------- 4: Blood Lash ----------
-// A black cloth shoots out and catches them, drags them onto his knee, lets them fly, catches them again and swings them over into the floor behind him
+// The black cloth shoots out and wraps them. Yanked in, then swung up over his head into the floor behind him, and back over into the floor in front
 function stepLash(m, a, dt, ctx, once) {
   if (!m.T) {                                  // nothing there to catch: the cloth cracks in the air
     const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 24 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 24 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
   }
-  const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, B = -d0, T1 = 0.14, T2 = 0.26, T3 = 0.36, T4 = 0.56, T5 = 0.64, T6 = 0.92, T7 = 1.02, T8 = 1.34, TE = 1.72, h = a.f.hand.R.getWorldPosition(V());
-  eye(m, mid(a, T), 19, ctx); put(a, B);
+  const { T, f, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, B = -Math.min(d0, 30), T1 = 0.13, T2 = 0.25, T3 = 0.33, T4 = 0.52, TA = 0.94, TB = 1.06, TC = 1.46, TE = 1.95, h = a.f.hand.R.getWorldPosition(V()), R = 8.5;
+  eye(m, V(lerp(A.x, T.pos.x, 0.5), (A.y + T.pos.y) / 2, lerp(A.z, T.pos.z, 0.5)), 20, ctx); put(a, B);
   if (m.ay === undefined) { m.ay = m.low ? 0 : Math.max(0, T.pos.y - g); m.air = m.ay > 1; if (T.vel) T.vel.set(0, 0, 0); m.ap = T.pos.clone(); }      // knocked flying: caught where they are, in the air
   if (m.air && t < T3) { T.pos.copy(m.ap); T.pos.y += 0.3 * Math.sin(t * 9); T.override = limp; T.spinX = -0.4; }
   if (t < T3) {
-    const k = out(seg(t, T1, T2)), q = m.low ? at(0, 0.7) : chest(T); a.override = cast(ease(seg(t, 0, T2))); if (m.low) { T.lie = 1; T.override = flat; } if (once('go')) ctx.say('swingBig', 0.9, 1.2); if (t > T1) ink.ribbon(0, h, h.clone().lerp(q, k), 0.55, 1.5 * (1 - 0.6 * k));
-    if (t > T2) { if (!m.low) T.override = rocked(1); if (once('catch')) { ctx.hit(T, 2, false, a); blow(ctx, q, f, 1.2); W.wave(q, f, 3, 0.8, 0.22, RED); } } return false;
+    const k = out(seg(t, T1, T2)), q = m.low ? at(0, 0.7) : ch(T); a.override = cast(ease(seg(t, 0, T2))); if (m.low) { T.lie = 1; T.override = flat; } if (once('go')) ctx.say('swingBig', 0.9, 1.2); if (t > T1) ink.ribbon(0, h, h.clone().lerp(q, k), 0.6, 1.5 * (1 - 0.6 * k));
+    if (t > T2) { if (!m.low && !m.air) T.override = rocked(1); if (once('catch')) { ctx.hit(T, 2, false, a); blow(ctx, q, f, 1.2); W.wave(q, f, 3, 0.8, 0.22, RED); brt.spark(q, 2.4, 0.18, STAR); } } return false;
   }
-  if (t < T4) {                                // and in they come
-    const u = seg(t, T3, T4), k = pull(u) * 0.7 + u * 0.3; put(T, lerp(0, B + 2.9, k), (m.low ? 3.6 : 2.4) * Math.sin(Math.PI * u) + m.ay * (1 - out(u))); T.override = fold; if (m.low) { T.lie = 1 - out(c01(u * 2)); if (once('up')) { const p = at(0); fx.big.dust(p, 8, 2, 10, 3); fx.debris(p, 10, 0.8); fx.cracks(p, 0.8); ink.scraps(V(p.x, p.y + 0.6, p.z), 8, 14, 0.7, UP); ctx.say('rise', 0.8, 1); } } T.spinX = 0.5 * u; a.override = haul(out(u)); ink.ribbon(0, h, chest(T), 0.55, 0.5); if (once('pull')) ctx.say('dash', 0.9, 1.2); if (tick('ln', 0.03)) rush(ctx, chest(T), f.clone().negate(), 2, 10, 1.8); return false;
+  const sd = m.side || 1, arc = (p0, p1, k) => { const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); return [lerp(p0[0], p1[0], k), Math.sin(Math.PI * k) * (d * 0.45 + 3), lerp(p0[1], p1[1], k)]; }, S0 = [B + 3, 0], S1 = [B + 1.5, -R * sd], S2 = [B + R * 0.85, R * 0.6 * sd];
+  if (t < T4) {                                // yanked in through the air
+    const u = seg(t, T3, T4), k = pull(u) * 0.7 + u * 0.3; put(T, lerp(0, B + 3, k), 3 * Math.sin(Math.PI * u) + (m.ay + 1) * (1 - k) + 2.2 * k); T.override = fold; T.lie = m.low ? 1 - out(c01(u * 2)) : 0; T.spinX = 0.6 * u; a.override = haul(out(u)); ink.ribbon(0, h, ch(T), 0.6, 0.5);
+    if (m.low && once('up')) { const p = at(0); fx.big.dust(p, 8, 2, 10, 3); fx.debris(p, 10, 0.8); fx.cracks(p, 0.8); ctx.say('rise', 0.8, 1); }
+    if (once('pull')) ctx.say('dash', 0.9, 1.2); if (tick('ln', 0.03)) rush(ctx, ch(T), f.clone().negate(), 2, 10, 1.8); return false;
   }
-  if (t < T6) {
-    const u = seg(t, T5, T6), r = lerp(2.9, 13, out(u)); if (t < T5) { a.override = blend(haul(1), kneeUp(1), out(seg(t, T4, T4 + 0.05))); put(T, B + 2.6, 0.6); T.spinX = 0; }
-    else { if (once('boot')) { ctx.trail(a, 'legR', 2); mfx.slash(V(A.x, g + 3, A.z), m.yaw, 5.5, 0.5, 0.24, WHITE); ctx.say('swing', 0.8, 0.9); W.wave(chest(T), f, 1, 6, 0.3, WHITE); } put(T, B + r, 0.6 + 7.4 * out(u)); T.override = limp; T.spinX = -1.5 * u; a.yaw = m.yaw + TAU * ease(c01(u * 1.3)); a.override = blend(round(1, 1), cast(1), ease(seg(u, 0.45, 0.95))); if (u > 0.55) ink.ribbon(0, h, h.clone().lerp(chest(T), out(seg(u, 0.55, 0.95))), 0.55, 1.2 * (1 - u)); }
-    if (once('knee')) { ctx.hit(T, 6, false, a); blow(ctx, chest(T), UP, 2); brt.spark(chest(T), 5, 0.22, STAR); } return false;
+  const crash = (p, n) => { const q = T.pos.clone(); quake(ctx, q, 0.85 + 0.3 * n, { flash: 0.1 }); fx.ring(q, 9 + 3 * n, 0.36, RED); fx.big.dust(q, 8 + 4 * n, 2.4, 12, 3); fx.debris(q, 10 + 6 * n, 1); fx.cracks(q, 1); blow(ctx, V(q.x, q.y + 1.2, q.z), UP, 2.2 + n, { rate: 0.8 }); ctx.say('slam', 0.9 + 0.1 * n, 0.85 - 0.1 * n); ctx.shake(0.7 + 0.4 * n); };
+  if (t < TA) {                                // up over his head and into the floor behind him
+    const u = seg(t, T4, TA), k = pull(u) * 0.75 + u * 0.25, [b, y, q] = arc(S0, S1, k); put(T, b, y, q); a.yaw = m.yaw - 0.9 * sd * k; T.override = flat; T.spinX = -0.6 - Math.PI * k; T.lie = 0; a.override = blend(haul(1), fistSky(1), Math.sin(Math.PI * k));
+    ink.ribbon(0, h, ch(T, 2.6), 0.6, 0.4); if (once('sw1')) ctx.say('swingBig', 1, 0.8); if (u > 0.2 && tick('ln', 0.025)) awk.streak(ch(T), V(0, -1, 0), 7, 0.5, 0.22, m._ln % 2 ? RED : WHITE); return false;
   }
-  a.yaw = m.yaw; const over = (u) => { const w = lerp(0.6, Math.PI, u), r = lerp(15, 10, u); return [B + Math.cos(w) * r * 0.9, Math.max(0, Math.sin(w) * r)]; };
-  if (t < T8) {                                // over his shoulder, as hard as he can
-    const u = seg(t, T7, T8), k = pull(u) * 0.75 + u * 0.25, [b, y] = over(k), s = over(0); ctx.trailEnd(); if (t < T7) { const e = ease(seg(t, T6, T7)); put(T, lerp(B + 13, s[0], e), lerp(8, s[1], e)); if (once('again')) { blow(ctx, chest(T), f, 1.3, { rate: 1.2 }); ctx.say('charge', 0.4, 1.6); } } else put(T, b, y);
-    T.override = flat; T.spinX = -1.5 - 2.2 * k; a.yaw = m.yaw + Math.PI * ease(seg(u, 0.35, 1)); a.override = blend(cast(1), haul(1), ease(c01(u * 1.2))); ink.ribbon(0, h, chest(T, 2.6), 0.6, 0.6); if (once('swing')) ctx.say('swingBig', 1, 0.7); if (u > 0.25 && tick('ln', 0.025)) awk.streak(chest(T), V(-f.x * Math.sin(k * 2.6), -Math.sin(k * 2.6 - 1.2), -f.z * Math.sin(k * 2.6)), 9, 0.6, 0.24, m._ln % 2 ? RED : WHITE); return false;
+  if (once('f1')) { ctx.hit(T, 6, false, a); crash(T.pos, 0); }
+  if (t < TB) { put(T, S1[0], 0.3, S1[1]); a.yaw = m.yaw - 0.9 * sd; T.override = flat; T.spinX = -Math.PI / 2; a.override = blend(fistSky(0.5), haul(1), seg(t, TA, TB)); ink.ribbon(0, h, ch(T, 1.2), 0.6, 0.6); return false; }
+  if (t < TC) {                                // and back over the top into the floor in front
+    const u = seg(t, TB, TC), k = pull(u) * 0.75 + u * 0.25, [b, y, q] = arc(S1, S2, k); put(T, b, y, q); a.yaw = m.yaw + lerp(-0.9, 0.5, ease(k)) * sd; T.override = flat; T.spinX = -Math.PI / 2 + Math.PI * k; a.override = blend(haul(1), fistSky(1), Math.sin(Math.PI * k));
+    ink.ribbon(0, h, ch(T, 2.6), 0.6, 0.4); if (once('sw2')) { ctx.say('swingBig', 1, 0.7); ctx.trail(a, 'armR', 2); } if (u > 0.2 && tick('ln', 0.025)) awk.streak(ch(T), V(0, -1, 0), 8, 0.6, 0.24, m._ln % 2 ? RED : WHITE); return false;
   }
-  if (once('crash')) { const p = at(B - 9); p.copy(T.pos); quake(ctx, p, 1); brt.ball(V(p.x, ctx.ground(p.x, p.z) + 1.5, p.z), 4, 0.4, -1, 1); T.spinX = 0; ctx.hit(T, 10, true, a); fling(a, T, f.clone().negate(), 16, 20, 2, ctx); splash(a, p, 9, 5, T, ctx); m.yaw += Math.PI; a.yaw = m.yaw; }
-  a.yaw = m.yaw; a.override = blend(haul(1), blend(sink(0.6), REST, ease(seg(t, T8 + 0.12, TE))), ease(seg(t, T8, T8 + 0.14))); if (t < TE) return false; finish(a, m); return true;
+  if (once('f2')) { ctx.trailEnd(); const p = T.pos.clone(); T.spinX = 0; ctx.hit(T, 10, true, a); crash(p, 1); awk.plates(p, 3.4, 0.8, 2.6); brt.ball(V(p.x, p.y + 1.4, p.z), 3, 0.35, -1, 1); fling(a, T, f, 12, 14, 2, ctx); splash(a, p, 8, 5, T, ctx); }
+  a.yaw = m.yaw + 0.5 * sd * (1 - ease(seg(t, TC + 0.1, TE))); a.override = blend(haul(1), blend(sink(0.6), REST, ease(seg(t, TC + 0.15, TE))), ease(seg(t, TC, TC + 0.14))); if (t < TE) return false; finish(a, m); return true;
 }
 
 // ================= awakened =================

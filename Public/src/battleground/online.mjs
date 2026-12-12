@@ -3,7 +3,7 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=45';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=49';
 import { startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
@@ -16,7 +16,7 @@ const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
 const KINDS = new Set(['flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn']);
 // how far away somebody can be when a move takes hold of them (24 for the rest). FREE = it never takes hold of one person
-const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, mark: 30, eater: 32 };
+const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, grave: 40, mark: 30, eater: 32 };
 
 const landWay = (f) => f & F.stick ? 1 : f & F.slide ? 2 : 0;          // how they're landing: fall.mjs
 
@@ -80,8 +80,9 @@ export class Online {
   }
   sendMove(m) {
     const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; 
-    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
+    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : m.air && m.kind === 'heel' ? 4 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
   }
+  again(m) { if (this.net && this.on && m.nid) this.net.send({ k: 're', n: m.nid }); }
   hit(d, o) { if (this.net && d.id) this.net.send({ k: 'hit', to: d.id, ...o }); }
   koed(by) { if (this.net) { this.net.send({ k: 'ko', by: by && by.id || 0 }); this.net.info(); } }
 
@@ -99,10 +100,11 @@ export class Online {
     if (e.k === 'ko') {
       const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r); if (by === me) g.gotKo(r); else if (by) by.kos++; g.people(); return;
     }
+    if (e.k === 're') { if (r.move && r.move.nid === e.n) r.move.re = true; return; }
     if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && mine && (e.T === mine || (Array.isArray(e.L) && e.L.includes(mine)))) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
-    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 31)))) return;
+    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32)))) return;
     if (T === me) {
       const low = (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && !e.w && e.s === 3, onFloor = fin && e.s === 27, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
         justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1) || (e.m === 'lash' && !e.w), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && e.s === 30 ? 44 : REACH[e.m] || 24);
@@ -113,7 +115,7 @@ export class Online {
     } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
     const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {

@@ -8,7 +8,7 @@ import { STYLES } from './anims.mjs?v=10';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=19';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=45';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=49';
 import { MoveFX } from './fx-moves.mjs?v=7';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=8';
@@ -26,7 +26,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=17';
+import { Online } from './online.mjs?v=18';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -400,6 +400,7 @@ function stepPlayer(dt) {
   // running a move: it controls everything until it ends
   if (e.move) {
     const m = e.move;
+    if (abilityBuf > 0 && m.re === false && m.slot === abilityKey && e === me) { m.re = true; abilityBuf = 0; if (online) online.again(m); }      // pressed again mid-move (Skull Dive: come down now)
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
       if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'claws' || m.kind === 'breath') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove(m.kind, e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }
@@ -419,17 +420,17 @@ function stepPlayer(dt) {
   if (abilityBuf > 0 && !e.attack && e.dashT <= 0) {
     const i = abilityKey, aw = e.awT > 0 ? 1 : 0, M = kitOf(e, aw)[i], gk = isG(e), ag = e.again, again = !aw && i === 1 && ag && !ag.T.ko && !ag.T.locked && ag.T.pos.distanceTo(e.pos) < 60;
     if (M.wakes && e.wakes < M.wakes && !practicing()) { abilityBuf = 0; const n = M.wakes - e.wakes; ui.toast(M.name + ' is locked', 'Awaken ' + n + ' more ' + (n === 1 ? 'time' : 'times') + ' to use it'); return; }
-    if (again || (e.grounded && e.cds[aw][i] <= 0)) {
+    if (again || ((e.grounded || (M.air && !aw)) && e.cds[aw][i] <= 0)) {
       abilityBuf = 0;
       // moves go where you're looking or walking. Someone you fought earlier only counts if they're on that side of you
       const want = moving && !shiftLock ? Math.atan2(dir.x, dir.z) : camYaw + Math.PI, near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
       e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
       let T = findTarget(e, foes(), M.range, lock && lock.d, M.floor); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
-      if (T && gk && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, 7 + i); return; }
+      if (T && gk && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, M.air && !e.grounded ? 12 : 7 + i); return; }
       const low = T && gk ? (M.floor && floored(T) ? { low: true } : null) : T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
       if (T && !gk && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
-      e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low }); e.again = null; e.combo = 0;
+      e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low, ...(M.air && !e.grounded ? { air: true } : null) }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.full || (T && !M.free) ? M.cd : M.miss);
       // three in a row before it has to recharge
       if (M.charges && T) { const n = e.chain ? e.chain.n + 1 : 1; e.chain = n < M.charges && !practicing() ? { n, t: 4 } : null; if (e.chain) { e.cds[aw][i] = 0; e.cdMax[aw][i] = 1; } }
