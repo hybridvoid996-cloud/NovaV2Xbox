@@ -4,7 +4,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=15';
 import { c01, ease, out, lerp, seg, V, TAU, DOWN, hold, fling, floor, splash, crater, base, finish, look, rocked, limp, dive } from './move-util.mjs?v=3';
-import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=7';
+import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=8';
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';

@@ -262,12 +262,20 @@ export function stepAwaken(m, a, dt, ctx, once) {
     const mouth = p.clone().addScaledVector(d, S * 1.4);
     if (t > T3 + 0.15 && once('roar')) { ctx.say('roar', 1, 0.6); ctx.shake(1.2); ctx.hitstop(0.05); W.wave(mouth, d, 2, 20, 0.5, 0xffffff, { thick: 0.3 }); brt.halo(mouth, 2, 18, 0.6, { tone: 1, dir: d }); fx.big.dust(A, 8, 2, 14, 3); }
     if (hold && t > T3 + 0.2 && tick(m, 'rw', t, 0.13)) W.wave(mouth, d, 1, 11, 0.35, m.rw % 2 ? 0xffffff : 0x9a4dff, { thick: 0.2 });
+    if (t > T4) {                              // it's pulled into him: light and air streaming into his chest, rings closing on it
+      if (k < 0.55 && tick(m, 'cv', t, low ? 0.05 : 0.022)) { const q = V(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(), b = C.clone().addScaledVector(q, rnd(7, 13)); awk.streak(b, C.clone().sub(b).normalize(), rnd(5, 9), rnd(0.12, 0.28), 0.2, Math.random() < 0.5 ? 0xffffff : 0xb48cff); }
+      if (k < 0.5 && tick(m, 'cr', t, 0.07)) brt.halo(C.clone(), 9 - 10 * k, 0.6, 0.22, { tone: 1, dir: f, thick: 0.35 });
+    }
     if (k > 0.45 && once('one')) {             // it reaches him
+      brt.spark(C.clone(), 6.5, 0.26, [0x6a2cff, 0xb48cff, 0xffffff], { behind: true, roll: 0.2 }); fx.burst(C, 36, 30, 0xb48cff, 7); fx.burst(C, 18, 24, 0xffffff, 4);
+      for (let i = 0; i < 5; i++) { const w = i * 1.26 + rnd(-0.3, 0.3); brt.bolt(at(Math.sin(w) * rnd(6, 10), 0, Math.cos(w) * rnd(6, 10)), 44, 9, 0.32, 1); }
+      for (let i = 0; i < 3; i++) W.wave(V(A.x, g + 1 + i * 2.2, A.z), UP, 1.5, 12 - i * 2.5, 0.45 + i * 0.08, i % 2 ? 0xffffff : 0x9a4dff, { thick: 0.25, wait: i * 0.06 });
       ctx.awake(); ctx.flash(0.18); ctx.shake(2); ctx.hitstop(0.12); ctx.say('slam', 1, 0.7); ctx.say('roar', 1, 0.95); brt.ball(C, 2.5, 0.45, 1, 1); mfx.shock(A, 50, 0.8, 0xe2ccff); awk.column(A, 3.2, 100, 0.6, 0xcaa4ff);
       brt.halo(V(A.x, g + 0.3, A.z), 3, 30, 0.7, { tone: 1, dir: UP, thick: 0.6 }); brt.halo(C.clone(), 2, 16, 0.6, { tone: 1, dir: f, wait: 0.06 }); mfx.gale(a.f.spin, 0.6, 26, 0x9a5cff); fx.glow(a.f.spin, 1.6, 6); awk.billow(A, 6, 3, 14, 4, 1, 2, 3); fx.cracks(A, 2); fx.debris(A, 20, 1.3); splash(a, A, 18, 4, null, ctx);
     }
   }
   if (t >= T5 && once('gone')) D.hide();
+  if (t > T5 - 0.1 && t < TE - 0.6 && tick(m, 'hp', t, 0.32)) { brt.halo(C.clone(), 1, 6, 0.4, { tone: 1, dir: f, thick: 0.3 }); ctx.say('land', 0.5, 0.5); }      // the dragon's heartbeat, now in him
   if (t > T5 && t < TE - 0.4 && tick(m, 'up', t, low ? 0.1 : 0.05)) { const w = rnd(0, TAU), r = rnd(1, 3); awk.puff(A.x + Math.cos(w) * r, g + rnd(0, 3), A.z + Math.sin(w) * r, 0, rnd(5, 10), 0, 0.4, rnd(1, 1.8), 0.6, Math.random() < 0.6 ? 1 : 0, 0.9, 3); }
   // ---- him: fist on his chest, head down. Head comes up to meet it. Then arms thrown wide as it goes in ----
   const u = ease(seg(t, T4 + 0.25, T4 + 0.45)), h = ease(seg(t, T2 - 0.3, T2 + 0.2)), o = 1 - ease(seg(t, TE - 0.5, TE)), j = t > T3 && t < T5 ? 0.02 * Math.sin(t * 80) : 0;
