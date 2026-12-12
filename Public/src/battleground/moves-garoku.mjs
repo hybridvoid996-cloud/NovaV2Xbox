@@ -226,7 +226,7 @@ function stepMark(m, a, dt, ctx, once) {
     const u = seg(t, TU, TX); put(a, B - 1.8, lerp(3.2, 0.2, u)); a.yaw = m.yaw; a.override = fistSky(out(u)); put(T, B, lerp(3, 9, out(u))); T.override = limp; T.spinX = -TAU * u;
     if (once('up')) { ctx.say('rise', 1, 0.8); W.wave(at(B, 2), UP, 1, 10, 0.4, WHITE); }
   } else {                                      // the ground comes up in red spikes under them, and the whole lot goes off
-    if (once('boom')) { ctx.slowmo(0.35, 0.4); const p = at(B); ink.spears(p, 12, 0.6); brt.ball(at(B, 4), 3.2, 0.5, -1, 1.1); quake(ctx, p, 1.2, { flash: 0.3 }); mfx.blast(p, 24, PINK); awk.billow(p, 4, 2, 10, 3, 0.9, 1, 2); ctx.say('slam', 1, 0.7); ctx.shake(1.4); ctx.hitstop(0.1); hit(6, true); if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 30, 30, 2.4, ctx); splash(a, p, 10, 4, T, ctx); }
+    if (once('boom')) { ctx.slowmo(0.35, 0.4); const p = at(B); ink.spears(p, 12, 0.6); brt.ball(at(B, 4), 3.2, 0.5, -1, 1.1); quake(ctx, p, 1.2, { flash: 0.3 }); mfx.blast(p, 24, PINK); awk.billow(p, 4, 2, 10, 3, 0.9, 1, 2); ctx.say('slam', 1, 0.7); ctx.shake(1.4); ctx.hitstop(0.1); hit(6, true); if (ctx.gfx) ctx.gfx.mark(T, a, 60); if (!T.ko) floor(a, T, ctx); else fling(a, T, f, 30, 30, 2.4, ctx); splash(a, p, 10, 4, T, ctx); }
     put(a, B - 2.2); a.yaw = m.yaw; a.override = blend(fistSky(1), REST, ease(seg(t, TX + 0.3, TE - 0.3)));
   }
   // camera
@@ -296,6 +296,7 @@ function stepBarrage(m, a, dt, ctx, once) {
 // Boots them off the planet, meets them up there, tears them apart from rock to rock above the clouds, and brings them all the way back down on his fist
 function stepEater(m, a, dt, ctx, once) {
   if (!m.T) return whiff(m, a, ctx, once);
+  if (m.T && ctx.gfx && once('gal') && ctx.gfx.marked(m.T, a)) m.galaxy = m.T;      // Death Mark was on them: this unlocks Galaxy
   const { T, f, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, O = awk.orbs, t = m.t, A = a.pos, W = mfx.spin, sd = m.side || 1, hit = (n, big) => ctx.hit(T, n, !!big, a);
   const TC = 0.4, TJ = 0.75, TD = 1.0, TW = 2.4, TF = 3.4, TS = 3.7, TO = 4.7, TQ = 5.9, TX = 6.3, TH = 6.65, TL = 7.05, TG = 9.4, TA = 9.9, TM = 10.55, TK = 11.4, TE = 14.8;
   const GOLD = 0xffb020, BLUE = 0x3a6aff, GRN = 0x30e070, MAG = 0xd040ff, YEL = 0xffd030, ORB = [RED, BLUE, WHITE, YEL, GRN, MAG];

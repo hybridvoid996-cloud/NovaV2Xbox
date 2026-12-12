@@ -33,7 +33,7 @@ function horns(f) {
   const spike = (p, w) => { const c = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), t = new THREE.TubeGeometry(c, 7, w, 5), a = t.attributes.position, v = new THREE.Vector3(); for (let i = 0; i <= 7; i++) { c.getPointAt(i / 7, v); const k = (1 - i / 7) ** 0.8 + 0.02; for (let j = 0; j <= 5; j++) { const n = i * 6 + j; a.setXYZ(n, v.x + (a.getX(n) - v.x) * k, v.y + (a.getY(n) - v.y) * k, v.z + (a.getZ(n) - v.z) * k); } } t.computeVertexNormals(); return new THREE.Mesh(t, mat); };
   for (const s of [-1, 1]) g.add(spike([[s * 0.34, 0, 0.12], [s * 0.6, 0.34, 0.2], [s * 0.56, 0.8, 0.02], [s * 0.82, 1.3, -0.12]], 0.15), spike([[s * 0.58, 0.46, 0.1], [s * 0.86, 0.66, 0.12], [s * 1.08, 1, 0]], 0.09));
   g.position.y = top; g.scale.setScalar(0.001); g.visible = false; f.j.head.add(g); f.horn = 0;
-  f.extras.push((dt) => { const to = f.who === 'garoku' && f.wild ? 1 : 0; if (!to && !g.visible) return; f.horn += (to - f.horn) * (1 - Math.exp(-dt * 7)); g.visible = f.horn > 0.02; g.scale.setScalar(Math.max(0.001, f.horn)); f.eyes.forEach((e, i) => { const k = f.horn; e.rotation.z = (i ? -0.5 : 0.5) * k; e.scale.set(1 + 1.1 * k, 1 - 0.15 * k, 1); }); });
+  f.extras.push((dt) => { const to = f.who === 'garoku' && f.wild ? 1 : 0; if (!to && !g.visible) return; f.horn += (to - f.horn) * (1 - Math.exp(-dt * 7)); g.visible = f.horn > 0.02; g.scale.setScalar(Math.max(0.001, f.horn)); mat.emissive.setHex(f.gal ? 0x5a2ad8 : 0x700008); f.eyes.forEach((e, i) => { const k = f.horn; e.rotation.z = (i ? -0.5 : 0.5) * k; e.scale.set(1 + 1.1 * k, 1 - 0.15 * k, 1); }); });
 }
 
 // a live flame around the right fist: always smouldering, roars when he swings
@@ -53,24 +53,33 @@ void main() { vec2 q = vUv - vec2(0.5, 0.36); float up = max(q.y, 0.0);
 }
 
 // rim glow + lit eyes for any fighter. rest = how strong it is while standing around
+// Galaxy Garoku: the body turns into a window onto space, with its own stars and clouds
+const SPACE = `
+float nbgH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float nbgN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(nbgH(i),nbgH(i+vec3(1,0,0)),f.x),mix(nbgH(i+vec3(0,1,0)),nbgH(i+vec3(1,1,0)),f.x),f.y),mix(mix(nbgH(i+vec3(0,0,1)),nbgH(i+vec3(1,0,1)),f.x),mix(nbgH(i+vec3(0,1,1)),nbgH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float nbgF(vec3 p){return nbgN(p)*.56+nbgN(p*2.1+3.7)*.29+nbgN(p*4.4+9.1)*.15;}
+vec3 nbgNeb(vec3 p){float a=nbgF(p),b=nbgF(p*2.1+5.),c=nbgF(p*4.3+11.);vec3 o=vec3(.01,.008,.04);o=mix(o,vec3(.17,.035,.36),smoothstep(.34,.68,a));o=mix(o,vec3(.7,.15,.68),smoothstep(.5,.76,b)*smoothstep(.4,.7,a));o=mix(o,vec3(.12,.42,1.),smoothstep(.56,.82,c)*.8);return o;}
+float nbgStar(vec3 p){vec3 i=floor(p),f=fract(p)-.5;float h=nbgH(i*1.7+.3);vec3 o=(vec3(nbgH(i+1.3),nbgH(i+7.1),nbgH(i+3.7))-.5)*.6;return smoothstep(.12,.0,length(f-o))*smoothstep(.86,1.,h)*(.65+.35*sin(uT*(2.+h*6.)+h*40.));}
+`;
 export function addAura(f, color, eye, rest) {
-  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) };
+  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) }, uGal = { value: 0 }, uT = { value: 0 };
   for (const m of f.mats) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC;
-      sh.fragmentShader = 'uniform float uAura, uDark;\nuniform vec3 uAuraC;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC; sh.uniforms.uGal = uGal; sh.uniforms.uT = uT;
+      sh.fragmentShader = 'uniform float uAura, uDark, uGal, uT;\nuniform vec3 uAuraC;\n' + SPACE + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	float nbgRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
 	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.008, 0.011), uDark);
-	totalEmissiveRadiance += uAuraC * nbgRim * uAura;`);
+	totalEmissiveRadiance += uAuraC * nbgRim * uAura * (1.0 - uGal * 0.75);
+	if (uGal > 0.002) { vec2 nbgS = gl_FragCoord.xy / 430.0; vec3 nbgC = nbgNeb(vec3(nbgS * 4.2, uT * 0.05)) * 1.1; nbgC += vec3(0.95, 0.96, 1.0) * (nbgStar(vec3(nbgS * 46.0, 1.0)) + nbgStar(vec3(nbgS * 104.0, 4.0)) * 0.7) * 1.8; diffuseColor.rgb = mix(diffuseColor.rgb, nbgC * 0.04, uGal); totalEmissiveRadiance += (nbgC + vec3(0.5, 0.34, 1.0) * nbgRim * 0.9) * uGal; }`);
     };
     m.customProgramCacheKey = () => 'nbg-aura';
     m.needsUpdate = true;
   }
-  const eyeDark = new THREE.Color(0x15171c), eyeGlow = new THREE.Color(eye);
+  const eyeDark = new THREE.Color(0x15171c), eyeGlow = new THREE.Color(eye), eyeGal = new THREE.Color(0xbfeaff);
   f.auraTarget = f.auraRest = rest; f.auraC = uAuraC.value; f.auraEye = eyeGlow;      // so aura colors can be swapped
   f.extras.push((dt, fi) => {
-    uDark.value += ((fi.who === 'garoku' && fi.wild ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5));      // black all over
+    uDark.value += ((fi.who === 'garoku' && fi.wild && !fi.gal ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5)); uGal.value += ((fi.gal ? 1 : 0) - uGal.value) * (1 - Math.exp(-dt * (fi.galFast || 3))); uT.value += dt;      // black all over
     uAura.value += (fi.auraTarget - uAura.value) * (1 - Math.exp(-dt * 8));
-    fi.eyeMat.color.copy(eyeDark).lerp(eyeGlow, Math.min(1, uAura.value * 0.9));
+    fi.eyeMat.color.copy(eyeDark).lerp(eyeGlow, Math.min(1, uAura.value * 0.9)); if (uGal.value > 0.01) fi.eyeMat.color.lerp(eyeGal, uGal.value);
   });
 }

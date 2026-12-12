@@ -8,7 +8,8 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=8'
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=29';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=30';
+import { GALAXY_STEP } from './moves-galaxy.mjs?v=5';
 import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=3';
 export { DOWN, FIN_DMG };
 
@@ -59,7 +60,7 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
 }
 // everybody a move has hold of. Most only ever hold one person
 export const held = (m) => { const T = m.T || m.target; return T ? m.more ? [T, ...m.more] : [T] : []; };
-const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, ...GAROKU_STEP, fin: (m, ...q) => (m.v >= 20 ? stepGarokuFinish : stepFinish)(m, ...q) };
+const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, ...GAROKU_STEP, ...GALAXY_STEP, fin: (m, ...q) => (m.v >= 20 ? stepGarokuFinish : stepFinish)(m, ...q) };
 export const stepMove = (m, a, dt, ctx) => { m.t += dt; return STEP[m.kind](m, a, dt, ctx, (k) => (m.done[k] ? false : (m.done[k] = true))); };
 
 // ---------- 1: Fang Flurry ----------

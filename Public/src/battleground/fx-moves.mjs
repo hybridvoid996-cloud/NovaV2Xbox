@@ -13,6 +13,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 const shader = (frag, uniforms, o = {}) => new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, a: { value: 0 }, c: { value: new THREE.Color(0x9b6bff) }, ...uniforms }, vertexShader: VERT, fragmentShader: 'varying vec2 vUv;uniform float t,a;uniform vec3 c;' + NOISE + frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o });
 const ADD = { blending: THREE.AdditiveBlending };
 
+const GALC = new THREE.Color(0x9a6bff);      // Galaxy Garoku's fire
 export class MoveFX {
   constructor(scene, fx, low) {
     this.low = low; this.spin = new SpinFX(scene, low);
@@ -110,7 +111,7 @@ export class MoveFX {
   spirit(a, b, dur, s0, s1, right = false) { const o = this.spirits[this.spirits[0].t > 0 ? 1 : 0]; o.t = o.d = dur; o.a.copy(a); o.b.copy(b); o.s0 = s0; o.s1 = s1; o.s.material.map = this.dragonTex[right ? 1 : 0]; }
   _tongues(T) {
     let n = 0; const v = this.tv, put = (f, k) => {
-      if (n >= this.SETS) return; const J = { R: f.hand.R, L: f.hand.L, S: f.spin, fR: f.j.legR, fL: f.j.legL, sR: f.j.armR, sL: f.j.armL }, leg = -f.dims.legTop * 0.82, at = n++ * this.FN, c = f.auraC;
+      if (n >= this.SETS) return; const J = { R: f.hand.R, L: f.hand.L, S: f.spin, fR: f.j.legR, fL: f.j.legL, sR: f.j.armR, sL: f.j.armL }, leg = -f.dims.legTop * 0.82, at = n++ * this.FN, c = f.gal ? GALC : f.auraC;
       this.tongues.forEach((q, i) => { const o = J[q[0]]; v.set(0, q[0][0] === 'f' ? leg : 0, 0).applyMatrix4(o.matrixWorld); this.tA.setXYZW(at + i, v.x, v.y, v.z, k * q[1] * (0.9 + 0.14 * Math.sin(T * 9 + i * 2))); this.tC.setXYZ(at + i, c.r, c.g, c.b); });
     };
     if (this.flameM.visible && this.flameF) put(this.flameF, this.flameA); for (const f of this.wild) put(f, 1);

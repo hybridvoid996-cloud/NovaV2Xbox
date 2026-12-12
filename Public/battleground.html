@@ -41,6 +41,17 @@
 .garoku .awbar.full{animation-name:awpulseR}@keyframes awpulseR{from{box-shadow:0 0 2px 1px rgba(255,40,50,.55)}to{box-shadow:0 0 16px 5px rgba(255,30,44,.95)}}
 .garoku .awbar.full{border-color:#ffc2bd}.garoku .awbar.full i{background:linear-gradient(#ff8a85,#e8101e)}
 .garoku.awake .awbar i{background:linear-gradient(90deg,#7a0010,#ff1e2c 60%,#ffe0dc)}
+/* Galaxy Garoku: the bar and the moves turn into the night sky. galready = just unlocked, press G before it runs out */
+.awbar.galready,.garoku.galaxy .awbar{border-color:#cfe9ff}
+.awbar.galready i,.garoku.galaxy .awbar i{background:radial-gradient(circle at 12% 40%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 37% 70%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 63% 30%,#ffd6f6 0 1px,transparent 1.6px),radial-gradient(circle at 86% 60%,#fff 0 1px,transparent 1.6px),linear-gradient(90deg,#140838,#5a2ee8 30%,#c04ee0 55%,#6fc8ff 80%,#f2f8ff);background-size:46px 15px,58px 15px,40px 15px,64px 15px,200% 100%;animation:galflow 2.6s linear infinite}
+.awbar.galready{animation:galpulse .32s ease-in-out infinite alternate}
+.garoku.galaxy .awbar{box-shadow:0 0 12px 3px rgba(140,90,255,.7)}
+@keyframes galflow{to{background-position:46px 0,-58px 0,40px 0,-64px 0,-200% 0}}
+@keyframes galpulse{from{box-shadow:0 0 4px 1px rgba(150,100,255,.6)}to{box-shadow:0 0 24px 8px rgba(170,120,255,1)}}
+#awhint.gal{color:#e9e2ff;text-shadow:0 0 8px #8a5cff}#awhint.gal kbd{border-color:#a98bff;background:#1d0f4a;color:#fff}
+body.garoku.galaxy .slot,body.garoku.galaxy .slot.last{border-color:#9d84ff;background:linear-gradient(160deg,rgba(22,10,62,.88),rgba(58,16,88,.82))}
+body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:linear-gradient(#7fd3ff,#6a3cff)}
+@media (prefers-reduced-motion:reduce){.awbar.galready,.awbar.galready i,.garoku.galaxy .awbar i{animation:none}}
 .slots{display:flex;gap:6px;margin-top:8px}
  .slot{position:relative;width:74px;height:74px;box-sizing:border-box;background:rgba(14,14,18,.62);border:2px solid rgba(255,255,255,.16);overflow:hidden}
  .slot .key{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:13px;line-height:1;font-weight:800;text-shadow:0 1px 2px #000;z-index:1}
@@ -159,6 +170,6 @@
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=110" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=117" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>
