@@ -451,10 +451,11 @@ function stepPlayer(dt) {
     // forward = a long charge that ends in a hit. Sideways and back stay short
     const fl = lock && lock.hard ? faceLock() : null, face = fl !== null ? fl : shiftLock ? camYaw + Math.PI : null;
     e.rush = e.grounded && (face === null || Math.cos(Math.atan2(e.dashDir.x, e.dashDir.z) - face) > 0.5);
-    e.dashK = tired(e, STAM.dashK); spend(e, e.rush ? STAM.rush : STAM.dash);      // a tired dash is slower and shorter
+    const woke = e.awT > 0; e.dashK = woke ? 1.12 : tired(e, STAM.dashK); if (!woke) spend(e, e.rush ? STAM.rush : STAM.dash);      // awake: dashes cost nothing and come back right away      // a tired dash is slower and shorter
     say('dash', (e.rush ? 0.75 : 0.5) * e.dashK, (e.rush ? 0.95 : 1.25) * (0.75 + 0.25 * e.dashK));
     if (e.rush) { fx.glow(e.f.hand.R, MOVE.rushT + 0.1, 3); trail.start(e.f, 'armR', e.f.style.glow, 1.3); }
-    e.dashCd = e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0;
+    e.dashCd = woke ? 0.18 : e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0; e.wokeT = 0;
+    if (woke) { const c = mainC(e), q = v3.set(e.pos.x, e.pos.y + 2.6, e.pos.z); mfx.spin.ghost(e.f, 0.45, c, 0.9); mfx.spin.wave(q.clone(), e.dashDir, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.ring(e.pos, 7, 0.3, c); fx.burst(q.clone(), 10, 18, c, 4); say('swingBig', 0.5, 1.4); }
     if (e.rush) { const y = Math.atan2(e.dashDir.x, e.dashDir.z); v3.set(e.pos.x, e.pos.y + 2.8, e.pos.z); trail.gate(v3.addScaledVector(e.dashDir, -0.8), y); }
     if (!(lock && lock.hard) && !shiftLock) e.yaw = Math.atan2(e.dashDir.x, e.dashDir.z);
   }
@@ -506,6 +507,10 @@ function stepPlayer(dt) {
       if (close || clickBuf > 0.06) { clickBuf = 0; e.dashT = 0; e.rush = false; const T = close || aimAt(e, e.dashDir, true); if (T) { lockOn(T); e.yaw = Math.atan2(T.pos.x - e.pos.x, T.pos.z - e.pos.z); } startAttack(e, 5, T); e.vel.x *= close ? 0.3 : 0.7; e.vel.z *= close ? 0.3 : 0.7; }
     }
     if (e.dashT <= 0 && !e.attack) trail.stop();
+    if (e.dashT > 0 && e.awT > 0 && (e.wokeT = (e.wokeT || 0) - dt) <= 0) {      // awake dash: afterimages and streaks of his colour peel off behind him
+      e.wokeT = 0.045; const c = mainC(e), b = v3.set(e.pos.x, e.pos.y + 2.4, e.pos.z); mfx.spin.ghost(e.f, 0.32, (e.wokeN = (e.wokeN || 0) + 1) % 2 ? c : paleC(e), 0.7);
+      for (const w of [-0.9, 0.9]) awk.streak(b.clone().add(tmp.set(e.dashDir.z * w, w * 0.4, -e.dashDir.x * w)), tmp.copy(e.dashDir).negate(), 9, 0.25, 0.3, w > 0 ? c : 0xffffff);
+    }
     if (e.dashT > 0) { const v = e.dashK * (e.rush ? MOVE.rush : MOVE.dash) * (0.38 + 0.62 * Math.sin(Math.min(1, e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) * 1.35) * Math.PI / 2));          // fast out of the gate, slides to a stop
     e.vel.x = e.dashDir.x * v; e.vel.z = e.dashDir.z * v; }
   } else {
