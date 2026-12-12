@@ -231,81 +231,54 @@ export function stepMaw(m, a, dt, ctx, once) {
 }
 
 // ---------- the awakening ----------
-// He goes up in a burst of light. The dragon comes straight in through the sky with him standing on its neck,
-// he drops low and turns it over into a dive, it hits the square like a meteor, he is thrown off, skids to
-// a stop on one hand, gets up, and it all comes out of him at once.
-const bez = (P, k) => { const q = 1 - k; return P[0] * q ** 3 + 3 * P[1] * q * q * k + 3 * P[2] * q * k * k + P[3] * k ** 3; };
-const DB = [-150, -52, -62, -22], DY = [140, 192, 96, 0];              // the dive: along and up
+// He puts a fist to his chest and the world goes dark round him. His heart beats, rings close in on him, and the
+// dragon comes up out of the ground, winding round him all the way into the sky. It comes back down and stops
+// face to face with him, roars, and he doesn't move. Then it pours into his chest and it all comes out of him.
 export function stepAwaken(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, H } = ctx, t = m.t, A = a.pos, f = m.f, g = m.g, low = awk.low, D = awk.dragon, W = mfx.spin, sd = m.side, S = 3.7, o0 = m.a0, at = around(V(o0.x, g, o0.z), f);
-  const T1 = 0.72, T2 = 1.95, T3 = 3.05, T4 = 4.0, TB = 4.55, TL = TB + 0.8, TS = TL + 0.5, TW = TS + 0.45, TE = TW + 1.3;
-  const every = (rate, fn) => { m.sm = (m.sm || 0) + dt * rate; while (m.sm > 1) { m.sm--; fn(); } };
-  // where its head is at any moment. Before T3 it weaves through the sky, after that it is the dive
-  const path = (q) => { if (q < T3) { const b = -150 + (q - T3) * 112; return at(b, 140 + 3.5 * Math.sin((b + 150) * 0.034), 8 * Math.sin(b * 0.045) * c01((-150 - b) / 40)); } const u = (q - T3) / (TB - T3), k = u * 0.62 + 0.38 * u ** 2.2; if (u <= 1) return at(bez(DB, k), bez(DY, k)); const n = (q - TB) * 190; return at(-22 + n * 0.4, -n * 0.9); };
-  if (once('gather')) {
-    ctx.hud(false); mfx.coil(a.f.spin, T1, 1.2); fx.glow(a.f.spin, T1 + 0.1, 6); fx.ring(A, 10, 0.5, PURPLE); mfx.blast(A, 14, 0xd9c2ff); ctx.say('charge', 1, 0.6); fx.cracks(A, 1.4);
+  const { fx, mfx, awk, brt } = ctx, t = m.t, A = a.pos, f = m.f, g = m.g, low = awk.low, D = awk.dragon, W = mfx.spin, sd = m.side, o0 = m.a0, at = around(V(o0.x, g, o0.z), f), S = 2.7;
+  const T1 = 1.2, T2 = 2.9, T3 = 3.45, T4 = 4.2, T5 = 4.8, TE = 6.4, C = at(0, 3.1), F = at(6.4, 3.9), w0 = Math.PI * 0.5;
+  const helix = (k) => { const w = w0 + k * TAU * 2.25, r = lerp(4.6, 7.6, k); return at(Math.sin(w) * r, lerp(-5, 26, k), Math.cos(w) * r * sd); };
+  const Q = [helix(1), helix(1).add(V(0, 9, 0)), at(15, 15), F], bz = (k) => { const q = 1 - k; return Q[0].clone().multiplyScalar(q ** 3).addScaledVector(Q[1], 3 * q * q * k).addScaledVector(Q[2], 3 * q * k * k).addScaledVector(Q[3], k ** 3); };
+  const head = (q) => { if (q < T2) { const u = seg(q, T1, T2); return helix(0.2 * u + 0.8 * ease(u)); } if (q < T3) return bz(ease(seg(q, T2, T3))); if (q < T4) return F.clone().add(V(0, 0.25 * Math.sin(q * 5), 0)); const k = seg(q, T4, T5) ** 1.6; return k < 0.5 ? F.clone().lerp(C, k * 2) : C.clone().lerp(at(-8, -9), (k - 0.5) * 2); };
+  A.set(o0.x, g, o0.z); a.yaw = m.yaw; a.spinX = 0;
+  if (once('in')) {
+    ctx.hud(false); ctx.say('charge', 1, 0.5); fx.cracks(A, 1); fx.glow(a.f.hand.R, T5, 3);
     for (const d of ctx.others) if (open(d, null)) { const dx = d.pos.x - A.x, dz = d.pos.z - A.z, r = Math.hypot(dx, dz) || 1; if (r < 30) fling(a, d, V(dx / r, 0, dz / r), 44, 20, 1.6, ctx); }          // the first gust clears the space around him
   }
-  if (t < T1) {                                // sinks, everything is pulled in, and he is gone straight up
-    const u = ease(seg(t, 0, 0.42)), k = seg(t, 0.5, T1), j = Math.sin(t * 84) * 0.03 * u; ctx.dim(0.5 * u);
-    every(low ? 20 : 46, () => { const w = Math.random() * TAU, r = rnd(5, 10), c = Math.cos(w), s = Math.sin(w); awk.puff(A.x + c * r, g + rnd(0, 6), A.z + s * r, -c * r * 3.4, rnd(1, 8), -s * r * 3.4, 1, rnd(2.6, 4.4), 0.5, Math.random() < 0.3 ? 1 : 0, 0.9, 2); }); ctx.shake(0.3);
-    if (t > 0.5 && once('up')) { mfx.blast(o0, 24, 0xf0e2ff); mfx.shock(o0, 34, 0.6, 0xe2ccff); awk.column(o0, 4, 110, 0.6, 0xcaa4ff); awk.fan(o0, 24, 0.4); awk.billow(o0, 14, 4, 20, 6, 1.1, 0, 5); fx.debris(o0, 22, 1.4); fx.cracks(o0, 2); mfx.beam(a.f.spin, 0.2, 16, false, 2.4); ctx.trail(a, 'legR', 2); ctx.flash(0.5); ctx.shake(1.3); ctx.say('rise', 1, 0.7); ctx.say('slam', 0.9, 1); }
-    A.set(o0.x, g + 90 * k * k, o0.z); a.override = (P) => { P.bob = -1.5 * u * (1 - k * 3 > 0 ? 1 - k * 3 : 0); P.torso.x = lerp(0.8 * u, -0.15, c01(k * 4)) + j; P.head.x = lerp(0.45 * u, -0.5, c01(k * 4)); P.armL.x = P.armR.x = lerp(-0.8 * u, 0.35, c01(k * 4)); P.armL.z = lerp(0.1, 0.35, k); P.armR.z = -P.armL.z; P.armL.b = P.armR.b = lerp(1.6 * u, 0.1, c01(k * 4)); P.legL.x = lerp(-1.3 * u, -0.3, c01(k * 4)); P.legR.x = lerp(1 * u, 0.2, c01(k * 4)); P.legL.b = 0.9 * u; };
-    film(ctx, m, 'go', at(lerp(13, 11, u), 1.6, 3.5 * sd), V(o0.x, g + 3 + 24 * k * k, o0.z), 58, 12); return false;
+  ctx.dim(t < T5 ? 0.72 * ease(c01(t / 0.5)) : 0.72 * (1 - ease(seg(t, T5, T5 + 0.7))));
+  // ---- the seal: three heartbeats, rings closing in, sparks drawn to him ----
+  if (t < T2) {
+    [0.35, 0.72, 1.02].forEach((b, i) => { if (t > b && once('beat' + i)) { brt.halo(V(A.x, g + 0.2, A.z), 7 - i, 1.2, 0.5, { tone: 1, dir: UP, thick: 0.3 + i * 0.1 }); ctx.say('land', 0.9, 0.45 + i * 0.03); ctx.say('hit', 0.3 + i * 0.1, 0.4); ctx.shake(0.15 + i * 0.12); } });
+    if (tick(m, 'em', t, low ? 0.08 : 0.035)) { const w = rnd(0, TAU), r = rnd(6, 10), c = Math.cos(w), s = Math.sin(w); awk.puff(A.x + c * r, g + rnd(0.5, 5), A.z + s * r, -c * r * 2.2, rnd(0, 2), -s * r * 2.2, 0.35, rnd(0.8, 1.4), 0.45, Math.random() < 0.5 ? 1 : 0, 0.95, 3); }
+    if (tick(m, 'sg', t, 0.25)) brt.halo(V(A.x, g + 0.12, A.z), 1.5, 8, 0.7, { tone: 1, dir: UP, thick: 0.18 });
   }
-  // ---- the dragon ----
-  if (t < TB + 0.5) {
-    if (once('fly')) { const tail = []; for (let i = 0; i < 150; i++) tail.push(path(t - i * 0.012)); D.start(tail); ctx.trailEnd(); ctx.say('roar', 0.8, 0.9); }
-    const p = path(t), d = path(t + 0.03).sub(path(t - 0.03)).normalize(), roar = Math.sin(Math.PI * seg(t, T2 - 0.7, T2 + 0.15)) ** 0.7, dive = seg(t, T3 + 0.55, TB), z = seg(t, TB, TB + 0.5); m.P = p; m.D = d;
-    D.set(p, d, S, 0.12 + 0.95 * roar + 0.9 * dive * (1 - z) + 0.04 * Math.sin(t * 50) * (roar + dive), 1, 1 - z * z, 0.15 + 0.5 * roar + 1.1 * dive * dive + 2 * z);
-  }
-  if (t < TB) {                                // standing on its head
-    const p = V(), [z, y] = D.seat(p), n = Math.hypot(z.x, z.z); p.addScaledVector(y, H / 2); A.set(p.x, p.y - H / 2, p.z); a.yaw = n > 0.12 ? Math.atan2(z.x, z.z) : m.yaw; a.spinX = -Math.atan2(z.y, n) * 0.92;
-    const c = ease(seg(t, T3 - 0.42, T3 - 0.1)), pt = Math.sin(Math.PI * seg(t, T3 - 0.5, T3 + 0.25)) ** 0.6, v = t * 5, lean = 0.1 * Math.sin(t * 3.1);
-    a.override = (P) => {                      // arms folded, leaning into the wind; then down low with one hand on the mane, the other throwing the dragon forward
-      P.bob = lerp(-0.25, -1.15, c); P.bz = lean; P.torso.x = lerp(0.12, 0.75, c); P.torso.y = lerp(0.12, -0.25, c); P.head.x = lerp(0.05, -0.55, c) + 0.03 * Math.sin(v); P.legL.x = lerp(-0.42, -1.25, c); P.legL.b = lerp(0.35, 1.1, c); P.legR.x = lerp(0.45, 0.75, c); P.legR.b = lerp(0.3, 0.9, c); P.legL.z = 0.16; P.legR.z = -0.16;
-      P.armL.x = lerp(-0.85, -1.15, c); P.armL.z = lerp(-0.5, 0.12, c); P.armL.b = lerp(1.75, 0.25, c); P.armR.x = lerp(lerp(-0.7, 0.75, c), -1.75, pt * c); P.armR.z = lerp(lerp(0.5, -0.65, c), 0, pt * c); P.armR.b = lerp(1.75, 0.2, c); P.armL.pz = P.armR.pz = 0.15;
-    };
-    // cloud rushing past, and the air breaking on it
-    if (t < T3 + 0.3) every(low ? 10 : 26, () => { const q = path(t + rnd(0.1, 0.7)), s = (t < T2 ? -sd : Math.random() < 0.5 ? -1 : 1) * rnd(13, 36); awk.puff(q.x + f.z * s, q.y + rnd(-16, 7), q.z - f.x * s, -f.x * 8, 0, -f.z * 8, rnd(4, 7), rnd(7, 12), rnd(0.7, 1.1), Math.random() < 0.5 ? 1 : 0, 0.4); });
-    if (tick(m, 'st', t, low ? 0.07 : 0.035)) { const w = Math.random() * TAU, r = rnd(4, 11), e = m.D, q = m.P.clone().addScaledVector(e, rnd(-24, 12)); q.x += f.z * Math.cos(w) * r; q.z -= f.x * Math.cos(w) * r; q.y += Math.sin(w) * r; awk.streak(q, e, rnd(16, 34), rnd(0.12, 0.3), 0.22, Math.random() < 0.6 ? 0xffffff : 0xa35cff); }
-    if (t > T2 - 0.62 && once('roar')) { ctx.say('roar', 1, 0.72); ctx.shake(0.8); }
-    if (t > T3 - 0.2 && once('turn')) { ctx.say('rise', 0.9, 0.6); fx.glow(a.f.hand.R, 0.5, 4); }
-    if (t > T3 + 0.6 && once('dive')) { ctx.say('dash', 1, 0.5); ctx.say('roar', 1, 1.1); }
-    if (t > T3 + 0.6) { if (tick(m, 'dw', t, 0.07)) { const e = m.D, q = m.P.clone().addScaledVector(e, 8); W.wave(q, e, 3, 10, 0.36, m.dw % 2 ? 0xffffff : 0x9a4dff, { thick: 0.22 }); } ctx.shake(0.35); }
-    const P = m.P, e = m.D, R = V(A.x, A.y + 2.6, A.z);
-    if (t < T2) { const c0 = path(T2 + 0.13), q = V(c0.x + f.z * 15 * sd, c0.y + 5.5, c0.z - f.x * 15 * sd); film(ctx, m, 'in', q, P.clone().addScaledVector(UP, 2.5).addScaledVector(e, -5), lerp(30, 66, ease(seg(t, T2 - 0.75, T2))), 40, 0.05 * sd); }                                                  // it comes straight at you
-    else if (t < T3) { const u = ease(seg(t, T2, T3)), w = lerp(0.6, 1.7, u) * sd, r = lerp(17, 14, u); film(ctx, m, 'ride', V(R.x + f.x * Math.cos(w) * r + f.z * Math.sin(w) * r, R.y + lerp(-1.6, 1.4, u), R.z + f.z * Math.cos(w) * r - f.x * Math.sin(w) * r), V(R.x + f.x * 0.8, R.y - 1.6, R.z + f.z * 0.8), 58, 70, -0.05 * sd); }      // up close, round him as he rides
-    else if (t < T4) { const u = seg(t, T3, T4), q = R.clone().addScaledVector(e, -15); q.y += lerp(6, 8, u); q.x += f.z * 5 * sd - f.x * 3 * u; q.z -= f.x * 5 * sd + f.z * 3 * u; film(ctx, m, 'over', q, R.clone().addScaledVector(e, 12), lerp(64, 80, u), 26, 0.16 * sd * Math.sin(Math.PI * u)); }                                         // over his shoulder as the ground comes up
-    else film(ctx, m, 'fall', at(15, 2.2, 9 * sd), P.clone().lerp(at(-14, 4), 0.3), 68, 18, -0.04 * sd);
-    return false;
-  }
-  const C = m.C || (m.C = inside(at(-22), ctx));
-  if (once('crash')) {
-    crater(C, C.y, 1.9, ctx, true); ctx.slam(V(C.x, 0, C.z), 10, 1.6); mfx.blast(C, 32, 0xf0e2ff); mfx.shock(C, 60, 0.9, 0xe2ccff); awk.dome(V(C.x, C.y + 1, C.z), 30, 0.5, 0xe2ccff); awk.fan(C, 38, 0.5); awk.column(C, 6, 120, 0.6, 0xcaa4ff); awk.star(V(C.x, C.y + 6, C.z), 30, 0.4, 0x7a30ff); awk.wheel(V(C.x, C.y + 5, C.z), 44, 0.8, 0xffffff, 0.14); awk.plates(C, 9.5, 1.5, 5); awk.rocks(C, 40, 44, 1.5, f); fx.big.craterRocks(C, 18, 11, 14); fx.burst(V(C.x, C.y + 3, C.z), 60, 50, HOT, 16); awk.billow(C, 14, 8, 20, 8, 1.6, 2, 7, 0.9); awk.billow(C, 10, 5, 12, 7, 1.4, 0, 10, 0.9);
-    ctx.flash(1); ctx.shake(2.6); ctx.hitstop(0.16); ctx.impact(); ctx.slowmo(0.4, 0.45); ctx.say('slam', 1, 0.55); ctx.say('heavy', 1, 0.5); ctx.say('ko', 0.7, 0.6); splash(a, C, 24, 12, null, ctx); m.J = A.clone();
-  }
-  if (t < TL) {                                // thrown clean off it, head over heels
-    const u = seg(t, TB, TL), p = m.J, e = at(-8.5); A.x = lerp(p.x, e.x, out(u) * 0.35 + u * 0.65); A.z = lerp(p.z, e.z, out(u) * 0.35 + u * 0.65); const y1 = ctx.ground(A.x, A.z); A.y = Math.max(y1, lerp(Math.min(p.y, C.y + 15), y1, u * u) + 12 * Math.sin(Math.PI * u)); a.yaw = m.yaw; a.spinX = lerp(1.1, TAU * 3, u); const w = Math.sin(t * 26) * 0.35;
-    a.override = (P) => { P.torso.x = -0.3; P.head.x = -0.3; P.armL.x = -1.7 + w; P.armR.x = -1.2 - w; P.armL.z = 1.1; P.armR.z = -1.1; P.armL.b = P.armR.b = 0.35; P.legL.x = -0.75 - w; P.legR.x = 0.4 + w; P.legL.b = 1; P.legR.b = 0.7; }; if (tick(m, 'gt', t, 0.06)) W.ghost(a.f, 0.3, 0x8a45ff, 0.6);
-  } else if (t < TW) {                         // lands on three points and tears a line through the floor
-    if (once('land')) { fx.big.dust(A, 10, 2, 14, 4); fx.ring(A, 12, 0.35, 0xffffff); fx.cracks(A, 1.6); fx.debris(A, 14, 1); mfx.blast(A, 12); ctx.shake(0.9); ctx.say('land', 1, 0.6); ctx.say('heavy', 0.7, 0.9); ctx.trail(a, 'armR', 1.8); }
-    const u = seg(t, TL, TS), q = at(lerp(-8.5, 0, out(u))); A.x = q.x; A.z = q.z; A.y = ctx.ground(q.x, q.z); a.spinX = 0; a.yaw = m.yaw; const j = Math.sin(t * 60) * 0.03 * (1 - u); if (u < 0.9 && tick(m, 'gt', t, 0.045)) { fx.big.dust(V(A.x - f.x * 1.5, A.y, A.z - f.z * 1.5), 3, 1.2, 9, 3.2); fx.burst(V(A.x, A.y + 0.4, A.z), 4, 12, PALE, 6); if (m.gt % 3 === 0) fx.cracks(A, 0.8); }
-    if (u > 0.9 && once('stop')) ctx.trailEnd();
-    a.override = (P) => { P.bob = -1.55; P.torso.x = 0.75 + j; P.torso.y = 0.35; P.head.x = lerp(-0.5, 0.15, seg(t, TS, TW)); P.armR.x = -0.85; P.armR.z = -0.35; P.armR.b = 0.04; P.armL.x = 0.85; P.armL.z = 0.95; P.armL.b = 0.3; P.legL.x = -1.5; P.legL.b = 1.2; P.legR.x = 1.05; P.legR.b = 0.5; P.legL.z = 0.25; P.legR.z = -0.3; };
-    ctx.dim(0.5);
-  } else {                                     // and it all comes out
-    if (once('wake')) {
-      A.copy(at(0)); ctx.awake(); ctx.dim(0); mfx.gale(a.f.spin, 0.6, 26, 0x9a5cff); mfx.blast(A, 22, 0xcaa4ff); mfx.shock(A, 44, 0.8, 0xe2ccff); awk.dome(V(A.x, g + 1, A.z), 26, 0.7, 0xe2ccff); awk.fan(A, 26, 0.4); awk.column(A, 3, 90, 0.26, 0x9a5cff); awk.wheel(V(A.x, g + 4, A.z), 40, 0.9, 0xcdb2ff, 0.5); awk.wheel(V(A.x, g + 5, A.z), 26, 0.6, 0x9a5cff, 0.2); W.wave(V(A.x, g + 0.8, A.z), UP, 3, 24, 0.6, 0xffffff); W.wave(V(A.x, g + 1.2, A.z), UP, 2, 17, 0.65, 0x9a4dff, { wait: 0.06 }); fx.big.whirl(A, 28, 0.8); fx.ring(A, 30, 0.6, 0xffffff); fx.cracks(A, 2); fx.burst(V(A.x, g + 2, A.z), 40, 30, HOT, 12); awk.billow(A, low ? 8 : 10, 16, 34, 4.5, 0.8, 0, 2, 0.7); fx.glow(a.f.spin, 1.2, 2.5);
-      ctx.flash(0.15); ctx.shake(1.8); ctx.hitstop(0.1); ctx.say('slam', 1, 0.75); ctx.say('roar', 1, 0.95); splash(a, A, 18, 4, null, ctx);
+  // ---- the dragon: up out of the ground, round and round him, back down to his face, and into him ----
+  if (t > T1 && t < T5) {
+    if (once('rise')) { const p0 = helix(0).setY(g), tail = []; for (let i = 0; i < 120; i++) tail.push(helix(0).add(V(0, -i * 0.5, 0))); D.start(tail); ctx.say('roar', 0.7, 0.7); ctx.say('rise', 1, 0.5); fx.debris(p0, 20, 1.2); fx.cracks(p0, 1.6); mfx.blast(p0, 16, 0xd9c2ff); awk.billow(p0, 5, 2, 10, 3, 0.8, 0, 2); W.wave(p0.clone().setY(g + 1), UP, 1, 9, 0.4, 0xffffff); ctx.shake(1); }
+    const p = head(t), hold = t > T3 && t < T4, k = seg(t, T4, T5), d = hold ? C.clone().sub(p).normalize() : head(t + 0.02).sub(head(t - 0.02)).normalize(), roar = hold ? Math.sin(Math.PI * seg(t, T3 + 0.12, T4)) ** 0.5 : 0;
+    D.set(p, d, S * (1 - 0.8 * seg(k, 0.5, 1)), 0.12 + 0.95 * roar + 0.03 * Math.sin(t * 50) * roar, 1, 1 - seg(k, 0.75, 1), 0.3 + 0.8 * roar + 1.2 * k);
+    if (t < T3 && tick(m, 'st', t, low ? 0.06 : 0.03)) { const q = p.clone().add(V(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3))); awk.streak(q, d, rnd(6, 12), rnd(0.12, 0.3), 0.25, Math.random() < 0.5 ? 0xffffff : 0x9a4dff); }
+    if (t < T2) ctx.shake(0.18);
+    const mouth = p.clone().addScaledVector(d, S * 1.4);
+    if (t > T3 + 0.15 && once('roar')) { ctx.say('roar', 1, 0.6); ctx.shake(1.2); ctx.hitstop(0.05); W.wave(mouth, d, 2, 20, 0.5, 0xffffff, { thick: 0.3 }); brt.halo(mouth, 2, 18, 0.6, { tone: 1, dir: d }); fx.big.dust(A, 8, 2, 14, 3); }
+    if (hold && t > T3 + 0.2 && tick(m, 'rw', t, 0.13)) W.wave(mouth, d, 1, 11, 0.35, m.rw % 2 ? 0xffffff : 0x9a4dff, { thick: 0.2 });
+    if (k > 0.45 && once('one')) {             // it reaches him
+      ctx.awake(); ctx.flash(0.18); ctx.shake(2); ctx.hitstop(0.12); ctx.say('slam', 1, 0.7); ctx.say('roar', 1, 0.95); brt.ball(C, 2.5, 0.45, 1, 1); mfx.shock(A, 50, 0.8, 0xe2ccff); awk.column(A, 3.2, 100, 0.6, 0xcaa4ff);
+      brt.halo(V(A.x, g + 0.3, A.z), 3, 30, 0.7, { tone: 1, dir: UP, thick: 0.6 }); brt.halo(C.clone(), 2, 16, 0.6, { tone: 1, dir: f, wait: 0.06 }); mfx.gale(a.f.spin, 0.6, 26, 0x9a5cff); fx.glow(a.f.spin, 1.6, 6); awk.billow(A, 6, 3, 14, 4, 1, 2, 3); fx.cracks(A, 2); fx.debris(A, 20, 1.3); splash(a, A, 18, 4, null, ctx);
     }
-    const u = out(seg(t, TW, TW + 0.16)), o = 1 - ease(seg(t, TE - 0.32, TE)), j = Math.sin(t * 74) * 0.02 * (1 - seg(t, TW, TE - 0.4)); A.x = o0.x; A.z = o0.z; A.y = ctx.ground(A.x, A.z); a.yaw = m.yaw; a.spinX = 0;
-    a.override = (P) => { P.bob = lerp(-1.55, -0.4, u) * o; P.bx = -0.12 * u * o; P.torso.x = (lerp(0.75, -0.3, u) + j) * o; P.torso.y = lerp(0.35, 0, u) * o; P.head.x = lerp(0.15, -0.55, u) * o; P.armL.x = lerp(0.85, 0.35, u) * o; P.armR.x = lerp(-0.85, 0.35, u) * o; P.armL.z = lerp(0.95, 0.95, u) * o; P.armR.z = -lerp(0.35, 0.95, u) * o; P.armL.b = P.armR.b = lerp(0.2, 0.75, u) * o; P.legL.x = lerp(-1.5, -0.35, u) * o; P.legR.x = lerp(1.05, 0.35, u) * o; P.legL.b = lerp(1.2, 0.3, u) * o; P.legR.b = lerp(0.5, 0.25, u) * o; P.legL.z = 0.22 * o; P.legR.z = -0.22 * o; };
   }
-  // camera: the crash from the ground, round to him as he slides in, close when he gets up
-  if (t < TL + 0.1) film(ctx, m, 'fall', at(15, 2.2, 9 * sd), V(lerp(C.x, A.x, 0.8), lerp(g + 5, A.y + 2.5, 0.85), lerp(C.z, A.z, 0.8)), 68, 7, -0.04 * sd);
-  else if (t < TW) { const u = ease(seg(t, TL, TW)); film(ctx, m, 'fall', at(lerp(15, 9.5, u), lerp(2.2, 1.5, u), lerp(9, 3.6, u) * sd), V(A.x, A.y + 2.2, A.z), lerp(68, 56, u), 9); }
-  else if (t < TE - 0.42) { const u = out(seg(t, TW, TW + 0.5)); film(ctx, m, 'fall', at(lerp(9.5, 15, u), lerp(1.5, 2.2, u), lerp(3.6, 5, u) * sd), V(A.x, A.y + lerp(2.2, 4.4, u), A.z), lerp(56, 66, u), 14); } else ctx.cine(null);
+  if (t >= T5 && once('gone')) D.hide();
+  if (t > T5 && t < TE - 0.4 && tick(m, 'up', t, low ? 0.1 : 0.05)) { const w = rnd(0, TAU), r = rnd(1, 3); awk.puff(A.x + Math.cos(w) * r, g + rnd(0, 3), A.z + Math.sin(w) * r, 0, rnd(5, 10), 0, 0.4, rnd(1, 1.8), 0.6, Math.random() < 0.6 ? 1 : 0, 0.9, 3); }
+  // ---- him: fist on his chest, head down. Head comes up to meet it. Then arms thrown wide as it goes in ----
+  const u = ease(seg(t, T4 + 0.25, T4 + 0.45)), h = ease(seg(t, T2 - 0.3, T2 + 0.2)), o = 1 - ease(seg(t, TE - 0.5, TE)), j = t > T3 && t < T5 ? 0.02 * Math.sin(t * 80) : 0;
+  a.override = (P) => { P.bob = lerp(-0.3, -0.45, u) * o; P.bx = -0.15 * u * o; P.torso.x = (lerp(0.15, -0.32, u) + j) * o; P.head.x = lerp(lerp(0.35, -0.15, h), -0.45, u) * o; P.armR.x = lerp(-0.6, 0.45, u) * o; P.armR.z = lerp(0.6, -1.15, u) * o; P.armR.b = lerp(2.1, 0.45, u) * o; P.armL.x = lerp(0.15, 0.45, u) * o; P.armL.z = lerp(0.4, 1.15, u) * o; P.armL.b = lerp(0.7, 0.45, u) * o; P.legL.x = -0.35 * o; P.legR.x = 0.3 * o; P.legL.b = 0.3 * o; P.legR.b = 0.2 * o; P.legL.z = 0.2 * o; P.legR.z = -0.22 * o; };
+  // ---- camera ----
+  if (t < T1) { const k = ease(t / T1); film(ctx, m, 'seal', at(lerp(7.5, 6.2, k), lerp(3.2, 3.6, k), lerp(4, 2.6, k) * sd), at(0, 2.9), 46, 14); }
+  else if (t < T2) { const u2 = seg(t, T1, T2); film(ctx, m, 'rise', at(10.5, 1, 8 * sd), at(0, lerp(4, 18, ease(u2))), lerp(62, 74, u2), 8); }
+  else if (t < T4) film(ctx, m, 'face', at(2.4, 4.4, -12 * sd), t < T3 ? head(t).lerp(at(3, 3.8), 0.5) : at(3.1, 3.7), t < T3 ? 62 : 50, 9);      // side on: the two of them face to face
+  else if (t < T5) film(ctx, m, 'in', at(10, 3.6, 9 * sd), at(1, 3.2), 56, 12);
+  else if (t < TE - 0.45) { const u2 = out(seg(t, T5, TE - 0.45)); film(ctx, m, 'out', at(lerp(10, 14, u2), lerp(3.6, 4.6, u2), lerp(9, 9.5, u2) * sd), at(0, 3.6), 60, 10); }
+  else ctx.cine(null);
   if (t > TE - 0.45 && once('hud')) ctx.hud(true);
   if (t < TE) return false; finish(a, m); return true;
 }
