@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {musicPlaybackLabel} from '../Public/src/music-playback-label.mjs';
+test('playback names the real audio source rather than the selected visual skin',()=>{assert.deepEqual(musicPlaybackLabel({track:{id:'sc:1'},provider:'alternative',playing:true}),{text:'Void · Playing',state:'playing'});assert.equal(musicPlaybackLabel({track:{id:'zenith:1'},playing:false}).text,'Zenith · Paused')});
+test('playback clearly distinguishes loading, errors and idle',()=>{assert.equal(musicPlaybackLabel({}).text,'Ready to play');assert.equal(musicPlaybackLabel({track:{id:'void:1'},busy:true}).state,'loading');assert.equal(musicPlaybackLabel({track:{id:'void:1'},error:'offline',playing:true}).state,'error')});

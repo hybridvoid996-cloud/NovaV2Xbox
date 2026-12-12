@@ -366,3 +366,16 @@ html.reduce-motion .nmc.skin-apple .nmc-lyrics-lines .active,html.reduce-motion 
 @container(max-width:900px){.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(130px,1fr) minmax(230px,1.3fr) 174px!important;gap:12px!important}.nova-music-window .nmc-output{gap:5px!important;min-width:0}.nova-music-window .nmc-output>.nmc-icon-button{width:26px;min-width:26px}.nova-music-window .nmc-output>[aria-label='Share current song']{display:none}.nova-music-window .nmc-output>input{width:64px!important;min-width:64px;flex:0 0 64px}.nova-music-window .nmc-library-list{overflow-x:hidden}.nova-music-window .nmc-library-entry{width:52px;min-width:0;padding:5px;justify-content:center}.nova-music-window .nmc-library-entry>.nmc-liked-cover{display:grid!important;width:42px;height:42px;flex:0 0 42px}.nova-music-window .nmc-library-entry>img{width:42px;height:42px}}
 @container(max-width:650px){.nova-music-window .nmc.skin-spotify .nmc-player{grid-template-columns:minmax(100px,1fr) minmax(170px,1.3fr)!important}}
 @container(max-width:900px){.nova-music-window .nmc-sidebar{overflow:hidden!important}.nova-music-window .nmc-side-nav{flex:0 0 auto;padding:2px 0 8px!important}.nova-music-window .nmc-nav-button{height:36px!important;min-height:36px!important}.nova-music-window .nmc-side-library{flex:1;min-height:90px;overflow:hidden!important}.nova-music-window .nmc-library-heading{flex:0 0 44px;padding:6px 2px!important}.nova-music-window .nmc-library-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden!important}}
+/* Playback lives beside the look selector, without crowding the search field. */
+.nmc .nmc-skin-picker{display:flex;align-items:center;gap:5px;border:1px solid #ffffff12;border-radius:999px;padding:3px 9px 3px 3px;background:#ffffff06}
+.nmc.skin-spotify .nmc-source.nmc-playback-source,.nmc .nmc-source.nmc-playback-source{display:inline-flex!important;align-items:center;gap:7px;font:500 11px/1.2 Arial,sans-serif!important;letter-spacing:0;color:#a9b1ac;max-width:150px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.nmc .nmc-playback-source:before{content:'';flex:none;width:5px;height:5px;border-radius:50%;background:#7d8580}
+.nmc .nmc-playback-source[data-state=playing]{color:#c2f1d1!important}
+.nmc .nmc-playback-source[data-state=playing]:before{background:#1ed760;box-shadow:0 0 8px #1ed76055;animation:nmc-playback-pulse 1.8s ease-in-out infinite}
+.nmc .nmc-playback-source[data-state=loading]:before{background:#e3bf7b;animation:nmc-playback-pulse 1s ease-in-out infinite}
+.nmc .nmc-playback-source[data-state=error]:before{background:#ef8b8b}
+.nmc .nmc-skin-picker .nmc-skin-trigger{width:30px;height:30px}
+@keyframes nmc-playback-pulse{50%{opacity:.4}}
+@container(max-width:900px){.nova-music-window .nmc-source.nmc-playback-source{max-width:110px;font-size:10px!important}.nova-music-window .nmc-skin-picker{padding-right:7px}}
+@media(max-width:700px){.nmc .nmc-source.nmc-playback-source{max-width:88px;font-size:10px!important}.nmc .nmc-top{gap:4px}}
+@media(prefers-reduced-motion:reduce){.nmc .nmc-playback-source:before{animation:none!important}}
