@@ -1,5 +1,6 @@
 // Nova BattleGround: the game itself. Menus live in ui.mjs, progress in save.mjs.
 import * as THREE from '/vendor/three/three.module.min.js';
+import {fighterStartupError} from './startup-error.mjs';
 import { loadParts, Fighter } from './rig.mjs?v=21';
 import { Ragdoll } from './ragdoll.mjs?v=1';
 import { Blood } from './blood.mjs?v=1';
@@ -34,7 +35,8 @@ import { MAX } from './net.mjs?v=1';
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
 const loading = window.nbgLoad, nextPaint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 80); });
-const step = (p, text) => { loading.to(p, text); return nextPaint(); };
+let startupStage='Starting the game';
+const step = (p, text) => { startupStage=text; loading.to(p, text); return nextPaint(); };
 const canvas = $('bg-canvas');
 const save = new Save(), set = save.set, eye = { p: new THREE.Vector3(), d: new THREE.Vector3(), len: 1 };
 let ui = null, low = set.fast || set.potato;
@@ -1124,5 +1126,5 @@ loadParts().then(async parts => {
   addEventListener('pagehide', () => online.stop());
 }).catch(err => {
   console.error(err);
-  loading.fail('Could not load the fighters. Check your internet.');
+  loading.fail(fighterStartupError(startupStage,err));
 });

@@ -4,12 +4,12 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { GLTFLoader } from '/vendor/three/addons/loaders/GLTFLoader.js';
 import { JOINTS, blankPose, copyPose, mixPose, sample, strideLen, STYLES } from './anims.mjs?v=10';
 import { Limb, reach } from './limbs.mjs?v=2';
+import { loadFighterModel } from './load-fighter-model.mjs';
 
-const MODEL_URL = '/models/battleground/fighter.glb?v=1';
 let partsPromise = null;
 
 export function loadParts() {
-  if (!partsPromise) partsPromise = new GLTFLoader().loadAsync(MODEL_URL).then(g => splitModel(g.scene));
+  if (!partsPromise) partsPromise = loadFighterModel(new GLTFLoader()).then(g => splitModel(g.scene)).catch(error => { partsPromise=null; throw error; });
   return partsPromise;
 }
 

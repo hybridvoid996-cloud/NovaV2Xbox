@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {loadFighterModel} from '../Public/src/battleground/load-fighter-model.mjs';
+import {fighterModel} from '../Public/src/battleground/fighter-model-data.mjs';
+import {fighterStartupError} from '../Public/src/battleground/startup-error.mjs';
+const binary=Uint8Array.from(Buffer.from(fighterModel,'base64')).buffer;
+const fallback=async()=>({fighterModel});
+const loader={parseAsync:async bytes=>{assert.equal(new DataView(bytes).getUint32(0,true),0x46546c67);return {scene:'fighter'}}};
+test('bundled fighter exactly matches credited model and has no external assets',async()=>{const original=await fs.readFile(new URL('../Public/models/battleground/fighter.glb',import.meta.url));assert.deepEqual(Buffer.from(binary),original);const json=JSON.parse(original.subarray(20,20+original.readUInt32LE(12)).toString());assert.ok(json.buffers.every(b=>!b.uri));assert.ok(!json.images?.length)});
+test('valid model uses normal download without loading fallback',async()=>{let fallbackUsed=false;assert.deepEqual(await loadFighterModel(loader,{fetcher:async()=>new Response(binary),fallback:async()=>{fallbackUsed=true;return {fighterModel}}}),{scene:'fighter'});assert.equal(fallbackUsed,false)});
+for(const [name,fetcher] of [['HTTP failure',async()=>new Response('',{status:403})],['HTML instead of model',async()=>new Response('<html>Unavailable</html>')],['network failure',async()=>{throw Error('Offline')}],['stalled request',(_url,{signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('Timeout'))))]])test(name+' loads identical bundled fighter',async()=>{assert.deepEqual(await loadFighterModel(loader,{fetcher,fallback,timeout:10}),{scene:'fighter'})});
+test('startup error identifies actual stage without exposing signed resource URLs',()=>{const text=fighterStartupError('Getting the effects ready',Error('failed https://example.com/file?token=secret'));assert.match(text,/Getting the effects ready/);assert.ok(!text.includes('secret'));assert.ok(!text.includes('Check your internet'))});
