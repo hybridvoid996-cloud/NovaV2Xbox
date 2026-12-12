@@ -4,6 +4,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 import { Dragon } from './dragon3d.mjs?v=5';
+import { Orbs } from './fx-orbs.mjs?v=2';
 
 const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -18,7 +19,7 @@ export class AwakeFX {
   constructor(scene, fx, low) {
     this.fx = fx; this.t = 0; this.low = low; this.scene = scene;
     const add = (m) => { m.visible = false; m.frustumCulled = false; scene.add(m); return m; };
-    this.dragon = new Dragon(scene, low);
+    this.dragon = new Dragon(scene, low); this.orbs = new Orbs(scene, low);
 
     // ---- smoke: round lobed puffs with cartoon shading, one draw call ----
     const N = this.PN = low ? 34 : 72, quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('uv', quad.attributes.uv);
@@ -112,7 +113,7 @@ export class AwakeFX {
 
   update(dt) {
     const T = this.t += dt, cam = this.camera, { X, Y, Z, M, Q, S } = this;
-    this.dragon.update(dt);
+    this.dragon.update(dt); this.orbs.update(dt, cam);
     let n = 0; const k26 = Math.exp(-dt * 2.4);
     for (const P of this.puffs) if (P.t > 0) { P.t -= dt; const u = 1 - c01(P.t / P.d); P.v.multiplyScalar(k26); P.v.y += P.up * dt; P.p.addScaledVector(P.v, dt); this.pA.setXYZW(n, P.p.x, P.p.y, P.p.z, P.s0 + (P.s1 - P.s0) * out(u)); this.pB.setXYZW(n, P.a * Math.min(1, u * 12) * Math.min(1, (1 - u) * 3.5), P.seed, P.tone, u); n++; }
     const sm = this.smoke; sm.geometry.instanceCount = n; sm.visible = n > 0; if (n) { sm.material.uniforms.gy.value = this.fx.ground(this.pA.array[0], this.pA.array[2]); this.pA.needsUpdate = this.pB.needsUpdate = true; sm.material.uniforms.t.value = T; sm.material.uniforms.shade.value = this.fx.big.shade === undefined ? 1 : this.fx.big.shade; }

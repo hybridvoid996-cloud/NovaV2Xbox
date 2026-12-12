@@ -257,64 +257,115 @@ function stepBarrage(m, a, dt, ctx, once) {
 // Boots them off the planet, meets them up there, tears them apart from rock to rock above the clouds, and brings them all the way back down on his fist
 function stepEater(m, a, dt, ctx, once) {
   if (!m.T) return whiff(m, a, ctx, once);
-  const { T, f, g, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, sd = m.side || 1, hit = (n, big) => ctx.hit(T, n, !!big, a);
-  const TJ = 0.45, TM = 0.8, TI = 1.0, TG = 1.35, TF = 1.8, TP = 2.3, TV = 2.8, TO = 3.4, TB = 3.8, TR = 4.2, TC = 5.5, TX = 5.95, TW = 6.15, TL = 6.35, TA = 8.3, TK = 10.6, TN = 11.1, TE = 12.4;
+  const { T, f, d0, at, put, tick, chest } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, O = awk.orbs, t = m.t, A = a.pos, W = mfx.spin, sd = m.side || 1, hit = (n, big) => ctx.hit(T, n, !!big, a);
+  // beats, timed off the reference
+  const TC = 0.45, TJ = 0.8, TD = 1.05, TW = 2.5, TF = 3.5, TS = 3.9, TO = 5.0, TQ = 6.3, TX = 6.75, TH = 7.05, TL = 7.5, TG = 9.9, TA = 10.5, TY = 11.8, TB = 12.4, TZ = 12.95, TU = 13.15, TK = 14.0, TN = 14.95, TE = 17;
+  const GOLD = 0xffb020, BLUE = 0x3a6aff, GRN = 0x30e070, MAG = 0xd040ff, YEL = 0xffd030, ORB = [RED, BLUE, WHITE, YEL, GRN, MAG];
   const SK = at(0, 140), side = V(f.z * sd, 0, -f.x * sd), sk = (b, y = 0, q = 0) => SK.clone().addScaledVector(f, b).add(V(0, y, 0)).addScaledVector(side, q);
-  const GD = (() => { if (!m.gd) { const p = at(46, 0, 10 * sd); ctx.collide(p); p.y = ctx.ground(p.x, p.z); m.gd = p; } return m.gd; })();
-  const ORB = [0xff2a36, 0x3a6aff, 0xffffff, 0xffd030, 0x30e070, 0xc040ff];
+  const GD = m.gd || (m.gd = (() => { const p = at(44, 0, 9 * sd); ctx.collide(p); p.y = ctx.ground(p.x, p.z); return p; })());
+  const HV = at(14, 16, 0);                     // where they hang, burning, before the drop
+  const hide = () => { put(a, 0, -60); a.override = REST; };
   a.spinX = 0; T.spinX = 0; T.lie = 0;
   if (once('in')) { ctx.hud(false); ctx.say('charge', 0.8, 0.8); }
-  if (t < TJ) { put(a, -d0); a.yaw = m.yaw; a.override = sink(ease(c01(t / TJ))); T.override = rocked(0); if (tick('dz', 0.1)) fx.big.dust(A, 2, 1, 6, 2); }
-  else if (t < TI) {                            // up, and down on them like a falling star
-    const u = seg(t, TJ, TM), v = seg(t, TM, TI); if (once('jump')) { ctx.say('dash', 1, 0.8); quake(ctx, at(-d0), 0.4); fx.big.dust(at(-d0), 6, 2, 10, 3); }
-    if (t < TM) put(a, lerp(-d0, -d0 * 0.5, u), 26 * out(u)); else put(a, lerp(-d0 * 0.5, -1.3, v), 26 * (1 - v * v));
-    a.yaw = m.yaw; a.override = t < TM ? tuck : plunge(0); T.override = rocked(0); if (t > TM && tick('ml', 0.02)) rush(ctx, chest(a), V(0, -1, 0), 2, 10, 1.4);
-    if (t > TM && once('col')) { awk.column(at(0), 3.4, 70, 0.4, 0xffffff); fx.big.whirl(at(0), 10, 0.4, 0xffffff); W.wave(at(0, 3), UP, 2, 12, 0.35, WHITE); ctx.say('rise', 0.9, 0.6); }
-  } else if (t < TF) {                          // the ground comes apart. A red cut, and he has them
-    if (once('impact')) { hit(5); ctx.hitstop(0.08); quake(ctx, at(0), 1.4, { flash: 0.3 }); fx.big.craterRocks(at(0), 7, 4, 6); fx.big.whirl(at(0), 14, 0.6, 0xff2a36); fx.big.dust(at(0), 10, 3, 16, 4); fx.burst(at(0, 2), 26, 26, RED, 6); ctx.say('slam', 1, 0.8); }
-    put(a, -1.3); a.yaw = m.yaw; put(T, 0, 0); T.override = t < TG ? rocked(2, 1.2) : fold;
-    a.override = t < TG ? blend(plunge(0), REST, seg(t, TI, TI + 0.2)) : blend(cast(0), haul(1), ease(seg(t, TG, TG + 0.2)));
-    if (t > TG && once('cut')) { hit(4); ctx.hitstop(0.05); awk.claws(chest(T, 2), 1.2, 10, 0.5, 0.3, 4, 0.9, RED); ctx.say('swingBig', 1, 1); }
-  } else if (t < TV) {                          // face to face. A white flash, and two to the face
-    put(a, -1.6); a.yaw = m.yaw; put(T, 0, 0.3); T.override = rocked(1, 1);
-    if (once('dome')) { awk.dome(at(-0.8, 3), 7, 0.3, WHITE); ctx.flash(0.15); ctx.say('heavy', 0.8, 0.7); }
-    const q = seg(t, TP, TV) * 2, n = Math.min(1, Math.floor(q)), v = q - n; a.override = t < TP ? haul(1) : blend(load(0), punch(1), snap(c01(v * 3)));
-    if (t > TP && v > 0.3 && once('b' + n)) { hit(n ? 3 : 2); ctx.hitstop(0.05); blow(ctx, chest(T), f, 1.4); ctx.say(n ? 'heavy' : 'hit', 0.9, 1); ctx.shake(0.6); }
-  } else if (t < TL) {                          // gone. Black, a red streak, a blue beam, six lights going round, and they meet
-    A.copy(sk(0, -40)); T.pos.copy(sk(3, -40)); a.override = REST; T.override = limp;
-    ctx.back(3, SK, 45); if (t > TW) ctx.back(2, SK, 45);
-    if (t > TO && once('red')) awk.streak(sk(0, 6, -26), side, 52, 0.5, 0.4, 0xff2a36);
-    if (t > TB && once('blue')) { ink.beam(sk(0, -8, -20), side.clone().add(V(0, 0.35, 0)).normalize(), 1.4, 44, 0.3); awk.streak(sk(0, -6, -22), side.clone().add(V(0, 0.3, 0)).normalize(), 46, 1.2, 0.35, 0x3a6aff); ctx.say('rise', 0.8, 1.3); }
-    if (t > TR && t < TX) {
-      const u = seg(t, TR, TC), cv = seg(t, TC, TX), R = lerp(12, 7, ease(u)) * (1 - ease(cv)), w0 = t * 2.6;
-      if (tick('ob', 0.025)) ORB.forEach((c, i) => { const w = w0 + i * TAU / 6, p = sk(0, Math.sin(w) * R, Math.cos(w) * R), d = sk(0, Math.sin(w + 0.3) * R, Math.cos(w + 0.3) * R).sub(p).normalize(); awk.streak(p, d, 5 + 3 * (1 - cv), 1.1, 0.35, c); });
-      if (tick('os', 0.3)) ctx.say('swing', 0.4, 1.4 + 0.1 * (m._os % 4));
+
+  if (t < TC) {                                 // crouch
+    put(a, -d0); a.yaw = m.yaw; a.override = sink(ease(c01(t / TC))); T.override = rocked(0); if (tick('dz', 0.12)) fx.big.dust(A, 2, 1, 6, 2);
+  } else if (t < TD) {                          // up, red eyes at the top, then down on them inside a white twister
+    const u = seg(t, TC, TJ), v = seg(t, TJ, TD);
+    if (once('jump')) { ctx.say('dash', 1, 0.8); quake(ctx, at(-d0), 0.4); fx.big.dust(at(-d0), 6, 2, 10, 3); }
+    if (t < TJ) put(a, lerp(-d0, -d0 * 0.5, u), 24 * out(u)); else put(a, lerp(-d0 * 0.5, -1.3, v), 24 * (1 - v * v));
+    a.yaw = m.yaw; a.override = t < TJ ? tuck : plunge(0); T.override = rocked(0);
+    if (t > TJ - 0.08 && once('eyes')) { brt.spark(chest(a, 4.3), 2.4, 0.25, STAR); ctx.say('rise', 0.7, 1.3); }
+    if (t > TJ && once('col')) { awk.column(at(0), 3.4, 60, 0.45, WHITE); fx.big.whirl(at(0), 9, 0.45, 0xffffff); W.wave(at(0, 3), UP, 2, 10, 0.35, WHITE); }
+    if (t > TJ && tick('ml', 0.025)) rush(ctx, chest(a), V(0, -1, 0), 2, 10, 1.4);
+  } else if (t < TF) {
+    put(a, -1.3); a.yaw = m.yaw; put(T, 0, 0);
+    if (t < TW) {                               // the ground comes apart: red shards, slabs, dust and wind
+      if (once('impact')) { hit(5); ctx.hitstop(0.09); quake(ctx, at(0), 1.4, { flash: 0.3 }); awk.plates(at(0), 8, 0.8, 1.5); fx.burst(at(0, 2), 30, 28, RED, 6); fx.debris(at(0), 10, 1); brt.spark(at(0, 1.5), 7, 0.3, STAR); fx.big.dust(at(0), 12, 3.5, 18, 5); ctx.say('slam', 1, 0.8); }
+      if (once('cutW')) awk.claws(at(0, 3), 0.6, 12, 0.8, 0.25, 1, 0, WHITE);
+      if (tick('wr', 0.4)) fx.big.whirl(at(0), 10 + 2 * (m._wr % 2), 0.5, 0xffffff);
+      if (tick('dd', 0.18)) awk.puff(rnd(-6, 6) + A.x, A.y + 1, rnd(-6, 6) + A.z, rnd(-2, 2), 1.5, rnd(-2, 2), 2.5, 5, 1.2, 2, 0.7, 0.5);
+      T.override = t < 1.6 ? rocked(2, 1.2) : fold; a.override = blend(plunge(0), cast(0), ease(seg(t, 1.9, 2.2)));
+      if (t > 2.2 && once('cut')) { hit(4); ctx.hitstop(0.06); a.override = haul(1); awk.claws(chest(T), 1.2, 10, 0.55, 0.3, 4, 0.9, RED); brt.spark(chest(T), 3.5, 0.2, STAR); ctx.say('swingBig', 1, 1); }
+      if (t > 2.2) a.override = haul(1);
+    } else {                                    // face to face: he has them by the collar, white flash, two to the face
+      put(a, -1.5); put(T, 0, 0.25); T.override = rocked(1, 1);
+      if (t > 2.75 && once('dome')) { awk.dome(at(-0.7, 3), 1.6, 0.22, WHITE); brt.spark(at(-0.7, 3.2), 1.2, 0.2, [0xffffff, 0xcfe4ff, 0xffffff]); ctx.flash(0.2); ctx.say('heavy', 0.8, 0.7); }
+      const q = Math.min(1.999, Math.max(0, (t - 2.85) / 0.3)), n = Math.floor(q), v = q - n;
+      a.override = t < 2.85 ? haul(1) : blend(load(0), punch(1), snap(c01(v * 3)));
+      if (t > 2.85 && v > 0.3 && once('b' + n)) { hit(n ? 3 : 2); ctx.hitstop(0.06); blow(ctx, chest(T), f, 1); ctx.say(n ? 'heavy' : 'hit', 0.9, 1); ctx.shake(0.7); }
     }
-    if (t > TX && once('star')) { const c = sk(0); brt.spark(c, 13, 0.35, [0xffd030, 0xfff0a0, 0xffffff], { kind: 2, roll: 0.785, wide: 5.5 }); brt.spark(c, 9, 0.3, [0xffd030, 0xffe070, 0xffffff]); brt.halo(c, 2, 12, 0.4, { tone: 0, dir: f }); ctx.say('hit', 1, 1.5); ctx.say('slam', 0.8, 1.2); ctx.shake(0.8); }
-  } else if (t < TA) {                          // caught in the light: a ring behind them, red cuts, then gold fire
-    put(a, 0, -40); T.pos.copy(sk(0, 0)); T.override = limp; T.spinX = -0.2 * Math.sin(t * 6); T.yaw = m.yaw + Math.PI; ctx.back(4.6, SK, 45);
-    if (once('ring')) { W.wave(sk(-1.5, 2.6), f, 3, 14, 0.6, 0xffffff, { thick: 0.35 }); mfx.shock(sk(-1.5, 2.6), 18, 0.6, 0x6aa8ff); ctx.flash(0.3); }
-    if (tick('rr', 0.35)) W.wave(sk(-2, 2.6), f, 4, 9, 0.5, m._rr % 2 ? 0x6aa8ff : 0xffffff, { thick: 0.25 });
-    const n = Math.floor((t - TL) / 0.45); if (n < 3 && once('sl' + n)) { hit(2); ctx.hitstop(0.04); awk.claws(sk(0.5, 2.6), [1.2, -0.5, 0.4][n], 9, 0.45, 0.28, 4, 0.9, RED); ctx.say('swingBig', 0.9, 1 + n * 0.1); ctx.shake(0.5); }
-    if (t > TL + 1.4) { if (once('gold')) { hit(5); ctx.say('roar', 0.8, 1.3); } if (tick('gf', 0.09)) { const p = sk(rnd(-0.5, 1), 2.6 + rnd(-1.5, 1.5), rnd(-1.5, 1.5)); brt.spark(p, rnd(2.5, 4.5), 0.18, [0xff9a10, 0xffd030, 0xfff0b0]); fx.burst(p, 6, 14, 0xffc040, 3); } }
-  } else if (t < TN) {                          // blown down out of the sky, across the trees, into the ground
-    const u = seg(t, TA, TK), k = u * u, p = sk(0, 0).lerp(GD, k); p.y = lerp(SK.y, GD.y + 1, k) + 18 * Math.sin(Math.PI * u) * (1 - u); T.pos.copy(t < TK ? p : GD); T.override = limp; T.spinX = -t * 9; put(a, 0, -60);
-    if (t < TK) { if (tick('gt', 0.04)) awk.puff(T.pos.x, T.pos.y + 2, T.pos.z, 0, 2, 0, 1, rnd(2, 3.4), 0.5, 4, 0.9, 1); if (tick('tl', 0.025)) awk.streak(T.pos.clone().setY(T.pos.y + 2), sk(0).sub(GD).normalize(), 10, 0.5, 0.3, 0xffd030); }
-    if (u > 0.3 && once('laser')) { hit(5); const from = at(-30, 40, -20 * sd), d = T.pos.clone().sub(from).normalize(); ink.beam(from, d, 1.2, from.distanceTo(T.pos), 0.3); awk.streak(from, d, from.distanceTo(T.pos), 1, 0.3, 0xff2a36); ctx.say('heavy', 1, 1.3); }
-    if (u > 0.55 && once('white')) { awk.dome(T.pos.clone(), 10, 0.35, WHITE); fx.big.whirl(T.pos, 14, 0.5, 0xffffff); ctx.say('slam', 0.8, 1.1); }
-    if (t >= TK && once('crash')) { hit(10, true); quake(ctx, GD, 1.6, { flash: 0.4 }); fx.big.craterRocks(GD, 16, 9, 13); fx.big.dust(GD, 12, 3.5, 20, 5); fx.debris(GD, 24, 1.5); ctx.shake(1.6); ctx.say('slam', 1, 0.6); if (!T.ko) floor(a, T, ctx); }
-  } else {                                      // and he comes down where he started
-    const u = seg(t, TN, TN + 0.35); put(a, -d0, 30 * (1 - u * u)); a.yaw = m.yaw; a.override = u < 1 ? plunge(0) : blend(sink(1), REST, ease(seg(t, TN + 0.4, TE - 0.2)));
-    if (u >= 1 && once('land')) { quake(ctx, at(-d0), 0.8); fx.big.dust(at(-d0), 8, 2.5, 12, 3); ctx.say('land', 1, 0.7); }
+  } else if (t < TH) {                          // gone. Black, streaks of light, one big blue beam, six lights round them, and they meet
+    hide(); T.pos.copy(sk(0, -2.6)); T.override = limp; T.yaw = m.yaw + Math.PI; ctx.back(3, SK, 45);
+    const SL = [[TS, RED, [5, -22], [2, 22]], [4.12, WHITE, [-11, -20], [3, 18]], [4.24, BLUE, [-12, 9], [9, -16]], [4.44, YEL, [10, -19], [-7, 16]], [4.6, RED, [-5, 22], [9, -12]], [4.74, WHITE, [12, 7], [-12, -5]]];
+    SL.forEach(([t0, c, p0, p1], i) => { const u = (t - t0) / 0.42; if (u >= 0 && u <= 1) { const k = out(u); O.set(i, sk(0, lerp(p0[0], p1[0], k), lerp(p0[1], p1[1], k) * sd), c, 0.8); if (once('sw' + i)) ctx.say('swing', 0.45, 1.3 + i * 0.05); } });
+    if (t > 4.5 && once('blue')) { const d = side.clone().multiplyScalar(sd).add(V(0, 0.4, 0)).normalize(), p = sk(0, -9, -20 * sd); ink.beam(p, d, 1.6, 46, 0.32); awk.streak(p, d, 46, 1.6, 0.35, BLUE); ctx.say('rise', 0.8, 1.3); }
+    if (t > TO && t < TX) {
+      const fly = 1 - out(seg(t, TO, TO + 0.35)), cv = seg(t, TQ, TX), R = (7 + 10 * fly) * (1 - ease(cv)), w0 = (t - TO) * 2.4 + cv * cv * 5;
+      ORB.forEach((c, i) => { const w = w0 + i * TAU / 6; O.set(i, sk(0, Math.sin(w) * R, Math.cos(w) * R * sd), c, 1 - 0.3 * cv); });
+      if (t > TQ && once('close')) { W.wave(sk(0), f, 9, 0.5, 0.42, GRN, { thick: 0.3 }); W.wave(sk(0), f, 7, 0.5, 0.36, MAG, { thick: 0.3, wait: 0.06 }); ctx.say('charge', 0.7, 1.4); }
+      if (tick('os', 0.32)) ctx.say('swing', 0.35, 1.5);
+    }
+    if (t > TX && once('star')) { hit(4); const c = sk(0); brt.spark(c, 13, 0.4, [0xffd030, 0xfff0a0, 0xffffff], { kind: 2, roll: 0.785, wide: 5.5 }); brt.spark(c, 8, 0.32, [0xffd030, 0xffe070, 0xffffff]); awk.star(c, 9, 0.35, GOLD); brt.halo(c, 2, 12, 0.4, { tone: 0, dir: f }); ctx.say('hit', 1, 1.5); ctx.say('slam', 0.8, 1.2); ctx.shake(0.9); }
+  } else if (t < TL) {                          // black, then a white page and there they are
+    hide(); T.pos.copy(sk(0, 0)); T.override = limp; T.yaw = m.yaw + Math.PI;
+    if (t < 7.2) ctx.back(3, SK, 45); else { ctx.back(2, SK, 45); if (once('page')) { ctx.flash(0.6); ctx.say('rise', 0.6, 1.5); } }
+  } else if (t < TA) {
+    hide(); T.pos.copy(sk(0, 0)); T.override = limp; T.yaw = m.yaw + Math.PI;
+    const cam = sk(lerp(-9, -5.5, ease(seg(t, TL, TA))), 3, 1.8 * sd), ctr = chest(T);
+    if (t < TG) {                               // caught in a ring of light: white hits land all over them, dark red cuts
+      ctx.back(6, ctr, 45, ctr.clone().sub(cam)); T.spinX = -0.12 * Math.sin(t * 5);
+      if (once('ring')) { mfx.shock(ctr, 16, 0.6, 0x6aa8ff); ctx.flash(0.35); ctx.say('heavy', 0.7, 1.3); }
+      if (tick('rr', 0.5)) W.wave(ctr, ctr.clone().sub(cam).normalize(), 3, 8, 0.6, m._rr % 2 ? 0x6aa8ff : WHITE, { thick: 0.2 });
+      if (tick('fl', 0.06)) fx.burst(ctr.clone().add(V(rnd(-1, 1), rnd(-1.5, 1.5), rnd(-1, 1))), 2, 10, m._fl % 2 ? 0xbfe0ff : 0xffe0a0, 2);
+      const n = Math.floor((t - 7.9) / 0.4);
+      if (t > 7.9 && n < 5 && once('w' + n)) {
+        if (n < 4) hit(2); ctx.hitstop(0.04); const p = ctr.clone().add(V(rnd(-0.7, 0.7), rnd(-1.2, 1.2), rnd(-0.7, 0.7)));
+        brt.spark(p, 1.9, 0.24, [0xffffff, 0xd8ecff, 0xffffff]); fx.burst(p, 12, 18, 0xd8ecff, 3); awk.dome(p, 1.1, 0.16, WHITE);
+        if (n % 2 === 0) awk.claws(ctr.clone().addScaledVector(side, -1.2 * sd), [0.9, -0.6, 0.3][n / 2], 9, 0.6, 0.3, 3, 1, 0x8a0012);
+        T.spinX = 0.35; ctx.say(n % 2 ? 'heavy' : 'hit', 0.9, 1.1 + n * 0.05); ctx.shake(0.5);
+      }
+    } else {                                    // the light turns to gold fire
+      ctx.back(1, ctr, 45); T.spinX = 0;
+      if (once('fire')) { hit(4); brt.ball(ctr, 2.6, 0.5, 0, 1); brt.spark(ctr, 6, 0.35, [0xff7a10, 0xffd030, 0xfff0b0]); ctx.flash(0.4); ctx.say('roar', 0.8, 1.3); ctx.say('slam', 0.7, 1); }
+      if (tick('gf', 0.05)) { const p = ctr.clone().add(V(rnd(-1.4, 1.4), rnd(-2, 1.6), rnd(-1.4, 1.4))); brt.spark(p, rnd(1.6, 3), 0.18, [0xff9a10, 0xffd030, 0xfff0b0]); }
+    }
+  } else if (t < TU) {                          // back in the arena, hanging in the air and burning
+    const lift = t > TB ? 40 * out(seg(t, TB, TU)) : 0, hp = at(0, 7 + lift);
+    T.pos.copy(hp); T.override = limp; T.spinX = t > TB ? -t * 6 : -0.2; T.yaw = m.yaw + Math.PI + 0.3 * Math.sin(t);
+    put(a, -d0); a.yaw = m.yaw; a.override = blend(REST, fistSky(1), ease(seg(t, TA, TA + 0.4)));
+    if (tick('ra', 0.3)) shade(ctx, a, 0.3, RED, 0.6);
+    const ctr = chest(T);
+    if (t < TY && tick('bn', 0.05)) { const p = ctr.clone().add(V(rnd(-1.5, 1.5), rnd(-2, 1.5), rnd(-1.5, 1.5))); brt.spark(p, rnd(1.4, 2.6), 0.2, [0xff7a10, 0xffc030, 0xfff0b0]); if (m._bn % 3 === 0) awk.puff(p.x, p.y, p.z, rnd(-1, 1), 3, rnd(-1, 1), 1.2, 2.6, 0.7, 4, 0.9, 2); }
+    if (t > TY && once('yel')) { brt.ball(ctr, 6, 0.32, 0, 1); ctx.flash(0.5); ctx.say('charge', 0.8, 1.5); }
+    if (t > TY + 0.2 && t < 12.2) ctx.back(3, SK, 45);
+    if (t > 12.2 && once('mag')) { brt.spark(ctr, 6, 0.25, [0xff30d0, 0xff9af0, 0xffffff]); ctx.say('hit', 0.9, 1.6); }
+    if (t > TB && once('gold')) { hit(3); ctx.hitstop(0.07); awk.star(ctr, 12, 0.45, GOLD); brt.spark(ctr, 10, 0.4, [0xffb020, 0xffe070, 0xffffff], { kind: 2, roll: 0, wide: 4 }); awk.rays(ctr, 0.5, GOLD); fx.burst(ctr, 30, 30, YEL, 6); ctx.shake(1); ctx.say('slam', 1, 1.1); }
+    if (t > TZ) ctx.back(3, SK, 45);
+  } else if (t < TN) {                          // seen from far off: a gold light over the trees. A red laser from him. Then down
+    const u = seg(t, TK, TN), k = u * u, p = HV.clone().lerp(GD, k); p.y = lerp(HV.y, GD.y + 1, k) + 6 * Math.sin(Math.PI * u) * (1 - u);
+    T.pos.copy(t < TK ? HV.clone().add(V(0, 0.6 * Math.sin(t * 3), 0)) : p); T.override = limp; T.spinX = t < TK ? -0.3 : -t * 9;
+    put(a, -d0); a.yaw = Math.atan2(T.pos.x - A.x, T.pos.z - A.z);
+    const ctr = chest(T); O.set(0, ctr, GOLD, 4.5); O.set(1, ctr, 0xfff0b0, 2);
+    if (t < TK && tick('wv', 0.3)) W.wave(ctr, ctr.clone().sub(at(-22, 20, -18 * sd)).normalize(), 2.5, 11, 0.6, m._wv % 2 ? GOLD : WHITE, { thick: 0.35 });
+    if (t > 13.7 && once('laser')) { hit(3); const from = chest(a, 3.4), d = ctr.clone().sub(from).normalize(), L = from.distanceTo(ctr); ink.beam(from, d, 0.9, L, 0.35); awk.streak(from, d, L, 1.1, 0.35, RED); brt.spark(ctr, 4, 0.25, STAR); ctx.say('heavy', 1, 1.3); }
+    a.override = t > 13.6 && t < 14.1 ? punch(1) : REST;
+    if (u > 0.85 && once('white')) { awk.dome(GD.clone().setY(GD.y + 2), 9, 0.3, WHITE); ctx.say('slam', 0.8, 1.1); }
+  } else {                                      // the crash, a mountain of dust behind him, and the ground glows red at his feet
+    T.pos.copy(GD); T.override = limp; put(a, -d0); a.yaw = m.yaw; a.override = REST;
+    if (once('crash')) { hit(4, true); quake(ctx, GD, 1.6, { flash: 0.4 }); fx.big.whirl(GD, 18, 0.7, 0xffffff); fx.big.craterRocks(GD, 14, 8, 12); awk.billow(GD, 10, 4, 22, 7, 1.6, 2, 5); fx.big.dust(GD, 14, 4, 22, 6); fx.debris(GD, 24, 1.5); ctx.shake(1.6); ctx.say('slam', 1, 0.6); if (!T.ko) floor(a, T, ctx); }
+    if (t < TN + 1.2 && tick('dc', 0.12)) awk.puff(GD.x + rnd(-6, 6), GD.y + rnd(1, 4), GD.z + rnd(-6, 6), rnd(-3, 3), rnd(2, 5), rnd(-3, 3), 4, 8, 2.2, 2, 0.85, 1);
+    if (t > 16.1 && once('glow')) { brt.halo(at(-d0, 0.15), 0.6, 3.6, 0.7, { tone: -1, dir: UP }); fx.burst(at(-d0, 0.5), 10, 8, RED, 3); shade(ctx, a, 0.4, RED, 0.7); }
   }
   // camera
-  if (t < TI) film(ctx, m, 'leap', at(-d0 - 11, 5, 12 * sd), at(-d0 * 0.6, lerp(3, 12, Math.sin(Math.PI * seg(t, TJ, TI)))), 64);
-  else if (t < TF) film(ctx, m, 'grab', at(-7, 4, 8 * sd), at(-0.6, 2.5), 60, 0.3);
-  else if (t < TV) film(ctx, m, 'face', at(-0.8, 4.2, 4.4 * sd), at(-0.8, 3.3), 42, 0.25);
-  else if (t < TL) film(ctx, m, 'void', sk(-16, 0, 0), sk(0), 60);
-  else if (t < TA) { const u = ease(seg(t, TL, TA)); film(ctx, m, 'light', sk(lerp(-9, -5, u), 3, lerp(3, 1.6, u)), sk(0, 2.6), lerp(50, 38, u)); }
-  else if (t < TN) { const tp = t < TK ? T.pos : GD, cv = m.cv || (m.cv = tp.clone().addScaledVector(f, -16).add(V(0, 8, 0)).addScaledVector(side, -12)); cv.lerp(tp.clone().addScaledVector(f, -16).add(V(0, 8, 0)).addScaledVector(side, -12), 1 - Math.exp(-dt * 5)); film(ctx, m, 'sky', cv.clone(), tp.clone(), 64); }
-  else if (t < TE - 0.5) film(ctx, m, 'land', at(-d0 - 11, 4, 8 * sd), at(-d0, 2.5), 60);
+  if (t < TD) film(ctx, m, 'leap', at(-d0 - 11, 5, 12 * sd), at(-d0 * 0.6, lerp(3, 11, Math.sin(Math.PI * seg(t, TC, TD)))), 64);
+  else if (t < TW) film(ctx, m, 'boom', at(-15, 8, 13 * sd), at(0, 2), 62, 0.25);
+  else if (t < TF) { const u = seg(t, TW, TF); if (t < 2.85) film(ctx, m, 'collar', at(-0.9, 3.9, 7 * sd), at(-0.8, 3.2), 40); else film(ctx, m, 'punch', at(1.6, 1.5, 4.4 * sd), at(-0.8, 3.4), 50 + 6 * u); }
+  else if (t < TH) film(ctx, m, 'void', sk(-17, 0, 0), sk(0), 60);
+  else if (t < TA) { const u = ease(seg(t, TH, TA)); film(ctx, m, 'light', sk(lerp(-9, -5.5, u), 3, 1.8 * sd), sk(0, 2.6), lerp(48, 38, u)); }
+  else if (t < TU) { if (t < TB) film(ctx, m, 'burn', at(-d0 - 5, 1.2, 4.5 * sd), at(0, 7.5), 58); else film(ctx, m, 'blast', at(-d0 - 8, 2, 6 * sd), T.pos.clone(), 62); }
+  else if (t < TN) { const tp = T.pos, cv = m.cv || (m.cv = at(-22, 20, -18 * sd)); film(ctx, m, 'far', cv.clone(), V(lerp(HV.x, tp.x, 0.5), lerp(HV.y, tp.y, 0.6), lerp(HV.z, tp.z, 0.5)), 50); }
+  else if (t < TE - 0.5) film(ctx, m, 'after', at(-d0 - 7, 2.2, -5 * sd), at(-d0 + 6, 3), 58, 0.4);
   else { if (once('back')) ctx.hud(true); ctx.cine(null); }
   if (t < TE) return false; finish(a, m); return true;
 }
