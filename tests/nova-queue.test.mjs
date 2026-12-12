@@ -79,7 +79,7 @@ test('owner tools: admit, move up, front, send to queue; members cannot use them
  const admin=(op,uid,extra={})=>queueAction({db,uid:'boss',account:acct('boss'),role:'owner',action:'queueAdmin',b:{op,uid,...extra},now:1e6+1});
  let v=await admin('up','d');assert.deepEqual(v.waitingList.map(w=>w.uid),['b','d','c']);
  v=await admin('front','c');assert.deepEqual(v.waitingList.map(w=>w.uid),['c','b','d']);
- v=await admin('admit','b');assert.ok(v.activeList.some(x=>x.uid==='b'));assert.equal(v.online,2);
+ v=await admin('admit','b');assert.ok(!v.activeList.some(x=>x.uid==='b'));assert.equal(v.online,1);assert.equal(v.notice,'full');
  v=await admin('toQueue','a');assert.ok(!v.activeList.some(x=>x.uid==='a'));assert.equal(v.waitingList.at(-1).uid,'a');
  v=await admin('config',null,{config:{max:10}});assert.equal(v.config.max,10);assert.equal(v.waiting,0);
 });
@@ -89,3 +89,16 @@ test('a hidden Nova tab cannot evict the same user who is active in another Nova
 test('closing one Nova tab does not release another active tab for the same account',async()=>{const db=fakeDb();db.data={config:{max:1}};await join(db,'a',{tab:'tab-first-a1'});await join(db,'a',{tab:'tab-second-a2'});await join(db,'b');await queueAction({db,uid:'a',account:acct('a'),role:'member',action:'queueLeave',b:{tab:'tab-first-a1'},now:1000010});assert.equal((await queueAction({db,uid:'b',account:acct('b'),role:'member',action:'queueBeat',b:{tab:'tab-b-0001'},now:1000020})).state,'waiting');assert.ok(db.data.active.a.tabs['tab-second-a2'])});
 
 test('all tabs away beyond the limit release the spot, while lowering capacity never evicts a visible player',async()=>{const db=fakeDb();db.data={config:{max:2,idleMinutes:5}};await join(db,'a',{tab:'tab-first-a1'});await join(db,'a',{tab:'tab-second-a2'});await join(db,'b');await join(db,'c');await queueAction({db,uid:'a',account:acct('a'),role:'member',action:'queueBeat',b:{tab:'tab-first-a1',hiddenFor:360000},now:1000010});const away=await queueAction({db,uid:'a',account:acct('a'),role:'member',action:'queueBeat',b:{tab:'tab-second-a2',hiddenFor:360000},now:1000020});assert.equal(away.state,'waiting');assert.ok(db.data.active.c);await queueAction({db,uid:'boss',account:acct('boss'),role:'owner',action:'queueAdmin',b:{op:'config',config:{max:1}},now:1000030});assert.ok(db.data.active.b);assert.ok(db.data.active.c)});
+
+test('15 occupied player slots plus the owner never admit an ordinary alt',async()=>{
+ const db=fakeDb();for(let i=0;i<15;i++)await join(db,'player'+i);
+ await join(db,'boss',{role:'owner'});
+ const alt=await join(db,'new-alt');assert.equal(alt.state,'waiting');assert.equal(alt.online,15);assert.equal(alt.position,1);assert.equal(Object.keys(db.data.active).length,16);
+ for(const role of ['member','admin','moderator'])assert.equal((await join(db,'alt-'+role,{role})).state,'waiting');
+});
+test('lowering capacity preserves current games but blocks all new entries and owner admits',async()=>{
+ const db=fakeDb();db.data={config:{max:16}};for(let i=0;i<16;i++)await join(db,'p'+i);
+ await queueAction({db,uid:'boss',account:acct('boss'),role:'owner',action:'queueAdmin',b:{op:'config',config:{max:15}},now:1000010});
+ const alt=await join(db,'alt',{now:1000020});assert.equal(alt.online,16);assert.equal(alt.state,'waiting');
+ const forced=await queueAction({db,uid:'boss',account:acct('boss'),role:'owner',action:'queueAdmin',b:{op:'admit',uid:'alt'},now:1000030});assert.equal(forced.notice,'full');assert.equal(forced.online,16);assert.ok(db.data.waiting.alt);
+});

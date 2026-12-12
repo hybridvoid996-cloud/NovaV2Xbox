@@ -80,7 +80,7 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
    const target=String(b.uid||''),op=String(b.op||'');
    const order=line(q),index=order.findIndex(([id])=>id===target);
    if(op==='config'){const c=b.config||{};q.config=config({...q.config,...(c.max!=null?{max:c.max}:{}),...(c.idleMinutes!=null?{idleMinutes:c.idleMinutes}:{}),...(c.enabled!=null?{enabled:!!c.enabled}:{})})}
-   if(op==='admit'&&index>=0){const w=order[index][1];q.active[target]={name:w.name,photo:w.photo||'',since:now,staff:false,admitted:true,tabs:w.tabs};delete q.waiting[target]}
+   if(op==='admit'&&index>=0){if(q.config.enabled&&players(q)>=q.config.max){notice='full'}else{const w=order[index][1];q.active[target]={name:w.name,photo:w.photo||'',since:now,staff:false,tabs:w.tabs,visibility:w.visibility||{}};delete q.waiting[target]}}
    if(op==='up'&&index>0){const a=order[index-1][1],w=order[index][1];[a.order,w.order]=[w.order,a.order]}
    if(op==='down'&&index>=0&&index<order.length-1){const a=order[index+1][1],w=order[index][1];[a.order,w.order]=[w.order,a.order]}
    if(op==='front'&&index>0)order[index][1].order=(order[0][1].order||now)-1;
