@@ -1,0 +1,77 @@
+/* Main menu over the live arena. Left side darkens so the menu reads; the right side is the arena and your fighter. */
+.lobby{position:fixed;inset:0;z-index:4;color:#fff;font-family:"Nova Inter",system-ui,"Segoe UI",sans-serif;user-select:none;overflow:hidden}
+.lobby[hidden]{display:none}
+.lobby i{position:absolute;display:block;pointer-events:none}
+.lobby .lb-shade{inset:0;background:linear-gradient(90deg,rgba(9,6,22,.94) 0,rgba(9,6,22,.82) 24%,rgba(9,6,22,.35) 46%,transparent 64%),linear-gradient(0deg,rgba(5,3,12,.75),transparent 26%),linear-gradient(180deg,rgba(5,3,12,.55),transparent 18%)}
+.lobby .lb-floor{left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#7a4dff,#c48bff 40%,transparent 75%)}
+.lobby .lb-grain{left:0;top:0;bottom:0;width:48%;opacity:.07;background:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 7px);-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent)}
+
+/* the name */
+.lb-logo{position:absolute;left:6vw;top:8vh}
+.lb-logo h1{margin:0;font-style:italic;font-weight:900;text-transform:uppercase;line-height:.84;letter-spacing:-.035em;font-size:clamp(44px,7.4vw,96px)}
+.lb-logo small{display:block;margin:0 0 .16em .08em;font-size:.26em;letter-spacing:.32em;color:#b99cff}
+.lb-logo span{display:block;text-shadow:.05em .05em 0 #3a1a8c,.09em .09em 0 #0b0518}
+.lb-logo .w2{color:transparent;-webkit-text-stroke:2px #fff;text-shadow:none;margin-left:.42em}
+
+/* the buttons */
+.lb-menu{position:absolute;left:6vw;top:calc(8vh + clamp(44px,7.4vw,96px) * 2.2 + 34px);display:grid;gap:4px;width:min(430px,42vw)}
+.lb-btn{position:relative;display:block;width:100%;padding:9px 18px 9px 24px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;font:inherit;transition:transform .16s ease-out}
+.lb-btn::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.1);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .18s ease-out}
+.lb-btn::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;background:#9b7bff;transform:scaleY(0);transition:transform .16s ease-out}
+.lb-btn b{position:relative;display:block;font-style:italic;font-weight:900;font-size:25px;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.lb-btn span{position:relative;display:block;margin-top:2px;font-size:13px;font-weight:500;color:#b9b3cc}
+.lb-btn:hover,.lb-btn:focus-visible{outline:none;transform:translateX(8px)}
+.lb-btn:hover::before,.lb-btn:focus-visible::before,.lb-btn:hover::after,.lb-btn:focus-visible::after{transform:none}
+
+/* Play stands out */
+.lb-play{margin-bottom:10px;padding:14px 64px 14px 26px}
+.lb-play::before{transform:none;background:linear-gradient(90deg,#6a3cf0,#8d5cff);box-shadow:0 0 0 0 transparent}
+.lb-play::after{display:none}
+.lb-play b{font-size:40px;text-shadow:.05em .05em 0 #2a0f78}
+.lb-play span{color:#ece5ff}
+.lb-play:hover::before,.lb-play:focus-visible::before{background:linear-gradient(90deg,#7a4dff,#a77dff)}
+.lb-play:focus-visible{box-shadow:0 0 0 0 transparent}
+.lb-play:focus-visible::before{outline:none}
+.lb-go{right:28px;top:50%;width:16px;height:16px;margin-top:-8px;border:solid #fff;border-width:5px 5px 0 0;transform:rotate(45deg);animation:lbNudge 1.1s ease-in-out infinite}
+
+.lb-leave{position:absolute;left:6vw;bottom:6vh;color:#b9b3cc;font-size:14px;font-weight:600;text-decoration:none}
+.lb-leave:hover,.lb-leave:focus-visible{color:#fff;text-decoration:underline;outline:none}
+
+/* fighter and server, bottom right */
+.lb-card{position:absolute;right:4vw;bottom:6vh;display:grid;justify-items:end;gap:6px;text-align:right}
+.lb-card small{font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#c9b4ff}
+.lb-name{font-style:italic;font-weight:900;font-size:36px;line-height:1;text-transform:uppercase;text-shadow:.05em .05em 0 #3a1a8c,.09em .09em 0 #0b0518}
+.lb-change{padding:7px 14px;border:2px solid rgba(255,255,255,.75);background:rgba(10,6,24,.5);color:#fff;font:700 13px/1 "Nova Inter",system-ui,sans-serif;cursor:pointer}
+.lb-change:hover,.lb-change:focus-visible{background:#fff;color:#170c2c;outline:none}
+.lb-server{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 10px;background:rgba(10,6,24,.7);font-size:13px;font-weight:700}
+.lb-server .dot{position:static;width:8px;height:8px;border-radius:50%;background:#84e296;box-shadow:0 0 0 0 rgba(132,226,150,.6);animation:lbPing 1.6s ease-out infinite}
+.lb-server em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;background:#84e296;color:#0d2414}
+
+.lb-hint{position:absolute;left:50%;bottom:2.4vh;margin:0;transform:translateX(-50%);font-size:13px;color:#cfc9e0;text-shadow:0 1px 3px #000}
+.lb-hint kbd{padding:1px 6px;margin-right:6px;background:#fff;color:#170c2c;font:700 12px/1.4 "Nova Inter",system-ui,sans-serif}
+
+/* coming in and going out */
+.lobby.in .lb-logo{animation:lbIn .55s .05s cubic-bezier(.2,.8,.2,1) both}
+.lobby.in .lb-btn{animation:lbIn .5s calc(var(--i) * 55ms + .18s) cubic-bezier(.2,.8,.2,1) both}
+.lobby.in .lb-card,.lobby.in .lb-leave,.lobby.in .lb-hint{animation:lbFade .6s .45s both}
+.lobby.in .lb-shade{animation:lbFade .5s both}
+.lobby.out{pointer-events:none}
+.lobby.out .lb-logo,.lobby.out .lb-menu,.lobby.out .lb-leave{transition:transform .36s cubic-bezier(.6,0,.9,.5),opacity .3s;transform:translateX(-40px);opacity:0}
+.lobby.out .lb-card,.lobby.out .lb-hint,.lobby.out .lb-shade,.lobby.out .lb-grain,.lobby.out .lb-floor{transition:opacity .34s;opacity:0}
+@keyframes lbIn{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+@keyframes lbFade{from{opacity:0}to{opacity:1}}
+@keyframes lbNudge{0%,100%{translate:0 0}50%{translate:5px 0}}
+@keyframes lbPing{0%{box-shadow:0 0 0 0 rgba(132,226,150,.6)}100%{box-shadow:0 0 0 9px rgba(132,226,150,0)}}
+
+/* the game's HUD stays out of the way while the menu is up */
+body.lobby .bar,body.lobby #vital,body.lobby .topbar,body.lobby .people,body.lobby #cross,body.lobby #reticle,body.lobby #aim,body.lobby .credit,body.lobby #prac{opacity:0!important;pointer-events:none!important}
+
+@media (max-width:760px){
+  .lb-menu{width:min(420px,86vw)}
+  .lb-card{left:6vw;right:auto;justify-items:start;text-align:left;bottom:13vh}
+  .lb-shade{background:linear-gradient(90deg,rgba(9,6,22,.94),rgba(9,6,22,.7))}
+}
+@media (prefers-reduced-motion:reduce){.lobby *{animation:none!important;transition:none!important}}
+
+/* one of the game's menus is open on top: the name and buttons step aside */
+.lobby.sub .lb-logo,.lobby.sub .lb-menu,.lobby.sub .lb-leave{visibility:hidden}

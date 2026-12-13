@@ -25,6 +25,7 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=8';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=3';
 import { createUI } from './ui.mjs?v=25';
+import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -39,7 +40,7 @@ let startupStage='Starting the game';
 const step = (p, text) => { startupStage=text; loading.to(p, text); return nextPaint(); };
 const canvas = $('bg-canvas');
 const save = new Save(), set = save.set, eye = { p: new THREE.Vector3(), d: new THREE.Vector3(), len: 1 };
-let ui = null, low = set.fast || set.potato;
+let ui = null, low = set.fast || set.potato, lobby = null, joined = false, lobbyT = 0;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
@@ -84,6 +85,9 @@ const keys = new Set(), keyOf = e => /^Digit[1-5]$/.test(e.code) ? e.code[5] : e
 let clickBuf = 0, camYaw = 0, camPitch = 0.3, camD = 17, camExtra = 0, dragging = false, lastX = 0, lastY = 0, slow = false;
 addEventListener('keydown', e => {
   if (!ui || e.target.tagName === 'INPUT') return;
+  // main menu up: only Enter does anything (the menu's own buttons take care of the rest)
+  if (lobby && lobby.on) { if (e.key === 'Enter' && !ui.open && e.target.tagName !== 'BUTTON') { e.preventDefault(); lobby.play(); } return; }
+  if (e.key === 'Escape' && lobby && !ui.open && !cine && !me.move && !me.attack && !clash) { openLobby(); return; }
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;      // picking something in a menu with the keyboard
   const k = keyOf(e);
   if (!keys.has(k)) {
@@ -985,6 +989,22 @@ const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
 if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
+// ---------- main menu ----------
+function openLobby() {
+  if (ui && ui.open) ui.close(); keys.clear(); clickBuf = 0; lobbyT = 0; document.body.classList.add('lobby'); lobby.show();
+}
+function leaveLobby(play) {
+  document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = 17;
+  if (play) { joined = true; online.start(); }
+  else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
+}
+// the camera slowly circles your fighter, who stands off to the right so the menu has the left side
+function lobbyCam(dt) {
+  lobbyT += dt; const a = 0.6 + lobbyT * 0.09, r = 12.5 + 2.5 * Math.sin(lobbyT * 0.21), P = me.pos;
+  camera.position.set(P.x + Math.sin(a) * r, P.y + 4.4 + 1.2 * Math.sin(lobbyT * 0.17), P.z + Math.cos(a) * r); map.clampCamera(camera.position);
+  const rx = Math.cos(a), rz = -Math.sin(a); camera.lookAt(P.x - rx * 3.6, P.y + 3.6, P.z - rz * 3.6); view.yaw = a;
+  if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
+}
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
   let dt = Math.min(clock.getDelta(), 0.05);
@@ -1041,6 +1061,7 @@ function frame() {
   camera.lookAt(t); fx.eye = cine ? eye : null; if (cine) { eye.p.copy(camera.position); eye.d.copy(t).sub(camera.position); eye.len = eye.d.length() || 1; eye.d.divideScalar(eye.len); }      // loose rocks keep out of film shots
   roll += ((cine && cine.roll || 0) - roll) * kc;
   if (Math.abs(roll) > 0.0005) camera.rotateZ(roll);
+  if (lobby && lobby.on) lobbyCam(real);
   map.see(camera, me.pos);
   aimSun();
 
@@ -1120,9 +1141,11 @@ loadParts().then(async parts => {
   await nextPaint(); await nextPaint(); loading.done(); awk.dragon.hide(); for (const o of [awk.wall, awk.mound]) if (!o.on) o.m.visible = false; awk.shards.visible = false;
   online.spare[0] && (online.spare[0].f.root.visible = false);
   if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=1')).useFirebase(window.__fire);      // testing only
-  online.start();
+  // the main menu: nothing joins a server until they press Play
+  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name });
+  online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();
   // a tab nobody is looking at leaves the server after a while and comes back by itself
-  let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else online.start(); });
+  let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else if (joined) online.start(); });
   addEventListener('pagehide', () => online.stop());
 }).catch(err => {
   console.error(err);

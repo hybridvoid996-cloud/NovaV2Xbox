@@ -93,3 +93,27 @@
  #load :is(.stage,.lines,.f,.a,.b,.boom,.cut,.sp,.shine),#load.done,#load.done *{animation:none!important}
  #load.done{opacity:0;transition:opacity .3s}
 }
+
+/* ---- cinema bars: the name up top, tips along the bottom ---- */
+#load .lbx{position:absolute;left:0;right:0;height:9vh;min-height:54px;display:flex;align-items:center;gap:14px;padding:0 4vw;background:#050309;z-index:2}
+#load .lbx.top{top:0;justify-content:space-between;border-bottom:2px solid rgba(155,123,255,.55);animation:ldBarT .5s cubic-bezier(.2,.8,.2,1) both}
+#load .lbx.bot{bottom:0;justify-content:center;border-top:2px solid rgba(255,90,70,.5);animation:ldBarB .5s cubic-bezier(.2,.8,.2,1) both}
+#load .lbx.top b{font-style:italic;font-weight:900;font-size:15px;letter-spacing:.18em;text-transform:uppercase}
+#load .lbx.top span{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#c9b4ff}
+#load .lbx.bot em{flex:none;padding:3px 8px;background:#9b7bff;color:#0b0518;font:italic 900 12px/1.2 "Nova Inter",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#load .lbx.bot .tip{margin:0;min-height:0;max-width:720px;font-size:14px;color:#e4def2;text-align:left}
+/* the bar in segments, with a hot leading edge */
+#load .track{height:16px;border-width:2px;box-shadow:0 0 18px rgba(140,100,255,.35)}
+#load .fill{background:linear-gradient(90deg,#4a22c9,#8a5cff 80%,#e9dcff)}
+#load .track::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 3px),rgba(6,3,14,.95) calc(5% - 3px) 5%);pointer-events:none}
+#load .info{margin-top:4px;align-items:baseline}
+#load .info span{font-size:14px;color:#d8d2e8;text-transform:uppercase;letter-spacing:.08em}
+#load .info b{font-style:italic;font-weight:900;font-size:26px;text-shadow:.05em .05em 0 #3a1a8c}
+#load.done .lbx.top{animation:ldBarTo .45s ease-in forwards}
+#load.done .lbx.bot{animation:ldBarBo .45s ease-in forwards}
+#load.bad .lbx.bot{display:none}
+@keyframes ldBarT{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes ldBarB{from{transform:translateY(100%)}to{transform:none}}
+@keyframes ldBarTo{to{transform:translateY(-100%)}}
+@keyframes ldBarBo{to{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){#load .lbx{animation:none!important}}

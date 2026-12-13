@@ -101,7 +101,8 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
 </style>
 <link rel="stylesheet" href="/src/battleground/ui.css?v=6">
-<link rel="stylesheet" href="/src/battleground/loading.css?v=2">
+<link rel="stylesheet" href="/src/battleground/loading.css?v=4">
+<link rel="stylesheet" href="/src/battleground/lobby.css?v=3">
 </head>
 <body>
 <canvas id="bg-canvas" tabindex="0" aria-label="Nova BattleGround test area"></canvas>
@@ -117,9 +118,10 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
   <h1><small>Nova</small>BattleGround</h1>
   <div class="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i class="fill"></i><i class="shine"></i></div>
   <div class="info"><span role="status">Loading the game</span><b>0%</b></div>
-  <p class="tip"></p>
   <button type="button" hidden>Try again</button>
  </div>
+ <div class="lbx top"><b>Nova BattleGround</b><span>Season 1</span></div>
+ <div class="lbx bot"><em>Tip</em><p class="tip"></p></div>
  <i class="flash" aria-hidden="true"></i>
 </div>
 <script>
@@ -170,6 +172,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=125" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=127" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>
