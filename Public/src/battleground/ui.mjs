@@ -1,6 +1,6 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=4';
+import { DEFAULTS, dailySet } from './save.mjs?v=5';
 import { Thumbs } from './thumbs.mjs?v=4';
 import { FIGHTERS } from './dragon-slayer.mjs?v=25';
 import { KITS } from './moves.mjs?v=66';
@@ -52,9 +52,11 @@ const SETTINGS = [
     ['marks', 'Bruises and Cuts', 'Fighters get marked up as they take damage'],
     ['shake', 'Screen Shake', 'The camera shakes on big hits'],
     ['numbers', 'Damage Numbers', 'Numbers pop up when you land a hit'],
+    ['calm', 'Calmer Effects', 'Skips the black-sky, ink drawing and comic panel shots, and the hit freeze. For people who find them too much'],
   ]],
   ['Mouse and Camera', 'Aim, turn speed and the camera', [
     ['turn', 'Mouse Sensitivity', 'How fast the camera turns when you move the mouse', [0.3, 2.5, 0.1, 'x']],
+    ['autoLock', 'Lock Mouse in Game', 'Shift lock turns on by itself when you start, so the mouse turns the camera. Great on laptops. Shift or Esc gives you the cursor back'],
     ['invY', 'Invert Mouse Y', 'Moving the mouse up looks down'],
     ['fov', 'Field of View', 'Wider shows more around you', [55, 100, 5, '']],
     ['zoom', 'Camera Distance', 'How far back the camera starts. The scroll wheel still zooms', [7, 40, 1, '']],

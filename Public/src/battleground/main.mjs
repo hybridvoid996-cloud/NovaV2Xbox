@@ -23,14 +23,14 @@ import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=4';
-import { createUI } from './ui.mjs?v=32';
+import { Save } from './save.mjs?v=5';
+import { createUI } from './ui.mjs?v=33';
 import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=37';
+import { Online } from './online.mjs?v=38';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -113,6 +113,7 @@ addEventListener('keyup', e => { const k = keyOf(e); keys.delete(k); if (k === '
 addEventListener('blur', () => { keys.clear(); held = false; sprint = false; });
 canvas.addEventListener('mousedown', e => {
   if (ui && ui.open && e.button === 0) { ui.close(); return; }          // clicking the game closes the menu first
+  if (shiftLock && !document.pointerLockElement && !(lobby && lobby.on)) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* cursor stays visible */ } }      // shift lock is on but the browser didn't take the mouse yet
   if (e.button === 0) { clickBuf = 0.32; held = true; humanMash(); }
   if (e.button === 2) { dragging = true; lastX = e.clientX; lastY = e.clientY; }
 });
@@ -760,7 +761,8 @@ function makeOnline(parts) {
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }
-const RED = 0xff4a3d, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RED = 0xff4a3d;
+let calm = !!set.calm;      // Settings > Effects > Calmer Effects. Used to follow the computer's "reduce motion", which a lot of school laptops have on, so they never saw the ink and black-sky shots
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
 const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
 function stepMood(real) {
@@ -993,12 +995,13 @@ if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { retur
 let paused = false, playT = 0;
 // ---------- main menu ----------
 function openLobby() {
-  if (ui && ui.open) ui.close(); keys.clear(); clickBuf = 0; lobbyT = 0; document.body.classList.add('lobby'); lobby.show();
+  if (ui && ui.open) ui.close(); if (shiftLock) setShiftLock(false); keys.clear(); clickBuf = 0; lobbyT = 0; document.body.classList.add('lobby'); lobby.show();
 }
 function leaveLobby(play) {
   document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = set.zoom;
   if (play) { joined = true; online.start(); }
   else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
+  if (set.autoLock && set.shiftLock && !shiftLock) setShiftLock(true);      // the mouse turns the camera right away (best on laptops with a touchpad). Shift or Esc gives the cursor back
 }
 // the camera slowly circles your fighter, who stands off to the right so the menu has the left side
 function lobbyCam(dt) {
@@ -1007,7 +1010,23 @@ function lobbyCam(dt) {
   const rx = Math.cos(a), rz = -Math.sin(a); camera.lookAt(P.x - rx * 3.6, P.y + 3.6, P.z - rz * 3.6); view.yaw = a;
   if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
 }
-let lastF = 0;
+let lastF = 0, oopsN = 0, oopsT = 0;
+// Something went wrong for one fighter (usually a player on an older copy of the game sending something this one
+// doesn't expect). Before, that stopped the whole frame before it was drawn, every frame, so the screen froze.
+// Now that fighter's move is called off, everything else carries on, and the frame still gets drawn.
+function letGo(m) { try { for (const T of holding(m)) { T.locked = false; T.override = null; T.spinX = 0; T.f.root.visible = true; } } catch { /* nothing held */ } }
+function keepGoing(fn, who) {
+  try { fn(); } catch (err) {
+    if (performance.now() - oopsT > 5000) { oopsT = performance.now(); console.error('BattleGround kept going after an error', err); }
+    if (!who) return;
+    try {
+      if (who === me) { if (me.move) { letGo(me.move); me.move = null; } me.attack = null; me.locked = false; me.override = null; me.spinX = 0; cine = null; document.body.classList.remove('shot'); }
+      else if (who.remote) { if (who.move) online.cancel(who); who.locked = false; who.override = null; who.spinX = 0; }
+      else { if (who.move) { letGo(who.move); who.move = null; } who.locked = false; who.override = null; who.spinX = 0; }
+    } catch { /* leave it */ }
+    if (++oopsN > 300 && who.remote) { oopsN = 0; try { online.leave(who.id); } catch { /* gone anyway */ } }      // keeps breaking: drop them, they come back on their next update
+  }
+}
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
   // FPS limit: skip screen refreshes until it's time for the next frame
@@ -1020,14 +1039,14 @@ function frame() {
   if (hitstop > 0) { hitstop -= real; dt = 0; }
   if (dt > 0) {
     CLASH.rest -= dt;
-    stepPlayer(dt);
-    online.swap(); for (const d of dummies) if (d.remote) online.step(d, dt); else stepDummy(d, dt);
+    keepGoing(() => stepPlayer(dt), me);
+    keepGoing(() => online.swap()); for (const d of [...dummies]) keepGoing(() => { if (d.remote) online.step(d, dt); else stepDummy(d, dt); }, d);
     if (clash && stepClash(clash, dt, moveCtx, { def: clash.def === me ? 0 : 6.5, att: clash.att === me ? 0 : 6.5 })) { save.add('clashes'); if (clash.winner === me) save.add('clashWins'); clash = null; }
     if ((playT += dt) >= 5) { save.add('time', playT); playT = 0; }
   }
-  if (dt > 0) stepSound(); online.send();
-  syncFighter(me, dt);
-  for (const d of dummies) syncFighter(d, dt);
+  if (dt > 0) keepGoing(stepSound); keepGoing(() => online.send());
+  keepGoing(() => syncFighter(me, dt), me);
+  for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
   fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos);
@@ -1080,6 +1099,7 @@ function frame() {
 function setting(k) {
   if (k === 'sound' || k === 'vol') { sfx.set(set.vol, !set.sound); if (k === 'vol' && me) say('hit', 0.8); }
   if (k === 'zoom') camD = set.zoom;
+  if (k === 'calm') calm = !!set.calm;
   if (k === 'fast' || k === 'potato' || k === 'vfx' || k === 'res' || k === 'shadows' || k === 'far' || k === 'leaves' || k === 'clouds') { low = set.fast || set.potato; applyQuality(); }
   if (k === 'blood') { blood.set(set.blood); if (!set.blood) for (const f of [me, ...dummies]) f.scars.noBlood(); }
   if (k === 'marks' && !set.marks) for (const f of [me, ...dummies]) f.scars.clear();

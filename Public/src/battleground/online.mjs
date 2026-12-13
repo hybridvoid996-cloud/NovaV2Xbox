@@ -31,7 +31,7 @@ export class Online {
     try {
       this.net = await joinServer({ info: () => this.g.info(), on: {
         join: (id, p) => this.join(id, p), info: (id, p) => this.info(id, p), leave: (id) => this.leave(id), state: (id, a) => this.state(id, a), event: (id, e) => { const r = this.all.get(id); if (r) this.event(r, e); },
-        status: (ok) => { this.text = ok ? 'Server 1' : 'Reconnecting'; this.g.people(); } } });
+        status: (ok) => { if (!ok && this.text === 'Server 1') this.g.toast('Connection lost', 'Reconnecting by itself. Other players stop moving until it is back'); else if (ok && this.text === 'Reconnecting') this.g.toast('Back online'); this.text = ok ? 'Server 1' : 'Reconnecting'; this.g.people(); } } });
       this.text = 'Server 1'; this.g.toast('Joined Server 1', this.all.size ? this.all.size + (this.all.size === 1 ? ' other player here' : ' other players here') : 'Nobody else is on yet. Warm up on the dummies');
     } catch (e) {
       this.text = e.code === 'signin' ? 'Offline' : e.code === 'full' ? 'Server full' : 'Offline';
@@ -62,7 +62,9 @@ export class Online {
   }
   // practice dummies while you're alone, real players as soon as there are any
   swap() {
-    const D = this.g.dummies, me = this.g.me, live = [...this.all.values()].filter((r) => r.ready), want = live.length ? 'net' : 'bots';
+    const D = this.g.dummies, me = this.g.me, n = this.net, quiet = (r) => n && !r.move && !r.locked && n.now() - (r.lastT || 0) > 8000;
+    for (const r of this.all.values()) if (r.ready && quiet(r) && !held(me.move || {}).includes(r)) { const i = D.indexOf(r); if (i >= 0) { D.splice(i, 1); r.f.root.visible = false; r.tag.style.display = 'none'; this.g.forget(r); } }
+    const live = [...this.all.values()].filter((r) => r.ready && !quiet(r)), want = live.length ? 'net' : 'bots';
     if (want !== this.mode) {
       if (me.move || me.locked || this.g.clash()) return; this.mode = want; this.g.forget(null); D.length = 0;
       for (const b of this.bots) { const s = want === 'bots'; b.f.root.visible = s; b.tag.style.display = 'none'; if (s) { D.push(b); } } if (want === 'bots') this.g.resetBots(); this.g.people();
