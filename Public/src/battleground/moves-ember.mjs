@@ -240,64 +240,104 @@ function stepCannon(m, a, dt, ctx, once) {
 }
 
 // ---------- awakening: Overheat ----------
-// He hunches up and the floor under him starts to glow. Fire-coloured sparks crackle round him while the ground
-// cracks open into lava. Black: the furnace in his chest, close, burning hotter and hotter. Then from behind him,
-// the vents on his back blow out two jets of fire against a burning sky, and the whole lot goes off at once.
+// Close and low: he hunches up, the floor under him scorches black and white-hot lightning crackles round him
+// while little stones lift off the ground. Three heartbeats, each one a slam: the floor cracks open into lava.
+// Black: the furnace in his chest, close, burning hotter and hotter until it goes white. From behind, the vents on
+// his back blow out two jets of fire against a burning sky. Then it all goes off at once, in slow motion: a column
+// of fire up through the clouds, a sea of fire across the whole floor, everyone thrown away. Last, from low down in
+// front of him: standing in the fire, rays of flame coming off his shoulders, lightning still crackling round him.
+const ZAP = [0xffffff, 0xbfe6ff, 0xfff1c8];
+// one crooked line of lightning, made of short straight pieces
+function zap(ctx, p, dir, n = 4, L = 1.1) {
+  const q = p.clone(), d = dir.clone().normalize();
+  for (let i = 0; i < n; i++) {
+    const w = d.clone().add(V(rnd(-0.9, 0.9), rnd(-0.9, 0.9), rnd(-0.9, 0.9))).normalize(), l = L * rnd(0.6, 1.2);
+    ctx.awk.streak(q.clone().addScaledVector(w, l / 2), w, l, 0.13, 0.13, ZAP[i % 3]); q.addScaledVector(w, l);
+  }
+}
 function stepIgnite(m, a, dt, ctx, once) {
   const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), sd = m.side || 1, g = m.g, at = around(m, m.a0, g), low = awk.low;
-  const T1 = 1.0, T2 = 2.3, T3 = 3.45, T4 = 4.1, T5 = 5.6, TE = 6.1;
+  const T1 = 1.15, T2 = 2.45, T3 = 3.35, T4 = 3.9, T5 = 5.15, TE = 7.2;
+  m.aura = t < T1 ? 1.1 : t < T2 ? 1.1 + 0.5 * Math.min(2, Math.floor((t - T1) / 0.42)) : t < T4 ? 2 : t < T5 ? 2.6 : 1.1;      // how big the fire round his body is
   A.copy(m.a0); a.yaw = m.yaw; a.spinX = 0;
   if (once('in')) {
-    ctx.hud(false); ctx.say('charge', 1, 0.6); fx.ring(A, 10, 0.5, FIRE);
+    ctx.hud(false); ctx.say('charge', 1, 0.6); fx.ring(A, 10, 0.5, FIRE); lava(ctx, A, 6, 4.2);
     for (const d of near(ctx, a, A, 24)) { const v = toward(A, d.pos); fling(a, d, v, 38, 14, 1.4, ctx); }
   }
-  const cp = V(A.x, g + 3, A.z).addScaledVector(f, 0.75);
-  const crackle = (r, n) => { if (tk(m, 'bt', low ? 0.16 : 0.08)) for (let i = 0; i < n; i++) { const w = rnd(0, TAU), q = rnd(1.4, r); brt.bolt(V(A.x + Math.cos(w) * q, g, A.z + Math.sin(w) * q), rnd(3.5, 6.5), rnd(1, 1.8), 0.18, 0); } };
-  if (t < T1) {                                // hunched over, fists shut, the floor starting to glow
-    const u = seg(t, 0, T1); a.override = blend(REST, curl(0.55, 0.02 * Math.sin(t * 70)), ease(c01(u * 2))); ctx.dim(0.3 * u);
-    if (tk(m, 'em', low ? 0.1 : 0.05)) { const w = rnd(0, TAU), r = rnd(2, 7); awk.puff(A.x + Math.cos(w) * r, g + 0.3, A.z + Math.sin(w) * r, 0, rnd(4, 8), 0, 0.3, 0.9, 0.7, FLAME, 1, 2); }
-    if (tk(m, 'vs', 0.12)) for (const v of vents(a)) awk.puff(v.x, v.y, v.z, -f.x * 2, 4, -f.z * 2, 0.6, 2, 0.8, SMOKE, 0.6, 3);
-    crackle(5, 1);
-    film(ctx, m, 'low', at(lerp(9.5, 7.5, ease(u)), 0.9, 2.6 * sd), at(0, lerp(2.6, 3.2, u)), 52, 0, 0.04 * sd); return false;
+  const cp = V(A.x, g + 3, A.z).addScaledVector(f, 0.75), body = (y) => V(A.x, g + y, A.z);
+  // lightning round him: from a spot on his body out into the air, or along the floor
+  const crackle = (iv, r) => { if (tk(m, 'zp', low ? iv * 2 : iv)) { const w = rnd(0, TAU), o = V(Math.cos(w), rnd(-0.3, 0.8), Math.sin(w)); zap(ctx, body(rnd(1, 4.4)).addScaledVector(o, 0.8), o, low ? 3 : 4 + (m._zp % 2), r); } };
+  const bolts = (r, n) => { if (tk(m, 'bt', low ? 0.16 : 0.08)) for (let i = 0; i < n; i++) { const w = rnd(0, TAU), q = rnd(1.4, r); brt.bolt(V(A.x + Math.cos(w) * q, g, A.z + Math.sin(w) * q), rnd(3.5, 7), rnd(1, 1.8), 0.18, 0); } };
+  // round him; in the last shot only behind him, so his face stays clear
+  const ring = (r0, r) => { const w = rnd(0, TAU), q = rnd(r0, r), o = V(Math.cos(w) * q, 0, Math.sin(w) * q); if (t > T5 && o.x * f.x + o.z * f.z > 0) o.addScaledVector(f, -2 * (o.x * f.x + o.z * f.z)); return o; };
+  const rise = (r, iv) => { if (tk(m, 'em', low ? iv * 2 : iv)) { const o = ring(1.5, r); awk.puff(A.x + o.x, g + 0.3, A.z + o.z, 0, rnd(4, 9), 0, 0.3, 1, 0.7, FLAME, 1, 2); } };
+  if (t < T1) {                                // hunched, shaking, the floor scorching and lightning crackling round him
+    const u = seg(t, 0, T1); a.override = blend(REST, curl(0.6, 0.025 * Math.sin(t * 70)), ease(c01(u * 2))); ctx.dim(0.4 * u);
+    rise(7, 0.05); crackle(0.09, 1); bolts(5, 1);
+    if (tk(m, 'pb', 0.22)) { const w = rnd(0, TAU), r = rnd(2, 5); fx.debris(V(A.x + Math.cos(w) * r, g + 0.2, A.z + Math.sin(w) * r), 2, 0.4); }
+    if (tk(m, 'vs', 0.12)) for (const v of vents(a)) awk.puff(v.x, v.y, v.z, -f.x * 2, 4, -f.z * 2, 0.5, 1.6, 0.8, SMOKE, 0.6, 3);
+    if (once('rum')) { ctx.shake(0.3); ctx.say('heavy', 0.6, 0.5); }
+    film(ctx, m, 'low', at(lerp(9, 6.5, ease(u)), 0.7, 2.4 * sd), at(0, lerp(2.4, 3.1, u)), 54, 0, 0.05 * sd); return false;
   }
-  if (t < T2) {                                // the ground cracks open into lava round him, he straightens up
-    const u = seg(t, T1, T2); a.override = blend(curl(0.55), roar(0.7), ease(c01(u * 1.6))); ctx.dim(0.35);
-    if (once('lava')) { lava(ctx, A, 15, 7); fx.cracks(A, 1.4); ctx.slam(V(A.x, 0, A.z), 4, 0.5); ctx.shake(0.5); ctx.say('slam', 0.8, 0.7); brt.halo(V(A.x, g + 0.2, A.z), 2, 14, 0.7, { tone: 0, dir: UP, thick: 0.3 }); }
-    crackle(7, 2);
+  if (t < T2) {                                // three heartbeats, three slams: the ground cracks open into lava
+    const u = seg(t, T1, T2), beat = Math.min(2, Math.floor((t - T1) / 0.42)); a.override = blend(curl(0.6), roar(0.75), ease(c01(u * 1.5)));
+    ctx.dim(0.4); rise(10, 0.035); crackle(0.07, 1.3); bolts(9, 2);
+    if (once('beat' + beat)) {
+      const k = 1 + beat * 0.5; ctx.say('slam', 0.7 + 0.15 * beat, 0.75 - 0.08 * beat); ctx.shake(0.4 * k); ctx.slam(V(A.x, 0, A.z), 3 + beat * 2, 0.4 * k);
+      mfx.shock(A, 12 * k, 0.4, beat === 2 ? HOT : FIRE); fx.cracks(A, 0.8 + 0.35 * beat); brt.halo(body(0.2), 2, 9 * k, 0.6, { tone: 0, dir: UP, thick: 0.25 });
+      brt.spark(body(3), 2.5 * k, 0.14, STAR, { kind: 2 }); a.f.flash && a.f.flash();
+      if (beat === 2) { lava(ctx, A, 16, 9); awk.rocks(A, 8, 18, 0.5); ctx.flash(0.2); }
+    }
     if (tk(m, 'vf', low ? 0.08 : 0.04)) for (const v of vents(a)) { const d = V(-f.x * 0.5, 1, -f.z * 0.5).normalize(); awk.streak(v.clone().addScaledVector(d, 0.6), d, rnd(1.5, 3), 0.3, 0.12, m._vf % 2 ? GOLD : FIRE); }
-    const w = m.yaw + sd * (0.55 - 1.1 * ease(u));
-    film(ctx, m, 'ring', V(A.x + Math.sin(w) * 11.5, g + lerp(2, 3, u), A.z + Math.cos(w) * 11.5), at(0, 2.7), 58, 0, 0.03 * sd); return false;
+    const w = m.yaw + sd * (0.6 - 1.3 * ease(u));
+    film(ctx, m, 'ring', V(A.x + Math.sin(w) * 11, g + lerp(1.6, 3.2, u), A.z + Math.cos(w) * 11), at(0, 2.7), 58, 0, 0.04 * sd); return false;
   }
-  if (t < T3) {                                // black, and the furnace in his chest, close, burning hotter and hotter
-    const u = seg(t, T2, T3); a.override = roar(1, 0.03 * Math.sin(t * 55) * u);
-    if (once('core')) { ctx.say('heavy', 0.8, 0.55); ctx.shake(0.3); a.f.auraTarget = 2; }
-    ctx.back(3, cp, 6.5); brt.core(cp.clone().addScaledVector(f, 0.2), lerp(0.42, 0.75, ease(u)) * (1 + 0.06 * Math.sin(t * 30)), lerp(0.25, 1, u), 1);
+  if (t < T3) {                                // black, and the furnace in his chest, close, burning hotter until it goes white
+    const u = seg(t, T2, T3); a.override = roar(1, 0.035 * Math.sin(t * 55) * u);
+    if (once('core')) { ctx.say('heavy', 0.8, 0.55); ctx.shake(0.3); }
+    ctx.back(3, cp, 6.5); brt.core(cp.clone().addScaledVector(f, 0.2), lerp(0.42, 0.8, ease(u)) * (1 + 0.07 * Math.sin(t * 34)), lerp(0.3, 1, u), 1);
     if (tk(m, 'ln', low ? 0.05 : 0.025)) { const w = rnd(0, TAU), d = s.clone().multiplyScalar(Math.cos(w)).add(V(0, Math.sin(w), 0)); awk.streak(cp.clone().addScaledVector(f, 0.4).addScaledVector(d, rnd(2.6, 3.6)), d.clone().negate(), rnd(1.5, 2.5), 0.08, 0.13, m._ln % 3 ? GOLD : HOT); }
-    if (u > 0.8 && once('pulse')) { ctx.say('charge', 1, 1.2); ctx.shake(0.5); brt.spark(cp.clone().addScaledVector(f, 0.5), 3.2, 0.18, STAR, { kind: 2 }); }
-    film(ctx, m, 'core', cp.clone().addScaledVector(f, lerp(5.6, 4.6, ease(u))).addScaledVector(s, 0.9 * sd).add(V(0, 0.5, 0)), cp.clone().add(V(0, 0.45, 0)), lerp(42, 36, u), 0, -0.06 * sd); return false;
+    if (tk(m, 'cz', low ? 0.16 : 0.08)) { const w = rnd(0, TAU), d = s.clone().multiplyScalar(Math.cos(w)).add(V(0, Math.sin(w), 0)); zap(ctx, cp.clone().addScaledVector(f, 0.5).addScaledVector(d, 0.9), d, 3, 0.7); }
+    if (u > 0.8 && once('pulse')) { ctx.say('charge', 1, 1.2); ctx.shake(0.6); ctx.flash(0.35); brt.spark(cp.clone().addScaledVector(f, 0.5), 3.6, 0.2, STAR, { kind: 2 }); }
+    film(ctx, m, 'core', cp.clone().addScaledVector(f, lerp(5.6, 4.4, ease(u))).addScaledVector(s, 0.9 * sd).add(V(0, 0.5, 0)), cp.clone().add(V(0, 0.45, 0)), lerp(42, 34, u), 0, -0.06 * sd); return false;
   }
   if (t < T4) {                                // from behind: the vents blow out two jets of fire against a burning sky
     const u = seg(t, T3, T4); a.override = roar(1);
-    if (once('vents')) { ctx.say('dash', 1, 0.55); ctx.shake(0.7); }
+    if (once('vents')) { ctx.say('dash', 1, 0.55); ctx.shake(0.8); for (const v of vents(a)) brt.spark(v, 2.6, 0.14, STAR, { kind: 2 }); }
     ctx.back(1, V(A.x, g + 4, A.z), 46);
     const d = V(-f.x * 0.45, 1, -f.z * 0.45).normalize();
-    if (tk(m, 'jt', low ? 0.05 : 0.025)) for (const v of vents(a)) { awk.streak(v.clone().addScaledVector(d, rnd(0.5, 2)), d, rnd(4, 8) * (0.5 + u), 0.7, 0.16, m._jt % 2 ? GOLD : HOT); awk.puff(v.x, v.y, v.z, d.x * 16, d.y * 16, d.z * 16, 0.35, 1.2, 0.3, FLAME, 1, 2); }
-    if (tk(m, 'vk', 0.07)) for (const v of vents(a)) brt.spark(v.clone().addScaledVector(d, 0.8), rnd(1.4, 2.2), 0.09, STAR, { kind: 2 });
-    film(ctx, m, 'back', at(lerp(-6.5, -5.2, u), 1.3, 2.2 * sd), at(0, lerp(3.8, 4.6, u)), 56, 0, -0.04 * sd); return false;
+    if (tk(m, 'jt', low ? 0.05 : 0.025)) for (const v of vents(a)) { awk.streak(v.clone().addScaledVector(d, rnd(0.8, 3)), d, rnd(5, 10) * (0.6 + u), 0.8, 0.16, m._jt % 2 ? GOLD : HOT); awk.puff(v.x, v.y, v.z, d.x * 18, d.y * 18, d.z * 18, 0.4, 1.4, 0.35, FLAME, 1, 2); }
+    if (tk(m, 'vk', 0.07)) for (const v of vents(a)) brt.spark(v.clone().addScaledVector(d, 0.8), rnd(1.4, 2.4), 0.09, STAR, { kind: 2 });
+    film(ctx, m, 'back', at(lerp(-6.5, -5, u), 1.2, 2.2 * sd), at(0, lerp(3.8, 4.8, u)), 56, 0, -0.04 * sd); return false;
   }
-  if (once('burst')) {                         // and it all goes off
-    ctx.awake(); const p = at(0), c = V(A.x, g + 3, A.z);
-    brt.shell(c, 10, 0.9, 0); brt.wall(p, 8, 16, 0.9); brt.ball(c, 7, 0.7, 0, 1.4); awk.column(p, 4.5, 80, 0.7, HOT); mfx.blast(p, 26, GOLD); mfx.shock(p, 60, 0.8, FIRE); mfx.shock(p, 38, 0.6, HOT); awk.dome(c, 13, 0.5, GOLD);
-    for (let i = 0; i < 2; i++) brt.halo(V(A.x, g + 2 + i * 3, A.z), 3, 12 + i * 4, 0.6, { tone: 0, dir: UP, thick: 0.22, wait: i * 0.1, rise: 10 });
-    fx.cracks(p, 1.8); awk.rocks(p, 14, 30, 0.7); awk.plates(p, 6, 0.7, 2.5); awk.billow(p, 12, 5, 24, 5, 1.4, SMOKE, 4); fx.big.dust(p, 12, 5, 20, 5);
-    ctx.grade(2, 1, 40, { snap: true }); ctx.slam(V(p.x, 0, p.z), 9, 1.4); ctx.flash(0.7); ctx.shake(2); ctx.hitstop(0.12); ctx.say('slam', 1, 0.65);
-    for (const d of near(ctx, a, A, 40)) { const v = toward(A, d.pos); fling(a, d, v, 46, 18, 1.6, ctx); }
+  if (once('burst')) {                         // and it all goes off, in slow motion
+    ctx.awake(); const p = at(0), c = body(3); m.wave = 1;
+    lava(ctx, A, 32, 10); brt.pillar(p, 5, 140, 1.35, 0xff8a30); awk.column(p, 6, 170, 1.05, HOT); brt.shell(c, 12, 0.9, 0); brt.wall(p, 10, 26, 0.9); brt.ball(c, 8, 0.85, 0, 1.6);
+    brt.spark(c, 12, 0.3, STAR); awk.star(body(5), 30, 0.4, GOLD); awk.dome(c, 22, 0.7, GOLD); mfx.blast(p, 34, GOLD);
+    mfx.shock(p, 110, 1.1, FIRE); mfx.shock(p, 70, 0.85, HOT); mfx.shock(p, 42, 0.6, GOLD); brt.clouds(V(A.x, g + 120, A.z), 170, 5);
+    for (let i = 0; i < 3; i++) brt.halo(body(2 + i * 4), 3, 14 + i * 6, 0.8, { tone: 0, dir: UP, thick: 0.22, wait: i * 0.08, rise: 14 });
+    fx.cracks(p, 2.2); awk.rocks(p, 22, 40, 0.9); awk.plates(p, 5, 0.9, 3); awk.billow(p, 14, 6, 30, 6, 1.6, SMOKE, 5); fx.big.dust(p, 14, 6, 26, 6); fx.debris(p, 18, 1.4);
+    ctx.grade(14, 1, 60, { snap: true }); ctx.impact(); ctx.slam(V(p.x, 0, p.z), 12, 1.8, true); ctx.flash(1); ctx.shake(2.6); ctx.hitstop(0.14); ctx.slowmo(0.55, 0.35);
+    ctx.say('slam', 1, 0.55); ctx.say('heavy', 1, 0.5);
+    for (const d of near(ctx, a, A, 50)) { const v = toward(A, d.pos); fling(a, d, v, 54, 22, 1.8, ctx); }
   }
-  const u = seg(t, T4, TE); ctx.dim(0.3 * (1 - u)); if (t > T4 + 0.35 && once('ungrade')) ctx.grade(2, 0, 4);
-  a.override = blend(blend(roar(1), wide(1.1), c01(u * 6)), REST, ease(seg(t, T5 - 0.4, T5 + 0.2)));
-  if (t < T5 && tk(m, 'au', low ? 0.12 : 0.06)) { const w = rnd(0, TAU), r = rnd(1, 4); awk.puff(A.x + Math.cos(w) * r, g + 0.5, A.z + Math.sin(w) * r, 0, rnd(10, 18), 0, 1, 2.6, 0.6, FLAME, 1, 3); }
-  if (t < T5) film(ctx, m, 'out', at(lerp(14, 26, out(u * 1.4)), lerp(3, 8, out(u * 1.4)), 10 * sd), at(0, lerp(4, 5, u)), lerp(70, 62, u), 0, 0);
-  else { if (once('back')) ctx.hud(true); ctx.cine(null); }
+  if (t > T4 + 0.22 && once('fire')) ctx.grade(2, 1, 30, { snap: true });
+  if (t > T5 + 0.6 && once('ungrade')) ctx.grade(2, 0, 3);
+  // a ring of fire racing out across the floor
+  const wu = seg(t, T4, T4 + 1.1);
+  if (wu < 1 && tk(m, 'rg', low ? 0.06 : 0.03)) { const r = 4 + 38 * out(wu), n = low ? 5 : 9; for (let i = 0; i < n; i++) { const w = rnd(0, TAU); awk.puff(A.x + Math.cos(w) * r, g + 0.6, A.z + Math.sin(w) * r, Math.cos(w) * 14, rnd(4, 10), Math.sin(w) * 14, 1.2, rnd(3, 5), 0.55, FLAME, 1, 3); } }
+  const u = seg(t, T4, TE); ctx.dim(0.35 * (1 - u));
+  a.override = blend(blend(roar(1), wide(1.15), c01(u * 6)), roar(0.8), ease(seg(t, TE - 1, TE - 0.2)));
+  if (t < TE - 0.3) { rise(t < T5 ? 9 : 5.5, 0.04); crackle(t < T5 ? 0.1 : 0.07, 1.4); }
+  if (t > T5 && t < TE - 0.4 && tk(m, 'au', low ? 0.1 : 0.05)) { const o = ring(2.4, 5); awk.puff(A.x + o.x, g + 0.4, A.z + o.z, 0, rnd(8, 14), 0, 0.7, 1.7, 0.5, FLAME, 0.85, 3); }
+  if (t > T5 && tk(m, 'jt2', low ? 0.07 : 0.035)) for (const v of vents(a)) { const d = V(-f.x * 0.45, 1, -f.z * 0.45).normalize(); awk.streak(v.clone().addScaledVector(d, rnd(0.8, 2.6)), d, rnd(4, 7), 0.6, 0.14, m._jt2 % 2 ? GOLD : HOT); }
+  if (t > T5 && once('rays')) { ctx.say('charge', 0.9, 0.7); ctx.shake(0.5); brt.spark(body(3.2), 4, 0.2, STAR, { kind: 2 }); mfx.shock(A, 16, 0.4, GOLD); }
+  if (t > T5 && t < TE - 0.3 && tk(m, 'sh', low ? 0.08 : 0.04)) for (const q of [-1, 1]) { const o = body(3.9).addScaledVector(s, 1.1 * q), d = V(s.x * q * rnd(0.3, 0.9), 1, s.z * q * rnd(0.3, 0.9)).addScaledVector(f, rnd(-0.3, 0.3)).normalize(), l = rnd(2.5, 5); awk.streak(o.clone().addScaledVector(d, l / 2 + 0.3), d, l, 0.35, 0.14, m._sh % 3 ? GOLD : HOT); }
+  if (t < T5) {                                // the camera thrown back to show how big it is
+    const k = out(seg(t, T4, T5) * 1.15); film(ctx, m, 'out', at(lerp(8, 42, k), lerp(2.5, 16, k), lerp(4, 16, k) * sd), at(0, lerp(4, 22, k)), lerp(66, 58, k), 0, 0.03 * sd);
+  } else if (t < TE - 0.15) {                  // low in front of him, standing in the fire
+    const k = ease(seg(t, T5, TE)); film(ctx, m, 'hero', at(lerp(11, 9, k), lerp(1.8, 2.4, k), -2.8 * sd), at(0, lerp(3.2, 3.7, k)), lerp(52, 46, k), 0, -0.06 * sd);
+  } else { if (once('back')) ctx.hud(true); ctx.cine(null); }
   if (t < TE) return false;
   finish(a, m); return true;
 }
