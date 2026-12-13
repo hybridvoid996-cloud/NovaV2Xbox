@@ -42,7 +42,7 @@
 .garoku .awbar.full{border-color:#ffc2bd}.garoku .awbar.full i{background:linear-gradient(#ff8a85,#e8101e)}
 .garoku.awake .awbar i{background:linear-gradient(90deg,#7a0010,#ff1e2c 60%,#ffe0dc)}
 .gale .awbar i{background:linear-gradient(#9feeff,#1f8fc4)}.gale .awbar.full{animation-name:awpulseB;border-color:#e6fbff}@keyframes awpulseB{from{box-shadow:0 0 2px 1px rgba(95,216,255,.55)}to{box-shadow:0 0 16px 5px rgba(95,216,255,.95)}}.gale .awbar.full i{background:linear-gradient(#ffffff,#5fd8ff)}.gale.awake .awbar i{background:linear-gradient(90deg,#0b4f78,#5fd8ff 60%,#ffffff)}
-.ember .awbar i{background:linear-gradient(#ffb070,#c2360a)}.ember .awbar.full{animation-name:awpulseE;border-color:#ffe2b0}@keyframes awpulseE{from{box-shadow:0 0 2px 1px rgba(255,122,28,.55)}to{box-shadow:0 0 16px 5px rgba(255,122,28,.95)}}.ember .awbar.full i{background:linear-gradient(#fff1c8,#ff7a1c)}.ember.awake .awbar i{background:linear-gradient(90deg,#7a1c04,#ff7a1c 60%,#fff1c8)}
+.ember .awbar{border-color:#2a0d04;background:rgba(26,9,4,.86);box-shadow:0 0 6px rgba(255,90,20,.35)}.ember .awbar i{background:repeating-linear-gradient(115deg,rgba(255,236,190,0) 0 9px,rgba(255,226,160,.4) 9px 12px,rgba(255,236,190,0) 12px 22px) 0 0/44px 100%,linear-gradient(#ffd08a,#ff7a1c 45%,#b8300a);animation:emberflow .8s linear infinite}@keyframes emberflow{to{background-position:44px 0,0 0}}.ember .awbar.full{animation-name:awpulseE;border-color:#ffe2b0}@keyframes awpulseE{from{box-shadow:0 0 2px 1px rgba(255,122,28,.55)}to{box-shadow:0 0 16px 5px rgba(255,122,28,.95)}}.ember .awbar.full i{background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.55) 9px 12px,rgba(255,255,255,0) 12px 22px) 0 0/44px 100%,linear-gradient(#fff1c8,#ffb347 40%,#ff5a14);animation-duration:.45s}.ember.awake .awbar i{background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 9px,rgba(255,240,200,.5) 9px 12px,rgba(255,255,255,0) 12px 22px) 0 0/44px 100%,linear-gradient(90deg,#7a1c04,#ff7a1c 60%,#fff1c8);animation-duration:.4s}@media (prefers-reduced-motion:reduce){.ember .awbar i{animation:none!important}}
 /* Galaxy Garoku: deep blue running into violet with a white-hot edge and a few stars in it. galready = just unlocked, press G before it drains */
 .awbar.galready,.garoku.galaxy .awbar{border-color:#8fa6ff;background:#05071c}
 .awbar.galready i,.garoku.galaxy .awbar i{background:radial-gradient(circle at 30% 35%,#fff 0 .7px,transparent 1.2px) 0 0/61px 100%,radial-gradient(circle at 70% 70%,#cfe9ff 0 .6px,transparent 1.1px) 0 0/89px 100%,linear-gradient(90deg,#10155e,#3a3fe0 42%,#9a4cff 78%,#e9b4ff 95%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,40,.5);animation:galdrift 6s linear infinite}
@@ -96,7 +96,12 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  #reticle{position:fixed;left:0;top:0;pointer-events:none}
  #reticle i{position:absolute;width:11px;height:11px;border:solid #b89cff;border-width:3px 0 0 3px;filter:drop-shadow(0 0 3px rgba(60,20,140,.9));animation:lockIn .22s ease-out}
  #reticle i:nth-child(1){left:-30px;top:-34px}#reticle i:nth-child(2){left:19px;top:-34px;rotate:90deg}#reticle i:nth-child(3){left:19px;top:23px;rotate:180deg}#reticle i:nth-child(4){left:-30px;top:23px;rotate:270deg}
- #reticle.hard i{border-color:#fff}
+ #reticle.hard i{border-color:#efe4ff;filter:drop-shadow(0 0 5px rgba(150,90,255,.95))}
+ /* the lock-on brackets in each fighter's own colour. Pressed C (hard lock) = a lighter, brighter version */
+ .garoku #reticle i{border-color:#ff4a52;filter:drop-shadow(0 0 3px rgba(120,0,12,.95))}.garoku #reticle.hard i{border-color:#ffd6d3;filter:drop-shadow(0 0 5px rgba(255,30,44,.95))}
+ .garoku.galaxy #reticle i{border-color:#8fa6ff;filter:drop-shadow(0 0 3px rgba(40,40,160,.95))}.garoku.galaxy #reticle.hard i{border-color:#e6ecff;filter:drop-shadow(0 0 5px rgba(120,130,255,.95))}
+ .gale #reticle i{border-color:#7fe3ff;filter:drop-shadow(0 0 3px rgba(10,70,110,.95))}.gale #reticle.hard i{border-color:#e6fbff;filter:drop-shadow(0 0 5px rgba(95,216,255,.95))}
+ .ember #reticle i{border-color:#ff8a2a;filter:drop-shadow(0 0 3px rgba(130,30,0,.95))}.ember #reticle.hard i{border-color:#fff1c8;filter:drop-shadow(0 0 5px rgba(255,122,28,.95))}
  @keyframes lockIn{from{opacity:0;scale:2.6}}
  @media (prefers-reduced-motion:reduce){.stam.low,.awbar.full,#vital.bad,#clash kbd,#clash.danger .meter{animation:none}}
  #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
@@ -193,6 +198,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=209" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=212" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // The fighter's name above the awakening bar. Dragon Slayer: purple gradient letters that ripple, with a dragon circling them.
 // Monster Garoku: torn red letters that twitch, on a splash of black ink, with claw marks ripping through them.
+// Ember Core: on a slab of cooling lava with flames licking up behind it.
 // It goes behind the top of the word and comes back underneath it, so the name is always readable.
 // The dragon is drawn here as flat inked shapes, because it's only about 40 pixels tall on screen.
 const W = 400, H = 96, FONT = 'italic 900 31px "Nova Inter","Arial Black",system-ui,sans-serif', TAU = Math.PI * 2;
@@ -61,14 +62,46 @@ export class NamePlate {
       g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2 + Math.sin(t * 2.4 - i * 0.5) * 0.8, H / 2 + 3 + Math.sin(t * 1.7 - i * 0.6) * 1); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
   }
-  // Ember Core: sparks drifting up behind the letters, more of them and faster when he's fighting
+  // Ember Core: the name on a slab of cooling lava with glowing cracks in it, a row of flames licking up behind the letters,
+  // embers drifting off the top and a white-hot flash running along the word now and then. All of it burns harder when he's fighting
+  emberSlab() {
+    const c = document.createElement('canvas'), k = this.k; c.width = W * k; c.height = H * k; const q = c.getContext('2d'); q.scale(k, k);
+    const cy = H / 2 + 3, L0 = (W - this.len) / 2 - 24, L1 = (W + this.len) / 2 + 24, n = 46, rnd = (i) => { const z = Math.sin(i * 91.7 + 13.1) * 43758.5; return z - Math.floor(z); };
+    const top = [], bot = []; for (let i = 0; i <= n; i++) { const u = i / n, x = L0 + (L1 - L0) * u, end = Math.min(1, Math.min(u, 1 - u) * 7); top.push([x, cy - (4 + 13 * end) - rnd(i) * 4 * end]); bot.push([x, cy + (3 + 12 * end) + rnd(i + 50) * 4 * end]); }
+    const shape = () => { q.beginPath(); q.moveTo(L0 - 8, cy - 1); for (const p of top) q.lineTo(...p); q.lineTo(L1 + 8, cy + 1); for (const p of bot.reverse()) q.lineTo(...p); bot.reverse(); q.closePath(); };
+    q.save(); q.shadowColor = 'rgba(255,90,20,.9)'; q.shadowBlur = 10; shape(); q.fillStyle = '#ff5a14'; q.fill(); q.restore();
+    shape(); const body = q.createLinearGradient(0, cy - 18, 0, cy + 18); body.addColorStop(0, '#2a0f07'); body.addColorStop(0.5, '#140604'); body.addColorStop(1, '#2e0d05'); q.fillStyle = body; q.fill();
+    q.lineWidth = 1.6; q.strokeStyle = '#ff7a1c'; q.stroke();
+    // the cracks: a few zigzags running along the slab, drawn on their own canvas so they can pulse
+    const k2 = document.createElement('canvas'); k2.width = c.width; k2.height = c.height; const r = k2.getContext('2d'); r.scale(k, k); r.lineCap = r.lineJoin = 'round';
+    for (let j = 0; j < 7; j++) { let x = L0 + 6 + rnd(j * 7) * (L1 - L0 - 40), y = cy + (rnd(j * 3 + 1) - 0.5) * 22; r.beginPath(); r.moveTo(x, y); for (let s = 0; s < 5; s++) { x = Math.min(L1 - 16, x + 6 + rnd(j * 11 + s) * 10); y += (rnd(j * 5 + s * 3) - 0.5) * 9; y = Math.max(cy - 13, Math.min(cy + 12, y)); r.lineTo(x, y); }
+      for (const [col, w] of [['rgba(255,90,20,.55)', 4], ['#ffb347', 1.6], ['#fff1c8', 0.6]]) { r.strokeStyle = col; r.lineWidth = w; r.stroke(); } }
+    this.slab = c; this.cracks = k2; this.slabFor = this.len;
+  }
   drawEmber() {
-    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2; g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H);
-    for (let i = 0; i < 14; i++) { const ph = (t * (0.35 + 0.05 * (i % 5)) * (1 + hot) + i * 0.137) % 1, x = x0 - 10 + ((i * 53) % 97) / 97 * (this.len + 20) + Math.sin(t * 2 + i) * 3, y = H / 2 + 16 - ph * 32, r = (1.6 - ph) * (i % 3 ? 1 : 1.6); g.fillStyle = (i % 3 ? 'rgba(255,122,28,' : 'rgba(255,214,140,') + ((1 - ph) * (0.35 + 0.5 * hot)) + ')'; g.beginPath(); g.arc(x, y, Math.max(0.2, r), 0, TAU); g.fill(); }
-    for (const [i, l] of this.L.entries()) {
-      if (!l.a) continue; const lit = Math.min(1, hot * (0.4 + 0.35 * Math.sin(t * 7 - i * 0.6)) + 0.12 * Math.max(0, Math.sin(t * 3.1 + i * 1.7)));
-      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2, H / 2 + 3 + Math.sin(t * 9 + i * 2.3) * 0.5 * hot); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, cy = H / 2 + 3, K = () => g.setTransform(this.k, 0, 0, this.k, 0, 0); K(); g.clearRect(0, 0, W, H);
+    if (this.slabFor !== this.len) this.emberSlab();
+    // flames behind everything, licking up off the top of the slab
+    const base = cy - 8, n = 17;
+    for (const [lay, tall, wide, a] of [[0, 1, 1, 1], [1, 0.62, 0.5, 1]]) {
+      const grad = g.createLinearGradient(0, base, 0, base - 46 * tall); grad.addColorStop(0, lay ? 'rgba(255,246,200,' + a + ')' : 'rgba(255,110,24,' + a + ')'); grad.addColorStop(0.5, lay ? 'rgba(255,196,70,' + a * 0.9 + ')' : 'rgba(240,60,12,' + a * 0.85 + ')'); grad.addColorStop(1, lay ? 'rgba(255,140,30,0)' : 'rgba(150,20,0,0)'); g.fillStyle = grad;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n, x = x0 - 14 + (this.len + 28) * u, fl = Math.sin(t * (7 + i % 4) + i * 2.3) * 0.5 + Math.sin(t * 13.1 + i * 5.7) * 0.25, h = (30 + 10 * fl + 12 * hot) * tall * (0.65 + 0.35 * Math.sin(u * Math.PI)), w = (16 + 5 * Math.sin(i * 1.9)) * wide, sw = Math.sin(t * 5 + i) * 4 + (i % 2 ? 2 : -2);
+        g.beginPath(); g.moveTo(x - w / 2, base + 4); g.bezierCurveTo(x - w * 0.7, base - h * 0.35, x - w * 0.1 + sw * 0.6, base - h * 0.6, x + sw, base - h); g.bezierCurveTo(x + w * 0.2 + sw * 0.3, base - h * 0.62, x + w * 0.7, base - h * 0.3, x + w / 2, base + 4); g.closePath(); g.fill();
+      }
     }
+    // the slab and its cracks, glowing brighter in waves
+    g.drawImage(this.slab, 0, 0, W, H); g.globalAlpha = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.6)) + 0.2 * hot; g.drawImage(this.cracks, 0, 0, W, H); g.globalAlpha = 1;
+    // a white-hot flash running along the word every few seconds
+    const sweep = (t * 0.38) % 1.6 - 0.3;
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const lit = Math.min(1, Math.max(0, 1 - Math.abs(sweep - i / this.L.length) * 5) + hot * (0.35 + 0.3 * Math.sin(t * 7 - i * 0.6)) + 0.1 * Math.max(0, Math.sin(t * 3.1 + i * 1.7)));
+      K(); g.translate(x0 + l.x + l.w / 2, cy + Math.sin(t * 4 + i * 0.9) * 0.7 + Math.sin(t * 11 + i * 2.3) * 0.6 * hot); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
+    // embers drifting up off it
+    K(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) { const ph = (t * (0.32 + 0.05 * (i % 5)) * (1 + 1.2 * hot) + i * 0.137) % 1, x = x0 - 12 + ((i * 53) % 97) / 97 * (this.len + 24) + Math.sin(t * 2 + i) * 4 * ph, y = cy - 14 - ph * 36, r = (2.2 - ph * 1.6) * (i % 3 ? 1 : 1.5); g.fillStyle = (i % 3 ? 'rgba(255,140,40,' : 'rgba(255,230,170,') + ((1 - ph) * (0.5 + 0.5 * hot)) + ')'; g.beginPath(); g.arc(x, y, Math.max(0.3, r), 0, TAU); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
   }
   drawGal() {
     const g = this.g, t = this.t, x0 = (W - this.len) / 2, K = () => g.setTransform(this.k, 0, 0, this.k, 0, 0); K(); g.clearRect(0, 0, W, H);
