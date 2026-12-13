@@ -25,7 +25,7 @@ export const DRAGON_SLAYER = {
 // Every fighter wears the same plain avatar. What makes Dragon Slayer different is
 // the purple glow: a soft rim light around the body plus glowing eyes, which flare
 // up during his moves (main.mjs sets f.auraTarget).
-export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); vents(f); setFighter(f, who); }
+export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); vents(f); gloves(f); setFighter(f, who); }
 // turn this body into somebody else. aura = an aura they picked (a_violet = none, so it keeps the fighter's own colours)
 export function setFighter(f, who, aura) {
   const F = FIGHTERS[who] || FIGHTERS.dragon, i = aura && aura !== 'a_violet' && byId[aura] && byId[aura].kind === 'Aura' ? byId[aura] : F.aura;
@@ -52,6 +52,29 @@ function vents(f) {
   }
   g.visible = false; m0.add(g); f.vents = list; f.ventK = 0;
   f.extras.push((dt, fi) => { const on = fi.who === 'ember'; if (g.visible !== on) g.visible = on; if (!on) return; fi.ventK += ((fi.wild ? 1 : 0) - fi.ventK) * (1 - Math.exp(-dt * 4)); const p = 0.8 + 0.2 * Math.sin(performance.now() * 0.007); hot.color.setRGB(1, (0.22 + 0.5 * fi.ventK) * p, (0.04 + 0.3 * fi.ventK) * p); });
+}
+
+// Ember Core's gloves: heavy dark metal gauntlets over his fists with seams that glow. Warm when he's awakened,
+// white-hot when a move turns them up (f.gloveHot, 0 to 1, set every frame by the move and dying away by itself)
+function gloves(f) {
+  const shell = new THREE.MeshLambertMaterial({ color: 0x221c1a, flatShading: true }), plate = new THREE.MeshLambertMaterial({ color: 0x3a2f2a, flatShading: true }), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1a }), line = new THREE.LineBasicMaterial({ color: 0x080505 }), out = {};
+  for (const k of ['L', 'R']) {
+    const arm = f.j['arm' + k], m0 = arm.children.find((c) => c.isMesh); if (!m0) continue; m0.geometry.computeBoundingBox(); const bb = m0.geometry.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2, y0 = bb.min.y;
+    const g = new THREE.Group(), box = (sx, sy, sz, x, y, z, mat) => { const geo = new THREE.BoxGeometry(sx, sy, sz), b = new THREE.Mesh(geo, mat); b.position.set(x, y, z); if (mat !== hot) b.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line)); g.add(b); return b; };
+    box(w * 1.2, 0.62, d * 1.2, cx, y0 + 0.3, cz, shell);                     // the fist
+    box(w * 1.12, 0.5, d * 1.12, cx, y0 + 0.86, cz, plate);                   // the cuff
+    box(w * 1.28, 0.16, d * 1.28, cx, y0 + 0.64, cz, shell);                  // the rim between
+    for (let i = 0; i < 3; i++) box(w * 0.22, 0.16, 0.05, cx + (i - 1) * w * 0.34, y0 + 0.2, cz + d * 0.62, hot);      // the knuckles glow
+    for (const s of [-1, 1]) box(0.05, 0.36, d * 0.5, cx + s * w * 0.62, y0 + 0.86, cz, hot);                          // seams down the sides
+    box(w * 0.7, 0.07, 0.05, cx, y0 + 0.86, cz + d * 0.58, hot);
+    g.visible = false; arm.add(g); out[k] = g;
+  }
+  f.gloves = out; f.gloveHot = 0; f.gloveK = 0;
+  f.extras.push((dt, fi) => {
+    const on = fi.who === 'ember'; for (const g of Object.values(out)) if (g.visible !== on) g.visible = on; if (!on) return;
+    const to = Math.max(fi.wild ? 0.45 : 0.08, fi.gloveHot); fi.gloveK += (to - fi.gloveK) * (1 - Math.exp(-dt * 6)); fi.gloveHot = Math.max(0, fi.gloveHot - dt * 1.5);
+    const k = fi.gloveK, p = 0.85 + 0.15 * Math.sin(performance.now() * 0.011); hot.color.setRGB(Math.min(1, 0.55 + k), Math.min(1, (0.12 + 0.95 * k) * p), Math.min(1, (0.02 + 0.85 * k * k) * p));
+  });
 }
 
 // a live flame around the right fist: always smouldering, roars when he swings
