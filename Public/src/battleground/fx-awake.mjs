@@ -73,6 +73,18 @@ export class AwakeFX {
     // the tunnel of wind behind a punch that sends someone across the map
     this.tun = { t: 0, d: 1, L: 60, r: 6, m: add(new THREE.Mesh(new THREE.CylinderGeometry(1, 0.8, 1, 30, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), mat(`void main(){float s=n(vec2(vUv.x*46.,vUv.y*2.5-t*11.))*.65+n(vec2(vUv.x*110.,vUv.y*4.-t*17.))*.4;float f=smoothstep(.5,.74,s)*smoothstep(0.,.06,vUv.y)*smoothstep(u*1.6-.6,u*1.6-.2,vUv.y)*smoothstep(1.,.7,vUv.y);gl_FragColor=vec4(mix(vec3(1.),c,smoothstep(.15,.6,vUv.y)*.5),f*a);}`))) };
 
+    // a hole torn in the sky: a black middle that swirls inwards, a ragged violet-white rim, purple flame licking off it
+    this.gate = { t: 0, d: 1, s: 1, p: V(), n: V(0, 0, 1), spin: 0, m: add(new THREE.Mesh(disc, mat(`void main(){vec2 q=vUv*2.-1.;float r=length(q);if(r>1.)discard;float th=atan(q.y,q.x);
+      float edge=.66+.08*n(vec2(th*3.+t*1.7,t*.9))+.05*n(vec2(th*11.-t*3.5,2.));
+      float sw=th*1.5915+2.2*log(r+.04)-t*.55;float arms=n(vec2(fract(sw)*9.,r*5.-t*2.))*.55+n(vec2(fract(sw*2.)*14.,r*11.-t*4.))*.45;
+      float core=smoothstep(edge,edge-.04,r),rim=smoothstep(edge-.13,edge-.01,r)*smoothstep(edge+.16,edge+.01,r);
+      vec3 col=mix(vec3(.015,.0,.05),vec3(.3,.08,.78),smoothstep(.5,.9,arms)*smoothstep(.05,.6,r/edge));
+      col=mix(col,vec3(.95,.8,1.),step(.988,h(floor(q*46.+floor(t*3.))))*core*.9);
+      float fl=n(vec2(th*7.,r*5.-t*5.))*.7+n(vec2(th*19.,r*9.-t*8.))*.3,fa=step(.5+.9*(r-edge),fl)*step(edge,r)*(1.-rim*.5);
+      vec3 hot=mix(c,vec3(1.,.88,1.),smoothstep(.45,.95,rim));col=mix(col,hot,rim);col=mix(col,c*1.15,fa*(1.-rim));
+      gl_FragColor=vec4(col,max(core*.97,max(rim,fa*.85))*a);}`))) };
+    this.gate.m.renderOrder = 3;
+
     // ---- torn-up ground ----
     const rock = this.rockMat = new THREE.MeshStandardMaterial({ map: rockMap(), vertexColors: true, roughness: 0.95, flatShading: true });
     const wallG = chunk(new THREE.BoxGeometry(1, 1, 1, 26, 30, 5), 17, 21, 4.6, true, true), shardG = chunk(new THREE.BoxGeometry(1, 1, 1, 4, 4, 2), 17, 21, 6, true); this.wallG = wallG;
@@ -109,7 +121,9 @@ export class AwakeFX {
   raiseMound(p, s, dur) { const w = this.mound; w.t = 0; w.on = true; w.d = dur; w.s = s; w.p.copy(p); w.p.y = this.fx.ground(p.x, p.z); w.m.visible = true; w.m.rotation.y = Math.random() * 6; }
   // big broken plates leaning out of a hole
   plates(p, r, s, dur = 4) { this.shT = this.shDur = dur; this.shards.visible = true; this.shD.forEach((d, i) => { const a = i / this.shN * TAU + rnd(-0.25, 0.25), q = r * rnd(0.75, 1.25); d.p.set(p.x + Math.sin(a) * q, 0, p.z + Math.cos(a) * q); d.p.y = this.fx.dent(d.p.x, d.p.z); d.r.set(rnd(0.55, 1.05), a, rnd(-0.35, 0.35)); d.s = s * rnd(0.6, 1.25); d.w = rnd(0, 0.06); }); }
-  stop() { for (const l of [this.wheels, this.stars, this.domes, this.cols]) for (const o of l) o.t = Math.min(o.t, 0.12); this.ray.t = Math.min(this.ray.t, 0.08); this.dragon.hide(); }
+  // the sky portal. p = middle, dir = the way it faces, r = radius
+  portal(p, dir, r, dur) { const o = this.gate; o.t = o.d = dur; o.s = r; o.p.copy(p); o.n.copy(dir).normalize(); o.m.position.copy(p); o.m.lookAt(V().copy(p).add(o.n)); o.m.material.uniforms.c.value.setHex(0x8a3dff, THREE.LinearSRGBColorSpace); return o; }
+  stop() { for (const l of [this.wheels, this.stars, this.domes, this.cols]) for (const o of l) o.t = Math.min(o.t, 0.12); this.ray.t = Math.min(this.ray.t, 0.08); this.gate.t = Math.min(this.gate.t, 0.12); this.dragon.hide(); }
 
   update(dt) {
     const T = this.t += dt, cam = this.camera, { X, Y, Z, M, Q, S } = this;
@@ -134,6 +148,7 @@ export class AwakeFX {
     for (const o of this.wheels) run(o, (u, U) => { if (o.obj) o.obj.getWorldPosition(o.m.position); o.m.quaternion.copy(cam.quaternion); o.m.scale.setScalar(o.s * (o.grow ? 0.25 + 0.8 * out(u) : Math.min(1, 0.55 + u * 2.2))); U.a.value = Math.min(1, u * 9) * Math.min(1, (1 - u) * (o.grow ? 1.5 : 5)); });
     for (const o of this.stars) run(o, (u, U) => { o.m.quaternion.copy(cam.quaternion); o.m.rotateZ(o.roll); o.m.scale.setScalar(o.s * (0.45 + 0.65 * out(Math.min(1, u * 2)))); U.a.value = Math.min(1, (1 - u) * 2.5); });
     run(this.ray, (u, U) => { X.copy(this.ray.p).project(cam); U.ctr.value.set(X.x * 0.5 + 0.5, X.y * 0.5 + 0.5); U.asp.value = cam.aspect; U.a.value = Math.min(1, u * 14) * Math.min(1, (1 - u) * 3); });
+    run(this.gate, (u, U) => { const o = this.gate, age = o.d - o.t, op = c01(age / 0.55), sh = c01(o.t / 0.4), k = 1 + 2.2 * (op - 1) ** 3 + 1.2 * (op - 1) ** 2; o.m.scale.setScalar(o.s * Math.max(0.001, k) * (0.25 + 0.75 * sh) * (1 + 0.025 * Math.sin(T * 11))); o.m.rotateZ(dt * (0.25 + 2.5 * (1 - sh))); U.a.value = Math.min(1, age * 6) * Math.min(1, sh * 1.6); });
     run(this.tun, (u, U) => { const o = this.tun, w = o.r * (0.6 + 0.5 * out(u)); o.m.scale.set(w, w, o.L * Math.min(1, 0.15 + u * 5)); U.a.value = Math.min(1, (1 - u) * 2.2); });
     this._wall(dt); this._mound(dt); if (this.bits.visible) this._bits(dt);
     if (this.shards.visible) {
