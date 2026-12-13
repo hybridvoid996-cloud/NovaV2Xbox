@@ -9,10 +9,10 @@ import { byId } from './items.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
-  dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
-  gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, aura: { c: 0x1d7fb0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
-  ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, aura: { c: 0xff5a14, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
-  garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
+  dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, wear: [0x2a2140, 0x16141c], aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
+  gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, wear: [0xe9eff3, 0x1c5f8a], aura: { c: 0x2fa6e0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
+  ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, wear: [0x2b211d, 0x3a2217], aura: { c: 0xff7414, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
+  garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, wear: [0x161013, 0x3a0a10], aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
 
 export const DRAGON_SLAYER = {
@@ -25,11 +25,11 @@ export const DRAGON_SLAYER = {
 // Every fighter wears the same plain avatar. What makes Dragon Slayer different is
 // the purple glow: a soft rim light around the body plus glowing eyes, which flare
 // up during his moves (main.mjs sets f.auraTarget).
-export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); vents(f); gloves(f); setFighter(f, who); }
+export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.28); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); vents(f); gloves(f); outfit(f); setFighter(f, who); }
 // turn this body into somebody else. aura = an aura they picked (a_violet = none, so it keeps the fighter's own colours)
 export function setFighter(f, who, aura) {
   const F = FIGHTERS[who] || FIGHTERS.dragon, i = aura && aura !== 'a_violet' && byId[aura] && byId[aura].kind === 'Aura' ? byId[aura] : F.aura;
-  f.who = F.id; f.style = { ...F.style, glow: i.fist }; f.auraC.set(i.c); f.auraEye.set(i.eye); f.fist.uC.value.set(i.fist); f.fist.uW.value.set(i.core); f.hornM.emissive.set(i.c).multiplyScalar(0.55);
+  f.who = F.id; f.style = { ...F.style, glow: i.fist }; if (F.wear) { f.mats[1].color.setHex(F.wear[0]); f.mats[2].color.setHex(F.wear[1]); } f.auraC.set(i.c); f.auraEye.set(i.eye); f.fist.uC.value.set(i.fist); f.fist.uW.value.set(i.core); f.hornM.emissive.set(i.c).multiplyScalar(0.55);
 }
 // two jagged horns like the ones on his mark. They push out when he awakens
 function horns(f) {
@@ -74,6 +74,51 @@ function gloves(f) {
     const on = fi.who === 'ember'; for (const g of Object.values(out)) if (g.visible !== on) g.visible = on; if (!on) return;
     const to = Math.max(fi.wild ? 0.45 : 0.08, fi.gloveHot); fi.gloveK += (to - fi.gloveK) * (1 - Math.exp(-dt * 6)); fi.gloveHot = Math.max(0, fi.gloveHot - dt * 1.5);
     const k = fi.gloveK, p = 0.85 + 0.15 * Math.sin(performance.now() * 0.011); hot.color.setRGB(Math.min(1, 0.55 + k), Math.min(1, (0.12 + 0.95 * k) * p), Math.min(1, (0.02 + 0.85 * k * k) * p));
+  });
+}
+
+// Each fighter's own outfit: their shirt and trouser colours (set in setFighter) plus a few pieces only they wear.
+//   Dragon Slayer   a violet sash across the chest, a scaled plate on the left shoulder, wrist bands with a purple glow
+//   Monster Garoku  a torn crimson wrap round the waist, bandages on his forearms, black spikes on the right shoulder
+//   Gale Fist       a sky blue headband with two tails, white hand wraps, a blue belt tied at the side
+//   Ember Core      a furnace plate on his chest with a glowing core, a metal belt with a hot buckle (plus his gloves and vents)
+function outfit(f) {
+  const line = new THREE.LineBasicMaterial({ color: 0x07060a }), L = (c, o) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o }), B = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const bbOf = (j) => { const m = j.children.find((c) => c.isMesh); m.geometry.computeBoundingBox(); return m.geometry.boundingBox; };
+  const T = bbOf(f.j.torso), Hd = f.parts.geos.head.boundingBox, tw = T.max.x - T.min.x, th = T.max.y - T.min.y, td = T.max.z - T.min.z, tx = (T.max.x + T.min.x) / 2, tz = (T.max.z + T.min.z) / 2, waist = T.min.y + 0.2;
+  const arm = (k) => { const b = bbOf(f.j['arm' + k]); return { w: b.max.x - b.min.x, d: b.max.z - b.min.z, x: (b.max.x + b.min.x) / 2, z: (b.max.z + b.min.z) / 2, y0: b.min.y, y1: b.max.y }; };
+  const sets = {};
+  const put = (who, joint, geo, [x, y, z], mat, rot) => {
+    const b = new THREE.Mesh(geo, mat); b.position.set(x, y, z); if (rot) b.rotation.set(...rot); if (!mat.isMeshBasicMaterial) { b.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line)); b.castShadow = true; }
+    const S = sets[who] || (sets[who] = {}); let g = S[joint]; if (!g) { g = S[joint] = new THREE.Group(); g.visible = false; f.j[joint].add(g); } g.add(b); return b;
+  };
+  const box = (who, joint, sx, sy, sz, p, mat, rot) => put(who, joint, new THREE.BoxGeometry(sx, sy, sz), p, mat, rot);
+  const belt = (who, mat) => box(who, 'torso', tw * 1.06, 0.32, td * 1.12, [tx, waist, tz], mat);
+  // Dragon Slayer
+  { const V1 = L(0x3b2a63), D = L(0x15121d), G = B(0x9b6bff);
+    box('dragon', 'torso', 0.32, th * 1.2, td * 1.1, [tx, (T.min.y + T.max.y) / 2 + 0.05, tz], V1, [0, 0, 0.72]); belt('dragon', D); box('dragon', 'torso', 0.34, 0.24, 0.06, [tx, waist, T.max.z + td * 0.07], G);
+    const a = arm('L'); for (let i = 0; i < 3; i++) box('dragon', 'armL', a.w * 1.38 - i * 0.14, 0.2, a.d * 1.38 - i * 0.12, [a.x, a.y1 - 0.12 - i * 0.22, a.z], V1); box('dragon', 'armL', a.w * 1.1, 0.06, 0.05, [a.x, a.y1 - 0.58, a.z + a.d * 0.66], G);
+    for (const k of ['L', 'R']) { const b = arm(k); box('dragon', 'arm' + k, b.w * 1.16, 0.24, b.d * 1.16, [b.x, b.y0 + 0.78, b.z], D); box('dragon', 'arm' + k, b.w * 0.8, 0.06, 0.05, [b.x, b.y0 + 0.78, b.z + b.d * 0.6], G); } }
+  // Monster Garoku
+  { const R = L(0x8e1520), W1 = L(0xcfc6b8), K = L(0x0d090b);
+    box('garoku', 'torso', tw * 1.07, 0.38, td * 1.13, [tx, waist + 0.04, tz], R); box('garoku', 'torso', 0.44, 0.95, 0.06, [tx - 0.32, T.min.y - 0.3, T.max.z + 0.06], R, [0.08, 0, 0.1]); box('garoku', 'torso', 0.34, 0.7, 0.06, [tx + 0.16, T.min.y - 0.2, T.max.z + 0.06], R, [0.1, 0, -0.14]);
+    for (const k of ['L', 'R']) { const a = arm(k); for (const [y, r] of [[0.62, 0.12], [0.86, -0.1], [1.1, 0.07]]) box('garoku', 'arm' + k, a.w * 1.1, 0.15, a.d * 1.1, [a.x, a.y0 + y, a.z], W1, [0, 0, r]); }
+    const a = arm('R'); for (const [x, z, s] of [[0, 0, 1], [0.22, -0.18, 0.75], [-0.18, 0.2, 0.7]]) put('garoku', 'armR', new THREE.ConeGeometry(0.15 * s, 0.6 * s, 5), [a.x + x, a.y1 + 0.16 * s, a.z + z], K, [x * 1.4, 0, -0.5 - x]); }
+  // Gale Fist
+  { const W1 = L(0xf2f6f8), Bl = L(0x2bb8e8), Bd = L(0x1680b8), hw = Hd.max.x - Hd.min.x, hd = Hd.max.z - Hd.min.z, hy = Hd.min.y + (Hd.max.y - Hd.min.y) * 0.72;
+    put('gale', 'head', new THREE.CylinderGeometry(hw / 2 + 0.04, hw / 2 + 0.04, 0.22, 18, 1, true).scale(1, 1, hd / hw), [0, hy, 0], L(0x2bb8e8, { side: THREE.DoubleSide }));
+    box('gale', 'head', 0.15, 0.85, 0.04, [-0.12, hy - 0.38, Hd.min.z - 0.05], Bl, [0.32, 0, 0.2]); box('gale', 'head', 0.13, 0.68, 0.04, [0.1, hy - 0.32, Hd.min.z - 0.05], Bl, [0.38, 0, -0.26]);
+    for (const k of ['L', 'R']) { const a = arm(k); box('gale', 'arm' + k, a.w * 1.12, 0.18, a.d * 1.12, [a.x, a.y0 + 0.18, a.z], W1, [0.07, 0, 0]); box('gale', 'arm' + k, a.w * 1.12, 0.18, a.d * 1.12, [a.x, a.y0 + 0.42, a.z], W1, [-0.05, 0, 0]); box('gale', 'arm' + k, a.w * 1.13, 0.1, a.d * 1.13, [a.x, a.y0 + 0.6, a.z], Bl); }
+    belt('gale', Bd); box('gale', 'torso', 0.3, 0.3, 0.12, [tx + tw * 0.3, waist, T.max.z + 0.07], W1); box('gale', 'torso', 0.16, 0.62, 0.05, [tx + tw * 0.34, waist - 0.42, T.max.z + 0.08], Bl, [0.08, 0, 0.16]); }
+  // Ember Core
+  const hot = B(0xff6a1a);
+  { const M1 = L(0x221c1a), P1 = L(0x3a2f2a), cy = T.min.y + th * 0.64;
+    box('ember', 'torso', tw * 0.5, th * 0.4, 0.12, [tx, cy, T.max.z + 0.05], M1); put('ember', 'torso', new THREE.CylinderGeometry(0.27, 0.27, 0.06, 12).rotateX(Math.PI / 2), [tx, cy, T.max.z + 0.13], hot);
+    for (const s of [-1, 1]) box('ember', 'torso', 0.2, th * 0.42, 0.07, [tx + s * tw * 0.2, cy + th * 0.3, T.max.z + 0.03], P1);
+    belt('ember', M1); box('ember', 'torso', 0.34, 0.2, 0.05, [tx, waist, T.max.z + td * 0.07], hot); }
+  f.extras.push((dt, fi) => {
+    for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
+    if (fi.who === 'ember') { const k = fi.ventK || 0, p = 0.8 + 0.2 * Math.sin(performance.now() * 0.006); hot.color.setRGB(1, (0.3 + 0.5 * k) * p, (0.06 + 0.3 * k) * p); }
   });
 }
 

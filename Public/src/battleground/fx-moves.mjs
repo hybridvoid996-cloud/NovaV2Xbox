@@ -81,7 +81,7 @@ export class MoveFX {
       fragmentShader: 'varying vec2 vUv;uniform float t,a;uniform vec3 c;' + NOISE + `void main(){vec2 q=vUv-vec2(.5,.4);float up=max(q.y+.2,0.);
       q.x+=(n(vec2(q.x*6.,q.y*5.-t*4.5))-.5)*.34*up*1.6;float r=length(q*vec2(1.75+up*1.5,q.y>0.?.92:1.25));
       float nn=n(q*vec2(11.,7.)-vec2(0.,t*6.))*.6+n(q*vec2(22.,13.)-vec2(0.,t*9.))*.4;float f=smoothstep(.43,.12,r+(nn-.5)*.36)*smoothstep(1.,.72,vUv.y)*smoothstep(0.,.12,min(vUv.x,1.-vUv.x));
-      float rim=f*(1.-f)*4.;gl_FragColor=vec4((c*(f*.42+rim*.62)+vec3(.9,.7,.4+.6*c.b)*pow(rim,4.)*.3)*a,1.);}` }));
+      float rim=f*(1.-f)*4.;gl_FragColor=vec4((c*(f*.42+rim*.62)+mix(c,vec3(1.,.92,.75+.25*c.b),.7)*pow(rim,4.)*.3)*a,1.);}` }));
     // and painted tongues of fire licking off his hands, feet and shoulders. x y z size / seed layer tall alpha
     const FN = this.FN = this.low ? 7 : 14, SETS = this.SETS = this.low ? 2 : 4, ALL = FN * SETS, qd = new THREE.PlaneGeometry(1, 1), fg = new THREE.InstancedBufferGeometry(); fg.index = qd.index; fg.setAttribute('position', qd.attributes.position); fg.setAttribute('uv', qd.attributes.uv); fg.instanceCount = FN; this.wild = new Set();
     this.tA = new THREE.InstancedBufferAttribute(new Float32Array(ALL * 4), 4); this.tA.setUsage(THREE.DynamicDrawUsage); fg.setAttribute('iA', this.tA); const tB = new Float32Array(ALL * 4);
@@ -94,7 +94,7 @@ export class MoveFX {
       x+=(n(vec2(s+y*2.6,s-t*2.6))-.5)*.5*y+(n(vec2(s*3.+x*5.,y*5.-t*6.))-.5)*.22*(y+.15);
       float w=.34*smoothstep(0.,.22,y)*pow(max(0.,1.-y),.75),e=abs(x)+(n(vec2(x*9.+s,y*6.-t*7.))-.5)*.16*(y+.3);
       float f=smoothstep(w,w-.07,e)*smoothstep(0.,.12,y)*smoothstep(1.,.86,y),k=smoothstep(w*.78,w*.3,e+y*.1),k2=smoothstep(w*.42,w*.08,e+y*.18);if(f<.02)discard;
-      vec3 col=mix(c*.62,c,smoothstep(.0,.5,y));col=mix(col,mix(c,vec3(1.,.55,.4+.6*c.b),.65),k);col=mix(col,vec3(1.,.9,.85+.15*c.b),k2);gl_FragColor=vec4(col,f*(.5+.4*k)*a*vB.w);}` }));
+      vec3 col=mix(c*.62,c,smoothstep(.0,.5,y));col=mix(col,mix(c,vec3(1.,.9,.6+.4*c.b),.55),k);col=mix(col,mix(c,vec3(1.,.97,.85+.15*c.b),.85),k2);gl_FragColor=vec4(col,f*(.5+.4*k)*a*vB.w);}` }));
     this.tongueM.frustumCulled = false; this.tv = new THREE.Vector3();
     this.flameObj = null; this.flameA = 0;
   }

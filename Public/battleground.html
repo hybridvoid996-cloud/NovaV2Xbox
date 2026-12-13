@@ -67,6 +67,13 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  .awake .slot{border-color:#a56bff;background:rgba(44,18,92,.72)}
  .garoku.awake .slot{border-color:#ff4a52;background:rgba(70,6,12,.78)}.garoku .slot.again .fill,.garoku.awake .slot .fill{background:linear-gradient(#ff3a46,#8a0612)}
 .slot[hidden]{display:none}.awake .slot.last{border-color:#ff7a4a;background:rgba(92,20,18,.76)}.awake .slot.last .fill{background:linear-gradient(#ff6a3a,#b3200f)}
+ /* the 1-4 move buttons in the fighter's own colour (Dragon Slayer purple by default). Brighter when awakened */
+ .slot{border-color:rgba(155,107,255,.5);background:rgba(22,14,38,.66);box-shadow:inset 0 -12px 18px -10px rgba(155,107,255,.35)}.slot .fill{background:linear-gradient(#a77bff,#5a2bc8)}.slot .key{color:#e4d8ff}
+ .garoku .slot{border-color:rgba(255,58,70,.5);background:rgba(36,8,12,.66);box-shadow:inset 0 -12px 18px -10px rgba(255,40,52,.35)}.garoku .slot .fill{background:linear-gradient(#ff4a55,#9a0a18)}.garoku .slot .key{color:#ffd2cf}
+ .garoku.galaxy .slot{border-color:rgba(143,166,255,.55);background:rgba(10,12,38,.7);box-shadow:inset 0 -12px 18px -10px rgba(120,130,255,.4)}.garoku.galaxy .slot .fill,.garoku.galaxy .slot.again .fill,.garoku.galaxy.awake .slot .fill{background:linear-gradient(#9fb2ff,#3a3fc8)}.garoku.galaxy .slot .key{color:#e0e6ff}.garoku.galaxy.awake .slot{border-color:#8fa6ff;background:rgba(14,16,62,.78)}
+ .gale .slot{border-color:rgba(95,216,255,.5);background:rgba(8,26,38,.66);box-shadow:inset 0 -12px 18px -10px rgba(95,216,255,.35)}.gale .slot .fill,.gale .slot.again .fill,.gale.awake .slot .fill{background:linear-gradient(#8fe9ff,#1a7fb8)}.gale .slot .key{color:#dff8ff}.gale.awake .slot{border-color:#7fe3ff;background:rgba(10,52,78,.76)}
+ .ember .slot{border-color:rgba(255,122,28,.55);background:rgba(38,16,6,.68);box-shadow:inset 0 -12px 18px -10px rgba(255,100,20,.4)}.ember .slot .fill,.ember .slot.again .fill,.ember.awake .slot .fill{background:linear-gradient(#ffb060,#c2360a)}.ember .slot .key{color:#ffe6c4}.ember.awake .slot{border-color:#ff8a2a;background:rgba(84,28,6,.78)}
+ .slot.again,.awake .slot.last{border-color:#fff}.awake .slot.last{box-shadow:0 0 10px rgba(255,255,255,.4),inset 0 -12px 18px -10px rgba(255,255,255,.3)}
  .awake .slot.shut{border-color:rgba(255,255,255,.16);background:rgba(14,14,18,.7)}.slot.shut .slotname{opacity:.6;inset:18px 2px 20px}.slot.shut small{font-size:13px;bottom:5px}.slot.shut .fill,.slot.shut .time{display:none}
  #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff 0%,#f4f1fb 45%,rgba(214,205,240,.7) 100%);mix-blend-mode:screen}
  #clash{position:fixed;inset:0;pointer-events:none}
@@ -198,6 +205,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=212" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=215" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>
