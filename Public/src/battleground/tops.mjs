@@ -6,7 +6,7 @@
 // signed-in Nova account read that room and write only its own entry, so nothing new had to be opened up.
 // Only KOs from real online fights count; practice and dummies never do.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { fire } from './net.mjs?v=2';
+import { fire } from './net.mjs?v=3';
 import { Fighter } from './rig.mjs?v=23';
 import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=33';
 import { STYLES } from './anims.mjs?v=12';

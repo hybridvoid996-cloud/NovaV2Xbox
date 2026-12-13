@@ -29,14 +29,14 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=8';
 import { createUI } from './ui.mjs?v=102';
-import { createLobby } from './lobby.mjs?v=2';
+import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=102';
-import { MAX } from './net.mjs?v=2';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=4';
+import { Online } from './online.mjs?v=103';
+import { MAX, countServer } from './net.mjs?v=3';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=5';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -1227,9 +1227,9 @@ loadParts().then(async parts => {
   frame();                    // the first frame is the slow one, so it happens behind the loading screen
   await nextPaint(); await nextPaint(); loading.done(); awk.dragon.hide(); for (const o of [awk.wall, awk.mound]) if (!o.on) o.m.visible = false; awk.shards.visible = false;
   online.spare[0] && (online.spare[0].f.root.visible = false);
-  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=2')).useFirebase(window.__fire);      // testing only
+  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=3')).useFirebase(window.__fire);      // testing only
   // the main menu: nothing joins a server until they press Play
-  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name });
+  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name, count: countServer, max: MAX });
   online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();
   // a tab nobody is looking at leaves the server after a while and comes back by itself
   let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else if (joined) online.start(); });

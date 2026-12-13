@@ -22,6 +22,15 @@ export async function fire() {
 // tests swap in a stand-in database
 export function useFirebase(x) { base = Promise.resolve(x); }
 
+// how many are on Server 1 right now, without joining. null = not signed in
+let skew = null;
+export async function countServer() {
+  const { auth, db, fb } = await fire(), u = auth.currentUser; if (!u || u.isAnonymous) return null;
+  if (skew === null) skew = await new Promise((ok) => { const stop = fb.onValue(fb.ref(db, '.info/serverTimeOffset'), (s) => { ok(s.val() || 0); setTimeout(() => stop(), 0); }); setTimeout(() => ok(0), 3000); });
+  const v = (await slowly(fb.get(fb.ref(db, ROOM + '/here')), 8000, 'Nova did not answer')).val() || {}, t = Date.now() + skew;
+  return Object.values(v).filter((x) => t - Number(x) < ALIVE).length;
+}
+
 // on = { join(id, {name, ...}), info(id, {...}), leave(id), state(id, array), event(id, e), status(text, online) }
 export async function joinServer({ name, info, on }) {
   const { auth, db, fb } = await slowly(fire(), 15000, 'Could not reach Nova');

@@ -6,7 +6,7 @@
 import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=125';
 import { startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { finish } from './move-util.mjs?v=3';
-import { joinServer, MAX } from './net.mjs?v=2';
+import { joinServer, MAX } from './net.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
