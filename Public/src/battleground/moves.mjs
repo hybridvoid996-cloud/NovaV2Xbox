@@ -11,7 +11,7 @@ import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
 import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=30';
 import { GALAXY_STEP } from './moves-galaxy.mjs?v=10';
 import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=3';
-import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=11';
+import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=21';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone

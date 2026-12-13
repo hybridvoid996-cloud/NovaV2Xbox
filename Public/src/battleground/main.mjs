@@ -9,13 +9,15 @@ import { STYLES } from './anims.mjs?v=11';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=27';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=77';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=87';
 import { MoveFX } from './fx-moves.mjs?v=8';
-import { dropSlab } from './moves-gale.mjs?v=11';
+import { dropSlab } from './moves-gale.mjs?v=21';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=9';
 import { BreathFX } from './fx-breath.mjs?v=6';
 import { ArtCard } from './fx-art.mjs?v=5';
+import { BrushCard } from './fx-brush.mjs?v=2';
+const brush = new BrushCard();
 import { NamePlate } from './nameplate.mjs?v=6';
 import { GalaxyFX } from './fx-galaxy.mjs?v=6';
 import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=10';
@@ -25,13 +27,13 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=6';
-import { createUI } from './ui.mjs?v=44';
+import { createUI } from './ui.mjs?v=54';
 import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=49';
+import { Online } from './online.mjs?v=59';
 import { MAX } from './net.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -714,19 +716,20 @@ const moveCtx = {
   dim: v => { dimT = v; },
   // the painted dragon panel behind a finishing blow
   art: (look, dur, who, at, f) => { if (!calm) card.play(look, dur, who, at, moveCtx.camRight(f)); },
+  paint: (u, a) => { if (!calm) brush.show(u, a); }, unpaint: () => brush.hide(),
   // one hard black-and-white frame at the moment of impact
   impact: () => { if (!calm) impactT = 0.07; },
 };
 // ---------- other players ----------
 // the same moves, seen from outside: their camera, slow motion and screen flashes stay on their own screen
 // (and in endShot: a Dragon Extract that never reached them isn't used up)
-const FILMED = new Set(['storm', 'maw', 'fin', 'claws', 'breath', 'extract', 'mark', 'barrage', 'eater', 'bang', 'const', 'hole']);
+const FILMED = new Set(['storm', 'jabs', 'maw', 'fin', 'claws', 'breath', 'extract', 'mark', 'barrage', 'eater', 'bang', 'const', 'hole']);
 function ctxFor(r) {
   let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && FILMED.has(m.kind), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
     begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, giver: () => null, galaxy: () => { r.f.gal = true; }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
-    flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
+    flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, paint: (...q) => { if (film()) moveCtx.paint(...q); }, unpaint: () => { if (film()) moveCtx.unpaint(); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
     grade: (...q) => { if (film()) moveCtx.grade(...q); }, back: (...q) => { if (film()) moveCtx.back(...q); }, trail: (e, limb, w, c) => trailR.start(e.f, limb, c || e.f.style.glow, w), trail2: (e, limb, w, c) => trailR2.start(e.f, limb, c || e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
   };
   const c = Object.create(moveCtx, Object.getOwnPropertyDescriptors(own));
@@ -761,7 +764,7 @@ function makeOnline(parts) {
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (m.kind === 'flip') dropSlab(m); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
+    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -782,7 +785,7 @@ function stepMood(real) {
   if (canvas.style.filter !== f) canvas.style.filter = f;
   impactT -= real;
 }
-let flashV = 0, tsT = 0, tsScale = 1, cine = null, soft = null, camK = 28; const OWN_CAM = new Set(['ghost', 'sling', 'drop', 'skull', 'grave', 'heel', 'lash', 'jabs', 'plain', 'shove', 'hook']);
+let flashV = 0, tsT = 0, tsScale = 1, cine = null, soft = null, camK = 28; const OWN_CAM = new Set(['ghost', 'sling', 'drop', 'skull', 'grave', 'heel', 'lash', 'plain', 'shove', 'hook']);
 
 function physics(e, dt) {
   e.vel.y -= MOVE.gravity * dt;
@@ -1019,7 +1022,7 @@ let lastF = 0, oopsN = 0, oopsT = 0;
 // Something went wrong for one fighter (usually a player on an older copy of the game sending something this one
 // doesn't expect). Before, that stopped the whole frame before it was drawn, every frame, so the screen froze.
 // Now that fighter's move is called off, everything else carries on, and the frame still gets drawn.
-function letGo(m) { dropSlab(m); try { for (const T of holding(m)) { T.locked = false; T.override = null; T.spinX = 0; T.f.root.visible = true; } } catch { /* nothing held */ } }
+function letGo(m) { dropSlab(m); if (m && m.kind === 'focus') brush.hide(); try { for (const T of holding(m)) { T.locked = false; T.override = null; T.spinX = 0; T.f.root.visible = true; } } catch { /* nothing held */ } }
 function keepGoing(fn, who) {
   try { fn(); } catch (err) {
     if (performance.now() - oopsT > 5000) { oopsT = performance.now(); console.error('BattleGround kept going after an error', err); }

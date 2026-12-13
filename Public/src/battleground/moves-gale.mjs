@@ -1,7 +1,7 @@
 // Gale Fist: a plain fighter who punches so hard the air itself does the damage. White and sky-blue wind, no fire, no magic.
 // Four moves, his awakening, four stronger moves while awakened, and his own finisher.
 // Works like moves.mjs: each step function returns true when the move is over.
-// The first four keep the player's own camera. The awakening, the awakened ones and the finisher get film shots.
+// Hundred Fists, the awakening, the awakened ones and the finisher get film shots. The other three keep the player's own camera.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { c01, ease, out, lerp, seg, V, TAU, hold, fling, finish, rocked, limp } from './move-util.mjs?v=3';
 import { film, open, shade, blend, REST, snap, rnd, UP, sink, tuck, plunge, carry, fistSky, load, punch, wide, palm } from './garoku-kit.mjs?v=1';
@@ -67,44 +67,110 @@ const clench = (k = 1, j = 0) => (P) => { P.bob = -0.2 * k; P.torso.x = 0.05 * k
 const ground = (k = 1) => (P) => { P.bob = -1.3 * k; P.torso.x = 1.05 * k; P.torso.y = 0.5 * k; P.head.x = -0.6 * k; P.armR.x = -0.75 * k; P.armR.pz = 0.5 * k; P.armR.b = 0.05; P.armL.x = 0.6 * k; P.armL.z = 0.5 * k; P.armL.b = 0.9; P.legL.x = -1.2 * k; P.legR.x = 0.9 * k; P.legL.b = 1.4 * k; P.legR.b = 0.4 * k; };
 
 // ---------- 1: Hundred Fists ----------
-// Gets right up close and throws so many punches you only see a blur of fists, then one straight right sends them away.
+// He rushes in, his fist pulls back against a rushing blue panel, then the shot goes up above them: arms come
+// from everywhere at once, dozens of fists pounding them from every side, white arcs of air tearing round them,
+// and one last straight right blows them away. Missed? He still throws the blur of fists at the air in front of him.
+// The extra arms: one pool, two instanced boxes (sleeve and fist), so a hundred punches is still only two draws.
+let ARMS = null;
+const Z3 = new THREE.Vector3(0, 0, 1), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), ZERO4 = new THREE.Matrix4().makeScale(0, 0, 0);
+function arms(ctx) {
+  if (ARMS && ARMS.scene === ctx.fx.scene) return ARMS;
+  const N = 48, mk = (geo) => { const o = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x24323a }), N); o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < N; i++) { o.setMatrixAt(i, ZERO4); o.setColorAt(i, new THREE.Color(1, 1, 1)); } o.visible = false; ctx.fx.scene.add(o); return o; };
+  ARMS = { scene: ctx.fx.scene, S: mk(new THREE.BoxGeometry(0.88, 0.88, 2.9).translate(0, 0, -1.95)), F: mk(new THREE.BoxGeometry(1.22, 1.15, 1.08)), N, i: 0, on: 0,
+    list: Array.from({ length: N }, () => ({ t: 1, d: 1, o: V(), dir: V(), reach: 0, hit: true })) };
+  return ARMS;
+}
+// one arm: from o, punching along dir, its fist reaching reach units before it comes back
+function throwArm(ctx, o, dir, reach, cs, cf, d = 0.17) {
+  const P = arms(ctx), k = P.i++ % P.N, it = P.list[k]; it.t = 0; it.d = d; it.o.copy(o); it.dir.copy(dir); it.reach = reach; it.hit = false;
+  P.S.setColorAt(k, cs); P.F.setColorAt(k, cf); P.S.instanceColor.needsUpdate = P.F.instanceColor.needsUpdate = true; P.on = 1;
+}
+function moveArms(ctx, dt, onHit) {
+  const P = ARMS; if (!P || !P.on) return; let live = 0;
+  for (let k = 0; k < P.N; k++) {
+    const it = P.list[k]; if (it.t >= it.d) { P.S.setMatrixAt(k, ZERO4); P.F.setMatrixAt(k, ZERO4); continue; }
+    it.t += dt; const u = Math.min(1, it.t / it.d); live++;
+    const ext = u < 0.42 ? out(u / 0.42) : 1 - 0.75 * (u - 0.42) / 0.58, sc = Math.min(1, u * 10) * (u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1);
+    if (!it.hit && u >= 0.42) { it.hit = true; if (onHit) onHit(it.o.clone().addScaledVector(it.dir, it.reach + 0.6), it.dir); }
+    P3.copy(it.o).addScaledVector(it.dir, it.reach * ext); Q4.setFromUnitVectors(Z3, it.dir); S3.setScalar(Math.max(0.001, sc)); M4.compose(P3, Q4, S3);
+    P.S.setMatrixAt(k, M4); P.F.setMatrixAt(k, M4);
+  }
+  P.S.instanceMatrix.needsUpdate = P.F.instanceMatrix.needsUpdate = true; P.S.visible = P.F.visible = live > 0; if (!live) P.on = 0;
+}
+function hideArms() { const P = ARMS; if (!P) return; for (let k = 0; k < P.N; k++) { P.list[k].t = P.list[k].d; P.S.setMatrixAt(k, ZERO4); P.F.setMatrixAt(k, ZERO4); } P.S.instanceMatrix.needsUpdate = P.F.instanceMatrix.needsUpdate = true; P.S.visible = P.F.visible = false; P.on = 0; }
+// his own colours for the arms: sleeve and skin (white and ice if the model doesn't have them)
+const armColors = (a) => { const ms = a.f.mats || []; return [ms[1] ? ms[1].color.clone().lerp(new THREE.Color(SKY), 0.15) : new THREE.Color(ICE), ms[0] ? ms[0].color.clone() : new THREE.Color(WHITE)]; };
+
 function stepJabs(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), W = mfx.spin, T0 = 0.12, TB = 1.32, TC = 1.5, TE = 1.95, BEAT = 0.045, low = awk.low;
-  if (!m.T && t < TB) { const n = ctx.find(6.5); if (n) { m.T = n; hold(n, a.yaw + Math.PI); m.p0 = n.pos.clone(); } }
-  const T = m.T;
+  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), W = mfx.spin, sd = m.side || 1, low = awk.low;
+  const T0 = 0.2, TP = 0.58, TL = 0.82, TB = 2.25, TC = 2.42, TE = 3.15;
+  const T = m.T, cs = m.cs || (m.cs = armColors(a));
+  moveArms(ctx, dt, T ? (p, d) => { if (tk(m, 'ah', low ? 0.06 : 0.03)) { brt.spark(p, rnd(0.9, 1.5), 0.1, STAR, { kind: m._ah % 3 ? 0 : 2 }); if (m._ah % 2) W.wave(p, d, 0.3, 2, 0.14, WHITE, { thick: 0.18 }); } } : null);
+  if (!T) {                                    // nobody there: the blur of fists at the air, his own camera
+    if (once('in')) { shade(ctx, a, 0.25, SKY, 0.6); ctx.trail(a, 'armR', 0.7, WHITE); ctx.trail2(a, 'armL', 0.7, SKY); }
+    A.x += f.x * 3 * dt * (t < 0.9 ? 1 : 0); A.z += f.z * 3 * dt * (t < 0.9 ? 1 : 0); ctx.collide(A); A.y = ctx.ground(A.x, A.z);
+    if (t < 0.9) {
+      if (tk(m, 'mv', low ? 0.06 : 0.03)) { const o = V(A.x, A.y + H * rnd(0.45, 0.75), A.z).addScaledVector(s, rnd(-1.6, 1.6)).addScaledVector(f, -0.5), d = f.clone().add(V(rnd(-0.12, 0.12), rnd(-0.1, 0.1), rnd(-0.12, 0.12))).normalize(); throwArm(ctx, o, d, rnd(2.6, 3.6), cs[0], cs[1], 0.15); }
+      if (tk(m, 'sw', 0.12)) ctx.say('swing', 0.35, rnd(1.2, 1.5));
+      const b = Math.floor(t / 0.045), u = (t / 0.045) % 1; a.override = jab(b % 2 ? 1 : -1, Math.sin(Math.PI * u)); return false;
+    }
+    if (once('end')) ctx.trailEnd(); a.override = blend(jab(1, 0.6), REST, ease(seg(t, 0.9, 1.25)));
+    if (t < 1.25) return false; finish(a, m); return true;
+  }
+  const c = chest(T, 2.7), back = (TB - TL) > 0 ? 0.9 * seg(t, TL, TB) : 0;
+  if (t < TB + 0.02) { T.pos.x = m.p0.x + f.x * back; T.pos.z = m.p0.z + f.z * back; ctx.collide(T.pos); T.pos.y = ctx.ground(T.pos.x, T.pos.z); }
+  if (once('in')) { ctx.hud(false); shade(ctx, a, 0.25, SKY, 0.6); fx.big.dust(A, 4, 1.2, 6, 2.2); ctx.say('dash', 0.8, 1.1); }
+  if (t < T0) {                                // in close, fast
+    const k = out(t / T0); A.x = lerp(m.a0.x, m.p0.x - f.x * 3.1, k); A.z = lerp(m.a0.z, m.p0.z - f.z * 3.1, k); ctx.collide(A); A.y = ctx.ground(A.x, A.z);
+    a.override = blend(REST, load(0.6), k); T.override = rocked(0, 0.4);
+    if (tk(m, 'ds', 0.04)) awk.streak(V(A.x, A.y + rnd(1, 4), A.z).addScaledVector(s, rnd(-1, 1)), f.clone().negate(), rnd(4, 7), 0.3, 0.16, WHITE);
+    film(ctx, m, 'rush', V(A.x + s.x * 7 * sd, A.y + 3.2, A.z + s.z * 7 * sd).addScaledVector(f, 1.5), V(A.x, A.y + 3, A.z).addScaledVector(f, 2), 56); return false;
+  }
+  A.x = T.pos.x - f.x * 3.1; A.z = T.pos.z - f.z * 3.1; ctx.collide(A); A.y = ctx.ground(A.x, A.z);
+  if (t < TP) {                                // the panel: his fist drawn back against the rushing blue, shaking
+    const u = seg(t, T0, TP), h = V(); a.override = load(0.6 + 0.5 * ease(u), 0.02 * Math.sin(t * 90)); a.f.hand.R.getWorldPosition(h); T.override = rocked(0, 0.5);
+    if (once('panel')) { ctx.say('charge', 0.7, 1.5); fx.glow(a.f.hand.R, TP - T0 + 0.1, 2.6); ctx.trail(a, 'armR', 0.8, WHITE); ctx.trail2(a, 'armL', 0.8, SKY); }
+    ctx.back(0, h, 60, f.clone().negate());
+    if (tk(m, 'pl', low ? 0.05 : 0.025)) { const w = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); awk.streak(h.clone().addScaledVector(w, rnd(1.6, 3)), w, rnd(2, 4), 0.08, 0.1, WHITE); }
+    const rs = Math.sign((h.x - A.x) * s.x + (h.z - A.z) * s.z) || 1, mid = V(A.x, A.y + 3.3, A.z).addScaledVector(s, rs * 0.7).addScaledVector(f, 0.2);
+    film(ctx, m, 'panel', mid.clone().addScaledVector(s, rs * lerp(5.2, 4.4, ease(u))).addScaledVector(f, 1.5).add(V(0, 0.7, 0)), mid, lerp(44, 38, u), 0, 0.08 * rs); return false;
+  }
   if (t < TB) {
-    if (once('in')) { shade(ctx, a, 0.25, SKY, 0.6); fx.big.dust(A, 4, 1.2, 6, 2.2); ctx.trail(a, 'armR', 0.7, WHITE); ctx.trail2(a, 'armL', 0.7, SKY); }
-    if (T) {
-      const back = 1.8 * seg(t, T0, TB), n = Math.floor(t / 0.09);
-      T.pos.x = m.p0.x + f.x * (back + 0.18 * (n % 2)); T.pos.z = m.p0.z + f.z * (back + 0.18 * (n % 2)); ctx.collide(T.pos); T.pos.y = ctx.ground(T.pos.x, T.pos.z); T.override = rocked(n, 0.9);
-      const wx = T.pos.x - f.x * 3.1, wz = T.pos.z - f.z * 3.1, k = 1 - Math.exp(-dt * 20); A.x += (wx - A.x) * k; A.z += (wz - A.z) * k;
-    } else { A.x += f.x * 4.5 * dt; A.z += f.z * 4.5 * dt; }
-    ctx.collide(A); A.y = ctx.ground(A.x, A.z);
-    // the blur: fists everywhere in front of him
-    if (t > T0 && tk(m, 'v', low ? 0.07 : 0.035)) {
-      const i = m._v, o = V(A.x, A.y + H * rnd(0.48, 0.72), A.z).addScaledVector(s, rnd(-0.9, 0.9)).addScaledVector(f, 1.2), d = f.clone().add(V(rnd(-0.1, 0.1), rnd(-0.08, 0.1), rnd(-0.1, 0.1))).normalize();
-      awk.streak(o, d, rnd(3.2, 5), 0.55, 0.11, i % 3 ? WHITE : SKY);
-      brt.spark(V(A.x, A.y + H * rnd(0.45, 0.75), A.z).addScaledVector(f, 2.8).addScaledVector(s, rnd(-0.9, 0.9)), rnd(0.7, 1.2), 0.09, STAR);
+    // the barrage itself: his own arms a blur, and arms from all round punching in at them
+    const b = Math.floor(t / 0.045), q = (t / 0.045) % 1; a.override = jab(b % 2 ? 1 : -1, Math.sin(Math.PI * q)); T.override = rocked(Math.floor(t / 0.07), 1.1);
+    if (tk(m, 'ar', low ? 0.04 : 0.018)) for (let i = 0; i < (low ? 1 : 2); i++) {
+      const v = V(rnd(-1, 1), rnd(-0.15, 1), rnd(-1, 1)).addScaledVector(f, -0.9).normalize(), o = c.clone().addScaledVector(v, rnd(4.6, 6.4)), aim = c.clone().add(V(rnd(-0.7, 0.7), rnd(-0.9, 0.7), rnd(-0.7, 0.7))), d = aim.sub(o), L = d.length();
+      throwArm(ctx, o, d.divideScalar(L), L - 1.1, cs[0], cs[1], rnd(0.14, 0.2));
     }
-    if (t > T0 && tk(m, 'gh', 0.22)) W.ghost(a.f, 0.12, WHITE, 0.22);
-    if (t > T0 && tk(m, 'd', 0.1)) {
-      if (T) { ctx.hit(T, 1, false, a); const p = chest(T, 2.7).addScaledVector(f, -0.9); W.wave(p, f, 0.4, 2.4, 0.16, WHITE, { thick: 0.2 }); ctx.say('hit', 0.5, rnd(1.15, 1.4)); ctx.shake(0.1); if (m._d % 3 === 0) fx.burst(p, 3, 12, SKY, 1); }
-      else ctx.say('swing', 0.35, rnd(1.2, 1.5));
+    if (tk(m, 'd', 0.11)) { ctx.hit(T, 1, false, a); ctx.say('hit', 0.5, rnd(1.1, 1.45)); ctx.shake(0.12); if (m._d % 3 === 0) fx.burst(c, 3, 12, SKY, 1); }
+    if (tk(m, 'cr', 0.22)) mfx.slash(c.clone().add(V(rnd(-0.6, 0.6), rnd(-0.5, 0.8), rnd(-0.6, 0.6))), rnd(0, TAU), rnd(5, 7.5), rnd(-0.9, 0.9), 0.22, m._cr % 2 ? WHITE : ICE);
+    if (tk(m, 'sw', 0.09)) awk.streak(c.clone().add(V(rnd(-3, 3), rnd(0, 3), rnd(-3, 3))), V(rnd(-1, 1), rnd(-0.3, 0.3), rnd(-1, 1)).normalize(), rnd(5, 9), 0.4, 0.14, WHITE);
+    if (tk(m, 'gh', 0.25)) W.ghost(a.f, 0.1, WHITE, 0.2);
+    if (t < TL) {                              // first: low on the floor, looking up at them taking it
+      film(ctx, m, 'low', V(T.pos.x + s.x * 3.6 * sd, T.pos.y + 0.6, T.pos.z + s.z * 3.6 * sd).addScaledVector(f, 1.6), c.clone().add(V(0, 0.8, 0)).addScaledVector(f, -0.8), 74, 0, -0.1 * sd);
+    } else {                                   // then from up above them, slowly turning, arms coming in from everywhere
+      const u = seg(t, TL, TB), w = m.yaw + Math.PI + sd * (0.7 + 0.9 * u), r = lerp(5, 6.5, u);
+      ctx.dim(0.25 * c01(u * 4));
+      film(ctx, m, 'above', V(c.x + Math.sin(w) * r, c.y + lerp(13, 15, u), c.z + Math.cos(w) * r), c.clone().add(V(0, -0.6, 0)), 66, 0, 0);
     }
-    const b = Math.floor(t / BEAT), u = (t / BEAT) % 1; a.override = t < T0 ? blend(REST, jab(1, 0.3), out(t / T0)) : jab(b % 2 ? 1 : -1, Math.sin(Math.PI * u));
     return false;
   }
-  if (t < TC) {                                // one breath, right fist back
-    if (once('cock')) { ctx.trailEnd(); fx.glow(a.f.hand.R, 0.3, 2.4); ctx.say('swingBig', 0.6, 0.9); }
-    a.override = load(ease(seg(t, TB, TC))); if (T) T.override = rocked(1, 1.2); return false;
+  if (t < TC) {                                // a breath. The right fist goes back, everything flashes white
+    if (once('cock')) { ctx.trailEnd(); fx.glow(a.f.hand.R, 0.3, 3); ctx.say('swingBig', 0.7, 0.85); }
+    a.override = load(ease(seg(t, TB, TC))); T.override = rocked(1, 1.3); ctx.dim(0.25 * (1 - seg(t, TB, TC)));
+    film(ctx, m, 'cock', V(A.x + s.x * 6 * sd, A.y + 3.6, A.z + s.z * 6 * sd).addScaledVector(f, 0.6), V(A.x, A.y + 3, A.z).addScaledVector(f, 1.6), 50); return false;
   }
   if (once('last')) {
-    const p = T ? chest(T, 2.8).addScaledVector(f, -1) : V(A.x, A.y + H * 0.6, A.z).addScaledVector(f, 3); ctx.trail(a, 'armR', 1.4, WHITE);
-    gust(ctx, p, f, T ? 16 : 10, T ? 1.2 : 0.8); fx.big.impact(p, T ? 8 : 5, 0.3, WHITE);
-    if (T) { ctx.hit(T, 6, true, a); thud(ctx, p, f, 2.4); fling(a, T, f, 48, 14, 1.8, ctx); ctx.shake(0.6); } else ctx.say('swingBig', 0.8, 0.8);
+    const p = c.clone().addScaledVector(f, -1); hideArms(); ctx.trail(a, 'armR', 1.6, WHITE);
+    ctx.hit(T, 5, true, a); thud(ctx, p, f, 2.8); gust(ctx, p, f, 20, 1.4); fling(a, T, f, 70, 14, 2, ctx);
+    fx.big.impact(p, 11, 0.4, WHITE); mfx.shock(V(A.x, A.y, A.z).addScaledVector(f, 2.5), 14, 0.4, WHITE); awk.tunnel(p, m.yaw, 30, 3.5, 0.4, WHITE); awk.star(p, 6, 0.3, WHITE);
+    ctx.impact(); ctx.flash(0.35); ctx.slowmo(0.25, 0.4); ctx.shake(1); ctx.say('heavy', 1, 0.8);
   }
-  if (t > TC + 0.2 && once('end')) ctx.trailEnd();
-  a.override = blend(punch(1), REST, ease(seg(t, TC + 0.18, TE)));
+  if (t < TC + 0.07) ctx.back(2, V(A.x, A.y + 3, A.z), 60);
+  if (t > TC + 0.3 && once('end')) ctx.trailEnd();
+  a.override = blend(punch(1.05), REST, ease(seg(t, TC + 0.35, TE - 0.15)));
+  if (t < TE - 0.3) film(ctx, m, 'away', V(A.x - f.x * 5 + s.x * 4 * sd, A.y + 4, A.z - f.z * 5 + s.z * 4 * sd), V(T.pos.x, Math.max(A.y + 3, T.pos.y + 2), T.pos.z), 60, 0.12);
+  else { if (once('back')) ctx.hud(true); ctx.cine(null); }
   if (t < TE) return false;
   finish(a, m); return true;
 }
@@ -178,10 +244,27 @@ function stepHook(m, a, dt, ctx, once) {
 }
 
 // ---------- awakening: Serious Gale ----------
-// The wind goes still. His head comes up, his eyes catch the light, a black frame and his fist closing in pen lines,
-// then all the air he's been holding in goes out at once.
+// The wind goes still around him. Seen from behind, he turns his head over his shoulder and his eyes catch the light.
+// Black: one brush paints his mark, a ring of wind with a slash through it. Black again, his fist, close, squeezing,
+// lines rushing off it and two glints running over the knuckles. Then all the air he's been holding in goes out at once.
+// the fist for the close-up: our fighters have no fingers, so this one is built for the shot. Knuckles face +z
+let FIST = null;
+function fistModel(ctx) {
+  if (FIST && FIST.scene === ctx.fx.scene) return FIST;
+  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: 0xc58c62 }), cuff = new THREE.MeshLambertMaterial({ color: 0x1d5f9a }), line = new THREE.LineBasicMaterial({ color: 0x0c1822 });
+  const box = (w, h, d, x, y, z, mat, ry = 0) => { const geo = new THREE.BoxGeometry(w, h, d), o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.y = ry; o.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line)); g.add(o); return o; };
+  box(2.15, 1.75, 1.5, 0, 0, 0, skin);                                                  // back of the hand
+  for (let i = 0; i < 4; i++) { const x = -0.8 + i * 0.535; box(0.5, 0.66, 0.85, x, 0.43, 1.08, skin); box(0.5, 0.6, 0.72, x, -0.24, 1.02, skin); }   // two rows of knuckles
+  box(1.25, 0.56, 0.58, -0.38, -0.52, 1.5, skin, -0.08);                                  // the thumb across the front
+  box(1.95, 1.65, 1.3, 0, 0, -1.35, cuff);                                               // his sleeve
+  g.visible = false; ctx.fx.scene.add(g); FIST = { scene: ctx.fx.scene, g, skin, cuff, glow: new THREE.Color(SKY) }; return FIST;
+}
+const dressFist = (F, a) => { const ms = a.f.mats || []; if (ms[0]) F.skin.color.copy(ms[0].color); if (ms[1]) F.cuff.color.copy(ms[1].color); };
+// look back over the shoulder: sd says which side the camera is on
+const glance = (k, sd) => (P) => { bow(0.3)(P); P.torso.y = lerp(-0.35, 0.12, k) * sd; P.head.y = lerp(-1.05, 0.3, k) * sd; P.head.x = lerp(0.35, -0.05, k); P.armR.x = -0.25 * k; P.armR.b = 0.9 * k; P.armR.z = -0.1; };
 function stepFocus(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, W = mfx.spin, sd = m.side || 1, g = m.g, at = around(m, m.a0, g), T1 = 1.1, T2 = 2.0, T3 = 2.55, T4 = 3.1, T5 = 4.6, TE = 5.3, low = awk.low;
+  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), W = mfx.spin, sd = m.side || 1, g = m.g, at = around(m, m.a0, g), low = awk.low;
+  const T1 = 0.9, T2 = 2.25, T3 = 3.65, T4 = 5.05, T5 = 6.5, TE = 7.0;
   A.copy(m.a0); a.yaw = m.yaw; a.spinX = 0;
   if (once('in')) {
     ctx.hud(false); ctx.say('charge', 1, 0.6); fx.ring(A, 12, 0.5, SKY);
@@ -191,31 +274,47 @@ function stepFocus(m, a, dt, ctx, once) {
   if (t < T1) {                                // the air rushes in and everything goes still
     const u = seg(t, 0, T1); a.override = blend(REST, bow(1), ease(c01(u * 2))); ctx.dim(0.25 * u);
     if (tk(m, 'pf', low ? 0.12 : 0.06)) { const w = rnd(0, TAU), r = rnd(6, 10); awk.puff(A.x + Math.cos(w) * r, g + rnd(0.2, 2.4), A.z + Math.sin(w) * r, -Math.cos(w) * 9, rnd(0, 1.5), -Math.sin(w) * 9, 0.4, rnd(1.2, 2), 0.5, 5, 0.5, 1); }
-    if (tk(m, 'rg', 0.36)) W.wave(V(A.x, g + 0.3, A.z), UP, 10, 1.5, 0.36, SKY, { thick: 0.18 });
+    if (tk(m, 'rg', 0.3)) W.wave(V(A.x, g + 0.3, A.z), UP, 10, 1.5, 0.3, SKY, { thick: 0.18 });
     film(ctx, m, 'low', at(lerp(10, 7.5, ease(u)), 1.2, 5 * sd), at(0, lerp(3, 3.6, u)), 52, 0, 0.04 * sd); return false;
   }
-  if (t < T2) {                                // close on his face. His head comes up and his eyes light
-    const u = seg(t, T1, T2); a.override = blend(bow(1), clench(0), ease(c01(u * 1.8))); ctx.dim(0.3);
-    if (u > 0.4 && once('eyes')) { const h = face().addScaledVector(f, 0.55); for (const q of [0.22, -0.22]) awk.streak(h.clone().addScaledVector(side(f), q + 0.6).add(V(0, 0.05, 0)), side(f).negate(), 1.2, 0.07, 0.35, WHITE); a.f.auraTarget = 2; ctx.say('charge', 0.8, 1.6); ctx.shake(0.15); }
-    if (tk(m, 'wd', low ? 0.1 : 0.05)) { const h = face(); awk.puff(h.x - sd * side(f).x * 4, h.y + rnd(-1, 1), h.z - sd * side(f).z * 4, sd * side(f).x * 14, rnd(-1, 1), sd * side(f).z * 14, 0.3, 0.9, 0.35, 5, 0.4, 0); }
-    film(ctx, m, 'eyes', at(lerp(3.6, 3, ease(u)), 4.4, 0.9 * sd), at(0, lerp(4.1, 4.45, ease(u))), lerp(44, 38, u), 0, 0.05 * sd); return false;
+  if (t < T2) {                                // from behind him: he turns his head over his shoulder at you, and his eyes light
+    const u = seg(t, T1, T2), k = ease(c01((u - 0.2) / 0.35)); a.override = glance(k, sd); ctx.dim(0.35);
+    const cam = V(A.x, g + 4.1, A.z).addScaledVector(f, lerp(3.4, 2.6, ease(u))).addScaledVector(s, 1.3 * sd), h = face();
+    if (k > 0.85) { const e = cam.clone().sub(h).normalize(), r = V(e.z, 0, -e.x).normalize(); if (once('eyes')) { a.f.auraTarget = 2; ctx.say('charge', 0.8, 1.7); ctx.shake(0.2); ctx.hitstop(0.05); }
+      if (tk(m, 'ey', 0.05)) for (const q of [0.2, -0.2]) brt.spark(h.clone().addScaledVector(e, 0.62).addScaledVector(r, q).add(V(0, 0.42, 0)), 0.32 + 0.12 * Math.random(), 0.07, [0x5fd8ff, 0xcff6ff, 0xffffff], { kind: 2 }); }
+    if (tk(m, 'wd', low ? 0.1 : 0.05)) awk.puff(h.x + s.x * 5 * sd, h.y + rnd(-1.5, 1), h.z + s.z * 5 * sd, -s.x * 14 * sd, rnd(-1, 1), -s.z * 14 * sd, 0.3, 0.9, 0.35, 5, 0.35, 0);
+    film(ctx, m, 'turn', cam, h.clone().add(V(0, 0.3, 0)), lerp(40, 32, ease(u)), 0, 0.05 * sd); return false;
   }
-  if (t < T4) {                                // black. His fist closing, drawn in white lines, then the background starts rushing
-    const u = seg(t, T2, T4), q = seg(t, T2, T3), j = 0.03 * Math.sin(t * 80) * c01((t - T3) / 0.2), h = V(); a.override = clench(1, j); a.f.hand.R.getWorldPosition(h);
-    if (once('black')) { ctx.grade(4, 1, 60, { snap: true, p: 1 }); ctx.say('heavy', 0.6, 0.5); }
-    if (t < T3) ctx.back(3, h, 60); else { ctx.back(0, h, 60, f.clone().negate()); if (once('rush')) { ctx.say('dash', 0.8, 0.6); ctx.shake(0.3); } }
-    if (t > T3 && tk(m, 'ln', low ? 0.06 : 0.03)) { const w = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); awk.streak(h.clone().addScaledVector(w, 6), w.clone().negate(), 4.5, 0.18, 0.12, WHITE); }
-    const s = side(f), cam = V(A.x, g + 3.5, A.z).addScaledVector(s, 1.1 * sd).addScaledVector(f, t < T3 ? lerp(5.2, 4.4, q) : lerp(4.4, 3.4, ease(seg(t, T3, T4)))), aim = V(A.x, g + 3.4, A.z).addScaledVector(f, 1.1);
-    film(ctx, m, t < T3 ? 'fist' : 'fist2', cam, aim, t < T3 ? lerp(46, 40, q) : lerp(40, 32, ease(seg(t, T3, T4))), 0, -0.06 * sd); return false;
+  if (t < T3) {                                // black, and the brush paints his mark
+    const u = seg(t, T2, T3); a.override = glance(1, sd);
+    if (once('card')) { ctx.say('heavy', 0.8, 0.55); ctx.shake(0.3); }
+    ctx.paint(c01(u / 0.72), 1);
+    if (once('stroke2') || (u > 0.47 && once('stroke3'))) ctx.say('swing', 0.9, u > 0.47 ? 0.7 : 0.55);
+    film(ctx, m, 'turn', V(A.x, g + 4.1, A.z).addScaledVector(f, 2.6).addScaledVector(s, 1.3 * sd), face().add(V(0, 0.3, 0)), 32); return false;
+  }
+  if (t < T4) {                                // his fist, close, on black: lines rushing off it, two glints running over the knuckles
+    const u = seg(t, T3, T4), F = fistModel(ctx), P = V(A.x, g + 320, A.z);       // shot up in the empty sky where nothing else is in frame
+    a.override = clench(1);
+    if (once('fist')) { ctx.unpaint(); ctx.say('charge', 1, 0.9); ctx.shake(0.25); dressFist(F, a); F.g.visible = true; }
+    const q = ease(u); F.g.position.copy(P); F.g.rotation.set(0.05 * Math.sin(t * 61) * c01(u * 3), m.yaw + 0.5 * sd + 0.04 * Math.sin(t * 47), 0.04 * Math.sin(t * 73) * c01(u * 3));
+    F.skin.emissive.copy(F.glow).multiplyScalar(0.03 + 0.1 * q * Math.max(0, Math.sin(t * 9)));
+    ctx.back(3, P, 60);
+    const s2 = side(V(Math.sin(F.g.rotation.y), 0, Math.cos(F.g.rotation.y))), fw = V(Math.sin(F.g.rotation.y), 0, Math.cos(F.g.rotation.y));
+    const cam = P.clone().addScaledVector(fw, lerp(5.4, 4.2, q)).addScaledVector(s2, -2.4 * sd).add(V(0, lerp(2.2, 1.6, q), 0)), e = cam.clone().sub(P).normalize(), r = V(e.z, 0, -e.x).normalize(), up = r.clone().cross(e).normalize();
+    if (tk(m, 'ln', low ? 0.04 : 0.018)) { const w = rnd(0, TAU), d = r.clone().multiplyScalar(Math.cos(w)).addScaledVector(up, Math.sin(w)); awk.streak(P.clone().addScaledVector(d, rnd(2.2, 3.2)), d, rnd(3, 7), 0.07, 0.13, m._ln % 4 ? WHITE : SKY); }
+    for (let i = 0; i < 2; i++) { const v = (u * 1.5 + i * 0.5) % 1; if (tk(m, 'gl' + i, 0.035)) brt.spark(F.g.localToWorld(V(lerp(-0.95, 0.95, v), 0.78, 1.5)), 0.55, 0.06, [0x5fd8ff, 0xe6fbff, 0xffffff], { kind: 2 }); }
+    if (u > 0.82 && once('tight')) { ctx.say('heavy', 0.7, 1.2); ctx.shake(0.5); W.wave(F.g.localToWorld(V(0, 0, 1.6)), fw, 0.4, 3, 0.22, WHITE, { thick: 0.16 }); brt.spark(F.g.localToWorld(V(0, 0.3, 1.6)), 2.2, 0.15, STAR); }
+    film(ctx, m, 'fist', cam, P.clone().add(V(0, 0.1, 0)), lerp(40, 33, q), 0, -0.09 * sd); return false;
   }
   if (once('burst')) {                         // and out it all goes
-    ctx.grade(0, 0, 60, { snap: true }); ctx.awake(); const p = at(0), c = V(A.x, g + 3, A.z);
+    ctx.unpaint(); if (FIST) FIST.g.visible = false; ctx.awake(); const p = at(0), c = V(A.x, g + 3, A.z);
     mfx.blast(p, 26, WHITE); mfx.shock(p, 62, 0.8, SKY); mfx.shock(p, 40, 0.6, WHITE); awk.dome(c, 14, 0.5, ICE); awk.column(p, 4.5, 90, 0.7, WHITE); awk.billow(p, 12, 4, 26, 5, 1.2, 5, 4);
-    fx.cracks(p, 1.8); awk.rocks(p, 14, 30, 0.7); awk.plates(p, 6, 0.7, 2.5); fx.big.dust(p, 14, 5, 22, 5); for (let i = 0; i < 3; i++) W.wave(c, UP, 2 + i, 22 + i * 8, 0.5, i % 2 ? SKY : WHITE, { wait: i * 0.08, thick: 0.3 });
+    fx.cracks(p, 1.8); awk.rocks(p, 14, 30, 0.7); awk.plates(p, 6, 0.7, 2.5); fx.big.dust(p, 14, 5, 22, 5); for (let i = 0; i < 4; i++) W.wave(c, UP, 2 + i, 22 + i * 9, 0.55, i % 2 ? SKY : WHITE, { wait: i * 0.09, thick: 0.32 });
     mfx.gale(a.f.spin, T5 - T4, 14, ICE); ctx.slam(V(p.x, 0, p.z), 9, 1.4); ctx.flash(0.8); ctx.shake(2); ctx.hitstop(0.12); ctx.say('slam', 1, 0.7);
     for (const d of near(ctx, a, A, 40)) { const v = toward(A, d.pos); fling(a, d, v, 46, 18, 1.6, ctx); }
   }
   const u = seg(t, T4, TE); ctx.dim(0.3 * (1 - u));
+  if (t < T4 + 0.06) ctx.back(2, V(A.x, g + 3, A.z), 60);
   a.override = blend(blend(clench(1), wide(1.1), snap(c01(u * 5))), REST, ease(seg(t, T5 - 0.4, T5 + 0.2)));
   if (tk(m, 'au', 0.3) && t < T5) W.wave(V(A.x, g + 0.4, A.z), UP, 2, 12, 0.45, m._au % 2 ? SKY : WHITE, { thick: 0.2 });
   if (t < T5) film(ctx, m, 'out', at(lerp(15, 26, out(u * 1.4)), lerp(3.5, 8, out(u * 1.4)), 10 * sd), at(0, lerp(4, 5, u)), lerp(70, 62, u), 0, 0);
@@ -404,6 +503,6 @@ export function stepGaleFinish(m, a, dt, ctx, once) {
 }
 
 // someone else's game cancelled a Slab Toss half way: don't leave the slab hanging in the air
-export function dropSlab(m) { if (m && m.S) { m.S.m.visible = false; m.S.busy = false; } }
+export function dropSlab(m) { if (m && m.S) { m.S.m.visible = false; m.S.busy = false; } if (m && m.kind === 'jabs') hideArms(); if (m && m.kind === 'focus' && FIST) FIST.g.visible = false; }
 
 export const GALE_STEP = { jabs: stepJabs, plain: stepPlain, shove: stepShove, hook: stepHook, focus: stepFocus, split: stepSplit, flip: stepFlip, storm: stepStorm, skyfall: stepSky };
