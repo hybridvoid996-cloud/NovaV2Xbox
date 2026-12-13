@@ -25,17 +25,18 @@ import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=1
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=9';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=7';
-import { createUI } from './ui.mjs?v=101';
+import { Save } from './save.mjs?v=8';
+import { createUI } from './ui.mjs?v=102';
 import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=101';
-import { MAX } from './net.mjs?v=1';
+import { Online } from './online.mjs?v=102';
+import { MAX } from './net.mjs?v=2';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -1164,6 +1165,32 @@ const hooks = {
   players: () => online && online.on && online.net ? [{ name: online.net.name + ' (you)', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...[...online.all.values()].map(r => ({ name: r.name, title: r.title, kos: r.kos, total: r.total }))].sort((a, b) => b.kos - a.kos) : [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
 };
 
+// ---------- the All-time / Monthly boards and the statue of number one (tops.mjs) ----------
+// Your KOs from online fights go up when they change (checked every few seconds), and everyone's are read again every minute
+const tops = { statue: null, last: -1, busy: false, t: 0 };
+function drawBoards(r, note, note2) {
+  for (let i = 0; i < 2; i++) {
+    const B = map.boards[i]; if (!B) continue; const rows = r ? (i ? r.month : r.all) : [];
+    drawBoard(B.cv, { ...boardTitles(i), rows, note: note || (r && !rows.length ? (i ? 'No KOs this month yet' : 'No KOs yet') : ''), note2: note ? note2 : 'Win an online fight to get on the board' }); B.tex.needsUpdate = true;
+  }
+}
+async function refreshTops() {
+  if (tops.busy) return; tops.busy = true; tops.t = performance.now();
+  try {
+    const k = save.kos, mo = monthKey(), main = Object.entries(save.chars).sort((a, b) => b[1].kos - a[1].kos)[0][0];
+    if (k > 0 && k !== tops.last && await postScore({ k, m: save.month.mo === mo ? save.month.k : 0, mo, c: main })) tops.last = k;
+    const list = await readScores();
+    if (!list) { drawBoards(null, 'Sign in to Nova to see the scores', 'Only KOs in online fights count'); tops.statue.set(null); }
+    else { const r = ranks(list); drawBoards(r); tops.statue.set(r.all[0] || null); }
+  } catch { tops.last = save.kos; drawBoards(null, 'Could not load the scores', 'Trying again in a minute'); }      // no retrying every few seconds
+  tops.busy = false;
+}
+function startTops(parts) {
+  tops.statue = new Statue(scene, parts, map.statueAt, low); map.addSolid(map.statueAt.x, map.statueAt.z, 9.6);
+  drawBoards(null, 'Loading the scores...', ''); refreshTops();
+  setInterval(() => { if ((save.kos > 0 && save.kos !== tops.last) || performance.now() - tops.t > 60000) refreshTops(); }, 6000);
+}
+
 await step(70, 'Calling in the fighters');
 loadParts().then(async parts => {
   PARTS = parts;
@@ -1186,6 +1213,7 @@ loadParts().then(async parts => {
     dummies.push(d);
     makeTag(d);
   }
+  startTops(parts);
   await step(88, 'Suiting up ' + FIGHTERS[save.who].name);
   online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
@@ -1199,7 +1227,7 @@ loadParts().then(async parts => {
   frame();                    // the first frame is the slow one, so it happens behind the loading screen
   await nextPaint(); await nextPaint(); loading.done(); awk.dragon.hide(); for (const o of [awk.wall, awk.mound]) if (!o.on) o.m.visible = false; awk.shards.visible = false;
   online.spare[0] && (online.spare[0].f.root.visible = false);
-  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=1')).useFirebase(window.__fire);      // testing only
+  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=2')).useFirebase(window.__fire);      // testing only
   // the main menu: nothing joins a server until they press Play
   lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name });
   online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();

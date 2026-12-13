@@ -11,6 +11,7 @@ export const DEFAULTS = {
   res: 1, shadows: 2, cap: 0, far: 1, leaves: true, clouds: true, invY: false, zoom: 17, calm: false, autoLock: true,
 };
 const zero = () => ({ kos: 0, best: 0, streak: 0, dmg: 0, hits: 0, uppercuts: 0, slams: 0, slings: 0, dashHits: 0, clashes: 0, clashWins: 0, awakens: 0, moves: 0, emotes: 0, time: 0 });
+export const month = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 export const today = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 // three challenges a day, the same three for everyone
 export function dailySet(day) { let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const p = [...DAILY], o = []; for (let i = 0; i < 3; i++) { h = (h * 1103515245 + 12345) >>> 0; o.push(p.splice((h >>> 8) % p.length, 1)[0]); } return o; }
@@ -26,13 +27,14 @@ export class Save {
     this.gear = {}; for (const s in d.gear || {}) if (byId[d.gear[s]] && this.has(d.gear[s])) this.gear[s] = d.gear[s];
     this.aura = this.has(d.aura) ? d.aura : 'a_violet'; this.title = this.has(d.title) ? d.title : 't_rookie';
     this.xp = d.xp | 0; this.rolls = d.rolls | 0; this.tierGot = d.tierGot | 0; this.done = d.done || {}; this.day = d.day && d.day.d === today() ? d.day : { d: today(), n: {}, done: {} };
+    this.month = d.month && d.month.mo === month() ? { mo: d.month.mo, k: d.month.k | 0 } : { mo: month(), k: 0 };      // KOs this month, for the Monthly board
     this.session = 0; this.on = () => {}; this.t = 0;
     addEventListener('pagehide', () => this.write()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.write(); });
   }
   has(id) { const i = byId[id]; return !!i && (!!i.free || this.owned.has(id)); }
   write() {
     clearTimeout(this.t); this.t = 0;
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, who: this.who, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day })); } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, who: this.who, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day, month: this.month })); } catch { /* storage full or blocked */ }
   }
   soon() { if (!this.t) this.t = setTimeout(() => this.write(), 1500); }
   get s() { return this.chars[this.who]; }        // the fighter you're playing. Unlocks count every fighter together
@@ -46,7 +48,7 @@ export class Save {
   // something happened in a fight
   add(stat, n = 1) {
     const s = this.s; s[stat] += n; if (stat !== 'time') { this.day.n[stat] = (this.day.n[stat] || 0) + n; }
-    if (stat === 'kos') { s.streak++; this.session++; if (s.streak > s.best) s.best = s.streak; this.xp += 20; }
+    if (stat === 'kos') { if (this.month.mo !== month()) this.month = { mo: month(), k: 0 }; this.month.k += n; s.streak++; this.session++; if (s.streak > s.best) s.best = s.streak; this.xp += 20; }
     if (stat === 'dmg') this.xp += n / 3;
     if (stat !== 'time') this.check();
     this.soon();

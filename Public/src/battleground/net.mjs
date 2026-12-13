@@ -14,7 +14,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const slowly = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error(msg)), ms))]);
 
 let base = null;
-async function fire() {
+export async function fire() {
   return base || (base = (async () => {
     const [{ auth, db }, fb] = await Promise.all([import('/src/account-firebase.js'), import(FB)]); await auth.authStateReady(); return { auth, db, fb };
   })().catch((e) => { base = null; throw e; }));

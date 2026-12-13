@@ -76,21 +76,6 @@ function chunk(w, h, d, jit, seed) {
   return g;
 }
 
-function boardTexture(title, color) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 320;
-  const g = c.getContext('2d'); g.scale(2, 2);
-  g.fillStyle = '#141824'; g.fillRect(0, 0, 256, 160);
-  g.fillStyle = color; g.fillRect(0, 0, 256, 30);
-  g.fillStyle = '#fff'; g.font = 'bold 18px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(title, 128, 21);
-  g.font = '14px system-ui,sans-serif'; g.textAlign = 'left';
-  for (let i = 0; i < 6; i++) {
-    g.fillStyle = i % 2 ? '#1b2030' : '#171c29'; g.fillRect(8, 38 + i * 20, 240, 18);
-    g.fillStyle = '#9aa3b8'; g.fillText((i + 1) + '.', 14, 52 + i * 20);
-    g.fillStyle = '#d9deea'; g.fillText('—', 40, 52 + i * 20);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-
 // ---------- breakable things ----------
 const UP = new THREE.Vector3(0, 1, 0);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), _e = new THREE.Euler();
@@ -198,7 +183,7 @@ export function buildMap(scene, low) {
   const solid = [];                // circles fighters can't walk through: { x, z, r, it? }
 
   // ---------- terrace, stairs, crystal, boards ----------
-  let crystal, halo;
+  let crystal, halo; const boards = [];
   {
     const depth = FLOOR + 10 + TER.z, geos = [facet(new THREE.BoxGeometry(TER.x * 2, TER.h + 1, depth).translate(0, (TER.h - 1) / 2, TER.z - depth / 2), 1 / (TILE * 2))], trim = [];
     add(geos[0], ground({ map: T.tile }, TILE), 0, true);
@@ -217,12 +202,17 @@ export function buildMap(scene, low) {
     halo.scale.setScalar(66); halo.position.set(0, TER.h + 29, cz); group.add(halo);
     solid.push({ x: 0, z: cz, r: 16 });
 
-    const frame = lam({ color: 0x23262e });
-    for (const [x, title, col, ry] of [[-62, 'ALL-TIME', '#5a45b8', 0.35], [62, 'MONTHLY', '#3b68a8', -0.35]]) {
+    const frame = lam({ color: 0x1c1e26 });
+    for (const [x, col, ry] of [[-62, 0x7a56e0, 0.35], [62, 0x3b78d8, -0.35]]) {
       const b = new THREE.Group();
       for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(1.4, 12, 1.4), frame); post.position.set(s * 10, 6, 0); post.castShadow = true; b.add(post); }
-      const board = new THREE.Mesh(new THREE.BoxGeometry(25, 15.6, 0.8), [frame, frame, frame, frame, new THREE.MeshBasicMaterial({ map: boardTexture(title + ' TOP', col) }), frame]);
+      // the face is a canvas main.mjs draws the scores on (tops.mjs). A glowing edge in the board's colour all the way round
+      const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; boards.push({ cv, tex });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(25, 15.6, 0.8), [frame, frame, frame, frame, new THREE.MeshBasicMaterial({ map: tex }), frame]);
       board.position.set(0, 13.5, 0.6); board.castShadow = true; b.add(board);
+      const neon = new THREE.MeshBasicMaterial({ color: col }), bar = (w, h, px, py, pz, m = neon) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), m); o.position.set(px, py, pz); b.add(o); return o; };
+      bar(25.7, 0.35, 0, 21.48, 1.08); bar(25.7, 0.35, 0, 5.52, 1.08); bar(0.35, 16.3, -12.68, 13.5, 1.08); bar(0.35, 16.3, 12.68, 13.5, 1.08);
+      const cap = bar(27.4, 1.3, 0, 22.4, 0.6, frame); cap.scale.z = 5; cap.castShadow = true; bar(27.4, 0.22, 0, 21.8, 1.42);
       b.position.set(x, TER.h, TER.z - 34); b.scale.setScalar(1.6); b.rotation.y = ry; group.add(b);
       for (const s of [-1, 1]) solid.push({ x: x + Math.cos(ry) * s * 16, z: TER.z - 34 - Math.sin(ry) * s * 16, r: 1.9 });
     }
@@ -547,7 +537,7 @@ export function buildMap(scene, low) {
   }
 
   return {
-    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR,
+    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { solid.push({ x, z, r }); },
     set dim(v) { sky.dim = v; }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit

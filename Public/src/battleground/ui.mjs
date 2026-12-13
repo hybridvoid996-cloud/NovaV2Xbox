@@ -1,6 +1,6 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=7';
+import { DEFAULTS, dailySet } from './save.mjs?v=8';
 import { Thumbs } from './thumbs.mjs?v=6';
 import { FIGHTERS } from './dragon-slayer.mjs?v=33';
 import { KITS } from './moves.mjs?v=125';
