@@ -3,18 +3,18 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=66';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=77';
 import { startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=1';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=25';
+import { setFighter } from './dragon-slayer.mjs?v=27';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
-const KINDS = new Set(['flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const']);
+const KINDS = new Set(['jabs', 'plain', 'shove', 'hook', 'focus', 'split', 'flip', 'storm', 'skyfall', 'flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const']);
 // how far away somebody can be when a move takes hold of them (24 for the rest). FREE = it never takes hold of one person
 const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, grave: 40, mark: 30, eater: 32, reap: 20, planet: 64, hole: 32, bang: 26, const: 28 };
 
@@ -53,7 +53,7 @@ export class Online {
   info(id, p) {
     const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
-    if (!(r.move && r.f.who !== (p.c === 'garoku' ? p.c : 'dragon'))) setFighter(r.f, p.c === 'garoku' ? p.c : 'dragon', p.a); r.tag.firstChild.textContent = r.name; this.g.people();
+    if (!(r.move && r.f.who !== (p.c === 'garoku' || p.c === 'gale' ? p.c : 'dragon'))) setFighter(r.f, p.c === 'garoku' ? p.c : 'dragon', p.a); r.tag.firstChild.textContent = r.name; this.g.people();
   }
   leave(id) {
     const r = this.all.get(id); if (!r) return; this.all.delete(id); if (r.move) this.cancel(r); for (const x of [this.g.me, ...this.all.values()]) if (x.move && held(x.move).includes(r)) this.drop(x, r);

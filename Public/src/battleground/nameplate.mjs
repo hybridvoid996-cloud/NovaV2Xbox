@@ -16,10 +16,10 @@ const P = (d) => new Path2D(d), HEAD = {
 
 export class NamePlate {
   constructor(canvas, name, who = 'dragon') {
-    this.red = who === 'garoku'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+    this.red = who === 'garoku'; this.blue = who === 'gale'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = this.red ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
+    this.heads = this.red || this.blue ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -30,11 +30,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.gal ? '#04051a' : this.red ? '#0a0203' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.gal ? '#2b2c9e' : this.red ? '#5c0710' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -46,11 +46,20 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else this.draw(slow);
+    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else this.draw(slow);
   }
   // Galaxy Garoku: the name in starlight, on a patch of night sky, with stars that twinkle and lines that join them
   galaxy(on) {
     if (!this.red || on === !!this.gal) return; this.gal = on; this.name = on ? 'GALAXY GAROKU' : 'MONSTER GAROKU'; this.c.setAttribute('aria-label', on ? 'Galaxy Garoku' : 'Monster Garoku'); this.letters(); this.acc = 1;
+  }
+  // Gale Fist: thin streaks of wind running behind the letters, faster when he's fighting
+  drawGale() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2; g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { const y = H / 2 - 14 + i * 6.5, ph = (t * (0.45 + 0.12 * i) * (1 + hot) + i * 0.37) % 1, x = -40 + (W + 80) * ph, L = 46 + 18 * (i % 3); g.strokeStyle = i % 2 ? 'rgba(143,233,255,' + (0.3 + 0.4 * hot) + ')' : 'rgba(255,255,255,' + (0.25 + 0.4 * hot) + ')'; g.lineWidth = i % 3 ? 1.4 : 2.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - L * 0.5, y - 3, x - L, y + 1.5); g.stroke(); }
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const lit = Math.min(1, hot * (0.4 + 0.35 * Math.sin(t * 6 - i * 0.6)));
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2 + Math.sin(t * 2.4 - i * 0.5) * 0.8, H / 2 + 3 + Math.sin(t * 1.7 - i * 0.6) * 1); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
   }
   drawGal() {
     const g = this.g, t = this.t, x0 = (W - this.len) / 2, K = () => g.setTransform(this.k, 0, 0, this.k, 0, 0); K(); g.clearRect(0, 0, W, H);

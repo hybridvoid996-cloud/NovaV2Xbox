@@ -41,6 +41,7 @@
 .garoku .awbar.full{animation-name:awpulseR}@keyframes awpulseR{from{box-shadow:0 0 2px 1px rgba(255,40,50,.55)}to{box-shadow:0 0 16px 5px rgba(255,30,44,.95)}}
 .garoku .awbar.full{border-color:#ffc2bd}.garoku .awbar.full i{background:linear-gradient(#ff8a85,#e8101e)}
 .garoku.awake .awbar i{background:linear-gradient(90deg,#7a0010,#ff1e2c 60%,#ffe0dc)}
+.gale .awbar i{background:linear-gradient(#9feeff,#1f8fc4)}.gale .awbar.full{animation-name:awpulseB;border-color:#e6fbff}@keyframes awpulseB{from{box-shadow:0 0 2px 1px rgba(95,216,255,.55)}to{box-shadow:0 0 16px 5px rgba(95,216,255,.95)}}.gale .awbar.full i{background:linear-gradient(#ffffff,#5fd8ff)}.gale.awake .awbar i{background:linear-gradient(90deg,#0b4f78,#5fd8ff 60%,#ffffff)}
 /* Galaxy Garoku: deep blue running into violet with a white-hot edge and a few stars in it. galready = just unlocked, press G before it drains */
 .awbar.galready,.garoku.galaxy .awbar{border-color:#8fa6ff;background:#05071c}
 .awbar.galready i,.garoku.galaxy .awbar i{background:radial-gradient(circle at 30% 35%,#fff 0 .7px,transparent 1.2px) 0 0/61px 100%,radial-gradient(circle at 70% 70%,#cfe9ff 0 .6px,transparent 1.1px) 0 0/89px 100%,linear-gradient(90deg,#10155e,#3a3fe0 42%,#9a4cff 78%,#e9b4ff 95%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,40,.5);animation:galdrift 6s linear infinite}
@@ -100,7 +101,7 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
  #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
 </style>
-<link rel="stylesheet" href="/src/battleground/ui.css?v=8">
+<link rel="stylesheet" href="/src/battleground/ui.css?v=9">
 <link rel="preload" href="/Img/battleground/reel-1.webp" as="image">
 <link rel="stylesheet" href="/src/battleground/loading.css?v=5">
 <link rel="stylesheet" href="/src/battleground/lobby.css?v=3">
@@ -191,6 +192,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=137" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=149" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>

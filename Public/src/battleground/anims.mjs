@@ -270,4 +270,6 @@ const garoku = {
   ],
 };
 
-export const STYLES = { dragon, garoku, brawler };
+// Gale Fist moves like a boxer: hands up, light on his feet
+const gale = { ...brawler, name: 'Gale Fist', glow: 0x8fe9ff };
+export const STYLES = { dragon, garoku, brawler, gale };

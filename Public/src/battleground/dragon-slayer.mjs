@@ -1,13 +1,15 @@
 // What each fighter looks like. Everyone wears the same plain avatar:
 //   Dragon Slayer    a purple dragon glow, eyes and fist. His moves are in moves.mjs
 //   Monster Garoku   a red one. Awakened he turns black all over and grows horns. His moves are in moves-garoku.mjs
+//   Gale Fist        white and sky blue, a boxer whose punches turn into wind. His moves are in moves-gale.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=10';
+import { STYLES } from './anims.mjs?v=11';
 import { byId } from './items.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
   dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
+  gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, aura: { c: 0x1d7fb0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
   garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
 
