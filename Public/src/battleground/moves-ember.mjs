@@ -175,34 +175,52 @@ function stepPillar(m, a, dt, ctx, once) {
 }
 
 // ---------- 3: Jet Heel ----------
-// Fire bursts out under his feet and he shoots forward low along the ground like a rocket, a trail of fire behind
-// him, and drives a burning knee into whoever is in the way. They go flying, he skids to a stop.
+// His arms are the rockets. He drops into a crouch with both hands pointed at the floor, fire blasts out of them
+// and lifts him off the ground; then he swings them back and flies at whoever he's looking at with two jets of fire
+// coming out of his hands behind him, and comes down on them knee first. Fire and a little crater where he lands.
+// arms straight down at his sides, hands open to the floor: the jets lifting him
+const lift = (k = 1) => (P) => { P.bob = -0.3 * k; P.torso.x = 0.1 * k; P.head.x = 0.15 * k; P.armL.x = P.armR.x = 0.25 * k; P.armL.z = 0.35 * k; P.armR.z = -0.35 * k; P.armL.b = P.armR.b = 0.05; P.legL.x = -0.5 * k; P.legR.x = 0.2 * k; P.legL.b = 0.9 * k; P.legR.b = 0.5 * k; };
 function stepJet(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), TC = 0.26, TD = 0.74, TE = 1.25, L = 28;
-  const X = m.X || (m.X = (() => { const p = spot(m, ctx, L + 2, L), d = Math.hypot(p.x - m.a0.x, p.z - m.a0.z); return m.a0.clone().addScaledVector(f, Math.min(L, d + 4)); })());
+  const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), low = awk.low, TC = 0.2, TL = 0.48, TD = 1.0, TE = 1.45, L = 28, UPH = 4.5;
+  const X = m.X || (m.X = (() => { const p = spot(m, ctx, L + 2, L * 0.8), d = Math.hypot(p.x - m.a0.x, p.z - m.a0.z), q = m.a0.clone().addScaledVector(f, Math.min(L, Math.max(6, d - 1.6))); ctx.collide(q); q.y = ctx.ground(q.x, q.z); return q; })());
   if (!m.got) m.got = new Set();
-  if (t < TC) {                                // crouched, fire coming out under his heels
-    A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.override = blend(REST, sink(0.75), ease(t / TC));
+  a.yaw = m.yaw; a.spinX = 0; a.f.gloveHot = t < TD ? 1 : 0.6;
+  // fire out of both hands, along dir. k = how strong
+  const jets = (dir, k, iv) => { if (!tk(m, 'jt', low ? iv * 2 : iv)) return; for (const h of [handL(a), hand(a)]) { awk.streak(h.clone().addScaledVector(dir, 1 + 1.2 * k), dir, rnd(2.4, 4) * k, 0.45 * k, 0.12, m._jt % 2 ? GOLD : HOT); awk.puff(h.x + dir.x * 0.6, h.y + dir.y * 0.6, h.z + dir.z * 0.6, dir.x * 18, dir.y * 18, dir.z * 18, 0.3, 0.9 * k, 0.22, FLAME, 1, 2); if (m._jt % 3 === 0) brt.spark(h.clone().addScaledVector(dir, 0.3), rnd(0.7, 1.1) * k, 0.07, STAR, { kind: 2 }); } };
+  if (t < TC) {                                // down into a crouch, hands to the floor, fire starting to come out
+    A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.override = blend(REST, sink(0.7), ease(t / TC));
     if (once('in')) { ctx.say('charge', 0.7, 1.5); fx.big.dust(A, 6, 1.6, 8, 2.4); }
-    if (tk(m, 'ft', 0.04)) { brt.spark(V(A.x, A.y + 0.4, A.z).addScaledVector(f, -0.6), rnd(1.4, 2), 0.1, STAR, { kind: 2 }); scorch(ctx, V(A.x, 0, A.z).addScaledVector(s, rnd(-0.8, 0.8)), f); }
+    jets(DOWN, 0.6, 0.04); return false;
+  }
+  if (t < TL) {                                // the jets lift him off the floor
+    const u = seg(t, TC, TL); A.x = lerp(m.a0.x, X.x, 0.12 * u * u); A.z = lerp(m.a0.z, X.z, 0.12 * u * u); A.y = ctx.ground(m.a0.x, m.a0.z) + UPH * out(u);
+    a.override = blend(sink(0.7), lift(1), ease(c01(u * 2.5)));
+    if (once('go')) { ctx.say('dash', 1, 0.75); brt.spark(V(m.a0.x, m.a0.y + 0.3, m.a0.z), 2.2, 0.12, STAR, { kind: 2 }); fx.big.dust(m.a0, 8, 2, 10, 3); mfx.shock(m.a0, 12, 0.35, GOLD); fx.cracks(m.a0, 0.6); }
+    jets(DOWN, 1, 0.022);
+    if (tk(m, 'gd', low ? 0.08 : 0.04)) scorch(ctx, V(A.x, 0, A.z).addScaledVector(s, rnd(-0.8, 0.8)), UP);
     return false;
   }
-  if (t < TD) {                                // off he goes
-    const u = seg(t, TC, TD), k = out(u), g = ctx.ground(A.x, A.z); A.x = lerp(m.a0.x, X.x, k); A.z = lerp(m.a0.z, X.z, k); ctx.collide(A); A.y = ctx.ground(A.x, A.z) + 0.9 * Math.sin(Math.PI * u);
-    a.override = u < 0.55 ? rocket(1) : blend(rocket(1), kneeUp(1), ease(seg(u, 0.55, 0.75)));
-    if (once('go')) { ctx.say('dash', 1, 0.7); mfx.shock(m.a0, 12, 0.35, GOLD); boom(ctx, V(m.a0.x, m.a0.y + 0.8, m.a0.z), 0.6); ctx.trail(a, 'legR', 1.5, FIRE); ctx.trail2(a, 'legL', 1, GOLD); }
-    if (tk(m, 'tr', awk.low ? 0.04 : 0.02)) { scorch(ctx, A, f); awk.streak(V(A.x, A.y + rnd(0.8, 4), A.z).addScaledVector(s, rnd(-1.4, 1.4)), f.clone().negate(), rnd(5, 9), 0.35, 0.18, m._tr % 2 ? GOLD : HOT); }
+  if (t < TD) {                                // flying at them, hands back, two jets of fire behind him; then the knee
+    const u = seg(t, TL, TD), k = ease(u); A.x = lerp(m.a0.x + (X.x - m.a0.x) * 0.12, X.x, k); A.z = lerp(m.a0.z + (X.z - m.a0.z) * 0.12, X.z, k); ctx.collide(A);
+    A.y = lerp(ctx.ground(m.a0.x, m.a0.z) + UPH, ctx.ground(A.x, A.z), u * u) + 1.2 * Math.sin(Math.PI * u) * (1 - u);
+    a.override = u < 0.7 ? blend(lift(1), rocket(1), ease(c01(u * 4))) : blend(rocket(1), kneeUp(1), ease(seg(u, 0.7, 0.9)));
+    if (once('fly')) { ctx.trail(a, 'legR', 1.2, FIRE); ctx.trail2(a, 'legL', 1, GOLD); ctx.say('dash', 1, 0.6); }
+    const back = V(-f.x, -0.35, -f.z).normalize(); jets(back, 1.15, 0.02);
     if (tk(m, 'gh', 0.07)) shade(ctx, a, 0.22, FIRE, 0.55);
     for (const d of near(ctx, a, A, 3.4)) if (!m.got.has(d)) {
       m.got.add(d); const p = chest(d, 2.4).addScaledVector(f, -0.8); ctx.hit(d, 11, true, a); sear(ctx, p, f, 2.2); boom(ctx, p, 0.9);
-      fling(a, d, V(f.x, 0, f.z), 56, 20, 1.8, ctx); ctx.impact(); ctx.hitstop(0.08);
+      fling(a, d, V(f.x, 0, f.z), 50, 24, 1.8, ctx); ctx.impact(); ctx.hitstop(0.08);
     }
     return false;
   }
-  if (once('stop')) { ctx.trailEnd(); fx.big.dust(A, 8, 2, 10, 2.8); A.y = ctx.ground(A.x, A.z); }
-  const u = seg(t, TD, TE); A.x += f.x * 10 * (1 - u) * dt; A.z += f.z * 10 * (1 - u) * dt; ctx.collide(A); A.y = ctx.ground(A.x, A.z);
-  if (u < 0.5 && tk(m, 'sk', 0.05)) fx.big.dust(A, 2, 1, 5, 2.2);
-  a.override = blend(sink(0.6), REST, ease(u));
+  if (once('land')) {                          // down: fire and a little crater
+    ctx.trailEnd(); A.copy(X); A.y = ctx.ground(A.x, A.z); const p = V(A.x, A.y, A.z).addScaledVector(f, 1);
+    boom(ctx, V(p.x, p.y + 1, p.z), 1.2, { up: 1.6 }); mfx.shock(p, 18, 0.4, GOLD); fx.cracks(p, 1); fx.big.dust(p, 10, 3, 12, 3); awk.rocks(p, 6, 14, 0.4); ctx.slam(V(p.x, 0, p.z), 4, 0.7); ctx.shake(0.7); ctx.say('slam', 0.9, 0.9);
+    for (const d of near(ctx, a, p, 5)) if (!m.got.has(d)) { m.got.add(d); ctx.hit(d, 11, true, a); sear(ctx, chest(d), UP, 2, { stop: 0 }); fling(a, d, toward(p, d.pos), 30, 34, 1.8, ctx); }
+  }
+  A.copy(X); A.y = ctx.ground(A.x, A.z);
+  a.override = blend(sink(0.9), REST, ease(seg(t, TD + 0.1, TE)));
+  if (t < TD + 0.3 && tk(m, 'sm', 0.06)) for (const h of [handL(a), hand(a)]) awk.puff(h.x, h.y, h.z, 0, 4, 0, 0.3, 1.2, 0.6, SMOKE, 0.6, 3);
   if (t < TE) return false;
   finish(a, m); return true;
 }
