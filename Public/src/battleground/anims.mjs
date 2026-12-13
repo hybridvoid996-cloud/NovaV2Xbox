@@ -272,4 +272,6 @@ const garoku = {
 
 // Gale Fist moves like a boxer: hands up, light on his feet
 const gale = { ...brawler, name: 'Gale Fist', glow: 0x8fe9ff };
-export const STYLES = { dragon, garoku, brawler, gale };
+// Ember Core moves like one too
+const ember = { ...brawler, name: 'Ember Core', glow: 0xff7a1c };
+export const STYLES = { dragon, garoku, brawler, gale, ember };

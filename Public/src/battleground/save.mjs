@@ -1,6 +1,6 @@
 // Your progress and settings. Saved in this browser.
 import { EMOTES, ALL, byId, TITLES, SEASON, tierItems, DAILY, SEASONAL } from './items.mjs?v=1';
-const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku', 'gale'];
+const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku', 'gale', 'ember'];
 export const DEFAULTS = {
   autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,
   sound: true, vol: 0.6,

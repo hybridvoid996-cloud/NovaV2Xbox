@@ -2,14 +2,16 @@
 //   Dragon Slayer    a purple dragon glow, eyes and fist. His moves are in moves.mjs
 //   Monster Garoku   a red one. Awakened he turns black all over and grows horns. His moves are in moves-garoku.mjs
 //   Gale Fist        white and sky blue, a boxer whose punches turn into wind. His moves are in moves-gale.mjs
+//   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=11';
+import { STYLES } from './anims.mjs?v=12';
 import { byId } from './items.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
   dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
   gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, aura: { c: 0x1d7fb0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
+  ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, aura: { c: 0xff5a14, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
   garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
 
@@ -23,7 +25,7 @@ export const DRAGON_SLAYER = {
 // Every fighter wears the same plain avatar. What makes Dragon Slayer different is
 // the purple glow: a soft rim light around the body plus glowing eyes, which flare
 // up during his moves (main.mjs sets f.auraTarget).
-export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); setFighter(f, who); }
+export function dressFighter(f, who = 'dragon') { addAura(f, 0x8f5cff, 0xd8c8ff, 0.18); fistFlame(f, 0x8a4dff, 0xe9dcff); horns(f); vents(f); setFighter(f, who); }
 // turn this body into somebody else. aura = an aura they picked (a_violet = none, so it keeps the fighter's own colours)
 export function setFighter(f, who, aura) {
   const F = FIGHTERS[who] || FIGHTERS.dragon, i = aura && aura !== 'a_violet' && byId[aura] && byId[aura].kind === 'Aura' ? byId[aura] : F.aura;
@@ -36,6 +38,20 @@ function horns(f) {
   for (const s of [-1, 1]) g.add(spike([[s * 0.34, 0, 0.12], [s * 0.6, 0.34, 0.2], [s * 0.56, 0.8, 0.02], [s * 0.82, 1.3, -0.12]], 0.15), spike([[s * 0.58, 0.46, 0.1], [s * 0.86, 0.66, 0.12], [s * 1.08, 1, 0]], 0.09));
   g.position.y = top; g.scale.setScalar(0.001); g.visible = false; f.j.head.add(g); f.horn = 0;
   f.extras.push((dt) => { const to = f.who === 'garoku' && f.wild ? 1 : 0; if (!to && !g.visible) return; f.horn += (to - f.horn) * (1 - Math.exp(-dt * 7)); g.visible = f.horn > 0.02; g.scale.setScalar(Math.max(0.001, f.horn)); mat.emissive.setHex(f.gal ? 0x5a2ad8 : 0x700008); f.eyes.forEach((e, i) => { const k = f.horn; e.rotation.z = (i ? -0.5 : 0.5) * k; e.scale.set(1 + 1.1 * k, 1 - 0.15 * k, 1); }); });
+}
+
+// Ember Core's furnace: two vents on his back, dark metal with a glowing grill. Only he has them. They burn
+// brighter while he's awakened (and moves find them in f.vents to blow fire out of them)
+function vents(f) {
+  const m0 = f.j.torso.children.find((c) => c.isMesh); if (!m0) return; m0.geometry.computeBoundingBox(); const bb = m0.geometry.boundingBox, w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y;
+  const shell = new THREE.MeshLambertMaterial({ color: 0x1b1716, flatShading: true }), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1a }), line = new THREE.LineBasicMaterial({ color: 0x080505 }), g = new THREE.Group(), list = [];
+  for (const s of [-1, 1]) {
+    const geo = new THREE.BoxGeometry(w * 0.24, h * 0.44, w * 0.2), box = new THREE.Mesh(geo, shell); box.position.set(s * w * 0.24, bb.min.y + h * 0.6, bb.min.z - w * 0.06); box.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line));
+    for (let i = 0; i < 3; i++) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.17, h * 0.07), hot); bar.position.set(0, (i - 1) * h * 0.12, -w * 0.101); bar.rotation.y = Math.PI; box.add(bar); }
+    g.add(box); list.push(box);
+  }
+  g.visible = false; m0.add(g); f.vents = list; f.ventK = 0;
+  f.extras.push((dt, fi) => { const on = fi.who === 'ember'; if (g.visible !== on) g.visible = on; if (!on) return; fi.ventK += ((fi.wild ? 1 : 0) - fi.ventK) * (1 - Math.exp(-dt * 4)); const p = 0.8 + 0.2 * Math.sin(performance.now() * 0.007); hot.color.setRGB(1, (0.22 + 0.5 * fi.ventK) * p, (0.04 + 0.3 * fi.ventK) * p); });
 }
 
 // a live flame around the right fist: always smouldering, roars when he swings
