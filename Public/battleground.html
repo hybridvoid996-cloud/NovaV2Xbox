@@ -100,28 +100,32 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
  #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
 </style>
-<link rel="stylesheet" href="/src/battleground/ui.css?v=6">
-<link rel="stylesheet" href="/src/battleground/loading.css?v=4">
+<link rel="stylesheet" href="/src/battleground/ui.css?v=8">
+<link rel="preload" href="/Img/battleground/reel-1.webp" as="image">
+<link rel="stylesheet" href="/src/battleground/loading.css?v=5">
 <link rel="stylesheet" href="/src/battleground/lobby.css?v=3">
 </head>
 <body>
 <canvas id="bg-canvas" tabindex="0" aria-label="Nova BattleGround test area"></canvas>
 <div id="load">
- <div class="stage" aria-hidden="true">
-  <i class="side"></i><i class="lines"></i><i class="dots"></i>
-  <div class="f foe"><img class="b" src="/Img/battleground/load-foe-hit.webp" alt="" draggable="false"><img class="a" src="/Img/battleground/load-foe-hurt.webp" alt="" draggable="false"></div>
-  <div class="f hero"><img class="a" src="/Img/battleground/load-hero-hit.webp" alt="" draggable="false"><img class="b" src="/Img/battleground/load-hero-guard.webp" alt="" draggable="false"></div>
-  <i class="shade"></i><i class="boom b1"></i><i class="boom b2"></i><i class="cut c1"></i><i class="cut c2"></i>
-  <i class="sp" style="left:1%;animation-delay:-0.00s;animation-duration:2.10s"></i><i class="sp" style="left:38%;animation-delay:-0.83s;animation-duration:2.71s"></i><i class="sp r" style="left:75%;animation-delay:-1.66s;animation-duration:3.32s"></i><i class="sp" style="left:12%;animation-delay:-2.49s;animation-duration:2.23s"></i><i class="sp r" style="left:49%;animation-delay:-0.32s;animation-duration:2.84s"></i><i class="sp r" style="left:86%;animation-delay:-1.15s;animation-duration:3.45s"></i><i class="sp" style="left:23%;animation-delay:-1.98s;animation-duration:2.36s"></i><i class="sp r" style="left:60%;animation-delay:-2.81s;animation-duration:2.97s"></i><i class="sp" style="left:-3%;animation-delay:-0.64s;animation-duration:3.58s"></i><i class="sp" style="left:34%;animation-delay:-1.47s;animation-duration:2.49s"></i><i class="sp r" style="left:71%;animation-delay:-2.30s;animation-duration:3.10s"></i><i class="sp" style="left:8%;animation-delay:-0.13s;animation-duration:3.71s"></i><i class="sp" style="left:45%;animation-delay:-0.96s;animation-duration:2.62s"></i><i class="sp r" style="left:82%;animation-delay:-1.79s;animation-duration:3.23s"></i><i class="sp" style="left:19%;animation-delay:-2.62s;animation-duration:2.14s"></i><i class="sp r" style="left:56%;animation-delay:-0.45s;animation-duration:2.75s"></i>
+ <div class="reel" aria-hidden="true">
+  <i class="shot" data-who="ds" data-move="Dragon Maw" data-src="/Img/battleground/reel-1.webp"></i>
+  <i class="shot" data-who="gk" data-move="Red Palm" data-src="/Img/battleground/reel-2.webp"></i>
+  <i class="shot" data-who="ds" data-move="Dragon Maw" data-src="/Img/battleground/reel-3.webp"></i>
+  <i class="shot" data-who="gk" data-move="Sky Eater" data-src="/Img/battleground/reel-4.webp"></i>
+  <i class="shot" data-who="ds" data-move="Dragon Maw" data-src="/Img/battleground/reel-5.webp"></i>
+  <i class="shot" data-who="gk" data-move="Sky Eater" data-src="/Img/battleground/reel-6.webp"></i>
+  <i class="tint"></i><i class="lines"></i><i class="vig"></i><i class="cut"></i>
  </div>
+ <div class="card ds" aria-hidden="true"><img src="/Img/battleground/load-hero-hit.webp" alt="" draggable="false"><div class="tag"><small>Dragon Slayer</small><b>Dragon Maw</b></div></div>
+ <div class="card gk" aria-hidden="true"><img src="/Img/battleground/load-foe-hit.webp" alt="" draggable="false"><div class="tag"><small>Monster Garoku</small><b>Red Palm</b></div></div>
  <div class="mid">
   <h1><small>Nova</small>BattleGround</h1>
   <div class="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i class="fill"></i><i class="shine"></i></div>
   <div class="info"><span role="status">Loading the game</span><b>0%</b></div>
+  <p class="tip"></p>
   <button type="button" hidden>Try again</button>
  </div>
- <div class="lbx top"><b>Nova BattleGround</b><span>Season 1</span></div>
- <div class="lbx bot"><em>Tip</em><p class="tip"></p></div>
  <i class="flash" aria-hidden="true"></i>
 </div>
 <script>
@@ -131,15 +135,30 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
   var TIPS = [
     [null, 'After your 3rd hit, jump and click. Look up to uppercut, look down to slam.'], ['3', 'is Dragon Sling. Spin up high and slam down on everyone under you.'], ['2', 'is Ghost Kick. Run into someone to kick them, then press it again while they fly.'], ['G', 'awakens you when the bar is full. Every move gets stronger.'], ['5', 'is Dragon Extract. Awaken three times and the third one lets you use it.'], ['Q', 'dashes. Run into someone to start a combo.'],
     ['F', 'blocks. Hold it when you see a swing coming.'], ['Shift', 'locks your camera so you always face where you look.'], ['B', 'opens your emotes. KO emotes next to a knocked out fighter give bonus XP.'],
-    [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], ['4', 'picks people up off the ground and takes them into the sky.'], [null, 'You unlock a new emote every 10 KOs.'], ['3', 'on two or more people who are nearly out feeds them all to the dragon.'], [null, 'Land the last hit for a finisher. Every punch and every move has a different one.'], ['P', 'starts finisher practice when you are alone. Pick one and land it.'], [null, 'Game running slow? Turn on Fast Mode in Settings.'], ['C', 'locks on to the closest fighter.']
+    [null, 'Dashing and sprinting use stamina. When it runs out you get slow.'], ['4', 'picks people up off the ground and takes them into the sky.'], [null, 'You unlock a new emote every 10 KOs.'], ['3', 'on two or more people who are nearly out feeds them all to the dragon.'], [null, 'Land the last hit for a finisher. Every punch and every move has a different one.'], ['P', 'starts finisher practice when you are alone. Pick one and land it.'], [null, 'Game running slow? Open Settings, then Graphics, and lower the Quality or Resolution.'], ['C', 'locks on to the closest fighter.']
   ];
-  var at = 0, goal = 45, real = false, t0 = performance.now(), n = Math.floor(Math.random() * TIPS.length), tick, tips;
+  var at = 0, goal = 45, real = false, t0 = performance.now(), n = Math.floor(Math.random() * TIPS.length), tick, tips, reel;
   function showTip() { var t = TIPS[n++ % TIPS.length]; tip.textContent = t[1]; if (t[0]) { var k = document.createElement('kbd'); k.textContent = t[0]; tip.prepend(k, ' '); } }
   function draw() { fill.style.transform = 'scaleX(' + at / 100 + ')'; var p = Math.round(at); pct.textContent = p + '%'; track.setAttribute('aria-valuenow', p); }
   // while files download the bar creeps up; after that it follows the real steps
   tick = setInterval(function () { at += (goal - at) * (real ? 0.3 : 0.018); draw(); }, 50);
   tips = setInterval(showTip, 4200); showTip();
-  function stop() { clearInterval(tick); clearInterval(tips); removeEventListener('error', oops); }
+
+  // the fight reel: real shots from the game, hard cuts with a flash, and whoever is fighting slides in on their side
+  var shots = [].slice.call(box.querySelectorAll('.shot')), cards = { ds: box.querySelector('.card.ds'), gk: box.querySelector('.card.gk') }, cut = box.querySelector('.cut'), lines = box.querySelector('.lines'), tint = box.querySelector('.tint'), cur = -1, cutN = 0;
+  shots.forEach(function (s, i) { var im = new Image(); im.onload = function () { s.style.backgroundImage = 'url(' + im.src + ')'; s.ok = true; if (cur < 0) next(); }; im.src = s.dataset.src; });
+  function next() {
+    var i = cur; for (var k = 0; k < shots.length; k++) { i = (i + 1) % shots.length; if (shots[i].ok) break; } if (!shots[i].ok || i === cur && cur >= 0) return;
+    if (cur >= 0) shots[cur].className = 'shot';
+    var s = shots[i], w = s.dataset.who; cur = i; cutN++;
+    s.className = 'shot on ' + (cutN % 2 ? 'pl' : 'pr'); box.dataset.who = w;
+    for (var c in cards) cards[c].classList.toggle('in', c === w);
+    cards[w].querySelector('b').textContent = s.dataset.move;
+    [cut, lines].forEach(function (e) { e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); });
+  }
+  reel = setInterval(next, 2300);
+
+  function stop() { clearInterval(tick); clearInterval(tips); clearInterval(reel); removeEventListener('error', oops); }
   function fail(msg) { if (box.classList.contains('done') || !box.isConnected) return; stop(); box.classList.add('bad'); txt.textContent = msg; again.hidden = false; }
   function oops(e) { if (e.message) fail('Something went wrong while loading.'); }
   addEventListener('error', oops);
@@ -147,9 +166,9 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
   window.nbgLoad = {
     to: function (p, text) { real = true; goal = Math.max(goal === 45 ? 0 : goal, p); if (text) txt.textContent = text; },
     fail: fail,
-    // give the art a moment on fast computers, then swing into the game
+    // give the reel a moment on fast computers, then flash into the game
     done: function () {
-      setTimeout(function () { stop(); at = 100; draw(); txt.textContent = 'Fight!'; setTimeout(function () { box.classList.add('done'); setTimeout(function () { box.remove(); }, 600); }, 220); }, Math.max(0, 1500 - (performance.now() - t0)));
+      setTimeout(function () { stop(); at = 100; draw(); txt.textContent = 'Ready'; setTimeout(function () { box.classList.add('done'); setTimeout(function () { box.remove(); }, 650); }, 220); }, Math.max(0, 2600 - (performance.now() - t0)));
     }
   };
 })();
@@ -172,6 +191,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=127" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=128" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=3';
+import { DEFAULTS, dailySet } from './save.mjs?v=4';
 import { Thumbs } from './thumbs.mjs?v=4';
 import { FIGHTERS } from './dragon-slayer.mjs?v=25';
 import { KITS } from './moves.mjs?v=60';
@@ -31,14 +31,55 @@ const icon = (n) => ICON[n].cloneNode(true);
 
 const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
 // [group, [key, label] = on/off, [key, label, min, max, step] = number, [!tool, label] = button]
+// Settings, one tab each. A row is [key, label, what it does, kind]
+//   kind: undefined = on/off, [min, max, step, unit] = slider, {choices} = buttons, 'tool' = a Training switch
 const SETTINGS = [
-  ['Gameplay', ['autoRun', 'Auto Sprint'], ['holdPunch', 'Hold Click to Punch'], ['shiftLock', 'Shift Lock Key'], ['cooldowns', 'Show Cooldown Numbers']],
-  ['Audio', ['sound', 'Sound'], ['vol', 'Volume', 0, 1, 0.1]],
-  ['Visuals', ['blood', 'Blood'], ['marks', 'Bruises and Cuts'], ['shake', 'Screen Shake'], ['numbers', 'Damage Numbers'], ['names', 'Title Over Your Head'], ['players', 'Player List']],
-  ['Performance', ['fast', 'Fast Mode'], ['potato', 'Potato Mode'], ['vfx', 'Effects Amount', 0.2, 1, 0.2], ['fps', 'Show FPS']],
-  ['Configuration', ['menu', 'Menu Size', 5, 12, 1], ['fov', 'FOV', 55, 100, 5], ['camH', 'Camera Height', -2, 3, 0.5], ['turn', 'Camera Speed', 0.3, 2.5, 0.1]],
-  ['Adjust Shift Lock', ['ring', 'Show Ring'], ['ringSize', 'Ring Size', 0.5, 2.5, 0.5], ['slX', 'Shoulder Distance', -3, 4, 0.5], ['slY', 'Shoulder Height', -1.5, 2, 0.5]],
-  ['Training', ['!practice', 'Finisher Practice'], ['!walk', 'Dummies Walk'], ['!slow', 'Slow Motion'], ['!awaken', 'Fill Awakening Bar'], ['!extract', 'Unlock Dragon Extract'], ['!galaxy', 'Unlock Galaxy Garoku'], ['!clash', 'Test a Clash'], ['!reset', 'Reset Dummies'], ['!style', 'Fighting Style']],
+  ['Graphics', 'Make the game run smoother on slow computers', [
+    ['@quality', 'Quality', 'Low and Potato turn off shadows and draw less. Best thing to change if the game lags', { High: 'high', Low: 'low', Potato: 'potato' }],
+    ['res', 'Resolution', 'Draws the game smaller and stretches it to fit. Big speed boost on Chromebooks', [0.5, 1, 0.05, '%']],
+    ['shadows', 'Shadows', 'Shadows under fighters, trees and buildings', { Off: 0, Low: 1, High: 2 }],
+    ['cap', 'FPS Limit', 'Capping at 30 or 60 keeps laptops cooler and the battery lasts longer', { 30: 30, 60: 60, Max: 0 }],
+    ['fps', 'Show FPS', 'Frames per second in the corner'],
+  ]],
+  ['Map', 'How much of the square you see', [
+    ['far', 'View Distance', 'How far you can see before the fog. Nearer is faster', { Near: 0.45, Medium: 0.7, Far: 1 }],
+    ['leaves', 'Falling Leaves', 'Leaves blowing across the square'],
+    ['clouds', 'Moving Clouds', 'Clouds drift and change shape. Off keeps the sky still'],
+  ]],
+  ['Effects', 'Hits, blood and everything that flies around', [
+    ['vfx', 'Effects Amount', 'How many sparks, dust and debris each move makes', [0.2, 1, 0.2, '%']],
+    ['blood', 'Blood', 'Blood splats when someone gets hit hard'],
+    ['marks', 'Bruises and Cuts', 'Fighters get marked up as they take damage'],
+    ['shake', 'Screen Shake', 'The camera shakes on big hits'],
+    ['numbers', 'Damage Numbers', 'Numbers pop up when you land a hit'],
+  ]],
+  ['Mouse and Camera', 'Aim, turn speed and the camera', [
+    ['turn', 'Mouse Sensitivity', 'How fast the camera turns when you move the mouse', [0.3, 2.5, 0.1, 'x']],
+    ['invY', 'Invert Mouse Y', 'Moving the mouse up looks down'],
+    ['fov', 'Field of View', 'Wider shows more around you', [55, 100, 5, '']],
+    ['zoom', 'Camera Distance', 'How far back the camera starts. The scroll wheel still zooms', [7, 40, 1, '']],
+    ['camH', 'Camera Height', 'Raise or lower the camera', [-2, 3, 0.5, '']],
+    ['shiftLock', 'Shift Lock Key', 'Shift locks the camera so you face where you look'],
+    ['ring', 'Shift Lock Ring', 'The aim ring in the middle of the screen'],
+    ['ringSize', 'Ring Size', null, [0.5, 2.5, 0.5, 'x']],
+    ['slX', 'Shoulder Distance', 'How far the camera sits over your shoulder in shift lock', [-3, 4, 0.5, '']],
+    ['slY', 'Shoulder Height', null, [-1.5, 2, 0.5, '']],
+  ]],
+  ['Gameplay', 'How you play', [
+    ['autoRun', 'Auto Sprint', 'Always sprint when you move'],
+    ['holdPunch', 'Hold Click to Punch', 'Keep punching while the mouse button is held'],
+    ['cooldowns', 'Cooldown Numbers', 'Seconds left on each move'],
+    ['names', 'Title Over Your Head', 'Show your title above your fighter'],
+    ['players', 'Player List', 'The list of players in the top right'],
+  ]],
+  ['Audio', 'Sound and volume', [
+    ['sound', 'Sound', 'All game sounds'],
+    ['vol', 'Volume', null, [0, 1, 0.1, '%']],
+  ]],
+  ['Training', 'Only works when nobody else is on your server', [
+    ['!practice', 'Finisher Practice', null, 'tool'], ['!walk', 'Dummies Walk', null, 'tool'], ['!slow', 'Slow Motion', null, 'tool'], ['!awaken', 'Fill Awakening Bar', null, 'tool'], ['!extract', 'Unlock Dragon Extract', null, 'tool'], ['!galaxy', 'Unlock Galaxy Garoku', null, 'tool'], ['!clash', 'Test a Clash', null, 'tool'], ['!reset', 'Reset Dummies', null, 'tool'], ['!style', 'Fighting Style', null, 'tool'],
+  ]],
+  ['Updates', 'What changed lately', 'log'],
 ];
 const LOG = [['Monster Garoku', 'A second fighter. Open Fighters at the top to switch. He has his own punches, four moves, an awakening with four stronger ones, and his own finishers'], ['Wall finishers', 'Playing Monster Garoku, finish someone with a punch while there is a tree, a post or a wall right behind them'], ['Last Breath and Dragon Extract', 'Two new awakened attacks. Last Breath is on 4. Dragon Extract is on 5: awaken three times and the third one lets you use it'], ['Sky Drop pick-up', 'Sky Drop works on someone lying on the ground now. You grab them, haul them up and take them into the sky'], ['Feeding Time', 'Land Dragon Sling on two or more people who are nearly out, and the dragon comes up through the floor for all of them'], ['Move finishers', 'Moves 1 to 4 have their own finishers now. Use one on someone who is nearly out. They are in finisher practice too'], ['Faster Ghost Kick', 'A longer, faster run with a second burst halfway'], ['Finisher practice', 'Press P while you are alone. The dummies stay one hit from out, and you pick which finisher to land'], ['Finishers', 'Knock someone out with a punch and it turns into a finisher. Each punch has its own, plus the uppercut, the slam and the dash'], ['Reworked moves', 'Ghost Kick is a real sprint into a flying kick, Dragon Sling is a spinning slam that hits everyone under it, and Sky Drop fights in the air'], ['Online', 'Server 1 is live. You join by yourself and fight real players'], ['Awakening', 'Hit people to fill the bar under your name, then press G. New dragon entrance, and three new attacks while it lasts'], ['New moves', 'Fang Flurry, Ghost Kick and Sky Drop. Dragon Sling moved to 3'], ['Menus', 'New top bar, settings, stats, cosmetics, gifts, season and player list'], ['Emotes', '14 emotes and an 8-slot wheel'], ['Ragdolls', 'Knockdowns go limp, with blood and fight marks'], ['Fair fights', 'Dash can no longer loop a combo'], ['Stamina', 'Dashing and sprinting use stamina'], ['Sound', 'Every hit, dash and slam has its own sound']];
 const STATS = [['kos', 'KOs'], ['best', 'Best KO streak'], ['dmg', 'Damage dealt'], ['hits', 'Hits landed'], ['uppercuts', 'Uppercuts'], ['slams', 'Slam downs'], ['slings', 'Dragon Slings'], ['moves', 'Moves used'], ['awakens', 'Awakenings'], ['dashHits', 'Dash hits'], ['clashes', 'Clashes'], ['clashWins', 'Clashes won']];
@@ -69,6 +110,7 @@ export function createUI({ save, renderer, parts, hooks }) {
   const layer = el('div', 'layer'), toasts = el('div', 'toasts'), people = el('section', 'people'), fps = el('div', 'fps');
   toasts.setAttribute('role', 'status'); people.setAttribute('aria-label', 'Players'); root.append(bar, layer, people, toasts, fps);
 
+  layer.addEventListener('mousedown', (e) => { if (e.target === layer && open === 'settings') close(); });      // clicking around the settings panel closes it
   function toggle(id) { if (open === id) close(); else show(id); }
   function close() {
     if (!open) return;
@@ -101,40 +143,60 @@ export function createUI({ save, renderer, parts, hooks }) {
     settings: settingsView, emotes: wheelView, wear: wearView, stats: statsView, gifts: giftView, season: seasonView,
   };
 
-  // ---------- settings ----------
+  // ---------- settings: a panel with tabs down the side ----------
+  let setTab = 'Graphics';
   function settingsView() {
-    const s = el('div', 'scroll'); s.style.maxHeight = S.menu * 34 + 'px';
-    const q = el('input', 'search'); q.type = 'text'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
+    const panel = el('div', 'setp'), side = el('nav', 'setp-tabs'), body = el('div', 'setp-body'), list = el('div', 'setp-list scroll');
+    const head = el('header', 'setp-head'), title = el('h2', '', 'Settings'), q = el('input', 'setp-find'); q.type = 'text'; q.placeholder = 'Search settings'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
     q.addEventListener('input', () => { find = q.value; fill(); });
+    head.append(title, q, btn('setp-x', 'Close settings', () => close(), '\u2715'));
+    side.setAttribute('aria-label', 'Settings sections');
+    for (const [name] of SETTINGS) { const b = btn('setp-tab' + (name === setTab ? ' on' : ''), name, () => { setTab = name; find = ''; q.value = ''; for (const t of side.children) t.classList.toggle('on', t === b); fill(); }); side.append(b); }
+    const reset = btn('setp-reset', 'Reset all settings', () => { const keep = S.menu; Object.assign(S, DEFAULTS); S.menu = keep; save.soon(); for (const k in DEFAULTS) hooks.setting(k); fill(); toast('Settings reset'); });
+    side.append(reset);
+    const sub = el('p', 'setp-sub');
     function fill() {
-      const rows = [], f = find.trim().toLowerCase(), y = s.scrollTop;
-      if (!f) {
-        rows.push(btn('row act bad', 'Reset Settings', () => { Object.assign(S, DEFAULTS); save.soon(); for (const k in DEFAULTS) hooks.setting(k); redraw(); toast('Settings reset'); }));
-        rows.push(btn('row act', folded.log ? 'Hide Update Log' : 'Update Log', () => { folded.log = !folded.log; fill(); }));
-        if (folded.log) for (const [a, b] of LOG) rows.push(el('div', 'row log', el('b', '', a), el('span', '', b)));
+      const f = find.trim().toLowerCase(), y = list.scrollTop, rows = [];
+      if (f) {
+        title.textContent = 'Search'; sub.textContent = '';
+        for (const [, , items] of SETTINGS) if (Array.isArray(items)) for (const i of items) if ((i[1] + ' ' + (i[2] || '')).toLowerCase().includes(f)) rows.push(row(i));
+        if (!rows.length) rows.push(el('p', 'setp-none', 'Nothing matches'));
+      } else {
+        const [name, about, items] = SETTINGS.find((t) => t[0] === setTab); title.textContent = name; sub.textContent = about;
+        if (items === 'log') for (const [a, b] of LOG) rows.push(el('div', 'setp-row log', el('b', '', a), el('small', '', b)));
+        else for (const i of items) rows.push(row(i));
       }
-      for (const [g, ...items] of SETTINGS) {
-        const hit = items.filter((i) => !f || i[1].toLowerCase().includes(f) || g.toLowerCase().includes(f)); if (!hit.length) continue;
-        const shut = f ? false : folded[g] !== undefined ? folded[g] : g !== 'Gameplay' && g !== 'Performance' && g !== 'Training';
-        const h = btn('row group', g, () => { folded[g] = !shut; fill(); }, el('span', '', (shut ? '[+] ' : '[-] ') + g)); h.setAttribute('aria-expanded', String(!shut)); rows.push(h);
-        if (!shut) for (const i of hit) rows.push(setRow(i, fill));
-      }
-      if (!rows.length) rows.push(el('div', 'row', 'Nothing matches'));
-      s.replaceChildren(...rows); s.scrollTop = y;
+      list.replaceChildren(...rows); list.scrollTop = f ? 0 : y;
     }
-    fill(); return el('div', 'drop set', q, s);
-  }
-  function setRow([k, label, min, max, step], fill) {
-    if (k[0] === '!') {
-      const tool = k.slice(1), st = hooks.tool(tool, true), b = btn('row act', label, () => { hooks.tool(tool); fill(); }, el('i', st === true ? 'sq on' : st === false ? 'sq' : 'sq none'), el('span', '', typeof st === 'string' ? label + ': ' + st : label));
-      if (typeof st === 'boolean') { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(st)); } return b;
+    function row([k, label, about, kind]) {
+      const r = el('div', 'setp-row'), txt = el('div', 'setp-txt', el('b', '', label)); if (about) txt.append(el('small', '', about)); r.append(txt);
+      const put = (v) => { S[k] = v; save.soon(); hooks.setting(k); };
+      if (kind === 'tool') {
+        const tool = k.slice(1), st = hooks.tool(tool, true);
+        if (typeof st === 'boolean') r.append(sw(st, () => { hooks.tool(tool); fill(); }, label));
+        else { const b = btn('setp-act', label, () => { hooks.tool(tool); fill(); }, typeof st === 'string' ? st : 'Go'); r.append(b); }
+      } else if (k === '@quality') {
+        const now = S.potato ? 'potato' : S.fast ? 'low' : 'high';
+        r.append(seg(kind, now, (v) => { S.fast = v !== 'high'; S.potato = v === 'potato'; save.soon(); hooks.setting('fast'); fill(); }, label));
+      } else if (Array.isArray(kind)) {
+        const [min, max, step, unit] = kind, show = (v) => unit === '%' ? Math.round(v * (max <= 1 ? 100 : 1)) + '%' : unit === 'x' ? v.toFixed(1) + 'x' : (step < 1 ? v.toFixed(1) : String(v));
+        const out = el('output', 'setp-val', show(S[k])), sl = el('input', 'setp-slide'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = S[k]; sl.setAttribute('aria-label', label);
+        const paint = () => sl.style.setProperty('--p', ((sl.value - min) / (max - min) * 100) + '%'); paint();
+        sl.addEventListener('input', () => { const v = Math.round(+sl.value * 100) / 100; out.textContent = show(v); paint(); if (k !== 'res' && k !== 'vfx') put(v); });
+        sl.addEventListener('change', () => { put(Math.round(+sl.value * 100) / 100); if (k === 'vol') sl.blur(); });
+        r.append(el('div', 'setp-slider', sl, out));
+      } else if (kind && typeof kind === 'object') {
+        r.append(seg(kind, S[k], (v) => { put(v); fill(); }, label));
+      } else r.append(sw(S[k], () => { put(!S[k]); fill(); }, label));
+      return r;
     }
-    const put = (v) => { S[k] = v; save.soon(); hooks.setting(k); if (k === 'menu') redraw(); else fill(); };
-    if (step) {
-      const v = S[k], go = (d) => put(Math.round(Math.max(min, Math.min(max, v + d * step)) * 100) / 100);
-      return el('div', 'row num', el('i', 'sq none'), el('span', '', label + ': ' + (k === 'vol' ? Math.round(v * 100) + '%' : step >= 1 ? v : v.toFixed(1))), btn('pm', 'Lower ' + label, () => go(-1), '-'), btn('pm', 'Raise ' + label, () => go(1), '+'));
+    function sw(on, fn, label) { const b = btn('setp-sw' + (on ? ' on' : ''), label, fn, el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!on)); return b; }
+    function seg(choices, now, fn, label) {
+      const g = el('div', 'setp-seg'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label);
+      for (const [name, v] of Object.entries(choices)) { const b = btn(v === now ? 'on' : '', name, () => fn(v), name); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === now)); g.append(b); }
+      return g;
     }
-    const b = btn('row act', label, () => put(!S[k]), el('i', S[k] ? 'sq on' : 'sq'), el('span', '', label)); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[k])); return b;
+    body.append(head, sub, list); panel.append(side, body); fill(); return panel;
   }
 
   // ---------- emote wheel ----------

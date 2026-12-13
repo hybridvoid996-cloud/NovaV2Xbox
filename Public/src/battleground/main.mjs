@@ -21,10 +21,10 @@ import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=1
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=8';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=3';
-import { createUI } from './ui.mjs?v=25';
+import { Save } from './save.mjs?v=4';
+import { createUI } from './ui.mjs?v=26';
 import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -66,9 +66,11 @@ await step(52, 'Building the arena');
 const map = buildMap(scene, low);
 
 function applyQuality() {
-  renderer.setPixelRatio(set.potato ? 0.42 : low ? 0.6 : Math.min(devicePixelRatio, 1.5));
-  camera.far = set.potato ? 800 : 1800; scene.fog.far = set.potato ? 760 : 1450;
-  sun.castShadow = !low;
+  renderer.setPixelRatio((set.potato ? 0.42 : low ? 0.6 : Math.min(devicePixelRatio, 1.5)) * set.res);
+  camera.far = (set.potato ? 800 : 1800) * set.far; scene.fog.far = (set.potato ? 760 : 1450) * set.far; scene.fog.near = 170 * Math.min(1, set.far + 0.2);
+  sun.castShadow = !low && set.shadows > 0;
+  const sz = set.shadows > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  map.leaves = set.leaves && !low; map.clouds = set.clouds;
   if (fx) { fx.low = low; fx.amt = set.vfx * (low ? 0.5 : 1); blood.low = low || set.vfx < 0.6; }
   scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
   resize();
@@ -82,7 +84,7 @@ addEventListener('resize', resize);
 
 // ---------- input ----------
 const keys = new Set(), keyOf = e => /^Digit[1-5]$/.test(e.code) ? e.code[5] : e.key.toLowerCase();
-let clickBuf = 0, camYaw = 0, camPitch = 0.3, camD = 17, camExtra = 0, dragging = false, lastX = 0, lastY = 0, slow = false;
+let clickBuf = 0, camYaw = 0, camPitch = 0.3, camD = set.zoom, camExtra = 0, dragging = false, lastX = 0, lastY = 0, slow = false;
 addEventListener('keydown', e => {
   if (!ui || e.target.tagName === 'INPUT') return;
   // main menu up: only Enter does anything (the menu's own buttons take care of the rest)
@@ -119,13 +121,13 @@ addEventListener('mousemove', e => {
   if (shiftLock) {
     if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = 0.7;
     camYaw -= e.movementX * 0.0034 * set.turn;
-    camPitch = Math.min(1.3, Math.max(-0.35, camPitch + e.movementY * 0.0028 * set.turn));
+    camPitch = Math.min(1.3, Math.max(-0.35, camPitch + e.movementY * 0.0028 * set.turn * (set.invY ? -1 : 1)));
     return;
   }
   if (!dragging) return;
   camHands = 0.7;
   camYaw -= (e.clientX - lastX) * 0.006 * set.turn;
-  camPitch = Math.min(1.3, Math.max(-0.35, camPitch + (e.clientY - lastY) * 0.005 * set.turn));
+  camPitch = Math.min(1.3, Math.max(-0.35, camPitch + (e.clientY - lastY) * 0.005 * set.turn * (set.invY ? -1 : 1)));
   lastX = e.clientX; lastY = e.clientY;
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -994,7 +996,7 @@ function openLobby() {
   if (ui && ui.open) ui.close(); keys.clear(); clickBuf = 0; lobbyT = 0; document.body.classList.add('lobby'); lobby.show();
 }
 function leaveLobby(play) {
-  document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = 17;
+  document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = set.zoom;
   if (play) { joined = true; online.start(); }
   else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
 }
@@ -1005,8 +1007,11 @@ function lobbyCam(dt) {
   const rx = Math.cos(a), rz = -Math.sin(a); camera.lookAt(P.x - rx * 3.6, P.y + 3.6, P.z - rz * 3.6); view.yaw = a;
   if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
 }
+let lastF = 0;
 function frame() {
   if (TIMER_LOOP) setTimeout(frame, 16); else requestAnimationFrame(frame);
+  // FPS limit: skip screen refreshes until it's time for the next frame
+  if (set.cap && !TIMER_LOOP) { const now = performance.now(); if (now - lastF < 1000 / set.cap - 1.5) return; lastF = now; }
   let dt = Math.min(clock.getDelta(), 0.05);
   const real = dt;
   if (slow) dt *= 0.25;
@@ -1074,7 +1079,8 @@ function frame() {
 // a setting changed in the menu
 function setting(k) {
   if (k === 'sound' || k === 'vol') { sfx.set(set.vol, !set.sound); if (k === 'vol' && me) say('hit', 0.8); }
-  if (k === 'fast' || k === 'potato' || k === 'vfx') { low = set.fast || set.potato; applyQuality(); }
+  if (k === 'zoom') camD = set.zoom;
+  if (k === 'fast' || k === 'potato' || k === 'vfx' || k === 'res' || k === 'shadows' || k === 'far' || k === 'leaves' || k === 'clouds') { low = set.fast || set.potato; applyQuality(); }
   if (k === 'blood') { blood.set(set.blood); if (!set.blood) for (const f of [me, ...dummies]) f.scars.noBlood(); }
   if (k === 'marks' && !set.marks) for (const f of [me, ...dummies]) f.scars.clear();
   if (k === 'shiftLock' && !set.shiftLock && shiftLock) setShiftLock(false);

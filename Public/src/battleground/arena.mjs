@@ -129,6 +129,7 @@ export function buildMap(scene, low) {
   const add = (geo, mat, y = 0, cast = false, recv = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = cast; m.receiveShadow = recv; group.add(m); return m; };
 
   const sky = buildSky(SUN_DIR, low); group.add(sky.mesh);
+  let leafPts = null, cloudsOn = true, cloudT = 0;      // settings: falling leaves, moving clouds
 
   // ---------- craters cut real holes through every ground layer ----------
   const holes = { value: Array.from({ length: HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
@@ -398,7 +399,7 @@ export function buildMap(scene, low) {
           vR = uT * 2.5 + h; vF = min(1.0, q.y * 0.4) * step(0.0, 1.0); vec4 m = viewMatrix * vec4(q, 1.0); gl_PointSize = clamp(260.0 / -m.z, 1.0, 16.0); gl_Position = projectionMatrix * m; }`,
       fragmentShader: `varying float vR; varying float vF; void main() { vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = mat2(c, -s, s, c) * p; p.y *= 1.6 + sin(vR * 1.7);
           if (abs(p.x) + abs(p.y) > 0.42) discard; gl_FragColor = vec4(mix(vec3(0.30, 0.47, 0.16), vec3(0.55, 0.60, 0.22), fract(vR * 0.1)), vF * 0.95); }` }));
-    pts.frustumCulled = false; group.add(pts);
+    pts.frustumCulled = false; group.add(pts); leafPts = pts;
   }
 
   // ---------- craters ----------
@@ -547,7 +548,7 @@ export function buildMap(scene, low) {
 
   return {
     group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR,
-    set dim(v) { sky.dim = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
+    set dim(v) { sky.dim = v; }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit
     rattle(pos, r) { for (const P of props) if (P.o.kind === 'fall') for (const it of P.items) { const d = Math.hypot(it.x - pos.x, it.z - pos.z); if (d < r) wobble(it, 0.07 * (1 - d / r)); } },
@@ -584,7 +585,7 @@ export function buildMap(scene, low) {
       const t = time.value;
       crystal.rotation.y += dt * 0.6; crystal.position.y = halo.position.y = TER.h + 29 + Math.sin(t * 1.4) * 0.9;
       halo.material.opacity = 0.4 + 0.1 * Math.sin(t * 2.1);
-      sky.update(t, focus);
+      if (cloudsOn) cloudT = t; sky.update(cloudT, focus);
       if (focus) { drift.uC.value.copy(focus); }
       for (const it of active) stepProp(it, dt);
       craters.forEach((c, i) => {

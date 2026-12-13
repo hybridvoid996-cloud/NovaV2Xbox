@@ -8,6 +8,7 @@ export const DEFAULTS = {
   fast: false, potato: false, vfx: 1, fps: false,
   menu: 8, fov: 70, camH: 0, turn: 1,
   ring: true, ringSize: 1, slX: 2, slY: 0,
+  res: 1, shadows: 2, cap: 0, far: 1, leaves: true, clouds: true, invY: false, zoom: 17,
 };
 const zero = () => ({ kos: 0, best: 0, streak: 0, dmg: 0, hits: 0, uppercuts: 0, slams: 0, slings: 0, dashHits: 0, clashes: 0, clashWins: 0, awakens: 0, moves: 0, emotes: 0, time: 0 });
 export const today = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
