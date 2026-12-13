@@ -28,7 +28,7 @@ import { Sound } from './sound.mjs?v=4';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=7';
-import { createUI } from './ui.mjs?v=96';
+import { createUI } from './ui.mjs?v=97';
 import { createLobby } from './lobby.mjs?v=2';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -299,7 +299,7 @@ function dress() {
 // pick somebody else to play. Not in the middle of a fight
 function pickFighter(who) {
   if (!FIGHTERS[who] || who === save.who) return false;
-  if (me.move || me.locked || clash || me.ko > 0 || me.down > 0 || me.awT > 0 || me.attack) { ui.toast('Not right now', me.awT > 0 ? 'Wait until your awakening is over' : 'Finish what you are doing first'); return false; }
+  if (me.move || me.locked || clash || me.ko > 0 || me.down > 0 || me.awT > 0 || me.attack || me.stun > 0 || me.hurtT > 0 || me.fightT > 0) { ui.toast('Not right now', me.awT > 0 ? 'Wait until your awakening is over' : me.fightT > 0 || me.stun > 0 || me.hurtT > 0 ? 'You are in a fight. Try again in ' + Math.max(1, Math.ceil(me.fightT || 0)) + 's' : 'Finish what you are doing first'); return false; }
   stopEmote(me); save.who = who; save.soon(); me.again = me.chain = null; me.combo = 0; me.wakes = 0; me.f.wild = false; for (const c of me.cds) c.fill(0); if (practicing()) setPractice(-1);
   dress(); fx.ring(me.pos, 9, 0.45, mainC(me)); fx.burst(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 16, 16, mainC(me), 5); mfx.blast(me.pos, 12, paleC(me)); say('charge', 0.7, isG(me) ? 0.7 : 1.1); if (isG(me)) ink.scraps(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 14, 18, 0.9); return true;
 }
@@ -394,14 +394,14 @@ function stepPlayer(dt) {
   // timers
   if (!(e.attack && e.attack.kind === 5 && clickBuf > 0)) clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;      // a click during the dash hit waits for it, so the combo always comes out after
   if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
-  e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; if (e.chain && !e.move && (e.chain.t -= dt) <= 0) { e.chain = null; e.cds[0][0] = e.cdMax[0][0] = moveCd(kitOf(e)[0].cd); } e.hurtT -= dt; e.stamWait -= dt;
+  e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; if (e.chain && !e.move && (e.chain.t -= dt) <= 0) { e.chain = null; e.cds[0][0] = e.cdMax[0][0] = moveCd(kitOf(e)[0].cd); } e.hurtT -= dt; e.stamWait -= dt; e.fightT = (e.fightT || 0) - dt; stepCombo(dt);
   if (e.stamWait <= 0) e.stam = Math.min(STAM.max, e.stam + STAM.regen * dt);
   if (e.awT > 0) {                        // awakened: never out of breath, slowly heals, burns the bar down
     if (!waking(e.move)) e.awT -= dt; e.stam = STAM.max; if (!(e.ko > 0)) e.hp = Math.min(100, e.hp + AWAKEN.heal * dt);
     e.aw = Math.max(0, e.awT / (e.gal ? GALAXY_TIME : AWAKEN.time) * AWAKEN.max); if (e.awT <= 0 || e.ko > 0) sleepAgain(e);
   }
   if (e.galReady > 0 && !waking(e.move) && (e.galReady -= dt) <= 0) { e.galReady = 0; if (e === me) ui.toast('Galaxy faded', 'Death Mark them, then Sky Eater the same one'); }
-  if (held && set.holdPunch && clickBuf < 0.05) clickBuf = 0.05;                  // holding click keeps the combo going
+  if (held && set.holdPunch && clickBuf < 0.05 && !(e.stun > 0)) clickBuf = 0.05;                  // holding click keeps the combo going
   if (set.autoRun) sprint = keys.has('w') || keys.has('arrowup');
   if (e.ko > 0 && !e.locked) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.tumble = e.spinX = e.stun = 0; e.vel.set(0, 0, 0); spot(e); e.guard = online.on ? 2.5 : 0; e.scars.clear(); } }
   if (e.emote) {
@@ -471,7 +471,7 @@ function stepPlayer(dt) {
       return;
     }
   }
-  const block = keys.has('f') && !e.attack && e.dashT <= 0;
+  const block = keys.has('f') && !e.attack && e.dashT <= 0 && !(e.stun > 0);      // no putting your guard up while you're still rocked
   if (e.comboT <= 0 && !e.attack && e.grounded) e.combo = 0;
 
   // dash
@@ -617,6 +617,18 @@ function stepPlayer(dt) {
 
 const bloodDir = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
 function spiritOut(p, by) { const q = new THREE.Vector3(p.x, p.y + 3, p.z); if (isG(by)) { ink.scraps(q, 22, 26, 1.1); ink.spears(p, 8, 0.45); brt.spark(q, 8, 0.28, [0x1a0004, 0xe8101e, 0xffffff]); mfx.spin.wave(q, UPV, 1.5, 10, 0.5, 0xff1e2c); return; } if (isGale(by)) { awk.star(q, 8, 0.32, 0xffffff); mfx.spin.wave(q, UPV, 1.5, 10, 0.5, 0x8fe9ff); mfx.spin.wave(q, UPV, 1, 7, 0.45, 0xffffff, { wait: 0.06 }); brt.spark(q, 6, 0.26, [0x0b3550, 0x5fd8ff, 0xffffff]); return; } if (isEmber(by)) { brt.ball(q, 4, 0.6); brt.spark(q, 7, 0.28, [0x5a1000, 0xff7a1c, 0xfff1c8]); mfx.spin.wave(q, UPV, 1.5, 10, 0.5, 0xffc14a); awk.billow(p, 6, 2, 8, 3, 1.1, 3, 3, 0.7); return; } mfx.spirit(q, new THREE.Vector3(p.x, p.y + 15, p.z), 1, 4, 13, moveCtx.camRight({ x: Math.sin(me.yaw), z: Math.cos(me.yaw) })); awk.star(q, 8, 0.32); mfx.spin.wave(q, new THREE.Vector3(0, 1, 0), 1.5, 10, 0.5, 0x9a4dff); }
+// You can't swap fighters for this long after you hit someone or get hit
+const FIGHT_TAG = 6;
+// How long a hit from another player stuns you. Long enough that the next punch of their combo lands before you can move again
+const STUN = { light: 0.65, big: 0.8 };
+// your hits on the same person, one after another: the counter on the right
+const comboEl = (() => { const el = document.createElement('div'); el.className = 'combo'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<b></b><small>HITS</small>'; document.body.appendChild(el); return el; })();
+let comboN = 0, comboT = 0, comboOn = null;
+function comboHit(d) {
+  comboN = comboOn === d && comboT > 0 ? comboN + 1 : 1; comboOn = d; comboT = 1.4;
+  if (comboN < 2) return; const b = comboEl.firstChild; b.textContent = comboN; comboEl.classList.add('on'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+}
+function stepCombo(dt) { if (comboT > 0 && (comboT -= dt) <= 0) { comboN = 0; comboOn = null; comboEl.classList.remove('on'); } }
 function damage(d, dmg, big) {
   // another player's health belongs to them: show the hit now, their game has the last word
   const real = Math.min(d.hp, dmg); d.hp = Math.max(d.remote || (d !== me && practicing() && PRACTICE[practice][2] >= 0 && !(me.move && me.move.kind === 'fin')) ? 1 : 0, d.hp - dmg); if (d.remote) d.hpT = 0.9;
@@ -625,6 +637,8 @@ function damage(d, dmg, big) {
   fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, (w => isG(w) ? (big ? 0xff1e2c : 0xffc2bd) : isGale(w) ? (big ? 0x5fd8ff : 0xe6fbff) : isEmber(w) ? (big ? 0xff7a1c : 0xffc14a) : big ? PURPLE : PALE)(d === me || d.remote ? d.lastHitBy : me));
   // blood flies away from whoever hit them, and marks show up on the side that got hit
   const by = d === me || d.remote ? d.lastHitBy : me;
+  if (by === me && d !== me) comboHit(d);
+  if ((by === me && d !== me) || d === me) me.fightT = FIGHT_TAG;
   if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
   if (d === me) charge(me, real * AWAKEN.hurt);
   if (by) {
@@ -694,7 +708,7 @@ function hitDummy(d, P, finisher, own = true) {
   if (P.fling) { d.down = P.fling; d.tumble = 1; d.brace = undefined; d.lastHitBy = me; fx.ring(d.pos, 9, 0.35, PALE); fx.cracks(d.pos, 0.6); fx.debris(d.pos, 8, 0.7); }
   fx.big.spark(v3.copy(d.pos).setY(d.pos.y + H * 0.62).addScaledVector(tmp, -0.9), finisher ? 6 : 3.2);
   d.yaw = Math.atan2(-tmp.x, -tmp.z);
-  if (d.remote) online.hit(d, { d: dmg, x: +tmp.x.toFixed(2), z: +tmp.z.toFixed(2), p: P.push, l: P.lift || 0, w: P.fling || 0, b: finisher ? 1 : 0 });
+  if (d.remote) { if (!(d.block && !finisher && d.f && Math.cos(d.yaw - d.vyaw) > 0.1)) (me.landed || (me.landed = new Map())).set(d, online.net ? online.net.now() : Date.now()); online.hit(d, { d: dmg, x: +tmp.x.toFixed(2), z: +tmp.z.toFixed(2), p: P.push, l: P.lift || 0, w: P.fling || 0, b: finisher ? 1 : 0 }); }
   if (d.remote && d.block && !finisher && d.f && Math.cos(d.yaw - d.vyaw) > 0.1) { popup('Blocked', v3.copy(d.pos).setY(d.pos.y + 5.4), false); d.hurtT = 0; return; }
   damage(d, dmg, finisher);
   // light hits hold just the two fighters for a moment; only finishers stop the whole game
@@ -747,10 +761,14 @@ function hurtMe(by, h) {
   if (me.ko > 0 || (me.down > 0 && !lying(me)) || me.guard > 0 || me.locked || me.move || gap > 17) return;
   if (lying(me)) { me.brace = undefined; me.tumble = 0; me.down = 0; me.lie = 0; me.spinX = 0; me.vel.y = 14; me.grounded = false; me.pos.y += 0.1; if (me.f.rag) me.f.rag.stop(); }
   let x = n(h.x, -1, 1), z = n(h.z, -1, 1); const l = Math.hypot(x, z) || 1; x /= l; z /= l; let dmg = Math.round(n(h.d, 0, 13));
+  // both swung at once: the punch that landed first wins on both screens, and the other one never happened.
+  // (If yours landed first, they were already stunned when they swung.) Same moment exactly: the lower id wins, like grabs do
+  const mine = me.landed && me.landed.get(by), at = +h.at || 0, id = online && online.net ? online.net.id : '';
+  if (mine && at && at - mine >= 0 && at - mine <= STUN.light * 1000 && (at > mine || String(id) < String(by.id))) { fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2, 0xffffff); return; }
   if (me.emote) stopEmote(me); me.lastHitBy = by; me.stanceT = 1.4;
   if (me.block && !big && Math.cos(Math.atan2(-x, -z) - me.yaw) > 0.1) { me.vel.x += x * 4; me.vel.z += z * 4; say('hit', 0.45, 0.7); popup('Blocked', v3.copy(me.pos).setY(me.pos.y + 5.4), false); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2.4, 0xffffff); return; }
   if (me.attack) { trail.stop(); me.attack = null; } me.combo = 0; me.dashT = 0; me.hold = big ? 0 : 0.055;
-  const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : 0.35; me.stun = big ? 0.5 : 0.3;
+  const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : 0.35; me.stun = big ? STUN.big : STUN.light;
   if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; me.brace = undefined; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
   say(big ? 'heavy' : 'hit', big ? 1 : 0.8); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), big ? 6 : 3.2); damage(me, dmg, big); shake = Math.max(shake, big ? 0.5 : 0.14);
 }

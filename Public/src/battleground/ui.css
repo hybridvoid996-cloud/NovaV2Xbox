@@ -268,3 +268,13 @@ body:has(#prac:not([hidden])) .toasts{top:134px}
 #menus .setp button:focus-visible,#menus .setp input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @keyframes setIn{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media (max-width:640px){#menus .setp{grid-template-columns:1fr;grid-template-rows:auto 1fr}#menus .setp-tabs{flex-direction:row;overflow:auto;padding:8px}#menus .setp-reset{margin:0}#menus .setp-slider{width:150px}#menus .setp-find{width:120px}}
+
+/* ---------- combo counter ---------- */
+.combo{position:fixed;right:7vw;top:36%;z-index:2;display:grid;justify-items:center;color:#fff;font-family:"Nova Inter",system-ui,"Segoe UI",sans-serif;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.55);pointer-events:none;visibility:hidden}
+.combo.on{visibility:visible}
+.combo b{font-size:44px;font-weight:900;line-height:1}
+.combo b.bump{animation:cpop .16s ease-out}
+.combo small{font-size:12px;font-weight:800;letter-spacing:.16em;color:#dcdde4}
+@keyframes cpop{from{transform:scale(1.4)}to{transform:scale(1)}}
+.shot .combo{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.combo b.bump{animation:none}}
