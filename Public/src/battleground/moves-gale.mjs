@@ -246,7 +246,8 @@ function stepHook(m, a, dt, ctx, once) {
 // ---------- awakening: Serious Gale ----------
 // The wind goes still around him. Seen from behind, he turns his head over his shoulder and his eyes catch the light.
 // Black: one brush paints his mark, a ring of wind with a slash through it. Black again, his fist, close, squeezing,
-// lines rushing off it and two glints running over the knuckles. Then all the air he's been holding in goes out at once.
+// lines rushing off it and two glints running over the knuckles. The air he's been holding goes out at once, then pours back
+// into his fist, and he throws one punch: a white frame, and a tunnel of wind rips a trench straight across the arena.
 // the fist for the close-up: our fighters have no fingers, so this one is built for the shot. Knuckles face +z
 let FIST = null;
 function fistModel(ctx) {
@@ -264,7 +265,7 @@ const dressFist = (F, a) => { const ms = a.f.mats || []; if (ms[0]) F.skin.color
 const glance = (k, sd) => (P) => { bow(0.3)(P); P.torso.y = lerp(-0.35, 0.12, k) * sd; P.head.y = lerp(-1.05, 0.3, k) * sd; P.head.x = lerp(0.35, -0.05, k); P.armR.x = -0.25 * k; P.armR.b = 0.9 * k; P.armR.z = -0.1; };
 function stepFocus(m, a, dt, ctx, once) {
   const { fx, mfx, awk, brt, H } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), W = mfx.spin, sd = m.side || 1, g = m.g, at = around(m, m.a0, g), low = awk.low;
-  const T1 = 0.9, T2 = 2.25, T3 = 3.65, T4 = 5.05, T5 = 6.5, TE = 7.0;
+  const T1 = 0.9, T2 = 2.25, T3 = 3.65, T4 = 5.05, TP = 6.55, TE = 9.5;
   A.copy(m.a0); a.yaw = m.yaw; a.spinX = 0;
   if (once('in')) {
     ctx.hud(false); ctx.say('charge', 1, 0.6); fx.ring(A, 12, 0.5, SKY);
@@ -306,18 +307,60 @@ function stepFocus(m, a, dt, ctx, once) {
     if (u > 0.82 && once('tight')) { ctx.say('heavy', 0.7, 1.2); ctx.shake(0.5); W.wave(F.g.localToWorld(V(0, 0, 1.6)), fw, 0.4, 3, 0.22, WHITE, { thick: 0.16 }); brt.spark(F.g.localToWorld(V(0, 0.3, 1.6)), 2.2, 0.15, STAR); }
     film(ctx, m, 'fist', cam, P.clone().add(V(0, 0.1, 0)), lerp(40, 33, q), 0, -0.09 * sd); return false;
   }
-  if (once('burst')) {                         // and out it all goes
+  if (once('burst')) {                         // out it all goes, and the air starts pouring back in to his fist
     ctx.unpaint(); if (FIST) FIST.g.visible = false; ctx.awake(); const p = at(0), c = V(A.x, g + 3, A.z);
-    mfx.blast(p, 26, WHITE); mfx.shock(p, 62, 0.8, SKY); mfx.shock(p, 40, 0.6, WHITE); awk.dome(c, 14, 0.5, ICE); awk.column(p, 4.5, 90, 0.7, WHITE); awk.billow(p, 12, 4, 26, 5, 1.2, 5, 4);
-    fx.cracks(p, 1.8); awk.rocks(p, 14, 30, 0.7); awk.plates(p, 6, 0.7, 2.5); fx.big.dust(p, 14, 5, 22, 5); for (let i = 0; i < 4; i++) W.wave(c, UP, 2 + i, 22 + i * 9, 0.55, i % 2 ? SKY : WHITE, { wait: i * 0.09, thick: 0.32 });
-    mfx.gale(a.f.spin, T5 - T4, 14, ICE); ctx.slam(V(p.x, 0, p.z), 9, 1.4); ctx.flash(0.8); ctx.shake(2); ctx.hitstop(0.12); ctx.say('slam', 1, 0.7);
-    for (const d of near(ctx, a, A, 40)) { const v = toward(A, d.pos); fling(a, d, v, 46, 18, 1.6, ctx); }
+    mfx.blast(p, 22, WHITE); mfx.shock(p, 50, 0.7, SKY); awk.dome(c, 12, 0.45, ICE); awk.column(p, 4, 80, 0.6, WHITE);
+    fx.cracks(p, 1.6); awk.rocks(p, 10, 26, 0.6); fx.big.dust(p, 12, 5, 20, 5); for (let i = 0; i < 3; i++) W.wave(c, UP, 2 + i, 20 + i * 8, 0.5, i % 2 ? SKY : WHITE, { wait: i * 0.09, thick: 0.3 });
+    mfx.gale(a.f.spin, 0.7, 14, ICE); ctx.slam(V(p.x, 0, p.z), 8, 1.2); ctx.flash(0.6); ctx.shake(1.6); ctx.hitstop(0.1); ctx.say('slam', 1, 0.7);
+    for (const d of near(ctx, a, A, 8)) { const v = toward(A, d.pos); fling(a, d, v, 30, 12, 1.2, ctx); }
   }
-  const u = seg(t, T4, TE); ctx.dim(0.3 * (1 - u));
   if (t < T4 + 0.06) ctx.back(2, V(A.x, g + 3, A.z), 60);
-  a.override = blend(blend(clench(1), wide(1.1), snap(c01(u * 5))), REST, ease(seg(t, T5 - 0.4, T5 + 0.2)));
-  if (tk(m, 'au', 0.3) && t < T5) W.wave(V(A.x, g + 0.4, A.z), UP, 2, 12, 0.45, m._au % 2 ? SKY : WHITE, { thick: 0.2 });
-  if (t < T5) film(ctx, m, 'out', at(lerp(15, 26, out(u * 1.4)), lerp(3.5, 8, out(u * 1.4)), 10 * sd), at(0, lerp(4, 5, u)), lerp(70, 62, u), 0, 0);
+  const fist = () => { const h = V(); a.f.hand.R.getWorldPosition(h); return h; };
+  if (t < TP) {                                // the fist comes back. Wind pulled in from everywhere, the floor breaking up under him
+    const u = seg(t, T4, TP); m.aura = u < 0.3 ? undefined : 0.6; a.override = blend(blend(clench(1), wide(1.1), snap(c01(u * 8))), load(1.2, 0.03 * Math.sin(t * 50) * u), ease(seg(u, 0.25, 0.6)));
+    const h = fist();
+    if (u > 0.25 && tk(m, 'in', low ? 0.04 : 0.016)) { const w = V(rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1)).normalize(); awk.streak(h.clone().addScaledVector(w, rnd(7, 14)), w.clone().negate(), rnd(4, 8), 0.28, 0.14, m._in % 3 ? WHITE : SKY); }
+    if (u > 0.25 && tk(m, 'pl', low ? 0.1 : 0.05)) { const w = m.yaw + Math.PI / 2 * sd * -1 + rnd(-1.6, 1.6), r = rnd(12, 18); awk.puff(A.x + Math.sin(w) * r, g + rnd(0.3, 2), A.z + Math.cos(w) * r, -Math.sin(w) * 24, rnd(0, 2), -Math.cos(w) * 24, 0.4, 1.1, 0.5, 5, 0.45, 1); }
+    if (u > 0.4 && once('crk')) { fx.cracks(A, 1.2); ctx.say('charge', 1, 0.75); awk.plates(A, 4, 0.5, 2); }
+    if (u > 0.75 && once('hush')) { ctx.slowmo(0.35, 0.4); ctx.say('heavy', 0.6, 1.4); }
+    ctx.dim(0.15 + 0.4 * seg(u, 0.3, 1)); ctx.shake(0.05 + 0.4 * u * u);
+    if (u < 0.3) film(ctx, m, 'out', at(lerp(15, 20, out(u * 3)), lerp(3.5, 6, out(u * 3)), 10 * sd), at(0, 4.2), 68, 0, 0);
+    else film(ctx, m, 'pull', at(lerp(-1, -2, u), 3.6, lerp(11, 9.5, u) * sd), at(2.5, 3.2), lerp(54, 46, ease(seg(u, 0.3, 1))), 0, -0.04 * sd);
+    return false;
+  }
+  // the punch. one white frame, and a tunnel of wind tears straight across the arena, ripping the floor up as it goes
+  const e = t - TP, L = 150, D = L * out(Math.min(1, e / 1.5)), p0 = V(A.x, g + 3.2, A.z).addScaledVector(f, 2); m.aura = 0.5;
+  if (once('punch')) {
+    ctx.dim(0); ctx.trail(a, 'armR', 2.6, WHITE); ctx.impact(); ctx.grade(4, 1, 60, { snap: true, p: 1 }); ctx.hitstop(0.16); ctx.flash(0.9); ctx.shake(3); ctx.slowmo(0.45, 0.4);
+    thud(ctx, p0, f, 4); gust(ctx, p0, f, 70, 4); awk.tunnel(p0, m.yaw, L + 10, 9, 1.4, WHITE); mfx.slash(p0, m.yaw, 18, 0.05, 0.5, WHITE); awk.star(p0, 16, 0.4, WHITE); fx.big.impact(p0, 24, 0.6, WHITE);
+    for (let i = 0; i < 8; i++) W.wave(p0.clone().addScaledVector(f, 4 + i * 16), f, 3, 16 - i, 0.5, i % 2 ? SKY : WHITE, { wait: i * 0.05, thick: 0.3 });
+    awk.streak(V(A.x, g + 46, A.z).addScaledVector(f, 110), f, 220, 3, 1.6, WHITE); awk.streak(V(A.x, g + 44, A.z).addScaledVector(f, 110), f, 200, 1.4, 1.4, SKY);
+    ctx.brt.clouds(V(A.x, g + 120, A.z).addScaledVector(f, 90), 120, 3.5);
+    mfx.shock(A, 40, 0.6, WHITE); fx.big.dust(A, 14, 5, 24, 5); awk.billow(A, 10, 5, 26, 5, 1.2, 5, 4); ctx.slam(V(A.x, 0, A.z), 8, 1.4);
+    ctx.say('slam', 1, 0.55); ctx.say('heavy', 1, 0.6); ctx.say('dash', 1, 0.5);
+  }
+  if (e > 0.18 && once('clear')) ctx.grade(0, 0, 60, { snap: true });
+  if (e < 1.6 && D > 4 && tk(m, 'tr', low ? 0.1 : 0.05)) {     // the trench it digs, running away from him
+    const q = V(A.x, g, A.z).addScaledVector(f, D), w = 4 + D * 0.06; q.y = ctx.ground(q.x, q.z);
+    fx.cracks(q, 1.9); awk.rocks(q, low ? 4 : 8, 30, 0.7); for (const sg of [-1, 1]) fx.big.dust(q.clone().addScaledVector(s, sg * w), 3, 3, 12, 4.5);
+    if (m._tr % 2 === 0) { awk.plates(q, 5, 0.7, 2.6); ctx.slam(V(q.x, 0, q.z), 7, 1.2); }
+    if (tk(m, 'tw', 0.1)) W.wave(V(q.x, g + 3, q.z), f, 2, 10, 0.35, WHITE, { thick: 0.24 });
+  }
+  if (!m.got) m.got = new Set();
+  for (const d of ctx.others) {                // everyone it reaches, once, goes with it
+    if (d === a || m.got.has(d) || !open(d, null)) continue;
+    const vx = d.pos.x - A.x, vz = d.pos.z - A.z, along = vx * f.x + vz * f.z, lat = Math.abs(vx * s.x + vz * s.z);
+    if (along < -2 || along > D + 3 || lat > 7 + along * 0.15 || Math.abs(d.pos.y - A.y) > 14) continue;
+    m.got.add(d); ctx.hit(d, 18, true, a); thud(ctx, chest(d), f, 2, { stop: 0 }); fling(a, d, f, 110, 26, 2.6, ctx);
+  }
+  if (e > 0.5 && once('end')) ctx.trailEnd();
+  a.override = blend(punch(1.1), REST, ease(seg(t, TE - 0.7, TE - 0.1)));
+  if (e < 0.3) film(ctx, m, 'hit', at(1.5, 3.2, 9 * sd), at(8, 3.2), 64, 0, 0.03 * sd);
+  else if (e < 1.55) film(ctx, m, 'chase', at(Math.max(4, D - 26), 10, 16 * sd), at(D + 8, 2), 64, 0.15, 0);
+  else if (t < TE - 0.3) {                    // him, from low in front, arm still out, the wind still tearing past him
+    if (tk(m, 'wp', low ? 0.06 : 0.03)) awk.streak(V(A.x, g + rnd(0.5, 6), A.z).addScaledVector(f, rnd(2, 10)).addScaledVector(s, rnd(-4, 4)), f, rnd(6, 12), 0.2, 0.2, m._wp % 2 ? WHITE : SKY);
+    film(ctx, m, 'hero', at(9, 1.8, 10 * sd), at(0.5, lerp(3.2, 3.5, seg(t, TP + 1.55, TE))), lerp(52, 46, seg(t, TP + 1.55, TE)), 0.2, 0.04 * sd);
+  }
   else { if (once('back')) ctx.hud(true); ctx.cine(null); }
   if (t < TE) return false;
   finish(a, m); return true;
