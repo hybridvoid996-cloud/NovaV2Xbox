@@ -78,7 +78,7 @@ function gloves(f) {
 }
 
 // Each fighter's own outfit: their shirt and trouser colours (set in setFighter) plus a few pieces only they wear.
-//   Dragon Slayer   a violet sash across the chest, a scaled plate on the left shoulder, wrist bands with a purple glow
+//   Dragon Slayer   dragon scales on his chest, a dragon head on his left shoulder, spines, small horns and claws
 //   Monster Garoku  a torn crimson wrap round the waist, bandages on his forearms, black spikes on the right shoulder
 //   Gale Fist       a sky blue headband with two tails, white hand wraps, a blue belt tied at the side
 //   Ember Core      a furnace plate on his chest with a glowing core, a metal belt with a hot buckle (plus his gloves and vents)
@@ -94,11 +94,32 @@ function outfit(f) {
   };
   const box = (who, joint, sx, sy, sz, p, mat, rot) => put(who, joint, new THREE.BoxGeometry(sx, sy, sz), p, mat, rot);
   const belt = (who, mat) => box(who, 'torso', tw * 1.06, 0.32, td * 1.12, [tx, waist, tz], mat);
-  // Dragon Slayer
-  { const V1 = L(0x3b2a63), D = L(0x15121d), G = B(0x9b6bff);
-    box('dragon', 'torso', 0.32, th * 1.2, td * 1.1, [tx, (T.min.y + T.max.y) / 2 + 0.05, tz], V1, [0, 0, 0.72]); belt('dragon', D); box('dragon', 'torso', 0.34, 0.24, 0.06, [tx, waist, T.max.z + td * 0.07], G);
-    const a = arm('L'); for (let i = 0; i < 3; i++) box('dragon', 'armL', a.w * 1.38 - i * 0.14, 0.2, a.d * 1.38 - i * 0.12, [a.x, a.y1 - 0.12 - i * 0.22, a.z], V1); box('dragon', 'armL', a.w * 1.1, 0.06, 0.05, [a.x, a.y1 - 0.58, a.z + a.d * 0.66], G);
-    for (const k of ['L', 'R']) { const b = arm(k); box('dragon', 'arm' + k, b.w * 1.16, 0.24, b.d * 1.16, [b.x, b.y0 + 0.78, b.z], D); box('dragon', 'arm' + k, b.w * 0.8, 0.06, 0.05, [b.x, b.y0 + 0.78, b.z + b.d * 0.6], G); } }
+  // Dragon Slayer: dressed like a dragon but still a person. Scale armour on the chest, a dragon's head on his left shoulder,
+  // a ridge of spines down his back and up the back of his head, two small horns swept back, claws over his knuckles
+  { const V1 = L(0x3b2a63), V2 = L(0x52398c), D = L(0x15121d), H = L(0x241a38), Cl = L(0xd9ccff), G = B(0x9b6bff), E = B(0xe6dcff), hw = Hd.max.x - Hd.min.x, hd = Hd.max.z - Hd.min.z;
+    const cone = (j, r, h, p, mat, rot) => put('dragon', j, new THREE.ConeGeometry(r, h, 5), p, mat, rot);
+    // scales: rows of diamonds over the chest, each row tucked under the one above
+    for (let r = 0; r < 4; r++) { const n = r % 2 ? 3 : 4; for (let c = 0; c < n; c++) box('dragon', 'torso', tw * 0.17, tw * 0.17, 0.07, [tx + (c - (n - 1) / 2) * tw * 0.23, T.max.y - th * 0.16 - r * th * 0.16, T.max.z + 0.05 - r * 0.004], r % 2 ? V2 : V1, [0.18, 0, Math.PI / 4]); }
+    belt('dragon', D); box('dragon', 'torso', 0.34, 0.24, 0.06, [tx, waist, T.max.z + td * 0.07], G);
+    // spines down the back, biggest at the shoulders
+    for (let i = 0; i < 5; i++) { const s = 1 - i * 0.15; cone('torso', 0.17 * s, 0.85 * s, [tx, T.max.y - th * 0.02 - i * th * 0.2, T.min.z - 0.1 * s], H, [-0.6, 0, 0]); }
+    // and up the back of the head, plus two small horns swept back
+    for (let i = 0; i < 3; i++) cone('head', 0.12 - i * 0.02, 0.55 - i * 0.1, [0, Hd.max.y - 0.05 - i * 0.34, Hd.min.z - 0.04], H, [-0.75, 0, 0]);
+    for (const s of [-1, 1]) cone('head', 0.12, 0.8, [s * hw * 0.4, Hd.max.y + 0.05, Hd.min.z + hd * 0.35], H, [-0.95, 0, s * 0.5]);
+    // the dragon's head on his left shoulder: skull, snout, open jaw with teeth, horns and glowing eyes
+    { const a = arm('L'), y = a.y1 + 0.02, z = a.z, x = a.x;
+      box('dragon', 'armL', a.w * 1.32, 0.42, a.d * 1.25, [x, y, z], V1);
+      box('dragon', 'armL', a.w * 0.72, 0.24, 0.5, [x, y + 0.04, z + a.d * 0.62 + 0.22], V2);
+      box('dragon', 'armL', a.w * 0.62, 0.1, 0.44, [x, y - 0.2, z + a.d * 0.6 + 0.18], H, [0.35, 0, 0]);
+      for (const s of [-1, 1]) { cone('armL', 0.04, 0.14, [x + s * a.w * 0.22, y - 0.1, z + a.d * 0.62 + 0.4], Cl, [Math.PI, 0, 0]); box('dragon', 'armL', 0.15, 0.09, 0.04, [x + s * a.w * 0.36, y + 0.12, z + a.d * 0.64], E); cone('armL', 0.11, 0.7, [x + s * a.w * 0.36, y + 0.38, z - a.d * 0.25], H, [-0.7, 0, s * 0.35]); }
+      for (let i = 0; i < 3; i++) box('dragon', 'armL', a.w * 1.18 - i * 0.12, 0.17, a.d * 1.18 - i * 0.1, [x, y - 0.36 - i * 0.2, z], i % 2 ? V2 : V1);
+    }
+    // a scale plate on the right shoulder so it doesn't look bare
+    { const a = arm('R'); box('dragon', 'armR', a.w * 1.28, 0.3, a.d * 1.22, [a.x, a.y1 - 0.02, a.z], V1); cone('armR', 0.09, 0.4, [a.x, a.y1 + 0.2, a.z - a.d * 0.2], H, [-0.9, 0, 0]); }
+    // wrist bands and three claws over each fist
+    for (const k of ['L', 'R']) { const b = arm(k); box('dragon', 'arm' + k, b.w * 1.16, 0.24, b.d * 1.16, [b.x, b.y0 + 0.78, b.z], D); box('dragon', 'arm' + k, b.w * 0.8, 0.06, 0.05, [b.x, b.y0 + 0.78, b.z + b.d * 0.6], G);
+      for (let i = 0; i < 3; i++) cone('arm' + k, 0.075, 0.58, [b.x + (i - 1) * b.w * 0.3, b.y0 + 0.08, b.z + b.d * 0.62], Cl, [2.45, 0, 0]); }
+  }
   // Monster Garoku
   { const R = L(0x8e1520), W1 = L(0xcfc6b8), K = L(0x0d090b);
     box('garoku', 'torso', tw * 1.07, 0.38, td * 1.13, [tx, waist + 0.04, tz], R); box('garoku', 'torso', 0.44, 0.95, 0.06, [tx - 0.32, T.min.y - 0.3, T.max.z + 0.06], R, [0.08, 0, 0.1]); box('garoku', 'torso', 0.34, 0.7, 0.06, [tx + 0.16, T.min.y - 0.2, T.max.z + 0.06], R, [0.1, 0, -0.14]);
