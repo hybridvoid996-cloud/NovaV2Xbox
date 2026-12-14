@@ -274,4 +274,6 @@ const garoku = {
 const gale = { ...brawler, name: 'Gale Fist', glow: 0x8fe9ff };
 // Ember Core moves like one too
 const ember = { ...brawler, name: 'Ember Core', glow: 0xff7a1c };
-export const STYLES = { dragon, garoku, brawler, gale, ember };
+// Riftbound too, calm and light
+const rift = { ...brawler, name: 'Riftbound', glow: 0x8a5cff };
+export const STYLES = { dragon, garoku, brawler, gale, ember, rift };

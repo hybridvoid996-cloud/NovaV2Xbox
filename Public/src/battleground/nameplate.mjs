@@ -17,10 +17,10 @@ const P = (d) => new Path2D(d), HEAD = {
 
 export class NamePlate {
   constructor(canvas, name, who = 'dragon') {
-    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = this.red || this.blue || this.fire ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
+    this.heads = this.red || this.blue || this.fire || this.rift ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -31,11 +31,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -47,7 +47,7 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else this.draw(slow);
+    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else this.draw(slow);
   }
   // Galaxy Garoku: the name in starlight, on a patch of night sky, with stars that twinkle and lines that join them
   galaxy(on) {
@@ -61,6 +61,21 @@ export class NamePlate {
       if (!l.a) continue; const lit = Math.min(1, hot * (0.4 + 0.35 * Math.sin(t * 6 - i * 0.6)));
       g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2 + Math.sin(t * 2.4 - i * 0.5) * 0.8, H / 2 + 3 + Math.sin(t * 1.7 - i * 0.6) * 1); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
+  }
+  // Riftbound: a thin purple ring behind the word that turns slowly, and a blue orb and a red orb chasing each other
+  // round the name, passing behind it at the top and in front of it at the bottom. Faster and brighter when he's fighting
+  drawRift() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, cx = W / 2, cy = H / 2 + 3, rx = this.len / 2 + 22, ry = 24;
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H);
+    const bg = g.createRadialGradient(cx, cy, 4, cx, cy, rx); bg.addColorStop(0, 'rgba(70,30,160,' + (0.35 + 0.25 * hot) + ')'); bg.addColorStop(1, 'rgba(20,8,60,0)'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.lineWidth = 1.6; g.strokeStyle = 'rgba(170,120,255,' + (0.35 + 0.35 * hot) + ')'; g.setLineDash([18, 10]); g.lineDashOffset = -t * 30; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+    const orbsAt = (front) => { for (const [i, c] of [[0, '#2f86ff'], [1, '#ff2238']]) { const w = t * (1.2 + 1.4 * hot) + i * Math.PI, s = Math.sin(w); if ((s > 0) !== front) continue; const x = cx + Math.cos(w) * rx, y = cy + s * ry, r = 5 + 2 * s; const q = g.createRadialGradient(x, y, 0, x, y, r * 2.4); q.addColorStop(0, '#ffffff'); q.addColorStop(0.3, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 2.4, 0, TAU); g.fill(); for (let k = 1; k < 6; k++) { const v = w - k * 0.09; g.fillStyle = c; g.globalAlpha = 0.25 * (1 - k / 6); g.beginPath(); g.arc(cx + Math.cos(v) * rx, cy + Math.sin(v) * ry, r * (1 - k / 8), 0, TAU); g.fill(); } g.globalAlpha = 1; } };
+    orbsAt(false);
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const lit = Math.min(1, 0.15 + hot * (0.4 + 0.35 * Math.sin(t * 5 - i * 0.7)));
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2, cy + Math.sin(t * 2 - i * 0.5) * 1.2); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); orbsAt(true);
   }
   // Ember Core: the name on a slab of cooling lava with glowing cracks in it, a row of flames licking up behind the letters,
   // embers drifting off the top and a white-hot flash running along the word now and then. All of it burns harder when he's fighting

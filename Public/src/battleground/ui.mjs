@@ -1,9 +1,9 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=8';
-import { Thumbs } from './thumbs.mjs?v=6';
-import { FIGHTERS } from './dragon-slayer.mjs?v=33';
-import { KITS } from './moves.mjs?v=125';
+import { DEFAULTS, dailySet } from './save.mjs?v=9';
+import { Thumbs } from './thumbs.mjs?v=7';
+import { FIGHTERS } from './dragon-slayer.mjs?v=35';
+import { KITS } from './moves.mjs?v=128';
 
 // names typed by players only ever go in as plain text, never as HTML
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; for (const k of kids) if (k != null) n.append(k); return n; };
@@ -136,8 +136,9 @@ export function createUI({ save, renderer, parts, hooks }) {
     fighters() {
       const d = el('div', 'drop');
       for (const F of Object.values(FIGHTERS)) {
+        if (F.admin && !(hooks.admin && hooks.admin())) continue;      // admin-only fighters stay hidden from everyone else
         const im = el('img'), on = save.who === F.id; im.src = F.img; im.alt = '';
-        const b = btn('row fighter ' + F.id + (on ? ' on' : ''), F.name + (on ? ', selected' : ', switch to this fighter'), () => { if (on || hooks.fighter(F.id)) close(); }, im, el('span', '', F.name), el('em', '', on ? 'Playing' : 'Switch')); b.setAttribute('aria-pressed', String(on)); d.append(b);
+        const b = btn('row fighter ' + F.id + (on ? ' on' : ''), F.name + (on ? ', selected' : ', switch to this fighter'), () => { if (on || hooks.fighter(F.id)) close(); }, im, el('span', '', F.name), el('em', '', on ? 'Playing' : F.admin ? 'Admin' : 'Switch')); b.setAttribute('aria-pressed', String(on)); d.append(b);
       }
       d.append(el('div', 'row soon', icon('lock'), el('span', '', 'More fighters soon'))); return d;
     },
@@ -259,7 +260,7 @@ export function createUI({ save, renderer, parts, hooks }) {
   // ---------- stats ----------
   function statsView() {
     const w = el('div', 'statsw', el('h2', '', 'Character Stats'));
-    for (const F of Object.values(FIGHTERS)) { const s = save.chars[F.id], im = el('img'), key = 'st_' + F.id, shut = folded[key] === undefined ? save.who !== F.id : folded[key]; im.src = F.img; im.alt = '';
+    for (const F of Object.values(FIGHTERS)) { if (F.admin && !(hooks.admin && hooks.admin())) continue; const s = save.chars[F.id], im = el('img'), key = 'st_' + F.id, shut = folded[key] === undefined ? save.who !== F.id : folded[key]; im.src = F.img; im.alt = '';
     const row = btn('srow ' + F.id, F.name + ' stats', () => { folded[key] = !shut; redraw(); }, im, el('strong', '', F.name), el('em', '', num(s.kos) + (s.kos === 1 ? ' KO' : ' KOs'))); row.setAttribute('aria-expanded', String(!shut)); w.append(row);
     if (!shut) {
       const h = Math.floor(s.time / 3600), m = Math.floor(s.time % 3600 / 60), g = el('dl', 'sgrid'), put = (n, v) => g.append(el('div', '', el('dt', '', n), el('dd', '', v)));

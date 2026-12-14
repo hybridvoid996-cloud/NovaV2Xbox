@@ -2,9 +2,10 @@
 //   Dragon Slayer    a purple dragon glow, eyes and fist. His moves are in moves.mjs
 //   Monster Garoku   a red one. Awakened he turns black all over and grows horns. His moves are in moves-garoku.mjs
 //   Gale Fist        white and sky blue, a boxer whose punches turn into wind. His moves are in moves-gale.mjs
+//   Riftbound        admin only. Blue, red and purple: he bends space. His moves are in moves-rift.mjs
 //   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=12';
+import { STYLES } from './anims.mjs?v=13';
 import { byId } from './items.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
@@ -12,6 +13,7 @@ export const FIGHTERS = {
   dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, wear: [0x2a2140, 0x16141c], aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
   gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, wear: [0xe9eff3, 0x1c5f8a], aura: { c: 0x2fa6e0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
   ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, wear: [0x2b211d, 0x3a2217], aura: { c: 0xff7414, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
+  rift: { id: 'rift', name: 'Riftbound', admin: true, img: '/Img/battleground/riftbound.svg', style: STYLES.rift, main: 0x7f6bff, pale: 0xe2dcff, wear: [0x161a2e, 0x0e1020], aura: { c: 0x6a4dff, eye: 0xbfe6ff, fist: 0x8a5cff, core: 0xf0e8ff } },
   garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, wear: [0x161013, 0x3a0a10], aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
 
@@ -137,8 +139,22 @@ function outfit(f) {
     box('ember', 'torso', tw * 0.5, th * 0.4, 0.12, [tx, cy, T.max.z + 0.05], M1); put('ember', 'torso', new THREE.CylinderGeometry(0.27, 0.27, 0.06, 12).rotateX(Math.PI / 2), [tx, cy, T.max.z + 0.13], hot);
     for (const s of [-1, 1]) box('ember', 'torso', 0.2, th * 0.42, 0.07, [tx + s * tw * 0.2, cy + th * 0.3, T.max.z + 0.03], P1);
     belt('ember', M1); box('ember', 'torso', 0.34, 0.2, 0.05, [tx, waist, T.max.z + td * 0.07], hot); }
+  // Riftbound: a long dark coat with a high collar and a purple edge, a blue band on his left wrist and a red one on his
+  // right, a thin purple ring floating behind his head, and two small orbs (blue and red) circling his hands
+  const rb = B(0x2f86ff), rr = B(0xff2238), rp = B(0x9b4dff);
+  { const C1 = L(0x161a2e), C2 = L(0x0e1020), cl = T.max.y - 0.1, low = T.min.y;
+    for (const s of [-1, 1]) { box('rift', 'torso', tw * 0.46, 1.5, 0.1, [tx + s * tw * 0.26, low - 0.6, T.max.z + 0.02], C1, [-0.06, 0, 0]); box('rift', 'torso', 0.07, 1.5, 0.12, [tx + s * tw * 0.04, low - 0.6, T.max.z + 0.05], rp, [-0.06, 0, 0]); }
+    box('rift', 'torso', tw * 1.02, 1.6, 0.1, [tx, low - 0.65, T.min.z - 0.03], C1, [0.08, 0, 0]);
+    box('rift', 'torso', tw * 1.08, 0.5, 0.14, [tx, cl + 0.2, T.max.z + 0.02], C2, [0.2, 0, 0]); box('rift', 'torso', tw * 1.08, 0.6, 0.14, [tx, cl + 0.25, T.min.z - 0.02], C2, [-0.25, 0, 0]);
+    for (const s of [-1, 1]) box('rift', 'torso', 0.14, 0.55, td * 1.05, [tx + s * tw * 0.52, cl + 0.22, tz], C2);
+    box('rift', 'torso', tw * 1.06, 0.22, td * 1.12, [tx, waist, tz], C2); box('rift', 'torso', 0.3, 0.16, 0.05, [tx, waist, T.max.z + td * 0.07], rp);
+    for (const [k, m] of [['L', rb], ['R', rr]]) { const a = arm(k); box('rift', 'arm' + k, a.w * 1.14, 0.14, a.d * 1.14, [a.x, a.y0 + 0.7, a.z], m); box('rift', 'arm' + k, a.w * 1.12, 0.3, a.d * 1.12, [a.x, a.y0 + 0.92, a.z], C2); }
+    const hy = (Hd.min.y + Hd.max.y) / 2 + 0.1, ring = put('rift', 'head', new THREE.TorusGeometry(1.05, 0.045, 6, 40), [0, hy, Hd.min.z - 0.35], rp); ring.castShadow = false; f.riftRing = ring;
+    const ball = (m, s) => { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m), h = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, depthWrite: false })); g.add(o, h); g.visible = false; f.hand[s].add(g); return g; };
+    f.riftOrbs = [ball(rb, 'L'), ball(rr, 'R')]; }
   f.extras.push((dt, fi) => {
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
+    if (f.riftOrbs) { const on = fi.who === 'rift', T = performance.now() / 1000, big = fi.wild ? 1.6 : 1; f.riftOrbs.forEach((o, i) => { if (o.visible !== on) o.visible = on; if (on) { const w = T * (fi.wild ? 6 : 3) + i * Math.PI; o.position.set(Math.cos(w) * 0.75, -0.2 + Math.sin(w * 1.7) * 0.2, Math.sin(w) * 0.75); o.scale.setScalar(big * (0.9 + 0.1 * Math.sin(T * 9 + i))); } }); if (on) f.riftRing.rotation.z = T * 0.6; }
     if (fi.who === 'ember') { const k = fi.ventK || 0, p = 0.8 + 0.2 * Math.sin(performance.now() * 0.006); hot.color.setRGB(1, (0.3 + 0.5 * k) * p, (0.06 + 0.3 * k) * p); }
   });
 }
