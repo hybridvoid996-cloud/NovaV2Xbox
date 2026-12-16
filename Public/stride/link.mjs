@@ -7,6 +7,8 @@ export async function connect(){
  let offset=0;
  f.onValue(f.ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);
  return {uid:u.uid,now:()=>Date.now()+offset,
+ update:(p,v)=>f.update(ref(p),v),
+ transact:(p,fn)=>f.runTransaction(ref(p),fn,{applyLocally:false}),
  get:async p=>(await f.get(ref(p))).val(),
  set:(p,v)=>f.set(ref(p),v),
  watch:(p,fn,error)=>f.onValue(ref(p),s=>fn(s.val()||{}),error),

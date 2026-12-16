@@ -1,0 +1,131 @@
+#locker #equipped {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#locker:not(.lobby) .kitChoices {
+  max-height: 95svh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5ab6ec #102b66;
+  padding: 2vh 2vw 2vh 1vw;
+}
+#locker :is(#skinCards, #toolCards, #packCards) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 37vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6ed6ff #102a68;
+  padding: 4px;
+}
+#locker :is(#skinCards, #toolCards, #packCards) button.kitCard {
+  height: 16vh;
+  min-height: 82px;
+  border-radius: 4px;
+  transition: filter 0.15s;
+}
+#locker .kitCard img {
+  object-fit: contain;
+  height: 95%;
+  width: 100%;
+}
+#locker .kitCard:hover {
+  filter: brightness(1.18);
+}
+#locker .kitCard span {
+  white-space: normal;
+  line-height: 1.1;
+  font-size: clamp(11px, 1.8vh, 17px);
+}
+#locker.shopping :is(#wrapSlots, #finishes, .kitLabel, .kitBrand) {
+  display: none;
+}
+#locker.shopping :is(#skinCards, #toolCards, #packCards) {
+  max-height: 43vh;
+  margin-top: 1.4vh;
+}
+#locker.shopping #equipped button {
+  height: 10vh;
+}
+#locker.shopping h1 {
+  font-size: 6vh;
+  margin: 0;
+}
+#locker #playKit {
+  margin-top: 1vh;
+}
+.currency,
+#locker #shopInfo,
+#locker #purchase {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font: bold 15px system-ui;
+  color: #cdefff;
+}
+.currency {
+  padding: 0.45em 0.8em;
+  border: 1px solid #65bcff70;
+  background: #031740cf;
+  border-radius: 5px;
+  width: fit-content;
+}
+.currency i {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#137bc5, #04307c);
+  border: 2px solid #bffaff;
+  border-radius: 50%;
+  height: 1.4em;
+  width: 1.4em;
+  color: white;
+  box-shadow: 0 0 9px #3de7ff;
+}
+.currency b {
+  color: white;
+  font-size: 1.18em;
+}
+#locker #shopInfo,
+#locker #purchase {
+  justify-content: space-between;
+  font-size: clamp(12px, 1.9vh, 18px);
+  margin: 1vh 0;
+}
+#locker:not(.shopping) #shopInfo,
+#locker:not(.shopping) #purchase:has(#deal:empty) {
+  display: none;
+}
+#locker #buy {
+  background: #ffe036;
+  color: #061841;
+  font: italic 900 1em system-ui;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.7em 1em;
+  text-transform: uppercase;
+}
+#locker #buy:disabled {
+  color: #adceff;
+  background: #10367e;
+}
+#locker #buy:enabled:hover {
+  background: white;
+}
+#locker #hall nav button {
+  padding: 0.38em 0.86em;
+}
+#locker #hall #market {
+  color: #ffe548;
+}
+@media (max-width: 650px) {
+  #locker:not(.lobby) .kitChoices {
+    max-height: 55svh;
+  }
+  #locker #hall nav button {
+    padding: 0.3em;
+    font-size: 12px;
+  }
+  #locker.shopping h1 {
+    display: none;
+  }
+}

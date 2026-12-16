@@ -779,7 +779,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=44" />
     <link rel="stylesheet" href="./locker.css?v=45" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css"></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -1062,7 +1062,7 @@
             <a href="https://sketchfab.com/3d-models/crowbar-pickaxe-831a65ec38d242f0a3dc4b669510b5ac" target="_blank" rel="noopener">Crowbar by Remi Remix</a><br />
             <a href="https://sketchfab.com/3d-models/ice-breaker-858723323c9741ab85aebcbd8de45ab8" target="_blank" rel="noopener">Ice-Breaker by FilippoDraga</a><br />
             <a href="https://sketchfab.com/3d-models/fortnite-lara-croft-20b61d5042ec462d94981ccecd74b9a9" target="_blank" rel="noopener">Lara Croft by Goldermor</a><br />
-            <a href="./gear/credits.txt" target="_blank" rel="noopener"
+            <a href="./shop/credits.md" target="_blank" rel="noopener">Item shop model credits</a><br><a href="./gear/credits.txt" target="_blank" rel="noopener"
               >Equipment model credits</a
             ><br />All files marked
             <a
@@ -1082,8 +1082,8 @@
     <dialog id="locker" aria-labelledby="lockerTitle">
       <section id="hall" aria-label="Nova Royale lobby">
 
-<nav><button disabled>Lobby</button><button id="outfits">Locker</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
-<div class="season"><h2>SEASON 01</h2>
+<nav><button disabled>Lobby</button><button id="outfits">Locker</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
+<div class="season"><div class="currency"><i>V</i><b id="bucks">0</b> V-Bucks</div><h2>SEASON 01</h2>
 <div class="rank"><div id="portrait"></div><div>LEVEL <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
 <h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
 </div>
@@ -1095,13 +1095,15 @@
         <div class="kitChoices">
           <div class="kitBrand">NOVA ROYALE <i></i> LOADOUT</div>
           <h1 id="lockerTitle">Locker</h1>
-          <div class="kitLabel">Gear</div><div id="equipped"></div>
+          <div id="shopInfo"><div class="currency"><i>V</i><b id="cash"></b> V-Bucks</div>Royale only · +50 per elimination</div><div class="kitLabel">Gear</div><div id="equipped"></div>
 <div class="kitLabel">Wraps</div><div id="wrapSlots"></div>
 <div id="finishTitle" class="kitLabel">Finish</div><div id="finishes"></div>
 <div class="kitLabel" id="skinLabel">Outfits</div>
           <div id="skinCards" role="group" aria-labelledby="skinLabel"></div>
           <div class="kitLabel" id="toolLabel">Harvesting tools</div>
           <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
+          <div class="kitLabel" id="packLabel">Back bling</div><div id="packCards"></div>
+          <div id="purchase"><span id="deal" role="status"></span><button id="buy"></button></div>
           <button id="playKit" autofocus>Play <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M1 12h27M18 2l10 10-10 10"/></svg></button>
         </div>
         <div id="kitStage">
@@ -1115,7 +1117,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-52").catch((e) => {
+      import("./main.mjs?v=freebuild-53").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

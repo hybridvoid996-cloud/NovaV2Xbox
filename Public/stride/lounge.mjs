@@ -1,4 +1,6 @@
-import {connect} from './link.mjs';
+import {balance,purchase} from './wallet.mjs';
+import {catalog} from './catalog.mjs';
+import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
 const modes={duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
 const initialVideo={quality:'Auto',fps:false,brightness:100,sprint:true,limit:0};
@@ -36,15 +38,32 @@ export function lounge(dialog){
  const game={name:'',room:null,mode,record,leave};
  let syncCareer=false;
  let stats={matches:0,kills:0,deaths:0};
+
+ let owned={};
+ game.owns=id=>catalog.get(id)?.price===0||owned[id]===true;
+ game.balance=()=>balance(catalog,stats.kills,owned);
+ game.buy=async id=>{
+ if(!db||!syncCareer)throw Error('Connect your Nova career to buy items.');
+ // A cold Firebase transaction can see null before the server returns the
+ // existing career. Let it compare that empty snapshot and retry on conflict.
+ const result=await db.transact('career/'+db.uid,c=>c===null?null:purchase(catalog,c,id));
+ const data=result.snapshot.val();
+ owned=data?.owned||{};
+ if(data)stats.kills=Math.max(stats.kills,data.kills);
+ record();
+ if(!game.owns(id))throw Error('Check your balance and try again.');
+ };
  function record(field){
  if(field)stats[field]++;
+ $('bucks').textContent=game.balance().toLocaleString();
+ if(!field)game.refreshGear?.();
  const xp=stats.kills*100;
  $('sessions').textContent=stats.matches;$('best').textContent=stats.kills;
  $('level').textContent=1+Math.floor(xp/1000);$('xp').value=xp%1000/10;
  $('levelText').textContent=xp%1000+' / 1000 XP';
  if(field&&db){
  try{localStorage.setItem('royale.stats.'+db.uid,JSON.stringify(stats))}catch{}
- if(syncCareer)db.set('career/'+db.uid,stats).catch(()=>{syncCareer=false})
+ if(syncCareer)db.update('career/'+db.uid,stats).catch(()=>{syncCareer=false})
  }
  }
  function alertUser(text){clearTimeout(msgTimer);notice.textContent=text;msgTimer=setTimeout(()=>notice.textContent='',5500)}
@@ -128,7 +147,7 @@ export function lounge(dialog){
  b.className='modeCard '+id;b.append(el('small',desc));drawer.append(b)
  }
  };
- $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','100 XP per elimination • 1,000 XP per level'))};
+ $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','50 V-Bucks + 100 XP per elimination • 1,000 XP per level'))};
  $('display').onclick=()=>{panel('Settings');const box=el('section','');drawer.append(box);settings(box);drawer.append(button('Fullscreen',()=>document.documentElement.requestFullscreen().catch(()=>alertUser('Fullscreen unavailable'))))};
  record();party();
  const connected=connect().catch(()=>null);
@@ -139,6 +158,7 @@ export function lounge(dialog){
  const nameOf=p=>String(p.displayName||p.name||'Nova player').slice(0,32);
  game.name=nameOf(await profile(uid));$('alias').textContent=game.name;
  const saved=await db.get('career/'+uid).then(v=>{syncCareer=true;return v}).catch(()=>null);
+ owned=saved?.owned||{};game.uid=uid;
  let cached;try{cached=JSON.parse(localStorage.getItem('royale.stats.'+uid))}catch{}
  for(const k of Object.keys(stats))stats[k]=Math.max(stats[k],Number(saved?.[k])||0,Number(cached?.[k])||0);
  record();

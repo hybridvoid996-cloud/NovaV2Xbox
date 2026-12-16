@@ -17,6 +17,7 @@ export function prepareSkin(model,id) {
     const m = o.material;
     m.metalness = .06;
     m.roughness = .78;
+    m.map ||= m.emissiveMap;
     m.emissiveMap = m.map;
     m.emissive.setRGB(.28,.28,.3);
   });

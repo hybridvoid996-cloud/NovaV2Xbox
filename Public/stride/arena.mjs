@@ -1,6 +1,8 @@
+import {catalog,cosmetic,wear} from './catalog.mjs';
+import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-44';
+import {Runner,rig} from './motion.mjs?v=freebuild-53';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
  const pit=mode==='pit',limit=pit?24:mode==='duel'?32:64;
@@ -94,26 +96,23 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  }
  const yaw=spawn();
  function message(text){feed.textContent=text;clearTimeout(stamp);stamp=setTimeout(()=>feed.textContent='',3500)}
- const skins=new Map(),tools=new Map();
- async function dress(p,skin,tool){
-   if(!['ramirez','lizard','lara','dahlia'].includes(skin)||!['starter','star','ice-breaker','crowbar'].includes(tool))return;
-   const chosen=p.look=skin+'/'+tool;
-   const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
-   const {prepareTool,prepareSkin}=await import('./outfits.mjs?v=50');
-   const loader=new GLTFLoader();
-   if(!skins.has(skin))skins.set(skin,wardrobe.cast.get(skin)?.actor.children[0]||loader.loadAsync('./'+skin+'.glb').then(g=>prepareSkin(g.scene,skin)));
-   if(!tools.has(tool))tools.set(tool,wardrobe.picks.get(tool)||loader.loadAsync('./'+tool+'.glb').then(g=>prepareTool(tool,g.scene)));
-   const [body,axe]=await Promise.all([skins.get(skin),tools.get(tool)]);
+ const loader=new GLTFLoader();
+ async function dress(p,skin,tool,pack){
+   if(catalog.get(skin)?.type!=='skin'||catalog.get(tool)?.type!=='tool'||catalog.get(pack)?.type!=='pack')return;
+   const chosen=p.look=[skin,tool,pack].join('/');
+   const [body,axe,back]=await Promise.all([skin,tool,pack].map(id=>cosmetic(loader,id)));
    if(p.look!==chosen||!p.avatar.actor.parent)return;
-   const avatar=rig(clone(body),new T.Group());
-   avatar.wand.add(clone(axe));scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar
+   const avatar=rig(body,new T.Group());
+   wear(avatar,back);
+   avatar.wand.add(axe);scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar
  }
  function peer(id){
  const body=new Runner(),model=clone(wardrobe.cast.get('ramirez').actor.children[0]);
+ model.getObjectByName('novaPack')?.removeFromParent();
  const avatar=rig(model,new T.Group());
  avatar.wand.add(clone(wardrobe.picks.get('starter')));
  const tag=badge('');tag.className='rival';tag.textContent=roster[id]?.name||'Player';
- scene.add(avatar.actor);const p={avatar,body,tag,dest:new V(),look:'ramirez/starter'};remote.set(id,p);return p
+ scene.add(avatar.actor);const p={avatar,body,tag,dest:new V(),look:'ramirez/starter/none'};remote.set(id,p);return p
  }
  room.status?.(ok=>{if(!ok)message('Reconnecting to Nova…')});
  const error=()=>message('Room connection lost • return to lobby');
@@ -122,9 +121,10 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  for(const [id,data] of Object.entries(v)){
  if(id===String(slot)||!data||typeof data.j!=='string'||data.at<db.now()-6000)continue;
  let a;try{a=JSON.parse(data.j)}catch{continue}
- if(!Array.isArray(a)||a.length!==11||!a.slice(0,8).every(Number.isFinite))continue;
+ if(!Array.isArray(a)||![11,12].includes(a.length)||!a.slice(0,8).every(Number.isFinite))continue;
  const p=remote.get(id)||peer(id);
- if(p.look!==a[9]+"/"+a[10])dress(p,a[9],a[10]).catch(()=>{});
+ const pack=a[11]??'none';
+ if(p.look!==[a[9],a[10],pack].join('/'))dress(p,a[9],a[10],pack).catch(()=>{p.look=''});
  p.dest.set(...a.slice(0,3));if(!p.life||p.life!==a[8])p.body.pos.copy(p.dest);
  p.body.yaw=a[3];p.body.run=a[4];p.body.duck=a[5];p.building=!!a[6];p.hp=a[7];p.life=a[8];p.at=data.at
  }
@@ -140,7 +140,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  db.add(base+'/events',(e,key)=>{
  if(!e||e.at<db.now()-6000||seen.has(key))return;seen.add(key);if(seen.size>256)seen.delete(seen.values().next().value);
  if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
- if(e.ko){kills++;game.record('kills');message('Elimination   +100 XP');return}
+ if(e.ko){kills++;game.record('kills');message('Elimination   +50 V-Bucks   +100 XP');return}
  if(e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
  hp-=e.amount;
  if(hp<=0){
@@ -176,7 +176,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  return {fps,yaw,tick(dt,heading,building,camera){
  if(performance.now()-last>80){
  last=performance.now();
- const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool));
+ const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool,wardrobe.pack));
  if(j!==previousPacket||last-published>1800){previousPacket=j;published=last;write('pos/'+slot,{at:db.now(),j})}
  }
  for(const [id,p] of remote){
@@ -186,7 +186,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const screen=r.pos.clone();screen.y+=1.95;screen.project(camera);p.tag.hidden=screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
- const text=(game.mode==='grass'?'Playground':hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':'Waiting for players');
+ const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':'Waiting for players');
  if(hud.textContent!==text)hud.textContent=text
  }}
 }

@@ -1,0 +1,237 @@
+import * as T from "/vendor/three/three.module.min.js";
+import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
+import { prepareSkin, prepareTool, skins, tools } from "./outfits.mjs?v=53";
+export const catalog = new Map();
+function add(type, id, name, file, price, parts) {
+  catalog.set(id, { type, id, name, file, price, parts });
+}
+for (const [id, name] of Object.entries(skins))
+  add("skin", id, name, null, id === "ramirez" ? 0 : 800);
+for (const [id, name] of Object.entries(tools))
+  add("tool", id, name, null, id === "starter" ? 0 : 400);
+const names = [
+  "Bonnie",
+  "Chica",
+  "Drift",
+  "Human Tsuki",
+  "IKONIK",
+  "Chaos Agent",
+  "Elite Agent",
+  "Wilder",
+  "Foxy",
+  "Freddy",
+  "Huggy Wuggy",
+  "Jax",
+  "Mira",
+  "Raven Team Leader",
+  "Rumi",
+  "Wildcat",
+];
+const bodies = {
+  15: [20, 22, 23, 24, 25],
+  16: [3, 5, 6, 8],
+  17: Array.from({ length: 14 }, (_, i) => i),
+  18: [2, 3, 5, 9, 11],
+};
+names.forEach((name, i) =>
+  add(
+    "skin",
+    name.toLowerCase().replaceAll(" ", "-"),
+    name,
+    i + 4,
+    800,
+    bodies[i + 4],
+  ),
+);
+add("tool", "banana", "Banana", 1, 400);
+add("tool", "ninja", "Ninja", 2, 400);
+add("tool", "tung", "Tung Thunker", 3, 400);
+add("tool", "jax-axe", "Jax Hammer", 15, 400, [28]);
+add("tool", "mira-axe", "Mira Blade", 16, 400, [0]);
+add("tool", "raven-axe", "Raven Claw", 17, 400, [15]);
+add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
+add("pack", "none", "No backpack", null, 0);
+add("pack", "medkit", "Medkit", 0, 250);
+add("pack", "jax-pack", "Jax Pack", 15, 250, [27]);
+add("pack", "bass", "Bass", 15, 250, [26]);
+add("pack", "hunter", "Hunters Pack", 16, 250, [1, 4]);
+add("pack", "raven-pack", "Raven Wings", 17, 250, [14]);
+
+const sources = new Map();
+async function source(loader, file) {
+  if (!sources.has(file))
+    sources.set(
+      file,
+      loader
+        .loadAsync(file)
+        .then((g) => g.scene)
+        .catch((e) => {
+          sources.delete(file);
+          throw e;
+        }),
+    );
+  return clone(await sources.get(file));
+}
+function extract(model, parts) {
+  model.updateMatrixWorld(true);
+  const group = new T.Group();
+  let index = 0;
+  model.traverse((o) => {
+    if (!o.isMesh || (parts && !parts.includes(index++))) return;
+    const geo = o.geometry.clone();
+    if (o.isSkinnedMesh) {
+      const v = new T.Vector3(),
+        attr = geo.attributes.position;
+      for (let i = 0; i < attr.count; i++) {
+        o.getVertexPosition(i, v);
+        attr.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.deleteAttribute("skinIndex");
+      geo.deleteAttribute("skinWeight");
+    }
+    geo.applyMatrix4(o.matrixWorld);
+    geo.computeBoundingSphere();
+    group.add(new T.Mesh(geo, o.material));
+  });
+  return group;
+}
+// Static exports use the starter's joint hierarchy. Weight vertices against the
+// two closest limb segments in the rest pose, keeping each side independent.
+async function fitBody(loader, group) {
+  const template = prepareSkin(
+    await source(loader, "./ramirez.glb"),
+    "ramirez",
+  );
+  const root = new T.Group();
+  root.add(template);
+  root.updateMatrixWorld(true);
+  const bones = template.getObjectByProperty("isSkinnedMesh", true).skeleton
+    .bones;
+  template.traverse((o) => {
+    if (o.isMesh) o.visible = false;
+  });
+  const sk = new T.Skeleton(bones),
+    segments = [];
+  const pos = (b) => b.getWorldPosition(new T.Vector3());
+  const joint = (k) => bones.find((b) => b.name.replace(/_0\d+$/, "") === k);
+  function chain(...keys) {
+    for (let i = 1; i < keys.length; i++) {
+      const a = joint(keys[i - 1]),
+        b = joint(keys[i]);
+      if (a && b)
+        segments.push([bones.indexOf(a), new T.Line3(pos(a), pos(b))]);
+    }
+  }
+  chain("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head");
+  const head = joint("head");
+  segments.push([
+    bones.indexOf(head),
+    new T.Line3(pos(head), new T.Vector3(0, 2, 0)),
+  ]);
+  for (const s of ["l", "r"]) {
+    chain(...["thigh", "calf", "foot", "ball"].map((k) => k + "_" + s));
+    chain(
+      ...["upperarm", "lowerarm", "hand", "middle_01"].map((k) => k + "_" + s),
+    );
+  }
+  const box = new T.Box3().setFromObject(group, true),
+    h = box.max.y - box.min.y;
+  const v = new T.Vector3(),
+    tmp = new T.Vector3();
+  for (const mesh of group.children) {
+    const geo = mesh.geometry
+      .translate(0, -box.min.y, 0)
+      .scale(1.68 / h, 1.68 / h, 1.68 / h);
+    const p = geo.attributes.position,
+      ids = new Uint16Array(p.count * 4),
+      weights = new Float32Array(ids.length);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      let first = Infinity,
+        second = Infinity,
+        a = 0,
+        b = 0;
+      for (const [id, line] of segments) {
+        const d = line.closestPointToPoint(v, true, tmp).distanceToSquared(v);
+        if (d < first) {
+          second = first;
+          b = a;
+          first = d;
+          a = id;
+        } else if (d < second) {
+          second = d;
+          b = id;
+        }
+      }
+      if (v.y > 1.42) {
+        a = b = bones.indexOf(head);
+      }
+      const blend = 0.5 * Math.max(0, 1 - (second - first) / 0.007);
+      ids[i * 4] = a;
+      ids[i * 4 + 1] = b;
+      weights[i * 4] = 1 - blend;
+      weights[i * 4 + 1] = blend;
+    }
+    geo.setAttribute("skinIndex", new T.BufferAttribute(ids, 4));
+    geo.setAttribute("skinWeight", new T.BufferAttribute(weights, 4));
+    const body = new T.SkinnedMesh(geo, mesh.material);
+    body.bind(sk, new T.Matrix4());
+    root.add(body);
+  }
+  return prepareSkin(root, "custom");
+}
+export async function cosmetic(loader, id) {
+  const { file, type, parts } = catalog.get(id);
+  if (id === "none") return null;
+  const model = await source(
+    loader,
+    file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",
+  );
+  if (file === null)
+    return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
+  if (type === "skin" && ![6, 8, 14, 15, 16, 17, 18].includes(file)) {
+    model.updateMatrixWorld(true);
+    model.getObjectByProperty("isSkinnedMesh", true).skeleton.pose();
+    if (file !== 11) model.rotation.x = Math.PI / 2;
+    else
+      model.traverse((o) => {
+        if (o.isBone) o.name = o.name.replace(/_(\d+)$/, "_0$1");
+      });
+    model.scale.setScalar(
+      { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001 }[file] || 1,
+    );
+    return prepareSkin(model, id);
+  }
+  const group = extract(model, parts);
+  if (type === "skin") return fitBody(loader, group);
+  if (type === "tool" && [2, 15, 18].includes(file))
+    group.rotation.y = Math.PI / 2;
+  if (id === "bass") group.rotation.z = 0.9;
+  if (id === "medkit") group.rotation.x = Math.PI / 2;
+  const bounds = new T.Box3().setFromObject(group, true),
+    size = bounds.getSize(new T.Vector3());
+  const scale =
+    type === "tool"
+      ? 1.17 / size.y
+      : (id === "bass" ? 0.72 : 0.44) / Math.max(...size.toArray());
+  group.scale.setScalar(scale);
+  group.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
+  if (type === "tool") group.position.add(new T.Vector3(0.013, -0.12, 0.07));
+  group.children.forEach((o) => (o.castShadow = true));
+  return group;
+}
+export function wear(doll, pack) {
+  doll.actor.getObjectByName("novaPack")?.removeFromParent();
+  if (!pack) return;
+  const pivot = new T.Group();
+  pivot.name = "novaPack";
+  pivot.add(pack);
+  pivot.position.set(0, 1.24, -0.22);
+  doll.actor.add(pivot);
+  doll.actor.updateMatrixWorld(true);
+  let spine;
+  doll.actor.traverse((o) => {
+    if (o.isBone && /^spine_03_/.test(o.name)) spine = o;
+  });
+  if (spine) spine.attach(pivot);
+}

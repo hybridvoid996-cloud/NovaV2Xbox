@@ -1,10 +1,11 @@
+import {catalog,cosmetic,wear} from './catalog.mjs';
 import {items} from "./loadout.mjs?v=49";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-44";
-import { skins, tools, prepareTool, prepareSkin } from "./outfits.mjs?v=50";
+import { Runner, rig } from "./motion.mjs?v=freebuild-53";
 
+import {prepareSkin,prepareTool} from "./outfits.mjs?v=53";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
   lizard:["#52ddcd","#117285"], dahlia:["#db9dff","#6041ba"], lara:["#ffc680","#a24425"],
@@ -33,16 +34,16 @@ export async function locker(renderer,loader) {
     camera.updateProjectionMatrix();
   }
   const cast=new Map(), picks=new Map(), icons=new Map(), buttons=new Map();
-  const ids=Object.keys({...skins,...tools});
+  const ids=["ramirez","starter"];
   let done=0;
   function progress(n){$("loadBar").value=n;$("pct").textContent=n+"%";}
   progress(10);
-  const starters=new Set(["ramirez","starter"]);
+
   const check=import("../src/control-client.js").then(m=>m.control("status"))
     .then(status=>status?.owner===true).catch(()=>false);
   const access=Promise.race([check,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
   const loaded=await Promise.allSettled(ids.map(async id=>{
-    if(!starters.has(id)&&!(await access))return null;
+
     return loader.loadAsync("./"+id+".glb").finally(()=>progress(10+Math.floor(70*++done/ids.length)));
   }));
   const owner=await access;
@@ -54,86 +55,90 @@ export async function locker(renderer,loader) {
     }
     if(!result.value)continue;
     const model=result.value.scene;
-    if(id in skins) cast.set(id,rig(prepareSkin(model,id),new T.Group()));
+    if(id==="ramirez") cast.set(id,rig(prepareSkin(model,id),new T.Group()));
     else picks.set(id,prepareTool(id,model));
   }
   if(!cast.size || !picks.size)throw new Error("Missing outfit or pickaxe. Reload to try again.");
   let saved={};
   if(owner)try {saved=JSON.parse(localStorage.getItem(store+".owner"))||{};}catch{}
-  else try{saved=JSON.parse(localStorage.getItem(store))||{}}catch{}
+
   const saveKey=owner?store+".owner":store;
   let skin=cast.has(saved.skin)?saved.skin:cast.keys().next().value;
   let tool=picks.has(saved.tool)?saved.tool:picks.keys().next().value;
   let active,rotation,drag,animation,playing=false;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  // Render the actual assets once for the cards and the inventory slot.
-  // Reuse the field's renderer so reopening never creates a WebGL context.
-  renderer.setPixelRatio(1);
-  renderer.setSize(448,320,false);
-  renderer.setClearColor(0,0);
-  renderer.shadowMap.enabled=false;
-  function portrait(id) {
-    const doll=cast.get(id);
-    const root=new T.Group();
-    preview.add(root);
-    if(doll) {
-      doll.apply(runner,0);
-      doll.wand.visible=false;
-      root.add(doll.actor);
-      root.rotation.y=id==="lizard"?.46:-.25;
-      frame(.88,.63,1.14);
-    } else {
-      root.add(picks.get(id));
-      root.rotation.order="ZXY";
-      root.rotation.y=id==="crowbar"?-1.48:1.48;
-      root.rotation.z=-.87;
-      root.updateMatrixWorld(true);
-      const box=new T.Box3().setFromObject(root,true);
-      const size=box.getSize(new T.Vector3());
-      const h=Math.max(size.x/1.4,size.y)*1.13;
-      root.position.copy(box.getCenter(new T.Vector3())).negate();
-      frame(h*1.4,h,0);
-    }
-    renderer.render(preview,camera);
-    const img=new Image();
-    img.alt="";
-    img.draggable=false;
-    img.src=canvas.toDataURL("image/png");
-    root.clear();
-    preview.remove(root);
-    icons.set(id,img);
-    return img;
-  }
-  function cards(list,container,models) {
-    for(const [id,name] of Object.entries(list)) {
-      const b=document.createElement("button");
-      b.className="kitCard";
-      b.style.setProperty("--shine",palette[id][0]);
-      b.style.setProperty("--tone",palette[id][1]);
-      const label=document.createElement("span");
-      label.textContent=name;
-      if(models.has(id)) b.append(portrait(id));
-      else {
-        b.disabled=true;
-        const locked=!owner&&!starters.has(id);
-        label.textContent+=locked?" · Locked":" · unavailable";
-        if(locked){
-          b.classList.add("lockedKit");
-          b.title="Locked";
-        }
+  let pack="none",pending=0,offer=null,shopping=false,busy=false,original;
+  const packs=new Map([["none",null]]);
+  const types={skin:cast,tool:picks,pack:packs};
+  const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling"};
+  const owned=id=>owner||lounge.owns(id);
+  const selection=()=>({skin,tool,pack});
+  function restore(){if(original)({skin,tool,pack}=original)}
+  async function previewItem(id){
+    const request=++pending;
+    const {type,name}=catalog.get(id),models=types[type];
+    offer=null;
+    $("buy").disabled=true;
+    $("deal").textContent="Loading "+name+"…";
+    try{
+      if(!models.has(id)){
+        const m=await cosmetic(loader,id);
+        if(request!==pending)return;
+        models.set(id,type==="skin"?rig(m,new T.Group()):m);
       }
-      b.append(label);
-      b.onclick=()=>{
-        if(models===cast)skin=id;
-        else tool=id;
-        show();
-      };
-      container.append(b);
-      buttons.set(id,b);
+      if(request!==pending)return;
+      if(shopping)restore();
+      if(type==="skin")skin=id;
+      if(type==="tool")tool=id;
+      if(type==="pack")pack=id;
+      offer=id;
+      show();fit();updateShop();
+    }catch(e){
+      console.warn(e);
+      if(request===pending)$("deal").textContent="Preview failed. Select again to retry.";
     }
   }
-  cards(skins,$("skinCards"),cast);
-  cards(tools,$("toolCards"),picks);
+  for(const [id,{name,type}] of catalog){
+    const img=new Image();img.alt="";img.draggable=false;
+    if(id!=="none")img.src="./shop/"+id+".webp";
+    icons.set(id,img);
+    const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:["#49bcff","#193696"];
+    const b=document.createElement("button");
+    b.className="kitCard";b.title=name;
+    b.style.setProperty("--shine",colors[0]);b.style.setProperty("--tone",colors[1]);
+    if(id!=="none")b.append(img);
+    b.append(document.createElement("span"));
+    b.onclick=()=>{if(!busy)previewItem(id)};
+    $(type+"Cards").append(b);buttons.set(id,b);
+  }
+  function updateShop(){
+    $("cash").textContent=lounge.balance().toLocaleString();
+    for(const [id,b] of buttons){
+      const {name,price}=catalog.get(id);
+      b.hidden=shopping?!price:!owned(id);
+      b.lastChild.textContent=name+(shopping?(owned(id)?" · Owned":" · "+price+" V"):"");
+    }
+    $("buy").hidden=!shopping;
+    if(!offer||!shopping)return;
+    const {price,name}=catalog.get(offer),cost=owned(offer)?0:price;
+    $("deal").textContent=name;
+    $("buy").disabled=busy||cost>lounge.balance();
+    $("buy").textContent=busy?"Saving…":cost>lounge.balance()?"Need "+(cost-lounge.balance())+" V":cost?"Buy & equip · "+cost+" V":"Equip";
+  }
+  $("buy").onclick=async()=>{
+    if(!offer||busy)return;
+    const id=offer;
+    busy=true;updateShop();
+    try{
+      if(!owned(id))await lounge.buy(id);
+      if(!shopping||offer!==id){busy=false;return}
+      original=selection();save();busy=false;updateShop();
+      $("deal").textContent=catalog.get(offer).name+" equipped";
+    }catch(e){
+      busy=false;updateShop();
+      $("deal").textContent=e.code?"Purchase failed. Reconnect and retry.":e.message;
+    }
+  };
   const wraps={}, slots=new Map(), models=new Map();
   let category="skin", prop=null;
   function button(parent,id,name,image){
@@ -146,7 +151,7 @@ export async function locker(renderer,loader) {
     slots.set(id,b);
   }
   button("equipped","skin","Outfit");
-  button("equipped","tool","Harvesting tool");
+  button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");
   for(const {id,name} of items){
     wraps[id]=Number.isInteger(saved.wraps?.[id])&&finishes[saved.wraps[id]]?saved.wraps[id]:0;
     const img=new Image();
@@ -171,12 +176,12 @@ export async function locker(renderer,loader) {
       b.setAttribute("aria-pressed",String(id===category));
       if(id in wraps)colors(b,wraps[id]);
       else {
-        const selected=id==="skin"?skin:tool;
-        b.replaceChildren(icons.get(selected).cloneNode(),id==="skin"?"Outfit":"Harvesting tool");
+        const selected=selection()[id];
+        b.replaceChildren(icons.get(selected).cloneNode(),names[id]);
         b.style.background="radial-gradient("+palette[selected].join(",")+")";
       }
     }
-    for(const id of ["skin","tool"]){
+    for(const id of ["skin","tool","pack"]){
       $(id+"Cards").hidden=$(id+"Label").hidden=category!==id;
     }
     $("finishes").hidden=$("finishTitle").hidden=!item;
@@ -189,10 +194,13 @@ export async function locker(renderer,loader) {
     }
   }
   async function chooseCategory(id){
+    if(busy)return;
+    pending++;offer=null;$("deal").textContent="";$("buy").disabled=true;
+    if(shopping)restore();
     category=id;
     if(prop)preview.remove(prop);
     prop=null;
-    if(!(id in wraps)){show();fit();return}
+    if(!(id in wraps)){show();fit();if(shopping)previewItem([...catalog.values()].find(it=>it.type===id&&it.price).id);return}
     preview.remove(active.actor);
     refresh();
     draw(0);
@@ -218,32 +226,69 @@ export async function locker(renderer,loader) {
     if(active)chooseCategory("skin");
     dialog.setAttribute("aria-label",open?"Nova Royale lobby":"Locker");
     dialog.removeAttribute("aria-labelledby");
-    $("alias").textContent=lounge.name||skins[skin];
+    $("alias").textContent=lounge.name||catalog.get(skin).name;
     $("portrait").replaceChildren(icons.get(skin).cloneNode());
     fit();
     if(dialog.open)$(open?"ready":"playKit").focus();
   }
-  $("outfits").onclick=()=>lobby(false);
-  const online=await import("./lounge.mjs?v=52");
+  function openKit(shop){
+    shopping=shop;original=selection();
+    dialog.classList.toggle("shopping",shop);
+    $("lockerTitle").textContent=shop?"Item Shop":"Locker";
+    updateShop();lobby(false);
+  }
+  $("market").onclick=()=>openKit(true);
+  $("outfits").onclick=()=>openKit(false);
+  const online=await import("./lounge.mjs?v=53");
   const lounge=online.lounge(dialog);
+  function save(){
+    try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}
+  }
+  let restored=false;
+  lounge.refreshGear=async()=>{
+    updateShop();
+    if(restored||!owner&&!lounge.uid||playing||active&&!dialog.classList.contains("lobby"))return;
+    restored=true;
+    let data=saved;
+    if(!owner)try{data=JSON.parse(localStorage.getItem(saveKey+"."+lounge.uid))||{}}catch{}
+    const request=pending;
+    const next=selection();
+    for(const id in wraps)if(Number.isInteger(data.wraps?.[id])&&finishes[data.wraps[id]])wraps[id]=data.wraps[id];
+    await Promise.all(Object.entries(types).map(async ([type,models])=>{
+      const id=data[type];
+      if(catalog.get(id)?.type!==type||!owned(id)||id===next[type])return;
+      try{
+        const m=await cosmetic(loader,id);
+        models.set(id,type==="skin"?rig(m,new T.Group()):m);
+        next[type]=id;
+      }catch(error){console.warn("Could not restore "+id,error)}
+    }));
+    if(playing||shopping||pending!==request&&offer)return;
+    ({skin,tool,pack}=next);
+    if(active&&!prop){show();fit()}
+
+  };
+  await lounge.refreshGear();
   progress(100);
   await new Promise(resolve=>setTimeout(resolve,320));
   function show(){
-    if(active)preview.remove(active.actor);
+    if(active){preview.remove(active.actor);if(active!==cast.get(skin)){wear(active,null);delete active.actor.userData.pack}}
     active=cast.get(skin);
     active.wand.clear().add(picks.get(tool));
+    if(active.actor.userData.pack!==pack){wear(active,packs.get(pack));active.actor.userData.pack=pack}
     active.actor.visible=true;
     active.cancel();
     active.drawWand();
     active.apply(runner,1);
     preview.add(active.actor);
-    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(id===skin || id===tool));
+    if(dialog.classList.contains("lobby"))$("portrait").replaceChildren(icons.get(skin).cloneNode());
+    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(id===skin || id===tool || id===pack));
     const dot=document.createElement("b");
     dot.textContent=" / ";
-    $("kitNames").replaceChildren(skins[skin],dot,tools[tool]);
+    $("kitNames").replaceChildren(catalog.get(skin).name,dot,catalog.get(tool).name);
     stage.style.setProperty("--accent",palette[skin][1]);
     refresh();
-    rotation=-.28;
+    rotation=category==="pack"?Math.PI-.22:-.28;
     draw(0);
   }
   function fit(){
@@ -288,7 +333,7 @@ export async function locker(renderer,loader) {
   dialog.oncancel=e=>e.preventDefault();
   const slot=$("wand");
   return {
-    picks,best,lounge,cast,get skin(){return skin},get tool(){return tool},wraps,
+    picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},wraps,
     choose(){
       $("playKit").firstChild.textContent=playing?"Equip ":"Back to lobby ";
       stage.insertBefore(canvas,pad);
@@ -305,13 +350,18 @@ export async function locker(renderer,loader) {
       animation=requestAnimationFrame(animate);
       return new Promise(resolve=>{
         $("playKit").onclick=()=>{
+          if(busy)return;
+          pending++;
+          if(shopping){restore();shopping=false;dialog.classList.remove("shopping");$("lockerTitle").textContent="Locker";updateShop()}
           if(playing)return enter();
-          try {localStorage.setItem(saveKey,JSON.stringify({skin,tool,wraps}));}catch{}
+          save();
           lobby(true);
         };
         lounge.bind(enter);
         $("ready").onclick=()=>lounge.start(enter);
         function enter(){
+          pending++;
+          if(shopping){restore();shopping=false;offer=null;dialog.classList.remove("shopping");show()}
           if(category!=='skin')chooseCategory('skin');
           playing=true;
           cancelAnimationFrame(animation);
@@ -322,9 +372,9 @@ export async function locker(renderer,loader) {
           renderer.shadowMap.enabled=true;
           document.body.append(canvas);
           dialog.close();
-          try {localStorage.setItem(saveKey,JSON.stringify({skin,tool,wraps}));}catch{}
-          slot.title=tools[tool];
-          slot.setAttribute("aria-label",tools[tool]);
+          save();
+          slot.title=catalog.get(tool).name;
+          slot.setAttribute("aria-label",catalog.get(tool).name);
           slot.style.setProperty("--tint",palette[tool][0]);
           slot.querySelector("img")?.remove();
           slot.prepend(icons.get(tool).cloneNode());

@@ -1029,6 +1029,11 @@
           ".read": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && (root.child('novaControl/accountApprovalPolicy/enabled').val() !== true || root.child('novaChatV2/roles').child(auth.uid).val() === 'owner' || root.child('novaControl/accountApprovals').child(auth.uid).child('status').val() === 'approved') && $user === auth.uid",
           ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('novaAccounts').child(auth.uid).exists() && !root.child('novaControl/siteBans').child(auth.uid).exists()) && (root.child('novaControl/accountApprovalPolicy/enabled').val() !== true || root.child('novaChatV2/roles').child(auth.uid).val() === 'owner' || root.child('novaControl/accountApprovals').child(auth.uid).child('status').val() === 'approved') && $user === auth.uid",
           ".validate": "newData.hasChildren(['matches','kills','deaths'])",
+          "owned": {
+            "$item": {
+              ".validate": "newData.val() === true && $item.matches(/^[a-z-]{1,32}$/)"
+            }
+          },
           "matches": {
             ".validate": "newData.isNumber()"
           },

@@ -396,6 +396,8 @@ export function rig(model, wand) {
       local: o.position.clone(),
     };
   });
+  // Three-fingered rigs use the ring joint for the outside of the palm.
+  for(const side of ["l","r"])bones["pinky_01_"+side] ??= bones["ring_01_"+side];
   const get = (k) => bones[k].o;
   // Read the actual bind pose so different outfits share the same foot
   // targets without assuming identical thigh, shin or palm proportions.
@@ -425,7 +427,8 @@ export function rig(model, wand) {
     });
     for (const name of ["index", "middle", "ring", "pinky"]) {
       for (const [i, angle] of [1.05, 1.08, 0.62].entries()) {
-        const bone = get(name + "_0" + (i + 1) + "_" + side);
+        const bone = bones[name + "_0" + (i + 1) + "_" + side]?.o;
+        if (!bone || bone === bones["ring_01_"+side]?.o && name==="pinky") continue;
         const localAxis = new V(0, 0, side === "l" ? -1 : 1).applyQuaternion(
           bone.getWorldQuaternion(new Q()).invert(),
         );
