@@ -1,6 +1,8 @@
 // "Nova Created Games": games built by Nova itself. They open directly as Nova
 // pages (no proxy, no third-party game file) and are shown as icons at the top of Games.
 export const NOVA_CREATED_GAMES=[
+ {id:'nova-royale',page:'stride',name:'Nova Royale',art:'/stride/cover.webp',fresh:true,
+ tagline:'Duel in 1v1, drop into The Pit or practice in a private Playground.',tags:['Multiplayer','3D','Building'],accent:'#16c6ff'},
  {id:'nova-battleground',page:'battleground',name:'Nova BattleGround',art:'/Img/games/nova-battleground.jpg?v=1',
   tagline:'Online arena fighter: you join the server by yourself. Land combos, awaken and knock out real players.',
   tags:['Fighting','Play online','Multiplayer','3D'],reward:'New: online fights',accent:'#8a4dff'},
@@ -46,7 +48,7 @@ export function novaCreatedSection({query='',counts={},onLaunch}={}){
   launch.title=g.name+' — '+g.tagline;launch.setAttribute('aria-label','Play '+g.name+', a Nova created game');
   launch.append(img,el('span',null,g.name));
   launch.onclick=()=>onLaunch?.(g,launch);
-  const tag=el('span','nova-created-mark');tag.innerHTML=STAR;tag.append(document.createTextNode('NOVA'));
+  const tag=el('span','nova-created-mark');tag.innerHTML=STAR;tag.append(document.createTextNode(g.fresh?'NEW':'NOVA'));
   card.append(launch,tag);
   const plays=Number(counts[g.id])||0;if(plays>0)card.append(playsBadge(plays));
   frag.append(card);

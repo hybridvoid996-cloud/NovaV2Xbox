@@ -1,0 +1,41 @@
+#locker:not(.lobby){background:radial-gradient(ellipse at 38% -15%,#528dc7,#27539a 50%,#101e57)}
+#locker .kitChoices [hidden]{display:none!important}
+#equipped,#wrapSlots,#finishes{display:grid;gap: .8vh}
+#equipped{grid-template-columns:repeat(2,1fr)}
+#wrapSlots{grid-template-columns:repeat(8,1fr)}
+#finishes{grid-template-columns:repeat(3,1fr)}
+.kitChoices :is(#equipped,#wrapSlots,#finishes) button{position:relative;background:var(--paint,#144084);border:2px solid #8dc4ff88;border-radius:0;color:white;padding:0;overflow:hidden;text-transform:uppercase;font:normal clamp(12px,2vh,21px) Impact,sans-serif;text-shadow:0 2px 4px #061134}
+#locker .kitChoices button[aria-pressed=true]{border-color:#ffe443;box-shadow:0 0 0 1px #ffe443}
+.kitChoices :is(#equipped,#wrapSlots,#finishes) button:hover{filter:brightness(1.22)}
+#equipped button{height:15vh;display:flex;align-items:end;justify-content:center}
+#equipped img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1}
+#equipped button{isolation:isolate}
+#equipped button:before{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,#041436da);z-index:-1}
+#equipped button img{z-index:-2}
+#wrapSlots img{width:100%;height:9vh;object-fit:contain;filter:drop-shadow(0 3px 2px #071529aa)}
+#finishes button{height:8vh}
+#locker .kitChoices{--unit:1.6vh}
+#locker:not(.lobby) h1{font-size:6vh}
+#locker:not(.lobby) .kitCaption{text-align:left;left:27%;bottom:3%}
+#locker:not(.lobby) #kitNames{min-width:100%;padding:.6em;transform:none}
+#locker:not(.lobby) .kitCaption span{justify-content:start}
+.lobby .kitLayout{width:52%;left:24%}
+.lobby .kitBase{width:57.7%}
+@media(min-width:651px){
+ #locker:not(.lobby) .kitLayout{width:min(92%,166vh);grid-template-columns:48% 52%}
+ #locker:not(.lobby) .kitChoices{padding-right:8%}
+ #locker #skinCards button,#locker #toolCards button{height:19vh}
+ #locker .kitLabel{margin:1.9vh 0 1vh}
+ #locker #playKit{width:62%;height:6vh;font-size:2.7vh}
+}
+@media(max-width:650px){
+ #locker:not(.lobby) h1{display:none}
+ #locker:not(.lobby) .kitCaption{left:0;bottom:0;text-align:center}
+ #locker:not(.lobby) #kitNames{padding:.15em}
+ #equipped button{height:80px}
+ #wrapSlots img{height:52px}
+}
+#skinCards,#toolCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#locker .kitCard span{font-size:clamp(11px,1.8vh,19px)}
+#locker .lockedKit:disabled{opacity:1;background:linear-gradient(145deg,#28518e,#102455)}
+#locker .lockedKit:after{content:"";position:absolute;inset:19% 30% 37%;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M9 15V10a7 7 0 0 1 14 0v5' fill='none' stroke='%238aaee1' stroke-width='3'/%3E%3Crect x='5' y='13' width='22' height='16' rx='3' fill='%238aaee1'/%3E%3Ccircle cx='16' cy='21' r='2.5' fill='%23133161'/%3E%3C/svg%3E")}

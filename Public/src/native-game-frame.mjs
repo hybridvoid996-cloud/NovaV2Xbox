@@ -7,6 +7,7 @@ export function nativeGameURL(item,kind,base){
   return url.origin===home.origin&&url.pathname==='/content/schedule-i/index.html'?url.href:null;
  }
  // Nova Hoops runs from Nova itself (it needs a direct connection for 1v1, so it can't go through the proxy)
+ if(kind==='game'&&item?.id==='nova-royale')return new URL('/stride/index.html',base).href;
  if(kind==='game'&&item?.id==='nova-hoops'){
   const home=new URL(base),url=new URL(item.url,home);
   return url.origin===home.origin&&url.pathname==='/hoops.html'?url.href:null;

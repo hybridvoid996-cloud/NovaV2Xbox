@@ -1,0 +1,339 @@
+import * as T from "/vendor/three/three.module.min.js";
+
+const V = T.Vector3;
+const { sin, cos, PI } = Math;
+
+function practiceStar() {
+  const group = new T.Group();
+  const shape = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * PI) / 5,
+      radius = i % 2 ? 0.109 : 0.211;
+    shape[i ? "lineTo" : "moveTo"](sin(angle) * radius, cos(angle) * radius);
+  }
+  shape.closePath();
+  const gold = new T.MeshStandardMaterial({
+    color: 0xffbf2b,
+    emissive: 0x7c4105,
+    roughness: 0.36,
+  });
+  const star = new T.Mesh(
+    new T.ExtrudeGeometry(shape, {
+      depth: 0.045,
+      bevelThickness: 0.021,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+    }),
+    gold,
+  );
+  star.position.z = -0.0225;
+  star.castShadow = true;
+  group.add(star);
+  const rim = new T.Mesh(
+    new T.TorusGeometry(0.285, 0.013, 8, 48),
+    new T.MeshBasicMaterial({ color: 0xfff2ac }),
+  );
+  group.add(rim);
+  const trim = new T.Mesh(
+    new T.TorusGeometry(0.304, 0.008, 6, 38, PI * 0.68),
+    new T.MeshBasicMaterial({ color: 0x36e6ff }),
+  );
+  const opposite = trim.clone();
+  opposite.rotation.z = PI;
+  group.add(trim, opposite);
+  return group;
+}
+
+// Short ribbon built from recent positions of the star in world space.
+function ribbon(scene) {
+  const geometry = new T.BufferGeometry();
+  const coordinates = new T.BufferAttribute(new Float32Array(18 * 6), 3);
+  const colors = new T.BufferAttribute(new Float32Array(18 * 8), 4);
+  geometry.setAttribute("position", coordinates);
+  geometry.setAttribute("color", colors);
+  const indices = [];
+  for (let i = 0; i < 34; i += 2)
+    indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+  geometry.setIndex(indices);
+  const mesh = new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      vertexColors: true,
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  scene.add(mesh);
+  const history = [];
+  return (dt, tip, shaft) => {
+    for (const sample of history) sample.age += dt;
+    while (history.length && history[0].age > 0.135) history.shift();
+    if (tip) {
+      if (history.length === 18) history.shift();
+      history.push({ age: 0, tip: tip.clone(), shaft: shaft.clone() });
+    }
+    mesh.visible = history.length >= 2;
+    if (!mesh.visible) return;
+    history.forEach(({ age, tip, shaft }, i) => {
+      const alpha = 1 - age / 0.135;
+      coordinates.setXYZ(i * 2, tip.x, tip.y, tip.z);
+      coordinates.setXYZ(i * 2 + 1, shaft.x, shaft.y, shaft.z);
+      colors.setXYZW(i * 2, 1, 0.88, 0.38, alpha * 0.88);
+      colors.setXYZW(i * 2 + 1, 1, 0.06, 0.43, alpha * 0.08);
+    });
+    geometry.setDrawRange(0, (history.length - 1) * 6);
+    coordinates.needsUpdate = colors.needsUpdate = true;
+  };
+}
+
+export function starPractice(scene, currentDoll, shimmer) {
+  const template = practiceStar();
+  const targets = [
+    [-0.48, -4.74],
+    [0, 2],
+    [-3.7, 9],
+    [3.7, 15],
+  ].map(([x, z]) => {
+    const object = template.clone();
+    scene.add(object);
+    return { object, base: new V(x, 1.29, z), age: 1, hp: 150, respawn: 0 };
+  });
+  const sweep = ribbon(scene);
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.92, 1, 48),
+    new T.MeshBasicMaterial({
+      color: 0xfff3b2,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  const burst = new T.Group();
+  burst.add(ring);
+  const sparks = Array.from({ length: 16 }, (_, i) => {
+    const sprite = new T.Sprite(shimmer);
+    burst.add(sprite);
+    const a = i * 2.4;
+    return {
+      sprite,
+      dir: new V(cos(a), sin(a), sin(a * 3.2)).multiplyScalar(
+        0.42 + (i % 4) * 0.15,
+      ),
+    };
+  });
+  scene.add(burst);
+  let audio,
+    elapsed = 1,
+    connected = false,
+    previous = Infinity;
+  const path = new T.Line3(),
+    nearest = new V(),
+    shaft = new V();
+  let noise;
+  function swish(length, high, low, level) {
+    if (!audio) return;
+    if (!noise) {
+      noise = audio.createBuffer(
+        1,
+        Math.floor(audio.sampleRate * 0.45),
+        audio.sampleRate,
+      );
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const source = audio.createBufferSource(),
+      filter = audio.createBiquadFilter(),
+      gain = audio.createGain(),
+      now = audio.currentTime;
+    source.buffer = noise;
+    filter.type = "bandpass";
+    filter.Q.value = 1.35;
+    filter.frequency.setValueAtTime(high, now);
+    filter.frequency.exponentialRampToValueAtTime(low, now + length);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(level, now + length * 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    source.connect(filter).connect(gain).connect(audio.destination);
+    source.start(now);
+    source.stop(now + length);
+  }
+  function sound(frequency, end, length, volume) {
+    if (!audio) return;
+    const oscillator = audio.createOscillator(),
+      gain = audio.createGain(),
+      now = audio.currentTime;
+    oscillator.frequency.setValueAtTime(frequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(end, now + length);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + length);
+  }
+  function reset() {
+    previous = Infinity;
+    connected = false;
+    elapsed = 1;
+    sweep(1);
+    targets.forEach((t) => (t.age = 1));
+  }
+  function update(dt, time, camera, hideTargets = false, builds) {
+    const doll = currentDoll(), wand = doll.wand;
+    const t = doll.swingTime;
+    if (t < previous) connected = false;
+    const active = doll.swinging && t >= 0.21 && previous < 0.42;
+    if (t >= 0.21 && previous < 0.21 && active) {
+      swish(0.26, 3900, 260, 0.29);
+      sound(440, 85, 0.16, 0.025);
+    }
+    elapsed += dt;
+    if (doll.swinging) {
+      path.start.copy(path.end);
+      wand.localToWorld(path.end.set(0.014, 0.49, 0.07));
+      if (t < previous) path.start.copy(path.end);
+    }
+    if (active) wand.localToWorld(shaft.set(0.014, 0.24, 0.07));
+    sweep(dt, active ? path.end : null, shaft);
+    if (active && !connected && builds?.count) {
+      const point = builds.strike(path, t);
+      if (point) {
+        connected = true;
+        elapsed = 0;
+        burst.position.copy(point);
+        doll.impact();
+        swish(0.09, 6800, 510, 0.4);
+        sound(150, 43, 0.15, 0.13);
+        sound(1240, 420, 0.077, 0.04);
+      }
+    }
+    previous = t;
+    for (const target of targets) {
+      const { object, base } = target;
+      if (target.respawn > 0) {
+        target.respawn = Math.max(0, target.respawn - dt);
+        if (!target.respawn) target.hp = 150;
+      }
+      if (hideTargets || target.respawn > 0) {
+        object.visible = false;
+        continue;
+      }
+      target.age += dt;
+      object.position.copy(base);
+      object.position.y += 0.043 * sin(time * 3 + base.z);
+      if (
+        active &&
+        !connected &&
+        path
+          .closestPointToPoint(object.position, true, nearest)
+          .distanceTo(object.position) < 0.415
+      ) {
+        connected = true;
+        elapsed = target.age = 0;
+        burst.position.copy(nearest);
+        doll.impact();
+        sound(720, 1040, 0.18, 0.09);
+        sound(1560, 2080, 0.32, 0.045);
+      }
+      const p = Math.min(1, target.age / 0.53);
+      object.position.y += 0.32 * sin(p * PI) * (1 - p);
+      object.rotation.y =
+        0.21 * sin(time * 2.4 + base.z) + 2 * PI * (1 - (1 - p) ** 3);
+      object.scale.setScalar(1 - 0.36 * sin(PI * p * 3) * (1 - p));
+      object.children[2].rotation.z = time * 1.8;
+      object.children[3].rotation.z = time * 1.8 + PI;
+      // Never let a hovering star cover the character from behind.
+      const toStar = object.position.clone().sub(doll.actor.position);
+      const toCamera = camera.position.clone().sub(doll.actor.position);
+      toStar.y = toCamera.y = 0;
+      object.visible =
+        toStar.dot(toCamera) <= 0 ||
+        toStar.lengthSq() > toCamera.lengthSq() ||
+        Math.abs(toStar.x * toCamera.z - toStar.z * toCamera.x) >
+          0.52 * toCamera.length();
+    }
+    burst.visible = elapsed < 0.41;
+    if (burst.visible) {
+      const p = elapsed / 0.41;
+      ring.quaternion.copy(camera.quaternion);
+      ring.scale.setScalar(0.09 + 0.62 * (1 - (1 - p) ** 3));
+      ring.material.opacity = Math.max(0, 1 - p * 2);
+      for (const { sprite, dir } of sparks) {
+        sprite.position.copy(dir).multiplyScalar(1 - (1 - p) ** 3);
+        sprite.position.y -= 0.19 * p * p;
+        sprite.scale.setScalar((0.19 + 0.08 * sin(p * PI)) * (1 - p));
+      }
+    }
+    return elapsed < 0.23;
+  }
+  return {
+    pulse(origin, end, amount, builds) {
+      const ray = new T.Ray(origin, end.clone().sub(origin).normalize());
+      let nearestStar = null;
+      const point = new V();
+      for (const target of targets) {
+        if (!target.object.visible || !target.hp) continue;
+        if (
+          ray.intersectSphere(
+            new T.Sphere(target.object.position, 0.31),
+            point,
+          ) &&
+          point.distanceToSquared(origin) < end.distanceToSquared(origin)
+        ) {
+          nearestStar = target;
+          end.copy(point);
+        }
+      }
+      let result = builds.pulse(origin, end, amount);
+      if (!result && nearestStar) {
+        const damage = Math.min(amount, nearestStar.hp);
+        nearestStar.hp -= damage;
+        nearestStar.age = 0;
+        if (!nearestStar.hp) {
+          nearestStar.respawn = 1.4;
+          nearestStar.object.visible = false;
+        }
+        result = { damage, left: nearestStar.hp, point: end };
+      }
+      sound(570, 105, 0.095, 0.04);
+      if (result) {
+        elapsed = 0;
+        burst.position.copy(result.point);
+        sound(result.left ? 740 : 1020, 1680, 0.16, 0.04);
+      }
+      return result;
+    },
+    resetHealth() {
+      for (const t of targets) {
+        t.hp = 150;
+        t.respawn = 0;
+      }
+    },
+    reset,
+    update,
+    cue(action) {
+      this.enableSound();
+      if (action === "draw") {
+        swish(0.3, 980, 6700, 0.15);
+        sound(1360, 2150, 0.18, 0.016);
+        sound(2970, 3950, 0.11, 0.012);
+      } else if (action === "edit") {
+        swish(0.17, 4800, 1300, 0.17);
+        sound(760, 280, 0.074, 0.038);
+        sound(1850, 2450, 0.09, 0.016);
+      } else {
+        swish(0.12, 3500, 710, 0.2);
+        sound(202, 62, 0.12, 0.07);
+        sound(980, 310, 0.045, 0.016);
+      }
+    },
+    enableSound() {
+      if (window.AudioContext) {
+        audio ??= new AudioContext();
+        if (audio.state === "suspended") audio.resume().catch(() => {});
+      }
+    },
+  };
+}

@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Nova Royale</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(/fonts/nova-inter-variable.woff2);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font:
+          600 13px Inter,
+          sans-serif;
+        color: white;
+        background: #0a1c36;
+        user-select: none;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+
+      button,
+      kbd {
+        color: white;
+        font: inherit;
+        background: #0a102cb8;
+        border: 1px solid #e3f3ff55;
+        border-radius: 4px;
+        padding: 6px 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #e9fdff;
+        color: #091030;
+      }
+      header,
+      aside,
+      footer,
+      #state {
+        position: fixed;
+        z-index: 2;
+      }
+      header {
+        top: 18px;
+        left: 22px;
+        pointer-events: none;
+        text-shadow: 0 2px 5px #090229;
+      }
+      strong {
+        font-size: 21px;
+        font-weight: 950;
+        font-style: italic;
+        letter-spacing: -0.06em;
+      }
+      small {
+        display: block;
+        text-transform: uppercase;
+        font-size: 10px;
+        letter-spacing: 0.19em;
+        color: #d4c6fb;
+        font-weight: 800;
+      }
+      aside {
+        top: 16px;
+        right: 18px;
+        display: flex;
+        gap: 6px;
+      }
+
+      #state {
+        display: none;
+      }
+      #help {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      #compass {
+        position: fixed;
+        left: 50%;
+        top: 14px;
+        width: min(440px, 48vw);
+        height: 56px;
+        pointer-events: none;
+        transform: translateX(-50%);
+        mask-image: linear-gradient(
+          90deg,
+          transparent,
+          black 12% 88%,
+          transparent
+        );
+        font-variant-numeric: tabular-nums;
+        filter: drop-shadow(0 1px 2px #0c0526);
+      }
+      #compass b {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        text-align: center;
+      }
+      #compass b:after {
+        content: "";
+        display: block;
+        margin: 3px auto;
+        border-top: 5px solid white;
+        border-inline: 4px solid transparent;
+        width: 0;
+      }
+      #tape {
+        position: absolute;
+        left: 50%;
+        top: 20px;
+      }
+      #tape span {
+        position: absolute;
+        width: 54px;
+        margin-left: -27px;
+        text-align: center;
+        color: #eeeaff;
+        font-size: 10px;
+        line-height: 24px;
+      }
+      #tape span:before {
+        content: "";
+        display: block;
+        height: 5px;
+        background: currentColor;
+        width: 1px;
+        margin: auto;
+      }
+      #tape .cardinal {
+        font-size: 16px;
+        font-weight: 850;
+        color: white;
+      }
+      #tape .ordinal {
+        font-size: 13px;
+        font-weight: 750;
+      }
+      #focus {
+        position: fixed;
+        top: calc(50% + 25px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 136px;
+        text-align: center;
+        pointer-events: none;
+        text-transform: uppercase;
+        text-shadow: 0 1px 3px #000;
+        font-weight: 800;
+        font-size: 11px;
+      }
+      #focus b {
+        display: block;
+        background: linear-gradient(
+          90deg,
+          #eca533 var(--hp),
+          #10101eac var(--hp)
+        );
+        padding: 2px;
+        margin-bottom: 7px;
+        box-shadow: 0 0 0 1px #100f1688;
+      }
+      #focus kbd {
+        padding: 1px 5px;
+      }
+      footer {
+        bottom: 20px;
+        right: 22px;
+        display: flex;
+        gap: 6px;
+        align-items: flex-end;
+        font-size: 12px;
+      }
+      footer button {
+        border-radius: 3px;
+        min-height: 42px;
+        box-shadow: 0 2px 5px #06093133;
+      }
+      #wand[aria-pressed="true"] {
+        background: linear-gradient(135deg, #8846c6dc, #351876d9);
+        border: 2px solid white;
+      }
+      #wand::before {
+        content: "★";
+        font-size: 17px;
+        margin-right: 7px;
+        color: #ffda45;
+      }
+      dialog {
+        max-width: min(460px, 94vw);
+        width: 100%;
+        padding: 24px;
+        background: #0d1328f7;
+        border-radius: 8px;
+        line-height: 1.55;
+      }
+      dialog::backdrop {
+        background: #03071c77;
+        backdrop-filter: blur(4px);
+      }
+      #controls {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px 18px;
+        margin-top: 20px;
+      }
+      #controls b {
+        color: #a8dcff;
+      }
+      dialog p {
+        color: #adbbd1;
+        font-size: 11px;
+      }
+      canvas:focus {
+        outline: 0;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        background: radial-gradient(ellipse at top, #16568c, #06132f);
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        text-align: center;
+      }
+      #boot[hidden] {
+        display: none;
+      }
+      dialog {
+        border: 0;
+        border-radius: 10px;
+        padding: 24px;
+        background: #0d1328f7;
+        color: white;
+        line-height: 1.7;
+      }
+      a {
+        color: #9fe7ff;
+      }
+      #buildbar:not([hidden]) {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        width: min(465px, 94vw);
+        text-align: center;
+        color: #eaf7ff;
+        background: #07172dea;
+        padding: 12px;
+        border-radius: 12px;
+        box-shadow: 0 6px 25px #03152a55;
+      }
+      #buildbar output,
+      #buildbar div {
+        grid-column: 1/-1;
+      }
+      #buildbar output {
+        padding: 0 0 4px;
+        font-weight: 750;
+      }
+      #buildbar div {
+        font-size: 11px;
+        color: #c8dff7;
+        margin-top: 4px;
+      }
+      #buildbar svg {
+        height: 34px;
+        width: 46px;
+        display: block;
+        margin: 2px auto;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+      }
+      #buildbar button {
+        background: #1e4469;
+        border-color: #6396bc;
+        transition: background 0.14s;
+      }
+      #buildbar button:hover {
+        background: #356289;
+        color: white;
+      }
+      #buildbar button[aria-pressed="true"],
+      #build[aria-pressed="true"] {
+        background: #9becff;
+        color: #081b35;
+        border-color: white;
+      }
+      .building footer {
+        display: none;
+      }
+      .building canvas {
+        cursor: crosshair;
+      }
+      .building #state {
+        bottom: 28px;
+      }
+      #sight {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 0 3px #132346;
+        pointer-events: none;
+      }
+      #sight::before {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        border: 2px solid #ffffffdf;
+        border-top-color: transparent;
+        border-bottom-color: transparent;
+        border-radius: 50%;
+        filter: drop-shadow(0 1px 2px #0005);
+      }
+      .building #sight::before {
+        inset: -7px;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        border-color: white;
+      }
+      @media (min-width: 900px) {
+        #buildbar:not([hidden]) {
+          left: auto;
+          right: 22px;
+          transform: none;
+          width: min(410px, 44vw);
+        }
+        .building #state {
+          left: 24px;
+          right: auto;
+          text-align: left;
+        }
+      }
+      @media (max-width: 899px) {
+        .building #state {
+          display: none;
+        }
+      }
+      @media (max-height: 620px) {
+        #buildbar:not([hidden]) {
+          padding: 7px;
+          gap: 3px;
+          bottom: 10px;
+          font-size: 12px;
+        }
+        #buildbar svg {
+          width: 32px;
+          height: 22px;
+        }
+      }
+      @media (max-width: 555px) {
+        header {
+          display: none;
+        }
+        aside {
+          right: 6px;
+          left: 6px;
+          justify-content: center;
+          gap: 4px;
+          font-size: 11px;
+        }
+        #buildbar button {
+          padding: 4px 1px;
+          font-size: 11px;
+        }
+      }
+
+      #buildbar:not([hidden]) {
+        gap: 4px;
+        background: transparent;
+        box-shadow: none;
+        text-shadow: 0 1px 4px #000;
+        padding: 0;
+        pointer-events: none;
+      }
+      #buildbar button {
+        pointer-events: auto;
+        background: #071e4bad;
+        border: 1px solid #f6fbff8f;
+        font-size: 12px;
+      }
+      #buildbar button[aria-pressed="true"] {
+        background: linear-gradient(#2086d8, #0d4a9b);
+        color: white;
+        border: 2px solid white;
+        transform: translateY(-3px);
+      }
+      #buildbar output,
+      #buildbar div {
+        text-shadow: 0 1px 4px black;
+        color: white;
+      }
+      #buildbar svg {
+        height: 27px;
+      }
+      @media (max-width: 899px) {
+        #buildbar:not([hidden]) {
+          left: auto;
+          right: 12px;
+          transform: none;
+          width: min(355px, 52vw);
+        }
+        #buildbar div,
+        header small {
+          display: none;
+        }
+        aside {
+          flex-direction: column;
+          align-items: end;
+        }
+        aside button,
+        footer button {
+          font-size: 10px;
+          padding: 4px 7px;
+        }
+      }
+      @media (max-width: 600px) {
+        #buildbar:not([hidden]) {
+          bottom: 14px;
+          width: 94vw;
+          right: 3vw;
+        }
+        header,
+        #look {
+          display: none;
+        }
+        #compass {
+          width: 66vw;
+        }
+        footer {
+          right: 12px;
+          bottom: 12px;
+        }
+      }
+      .editing #sight::before {
+        inset: -6px;
+        border: 1px solid white;
+        border-radius: 1px;
+        transform: none;
+        background:
+          repeating-linear-gradient(90deg, transparent 0 4px, #fff 4px 5px),
+          repeating-linear-gradient(0deg, transparent 0 4px, #fff 4px 5px);
+      }
+      .editing #sight {
+        background: transparent;
+        box-shadow: none;
+      }
+      #focus b {
+        font-variant-numeric: tabular-nums;
+      }
+      #focus {
+        width: clamp(108px, 12vw, 146px);
+        left: calc(50% + clamp(62px, 7.4vw, 94px));
+        top: calc(50% + 14px);
+        font-size: clamp(10px, 0.82vw, 12px);
+        white-space: nowrap;
+      }
+      #focus b {
+        padding: 1px;
+        margin-bottom: 5px;
+      }
+      #focus span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      @media (max-width: 740px) {
+        #floor {
+          display: none;
+        }
+      }
+      #editTools,
+      .editing #buildbar:not([hidden]),
+      .editing:not(.locked) #sight {
+        display: none;
+      }
+      .editing #editTools {
+        position: fixed;
+        z-index: 3;
+        bottom: clamp(12px, 4vh, 45px);
+        left: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transform: translateX(-50%);
+        padding: 6px;
+        border-radius: 9px;
+        background: #071125e6;
+        border: 1px solid #8cbfff66;
+        box-shadow: 0 5px 20px #0004;
+        width: max-content;
+        max-width: 96vw;
+        flex-wrap: wrap;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      #editTools button {
+        font-size: 12px;
+        min-height: 32px;
+        padding: 5px 9px;
+      }
+      #editTools #confirmEdit {
+        background: #e7f7ff;
+        color: #08234a;
+      }
+      #editTools #release::before {
+        content: attr(data-key);
+        opacity: 0.75;
+        margin-right: 5px;
+      }
+      #editTools #release[aria-pressed="true"] {
+        color: #93e5ff;
+        background: #0f558477;
+      }
+      #tileStatus {
+        margin: 0 9px;
+        min-width: 89px;
+        text-align: center;
+      }
+      #editTools kbd {
+        font: inherit;
+        opacity: 0.73;
+        margin-right: 4px;
+      }
+      .editing canvas,
+      .editing canvas:active {
+        cursor: crosshair;
+      }
+      .locked #editTools {
+        pointer-events: none;
+        bottom: auto;
+        left: calc(50% + clamp(75px, 9vw, 112px));
+        top: calc(50% + 14px);
+        padding: 0;
+        gap: 6px;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        text-shadow: 0 1px 3px #001533;
+      }
+      .locked
+        #editTools
+        :is(#tileStatus, #cancelEdit, #release:not([aria-pressed="true"])),
+      .locked #editTools #release[aria-pressed="true"] + #confirmEdit,
+      .locked #editTools #release::before {
+        display: none;
+      }
+      .locked #editTools button,
+      .locked #editTools #release[aria-pressed="true"] {
+        min-height: 22px;
+        font-size: 11px;
+        color: white;
+        background: #071937bc;
+        border: 0;
+        border-radius: 3px;
+        padding: 3px 6px;
+      }
+      @media (max-width: 480px) {
+        .locked #editTools,
+        #focus {
+          left: 55%;
+        }
+      }
+      @media (min-width: 761px) {
+        body footer {
+          --slot: clamp(32px, 4.18vw, 64px);
+          bottom: 16px;
+          right: 16px;
+          gap: 3px;
+        }
+        .locked #buildbar div,
+        .locked #loadoutInfo > span {
+          display: none;
+        }
+      }
+      @media (max-width: 680px) {
+        #tileStatus {
+          width: 100%;
+        }
+      }
+      #info {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #options {
+        width: min(490px, 95vw);
+        max-width: 95vw;
+        padding: 0;
+        max-height: 92dvh;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #446391 #101935;
+        border: 1px solid #a6d2ff38;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #192d55, #0c152c 60%);
+        box-shadow: 0 20px 80px #0009;
+      }
+      #options[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      .settingsHead,
+      .settingsActions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        gap: 10px;
+      }
+      .settingsHead {
+        border-bottom: 1px solid #d9f1ff1a;
+      }
+      #saveStatus {
+        color: #b4c6e4;
+        font-size: 11px;
+      }
+      .settingsBody {
+        overflow: auto;
+        padding: 10px 20px;
+        scrollbar-width: thin;
+      }
+      #options fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0 0 10px;
+        min-width: 0;
+      }
+      #options legend,
+      #options summary {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 850;
+        color: #92dfff;
+        padding: 6px 0;
+      }
+      #options summary {
+        cursor: pointer;
+      }
+      #options label {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 0;
+        border-bottom: 1px solid #e3f3ff13;
+        cursor: pointer;
+      }
+      #options label span {
+        flex: 1;
+      }
+      #options label em {
+        color: #acbedb;
+        display: block;
+        font:
+          500 11px/1.45 Inter,
+          sans-serif;
+      }
+      #options input {
+        cursor: pointer;
+        accent-color: #81d9ff;
+        margin: 0;
+      }
+      #options input[type="checkbox"] {
+        appearance: none;
+        width: 37px;
+        height: 21px;
+        background: #405473;
+        border-radius: 20px;
+        padding: 3px;
+      }
+      #options input[type="checkbox"]::before {
+        content: "";
+        display: block;
+        width: 15px;
+        height: 15px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.14s;
+      }
+      #options input:checked {
+        background: #49ccff;
+      }
+      #options input:checked::before {
+        transform: translateX(16px);
+        background: #0b1c37;
+      }
+      #options input[type="range"] {
+        width: 40%;
+      }
+      #options output {
+        width: 42px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #options #controls {
+        margin-top: 8px;
+        font-size: 12px;
+      }
+      .settingsActions {
+        border-top: 1px solid #a6d2ff25;
+        background: #09142c;
+      }
+      .settingsActions button {
+        padding: 8px 14px;
+        border-radius: 6px;
+      }
+      #resume {
+        background: #92e4ff;
+        color: #071937;
+        border: 0;
+        font-weight: 800;
+      }
+      #resume:hover {
+        background: white;
+      }
+      @media (max-height: 650px) {
+        .settingsHead,
+        .settingsActions {
+          padding: 8px 16px;
+        }
+        #options label {
+          padding: 6px 0;
+        }
+        .settingsBody {
+          padding: 6px 16px;
+        }
+      }
+     .layouts {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+      .layouts button {flex:1;padding:10px;background:#18365b;color:white;border:1px solid #84ceff77;border-radius:6px}
+      .layouts button:hover {background:#22518b}
+      #buildbar button[data-type]{border-radius:5px;background:linear-gradient(160deg,#1e3957ed,#091526ed);box-shadow:0 3px 10px #0005;transition:transform .09s ease}
+      #buildbar button[data-type][aria-pressed=true]{background:linear-gradient(150deg,#1689df,#104989);border-color:#b5f6ff;box-shadow:0 0 0 1px #43daff,0 4px 12px #00173577;transform:translateY(-5px)}
+      #buildbar [data-bind^=Digit]{font-weight:800;color:#c4f5ff}
+      .building #sight::before {
+        inset:-11px; transform:none; border-radius:50%;
+        border:2px solid white; border-block-color:transparent;
+        background:none; filter:drop-shadow(0 1px 1px #001528a6);
+      }
+      .building.editing #sight::after {
+        content:""; position:absolute; inset:-4px;
+        background:radial-gradient(circle,#fff 1.2px,transparent 1.55px) 0 0/4px 4px;
+        filter:drop-shadow(0 1px 1px #102d45);
+      }
+      #focus b {background:linear-gradient(90deg,#28bf78 var(--hp),#091821ba var(--hp));border-radius:2px}
+      .locked #editTools button, .locked #editTools #release[aria-pressed="true"] {
+        background:transparent; text-shadow:0 1px 3px #001530; font-weight:800;
+      }
+      .locked #editTools kbd,body.building #focus kbd,body:not(.building) #focus kbd {background:#fff;color:#102436;text-shadow:none;border-radius:4px}
+    </style>
+    <link rel="stylesheet" href="./gear.css?v=44" />
+    <link rel="stylesheet" href="./locker.css?v=45" />
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"></head>
+  <body>
+    <header><strong>NOVA</strong><small>Free build</small></header>
+    <div id="compass" aria-hidden="true">
+      <b>0</b>
+      <div id="tape"></div>
+    </div>
+    <aside>
+      <button id="floor" title="Switch baseplate">
+        <span data-bind="KeyM"></span> · <span id="surface">Grass</span>
+      </button>
+      <button id="look">L · Capture mouse</button>
+      <button
+        id="info"
+        title="Settings and controls (comma)"
+        aria-keyshortcuts=","
+        aria-haspopup="dialog"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M2 5h3m5 0h8M2 15h8m5 0h3" />
+          <circle cx="7.5" cy="5" r="2.5" />
+          <circle cx="12.5" cy="15" r="2.5" /></svg
+        >Settings
+      </button>
+    </aside>
+    <div id="focus" hidden>
+      <b></b><span><kbd data-bind="KeyG"></kbd> Edit</span>
+    </div>
+    <div id="state"><b>Idle</b><span>0.0 m/s</span></div>
+    <div id="sight"><svg viewBox="-26 -26 52 52" aria-hidden="true"><path/></svg></div>
+    <section id="editTools" aria-label="Edit controls">
+      <span id="tileStatus">Select tiles</span>
+      <button
+        id="release"
+        aria-pressed="true"
+        title="H · Switch confirmation mode"
+      >
+        Release to confirm
+      </button>
+      <button id="confirmEdit"><kbd data-bind="KeyG"></kbd> Confirm</button>
+      <button id="resetEdit"><kbd data-bind="KeyZ"></kbd> Reset</button>
+      <button id="cancelEdit"><kbd>Esc</kbd> Cancel</button>
+    </section>
+    <section id="buildbar" hidden aria-label="Building">
+      <output></output>
+      <button data-type="0">
+        <svg viewBox="0 0 48 36">
+          <path d="M7 30V6h34v24zM7 14h34M7 22h34M18 6v8m12 0v8m-12 0v8" /></svg
+        ><span data-bind="Digit2"></span> · Wall
+      </button>
+      <button data-type="1">
+        <svg viewBox="0 0 48 36">
+          <path
+            d="M3 22 21 9l24 5-17 14zM3 22v4l25 6 17-14v-4M12 15l24 6M33 11 15 25"
+          /></svg
+        ><span data-bind="Digit3"></span> · Floor
+      </button>
+      <button data-type="2">
+        <svg viewBox="0 0 48 36">
+          <path
+            d="M3 26 21 5l24 4-17 22zM3 26v4l25 5 17-22V9M8 20l24 5M12 15l24 5M16 10l24 5"
+          /></svg
+        ><span data-bind="Digit4"></span> · Ramp
+      </button>
+      <button data-type="3">
+        <svg viewBox="0 0 48 36">
+          <path
+            d="M3 23 24 4l21 12-17 14zM24 4l4 26M3 23v3l25 7 17-14v-3"
+          /></svg
+        ><span data-bind="Digit5"></span> · Cone
+      </button>
+      <div>
+        <span id="aimHint">Capture mouse</span> ·
+        <span data-bind="KeyT"></span> rotate ·
+        <span data-bind="KeyG"></span> edit ·
+        <span data-bind="KeyZ"></span> undo ·
+        <span data-bind="KeyB"></span> exit
+      </div>
+    </section>
+    <div id="damage" aria-live="polite"></div>
+    <footer>
+      <div id="ammo"><em></em><b></b><small></small><i></i></div>
+      <div id="loadoutInfo">
+        <strong id="itemTitle"></strong
+        ><span
+          ><span data-bind="KeyE"></span> swap ·
+          <span data-bind="KeyX"></span> next ·
+          <span data-bind="KeyP"></span> stars</span
+        >
+      </div>
+      <button
+        id="wand"
+        aria-pressed="true"
+        title="Pickaxe"
+        aria-label="Pickaxe"
+      >
+        <span data-bind="Digit1"></span>
+      </button>
+      <div id="gear"></div>
+      <button id="build" aria-pressed="false" title="Build" aria-label="Build">
+        <svg
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="m3 10 11-5 15 5v16l-15-5-11 5ZM14 5v16m6-14v16M6 13l5-2m-5 7 5-2"
+          /></svg
+        ><span data-bind="KeyB"></span>
+      </button>
+    </footer>
+    <div id="boot" role="status"><strong>NOVA <i>ROYALE</i></strong><span>Loading Nova Royale Data…</span><div class="meter"><b id="pct">0%</b><progress id="loadBar" max="100" value="0"></progress></div></div>
+    <dialog id="options" aria-labelledby="settingsTitle">
+      <div class="settingsHead">
+        <strong id="settingsTitle">SETTINGS</strong
+        ><span id="saveStatus" role="status">Saved on this device</span>
+      </div>
+      <div class="settingsBody"><section id="video"></section>
+        <button id="changeKit">Change skin &amp; pickaxe <span aria-hidden="true">→</span></button>
+        <details id="bindingPanel">
+          <summary>Keybinds</summary>
+          <p>
+            Choose an action, then press a key or a middle or side mouse button.
+            Assigned keys swap. Esc cancels.
+          </p>
+          <div class="layouts"><button data-layout="fast">Quick build · Q C V Shift</button><button data-layout="classic">Classic · 2 3 4 5</button></div>
+          <div id="bindList"></div>
+        </details>
+        <fieldset>
+          <legend>Movement</legend>
+          <label><span>Steady camera<em>No stride bob or automatic ramp tilt.</em></span><input id="steadyCamera" type="checkbox" role="switch"></label>
+          <label><span>Slide while sprinting<em>Off keeps the classic crouch at any speed.</em></span><input id="allowSlide" type="checkbox" role="switch"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Building</legend>
+          <label><span>Quick reset<em>Scroll down to restore an edit.</em></span><input id="quickReset" type="checkbox" role="switch"></label>
+          <label
+            ><span
+              >Wood builds<em>Turn off to place brick pieces instead.</em></span
+            >
+            <input id="timber" type="checkbox" role="switch"
+          /></label>
+          <label
+            ><span
+              >Keep mouse captured<em
+            >Keep turning after switching to the pickaxe. Esc releases the
+                cursor.</em
+              ></span
+            >
+            <input id="stayLocked" type="checkbox" role="switch"
+          /></label>
+          <label
+            ><span
+              >Edit on release<em
+                >Release the mouse to confirm selected tiles. Turn off to
+                confirm with <span data-bind="KeyG"></span> or Enter.</em
+              ></span
+            ><input id="releaseEdit" type="checkbox" role="switch"
+          /></label>
+          <label
+            ><span
+              >Turbo build<em
+                >Hold the left mouse button to keep placing pieces.</em
+              ></span
+            ><input id="turbo" type="checkbox" role="switch"
+          /></label>
+          <label
+            ><span
+              >Capture mouse automatically<em
+                >Lock the cursor when you build, edit, or equip a gun.</em
+              ></span
+            ><input id="autoLock" type="checkbox" role="switch"
+          /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Mouse sensitivity</legend>
+          <label
+            ><span>Guns</span
+            ><input
+              type="range"
+              id="gearSpeed"
+              min="25"
+              max="200"
+              step="5" /><output for="gearSpeed"></output
+          ></label>
+          <label
+            ><span>Look</span
+            ><input
+              type="range"
+              id="lookSpeed"
+              min="25"
+              max="200"
+              step="5" /><output for="lookSpeed"></output
+          ></label>
+          <label
+            ><span>Building</span
+            ><input
+              type="range"
+              id="buildSpeed"
+              min="25"
+              max="200"
+              step="5" /><output for="buildSpeed"></output
+          ></label>
+          <label
+            ><span>Editing</span
+            ><input
+              type="range"
+              id="editSpeed"
+              min="25"
+              max="200"
+              step="5" /><output for="editSpeed"></output
+          ></label>
+        </fieldset>
+        <details>
+          <summary>Controls &amp; shortcuts</summary>
+          <div id="controls">
+            <b
+              ><span data-bind="KeyW"></span><span data-bind="KeyA"></span
+              ><span data-bind="KeyS"></span><span data-bind="KeyD"></span></b
+            ><span
+              >Move · Hold <span data-bind="ShiftLeft"></span> to sprint</span
+            >
+            <b
+              ><span data-bind="Space"></span> /
+              <span data-bind="KeyC"></span></b
+            ><span>Jump / crouch</span>
+            <b><span data-bind="KeyQ"></span></b><span>Hold to walk</span>
+            <b><span data-bind="KeyL"></span></b
+            ><span>Capture mouse · Esc releases</span>
+            <b
+              ><span data-bind="Digit1"></span> /
+              <span data-bind="KeyE"></span></b
+            ><span>Pickaxe / swap to last gun</span>
+            <b
+              ><span data-bind="KeyX"></span> /
+              <span data-bind="KeyP"></span></b
+            ><span>Next gun / toggle practice stars</span>
+            <b><span data-bind="KeyB"></span></b
+            ><span>Toggle building · Select pieces in Keybinds</span>
+            <b>Left click</b><span>Place selected piece</span>
+            <b>Click / <span data-bind="KeyF"></span></b><span>Use tool</span>
+            <b
+              ><span data-bind="KeyG"></span> /
+              <span data-bind="KeyH"></span></b
+            ><span>Edit / toggle edit on release</span> <b>Right click</b
+            ><span>Reset edit</span>
+            <b
+              ><span data-bind="KeyT"></span> /
+              <span data-bind="KeyZ"></span></b
+            ><span>Rotate / undo</span>
+            <b><span data-bind="KeyR"></span> / Comma</b
+            ><span>Reload while equipped · Shift + reset key clears field / settings</span>
+          </div>
+          <p>
+            Character and prop adapted for animation and lighting.<br />
+<a href="https://sketchfab.com/3d-models/fortnite-pickaxe-cc5f803dd3c24f7480b1b0747b5fcd4a" target="_blank" rel="noopener">Fortnite Pickaxe by Onur</a><br />
+<a href="https://sketchfab.com/3d-models/fortnite-rebirth-soldier-ramirez-eef71493c41d4b3b8b418ebca140888a" target="_blank" rel="noopener">Fortnite Rebirth Soldier Ramirez by AstroNatee</a><br />
+            <a
+              href="https://sketchfab.com/3d-models/dahlia-fortnite-skin-b0281a0a05274c9c98e467076b97ee50"
+              target="_blank"
+              rel="noopener"
+              >Dahlia by GatoBugadoBR</a
+            ><br />
+            <a
+              href="https://sketchfab.com/3d-models/fortnite-star-wand-pickaxe-pbr-999217d83bdd48c9ba3618d7ba151656"
+              target="_blank"
+              rel="noopener"
+              >Star Wand by Wicked_Vixx</a
+            ><br />
+            <a href="https://sketchfab.com/3d-models/tom-lizard-fortnite-skin-653ed180eb5842089080300631adfb7c" target="_blank" rel="noopener">Tom Lizard by Fortnite Models (The Realm Geno YT)</a><br />
+            <a href="https://sketchfab.com/3d-models/crowbar-pickaxe-831a65ec38d242f0a3dc4b669510b5ac" target="_blank" rel="noopener">Crowbar by Remi Remix</a><br />
+            <a href="https://sketchfab.com/3d-models/ice-breaker-858723323c9741ab85aebcbd8de45ab8" target="_blank" rel="noopener">Ice-Breaker by FilippoDraga</a><br />
+            <a href="https://sketchfab.com/3d-models/fortnite-lara-croft-20b61d5042ec462d94981ccecd74b9a9" target="_blank" rel="noopener">Lara Croft by Goldermor</a><br />
+            <a href="./gear/credits.txt" target="_blank" rel="noopener"
+              >Equipment model credits</a
+            ><br />All files marked
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener"
+              >CC BY 4.0</a
+            >. Unofficial local prototype.
+          </p>
+        </details>
+      </div>
+      <div class="settingsActions">
+        <button id="leaveMatch">Lobby</button><button id="defaults">Restore defaults</button
+        ><button id="resume" autofocus>Resume</button>
+      </div>
+    </dialog>
+    <dialog id="locker" aria-labelledby="lockerTitle">
+      <section id="hall" aria-label="Nova Royale lobby">
+
+<nav><button disabled>Lobby</button><button id="outfits">Locker</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
+<div class="season"><h2>SEASON 01</h2>
+<div class="rank"><div id="portrait"></div><div>LEVEL <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
+<h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
+</div>
+<div class="tag"><strong id="alias"></strong><br><small>In lobby</small></div>
+<div class="queue"><h3 id="privacy">PRIVATE</h3><small>GAME MODE</small><div id="mode">Playground</div><button id="terrain">Change mode</button><button id="ready">READY</button></div>
+<div id="notice" role="status"></div><div id="drawer" hidden></div><button id="party">＋ Invite friend</button>
+
+</section><div class="kitLayout">
+        <div class="kitChoices">
+          <div class="kitBrand">NOVA ROYALE <i></i> LOADOUT</div>
+          <h1 id="lockerTitle">Locker</h1>
+          <div class="kitLabel">Gear</div><div id="equipped"></div>
+<div class="kitLabel">Wraps</div><div id="wrapSlots"></div>
+<div id="finishTitle" class="kitLabel">Finish</div><div id="finishes"></div>
+<div class="kitLabel" id="skinLabel">Outfits</div>
+          <div id="skinCards" role="group" aria-labelledby="skinLabel"></div>
+          <div class="kitLabel" id="toolLabel">Harvesting tools</div>
+          <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
+          <button id="playKit" autofocus>Play <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M1 12h27M18 2l10 10-10 10"/></svg></button>
+        </div>
+        <div id="kitStage">
+          <div class="kitBase"></div>
+          <div id="kitDrag" aria-hidden="true"></div>
+          <div class="kitCaption">
+            <div id="kitNames" aria-live="polite"></div>
+            <span><svg viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14C-3 12 0 4 14 4s17 8 4 10m3-4-4 4 5 3"/></svg>Drag to rotate</span>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <script type="module">
+      import("./main.mjs?v=freebuild-52").catch((e) => {
+        console.error(e);
+        document.querySelector("#boot span").textContent =
+          "Unable to start • " + e.message;
+      });
+    </script>
+  </body>
+</html>

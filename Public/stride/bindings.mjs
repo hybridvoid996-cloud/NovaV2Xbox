@@ -1,0 +1,199 @@
+import { items } from "./loadout.mjs";
+const groups = {
+  Movement: {
+    KeyW: "Forward",
+    KeyS: "Back",
+    KeyA: "Left",
+    KeyD: "Right",
+    ShiftLeft: "Sprint (hold)",
+    Space: "Jump",
+    KeyC: "Crouch / slide",
+    KeyQ: "Walk",
+  },
+  Tools: {
+    Digit1: "Pickaxe",
+    KeyE: "Swap wand / last gun",
+    KeyX: "Next gun",
+    KeyF: "Use tool",
+    KeyP: "Practice stars",
+    ...Object.fromEntries(items.map((it) => [it.code, it.name])),
+  },
+  Build: {
+    KeyB: "Toggle building",
+    Digit2: "Wall",
+    Digit3: "Floor",
+    Digit4: "Ramp",
+    Digit5: "Cone",
+    KeyG: "Edit / confirm",
+    KeyZ: "Undo / reset edit",
+    KeyH: "Toggle edit on release",
+    KeyT: "Rotate ramp",
+  },
+  Other: { KeyL: "Mouse capture", KeyM: "Change ground", KeyR: "Reset field" },
+};
+const ids = Object.values(groups).flatMap((g) => Object.keys(g));
+const normalize = (key) => (key === "ShiftRight" ? "ShiftLeft" : key);
+const allowed =
+  /^(Key[A-Z]|Digit\d|ShiftLeft|Space|Tab|CapsLock|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backslash|Period|Slash|Mouse[345])$/;
+const format = (key) =>
+  ({
+    ShiftLeft: "Shift",
+    Backquote: "`",
+    Minus: "-",
+    Equal: "=",
+    BracketLeft: "[",
+    BracketRight: "]",
+    Semicolon: ";",
+    Quote: "'",
+    Period: ".",
+    Slash: "/",
+    Backslash: "\\",
+    CapsLock: "Caps",
+  })[key] ?? key.replace(/^(Key|Digit)/, "");
+export function layout(classic = false) {
+  const keys = Object.fromEntries(ids.map(id => [id,id]));
+  if (!classic) Object.assign(keys, {
+    Digit2:"KeyQ", Digit3:"KeyC", Digit4:"KeyV", Digit5:"ShiftLeft",
+    KeyG:"KeyF", Digit1:"KeyZ", Digit6:"Digit1", Digit7:"Digit2",
+    Digit8:"Digit3", Digit9:"Digit4", Digit0:"Digit5",
+    KeyQ:"KeyU", KeyC:"KeyG", ShiftLeft:"CapsLock", KeyZ:"KeyY", KeyF:"KeyI"
+  });
+  return keys;
+}
+export function bindings() {
+  const store = "nova.stride.bindings.v1",
+    menu = document.querySelector("#options"),
+    list = document.querySelector("#bindList");
+  let map = {},
+    active = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(store));
+    if (
+      saved &&
+      ids.every((id) => allowed.test(saved[id])) &&
+      new Set(ids.map((id) => saved[id])).size === ids.length
+    )
+      map = saved;
+  } catch {}
+  function reset() {
+    map = layout();
+  }
+  if (!map.KeyW) reset();
+  for (const button of menu.querySelectorAll("[data-layout]")) {
+    button.onclick = () => {
+      active = null;
+      map = layout(button.dataset.layout === "classic");
+      refresh(true);
+    };
+  }
+  const name = (id) => format(map[id] ?? id);
+  const translate = (key) =>
+    ids.find((id) => map[id] === normalize(key)) ??
+    (ids.includes(normalize(key)) ? null : key);
+  function refresh(save = false) {
+    if (save)
+      try {
+        localStorage.setItem(store, JSON.stringify(map));
+      } catch {
+        document.querySelector("#saveStatus").textContent = "Session only";
+      }
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      el.textContent = name(el.dataset.bind);
+    });
+    document
+      .querySelector("#wand")
+      .setAttribute("aria-keyshortcuts", name("Digit1"));
+    if (!document.pointerLockElement) {
+      document.querySelector("#look").textContent =
+        name("KeyL") + " · Capture mouse";
+      document.querySelector("#aimHint").textContent =
+        name("KeyL") + " capture mouse";
+    }
+    document.querySelector("#release").dataset.key = name("KeyH");
+    document.querySelector("#release").title =
+      name("KeyH") + " · Switch confirmation mode";
+    document.querySelector("#info").title = "Settings and controls (comma)";
+    for (const button of list.querySelectorAll("button")) {
+      button.classList.toggle("listening", active === button);
+      if (active === button) button.textContent = "Press key";
+    }
+  }
+  for (const [group, entries] of Object.entries(groups)) {
+    const box = document.createElement("fieldset");
+    box.innerHTML = "<legend>" + group + "</legend>";
+    for (const [code, label] of Object.entries(entries)) {
+      const row = document.createElement("div"),
+        button = document.createElement("button");
+      row.textContent = label;
+      button.dataset.bind = code;
+      button.setAttribute("aria-label", "Rebind " + label);
+      button.onclick = () => {
+        active = active === button ? null : button;
+        refresh();
+      };
+      row.append(button);
+      box.append(row);
+    }
+    list.append(box);
+  }
+  function assign(code) {
+    const id = active.dataset.bind,
+      used = translate(code);
+    if (used && ids.includes(used)) map[used] = map[id];
+    map[id] = normalize(code);
+    active = null;
+    refresh(true);
+  }
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!menu.open || !active) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.code === "Escape") {
+        active = null;
+        refresh();
+        return;
+      }
+      if (!e.repeat && allowed.test(normalize(e.code))) assign(e.code);
+    },
+    true,
+  );
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (
+        menu.open &&
+        active &&
+        e.button >= 1 &&
+        e.button !== 2 &&
+        e.button <= 4
+      ) {
+        e.preventDefault();
+        assign("Mouse" + (e.button === 1 ? 3 : e.button + 1));
+      }
+    },
+    true,
+  );
+  menu.addEventListener("close", () => {
+    active = null;
+    refresh();
+  });
+  menu.addEventListener("focusin", (e) => {
+    if (active && e.target !== active) {
+      active = null;
+      refresh();
+    }
+  });
+  refresh();
+  return {
+    name,
+    translate,
+    refresh,
+    reset() {
+      active = null;
+      reset();
+      refresh(true);
+    },
+  };
+}

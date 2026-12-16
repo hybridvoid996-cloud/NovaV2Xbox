@@ -1,0 +1,212 @@
+#bindingPanel {
+  border-bottom: 1px solid #fff2;
+  margin-bottom: 8px;
+}
+#options #bindingPanel summary {
+  color: white;
+  padding: 10px 0;
+}
+#bindList fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+#bindList fieldset > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  min-height: 32px;
+}
+#bindList button {
+  min-width: 49px;
+  max-width: 100px;
+  padding: 5px 7px;
+  overflow-wrap: anywhere;
+}
+#bindList .listening {
+  color: #08203d;
+  background: #81d9ff;
+}
+@media (max-width: 465px) {
+  #bindList fieldset {
+    grid-template-columns: 1fr;
+  }
+}
+footer {
+  --slot: clamp(40px, 5.25vw, 77px);
+  gap: 4px;
+  bottom: 22px;
+  right: 22px;
+}
+footer #gear {
+  display: contents;
+}
+footer button,
+footer #wand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: var(--slot);
+  height: calc(var(--slot) * 0.83);
+  min-height: 0;
+  background: linear-gradient(
+    160deg,
+    #101a36ee,
+    color-mix(in srgb, var(--tint, #78bdea) 58%, #081125)
+  );
+  border: 1px solid #ffffff65;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 -3px var(--tint, #78bdea),
+    0 3px 7px #0004;
+  transition: transform 0.13s;
+}
+footer button:is(:hover, [aria-pressed="true"]),
+footer #wand[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 0;
+  transform: translateY(-5px);
+  color: white;
+}
+footer img {
+  width: 106%;
+  transform: rotate(-26deg);
+  filter: drop-shadow(0 3px 3px #000b) brightness(1.4);
+  pointer-events: none;
+}
+footer button span {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  font-size: clamp(9px, 0.85vw, 12px);
+  background: #081020aa;
+  min-width: 14px;
+  padding: 1px 3px;
+  border-radius: 2px;
+  line-height: 1.25;
+}
+footer #wand {
+  --tint: #ed8cff;
+}
+footer #wand:before {
+  font-size: calc(var(--slot) * 0.46);
+  margin: 0;
+  text-shadow: 0 2px 4px #381056;
+}
+footer #build svg {
+  width: 50%;
+}
+#loadoutInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: 0;
+  right: 0;
+  text-shadow:
+    0 1px 4px #020410,
+    0 1px 2px #000;
+}
+#loadoutInfo strong {
+  font-size: clamp(13px, 1.25vw, 19px);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+#loadoutInfo > span {
+  font-size: 11px;
+  font-weight: 700;
+}
+#damage {
+  pointer-events: none;
+  opacity: 0;
+  position: fixed;
+  left: 50%;
+  bottom: 56%;
+  font-size: 23px;
+  color: #ffdf7b;
+  font-weight: 950;
+  font-style: italic;
+  white-space: nowrap;
+  text-shadow:
+    1px 2px 1px #141830,
+    0 0 8px #241630;
+}
+.armed:not(.building) #sight:before {
+  border-color: #fff;
+  inset: -7px;
+  border-width: 1px;
+  box-shadow: 0 0 2px #24243e;
+}
+@media (max-width: 760px) {
+  footer {
+    --slot: calc((100vw - 45px) / 10);
+    gap: 3px;
+    right: 9px;
+    bottom: 13px;
+  }
+  #loadoutInfo > span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 490px) {
+  #loadoutInfo > span {
+    display: none;
+  }
+}
+
+/* Put the active piece and key caps on one compact strip. */
+body.building #buildbar:not([hidden]) {
+  grid-template-columns:repeat(4,clamp(58px,6.6vw,83px));
+  gap:5px;
+  bottom:clamp(12px,2.8vh,32px);
+  right:clamp(12px,2.3vw,32px);
+}
+#buildbar:not([hidden]) > div { display:none }
+body #buildbar button[data-type] {
+  position:relative;
+  padding:9px 0 6px;
+  border:1px solid #d3ecff70;
+  background:linear-gradient(155deg,#20374deb,#0b1421ec);
+  border-radius:8px;
+  font-size:0;
+  box-shadow:inset 0 -3px #ffffff12,0 3px 6px #00132936;
+}
+body #buildbar button[data-type] svg {width:42px;height:32px;margin:0 auto;display:block}
+body #buildbar button[data-type] span {
+  display:inline-block;
+  font-size:11px;
+  line-height:17px;
+  padding:0 5px;
+  border-radius:4px;
+  color:white;
+  background:#050c17ba;
+  text-shadow:none;
+}
+body #buildbar button[data-type][aria-pressed=true] {
+  background:linear-gradient(160deg,#32bcf5,#155dd5);
+  box-shadow:0 0 0 1px white,0 4px 10px #00193766;
+  transform:translateY(-4px);
+}
+body #buildbar button[data-type][aria-pressed=true] span {background:white;color:#103473}
+body #buildbar output {font-size:11px;letter-spacing:.015em;padding-bottom:5px}
+body #focus b {border-radius:4px;overflow:hidden;box-shadow:0 1px 5px #12192066}
+body #focus kbd {border-radius:4px;background:#071222df;border:1px solid #ffffff75}
+body #tileStatus {font-variant-numeric:tabular-nums}
+@media(max-height:580px) {
+  body #buildbar button[data-type] svg {height:21px}
+  body #buildbar button[data-type] {padding:3px 0}
+}
+.armed:not(.building) #sight::before {display:none}
+#sight svg {display:none;position:absolute;left:-24px;top:-24px;width:52px;height:52px;fill:none;stroke:white;stroke-width:1.8;stroke-linecap:round;filter:drop-shadow(0 1px 1px #071333)}
+.armed:not(.building) #sight svg {display:block}
+#ammo {display:none;position:absolute;right:0;bottom:calc(100% + 39px);padding:5px 12px 8px;border-radius:6px;background:linear-gradient(100deg,#08183985,#081532e6);align-items:center;gap:8px;overflow:hidden;font-weight:850;pointer-events:none}
+.armed:not(.building) #ammo {display:flex}
+#ammo b {font-size:clamp(21px,2.3vw,32px);font-variant-numeric:tabular-nums;line-height:1;font-style:italic}
+#ammo small {color:#bddbff;font-size:15px}
+#ammo em {font-size:11px;text-transform:uppercase;color:#ffe77d;font-style:normal}
+#ammo i {position:absolute;bottom:0;left:0;height:3px;width:100%;background:#ffe56c;transform-origin:left}

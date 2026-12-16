@@ -1,0 +1,197 @@
+import {connect} from './link.mjs';
+const $=id=>document.getElementById(id);
+const modes={duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
+const initialVideo={quality:'Auto',fps:false,brightness:100,sprint:true,limit:0};
+export const video={...initialVideo};
+export function defaultsVideo(){
+ Object.assign(video,initialVideo);
+ try{localStorage.removeItem('royale.display')}catch{}
+ settings($('video'));window.dispatchEvent(new Event('royaleQuality'))
+}
+try{Object.assign(video,JSON.parse(localStorage.getItem('royale.display')))}catch{}
+function el(tag,text,action){
+ const node=document.createElement(tag);node.textContent=text;
+ if(action)node.onclick=action;return node
+}
+const button=(text,fn)=>el('button',text,fn);
+function settings(panel){
+ panel.replaceChildren();
+ for(const [label,key,values] of [['Quality','quality',['Low','Medium','High','Epic','Auto']],['Frame limit','limit',[0,30,60,120]],['Brightness','brightness',[80,90,100,110,120]],['Show FPS','fps',[false,true]],['Sprint by default','sprint',[false,true]]]){
+ const row=el('div','');row.className='adjust';row.append(el('strong',label));
+ for(const v of values){
+ const b=button(typeof v==='boolean'?v?'On':'Off':v||'Off',()=>{
+ video[key]=v;try{localStorage.setItem('royale.display',JSON.stringify(video))}catch{}
+ settings(panel);window.dispatchEvent(new Event('royaleQuality'))
+ });
+ b.setAttribute('aria-pressed',String(video[key]===v));row.append(b)
+ }
+ panel.append(row)
+ }
+ panel.append(el('p','Auto balances resolution, shadows and grass detail using your frame rate. With sprint on, hold your sprint key to walk.'))
+}
+export function lounge(dialog){
+ let friendsReady=false;
+ let db,mode='grass',peer='',leader=false,waiting='',busy=false,screen='',stopParty,friendNames={},pictures={},pending={},msgTimer;
+ const drawer=$('drawer'), ready=$('ready'),notice=$('notice');
+ const game={name:'',room:null,mode,record,leave};
+ let syncCareer=false;
+ let stats={matches:0,kills:0,deaths:0};
+ function record(field){
+ if(field)stats[field]++;
+ const xp=stats.kills*100;
+ $('sessions').textContent=stats.matches;$('best').textContent=stats.kills;
+ $('level').textContent=1+Math.floor(xp/1000);$('xp').value=xp%1000/10;
+ $('levelText').textContent=xp%1000+' / 1000 XP';
+ if(field&&db){
+ try{localStorage.setItem('royale.stats.'+db.uid,JSON.stringify(stats))}catch{}
+ if(syncCareer)db.set('career/'+db.uid,stats).catch(()=>{syncCareer=false})
+ }
+ }
+ function alertUser(text){clearTimeout(msgTimer);notice.textContent=text;msgTimer=setTimeout(()=>notice.textContent='',5500)}
+ function close(){screen='';drawer.hidden=true}
+ function panel(title){
+ screen=title;drawer.hidden=false;drawer.replaceChildren(button('×',close),el('h2',title))
+ }
+ function setMode(id){
+ mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'PARTY MATCH':id==='grass'?'PRIVATE':'PUBLIC';
+ }
+ function party(){
+ $('party').textContent=peer?('● '+(friendNames[peer]||'Friend')+' · Leave party'):'＋ Invite friend';
+ ready.disabled=busy||!!peer&&!leader;
+ ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':'Ready';
+ setMode(mode)
+ }
+ function disband(){
+ if(db&&peer)db.set('parties/'+(leader?db.uid:peer),null).catch(()=>{});
+ stopParty?.();peer=waiting='';leader=false;party()
+ }
+ function watchParty(host,other){
+ stopParty?.();
+ stopParty=db.watch('parties/'+host,p=>{
+ if(p.guest!==(host===db.uid?other:db.uid)){
+ if(peer){peer='';waiting='';leader=false;party();alertUser('Party closed')}return
+ }
+ if(host===db.uid&&!peer)db.disconnect('parties/'+host).catch(()=>{});
+ if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
+ peer=other;leader=host===db.uid;waiting='';setMode(p.mode in modes?p.mode:'grass');party();close();
+ if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
+ },()=>alertUser('Party unavailable'))
+ }
+ function friends(){
+ panel('Nova friends');
+ if(!db){drawer.append(el('p','Sign in to Nova to invite friends.'));return}
+ if(!friendsReady){drawer.append(el("p","Loading friends…"));return}
+ if(!Object.keys(friendNames).length)drawer.append(el('p','No Nova friends found.'));
+ for(const [id,name] of Object.entries(friendNames).sort(([a],[b])=>Number(!!pending[b])-Number(!!pending[a])||friendNames[a].localeCompare(friendNames[b]))){
+ const row=el('div','');row.className='pal';const avatar=el('i',name.slice(0,1)),label=el('b',name);
+ if(pictures[id]){
+ const img=new Image();img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src=pictures[id];
+ img.onerror=()=>img.remove();avatar.append(img)
+ }
+ label.append(el('small',peer===id?'In your party':pending[id]?.at>db.now()-120000?'Wants to play '+(modes[pending[id].mode]?.[0]||''):'Nova friend'));
+ row.append(avatar,label);
+ const invite=pending[id];
+ if(invite&&invite.at>db.now()-120000&&!peer){
+ row.append(button('Accept',async()=>{
+ try{
+ await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now()});
+ watchParty(id,id);db.disconnect('parties/'+id).catch(()=>{});
+ await db.set('invites/'+db.uid+'/'+id,null)
+ }catch{alertUser('Invite expired or party full')}
+ }),button('Decline',()=>db.set('invites/'+db.uid+'/'+id,null)))
+ }else if(!peer){
+ const b=button(waiting===id?'Sent':'Invite',async()=>{
+ try{
+ await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode});
+ waiting=id;watchParty(db.uid,id);
+ const unsubscribe=db.watch('invites/'+id+'/'+db.uid,v=>{
+ if(!v.at)unsubscribe();
+ if(!v.at&&waiting===id&&!peer)db.get('parties/'+db.uid).then(p=>{
+ if(!p&&waiting===id){waiting='';alertUser('Invitation declined');if(screen==='Nova friends')friends()}
+ }).catch(()=>{})
+ },()=>{});
+ alertUser('Invite sent to '+name);friends()
+ }catch{alertUser('Could not send invite')}
+ });b.disabled=!!waiting;row.append(b)
+ }
+ drawer.append(row)
+ }
+ if(waiting)drawer.append(button('Cancel invite',async()=>{await db.set('invites/'+waiting+'/'+db.uid,null);disband();friends()}))
+ }
+ $('party').onclick=()=>peer?disband():friends();
+ $('social').onclick=friends;
+ $('terrain').onclick=()=>{
+ if(peer&&!leader)return alertUser('The party host picks the mode');
+ panel('Choose mode');
+ for(const [id,[title,desc]] of Object.entries(modes)){
+ const b=button(title,async()=>{setMode(id);close();if(leader)await db.set('parties/'+db.uid+'/mode',id)});
+ b.className='modeCard '+id;b.append(el('small',desc));drawer.append(b)
+ }
+ };
+ $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','100 XP per elimination • 1,000 XP per level'))};
+ $('display').onclick=()=>{panel('Settings');const box=el('section','');drawer.append(box);settings(box);drawer.append(button('Fullscreen',()=>document.documentElement.requestFullscreen().catch(()=>alertUser('Fullscreen unavailable'))))};
+ record();party();
+ const connected=connect().catch(()=>null);
+ connected.then(async link=>{
+ if(!link)return;
+ db=link;const uid=db.uid;
+ const profile=async id=>(await db.get('/novaChatV2/profiles/'+id).catch(()=>null))||{};
+ const nameOf=p=>String(p.displayName||p.name||'Nova player').slice(0,32);
+ game.name=nameOf(await profile(uid));$('alias').textContent=game.name;
+ const saved=await db.get('career/'+uid).then(v=>{syncCareer=true;return v}).catch(()=>null);
+ let cached;try{cached=JSON.parse(localStorage.getItem('royale.stats.'+uid))}catch{}
+ for(const k of Object.keys(stats))stats[k]=Math.max(stats[k],Number(saved?.[k])||0,Number(cached?.[k])||0);
+ record();
+ const ids=Object.keys(await db.get('/novaChatV2/friends/'+uid)||{});
+ await Promise.all(ids.map(async id=>{
+ const friend=await profile(id).catch(()=>({}));
+ friendNames[id]=nameOf(friend);
+ if(/^(https:\/\/|data:image\/)/.test(friend.photo||''))pictures[id]=friend.photo
+ }));
+ friendsReady=true;if(screen==="Nova friends")friends();
+ db.watch('invites/'+uid,v=>{
+ pending=v;
+ const invites=Object.keys(v).filter(id=>friendNames[id]&&v[id].at>db.now()-120000);const from=invites[0];
+ $('social').textContent=from?'Friends • '+invites.length:'Friends';
+ if(from&&!peer&&dialog.open&&dialog.classList.contains('lobby')){alertUser(friendNames[from]+' invited you');friends()}
+ else if(screen==='Nova friends')friends()
+ },()=>alertUser('Invites unavailable'))
+ }).catch(()=>alertUser('Offline • solo Playground available'));
+ let beat,exitPath,enter;
+ async function leave(){
+ clearInterval(beat);game.room?.close?.();
+ if(exitPath)await db.set(exitPath,null).catch(()=>{});
+ exitPath=null;game.room=null;disband()
+ }
+ async function join(){
+ if(busy)return;busy=true;party();
+ try{
+ if(waiting)throw Error("Cancel your invite or wait for a reply");
+ if(mode!=='grass'||peer){
+ await connected;
+ if(!db)throw Error('Sign in to Nova for multiplayer');
+ if(!peer){
+ const {publicRoom}=await import('./public-room.mjs?v=52');
+ game.room=await publicRoom(mode,game.name||'Player');
+ }else{
+ const path='rooms/'+(leader?db.uid:peer),slot=leader?0:1;
+ const seats=await db.get(path+'/seats')||{};
+ const session=leader?crypto.randomUUID():seats[0]?.session;
+ if(!session)throw Error('The host left the party');
+ const seat=path+'/seats/'+slot;
+ const renew=()=>db.set(seat,{session,uid:db.uid,name:game.name||'Player',at:db.now()});
+ await renew();exitPath=seat;await db.disconnect(seat);
+ beat=setInterval(()=>renew().catch(()=>clearInterval(beat)),10000);
+ game.room={path,slot,db,peer,session};
+ if(leader)await db.set('parties/'+db.uid+'/started',db.now());
+ }
+ record('matches')
+ }
+ close();settings($('video'));enter()
+ }catch(e){if(exitPath)await leave();busy=false;party();alertUser(e.message.slice(0,90))}
+ }
+ function readyGuest(){if(enter)join()}
+ game.start=callback=>{enter=callback;join()};
+ game.bind=callback=>enter=callback;
+ return game
+}

@@ -9410,6 +9410,14 @@
     "addedAt": "2026-12-10T00:00:00.000Z"
   },
   {
+    "id": "nova-royale",
+    "name": "Nova Royale",
+    "url": "stride/index.html",
+    "art": "stride/cover.webp",
+    "genres": ["Multiplayer","Action"],
+    "addedAt": "2026-12-16T00:00:00.000Z"
+  },
+  {
     "id": "nova-hoops",
     "name": "Nova Hoops",
     "art": "Img/games/nova-hoops-online.jpg",

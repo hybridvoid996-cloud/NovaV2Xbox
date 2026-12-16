@@ -1,0 +1,1690 @@
+import { timberFactory } from "./timber.mjs?v=35";
+import * as T from "/vendor/three/three.module.min.js";
+
+import { edge } from "./island.mjs?v=freebuild-15";
+
+const V = T.Vector3,
+  W = 4,
+  H = 3.05,
+  HALF = W / 2;
+// Wall IDs run left to right from the bottom row (0,1,2) to the top (6,7,8).
+const wallCuts = new Set([
+  "", "3", "4", "5", "35",           // windows
+  "03", "14", "25", "035", "235",   // doors, optionally with a window
+  "013", "125", "0134", "1245",      // corner openings
+  "367", "578", "345678", "678",     // upper corners and low walls
+  "013467", "124578",       // side columns
+]);
+export function validEdit(type, tiles) {
+  const ids = [...tiles];
+  if (ids.some(i => !Number.isInteger(i) || i < 0 || i >= (type === 0 ? 9 : 4))) return false;
+  if (type === 0) return wallCuts.has(ids.sort().join(""));
+  if (ids.length === 4) return false;
+  if (type === 3) return true;
+  const adjacent = (a,b) => (a ^ b) === 1 || (a ^ b) === 2;
+  if (type === 1) return ids.length !== 2 || adjacent(...ids);
+  return type === 2 && ids.every((v,i) => !i || adjacent(v,ids[i-1]));
+}
+const names = ["Wall", "Floor", "Ramp", "Cone"];
+const durability = [300, 280, 280, 280];
+// Coordinates are in wall space. Mirroring x preserves the same clearance
+// curve on either hand. Upper cuts narrow upwards, lower cuts flare out.
+const cuts = new Map();
+for (const [left,right,upper] of [["013","125",false],["367","578",true]]) {
+  for(const [id,side] of [[left,-1],[right,1]]) {
+    // Leave a slim jamb at the foot of the opening, wide enough for
+    // the first support socket at 1/12 of the wall.
+    const narrow = upper ? .045 : .09;
+    const widthAt = y => W * Math.min(1, narrow + (upper ? 1-y/H : y/H));
+    const bend = H * (upper ? narrow : 1-narrow);
+    const points = [0,bend,H].map(y=>[side*(widthAt(y)-HALF),y]);
+    points.push([-side*HALF,H],[-side*HALF,0]);
+    const shape = new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+    const mesh = new T.ExtrudeGeometry(shape,{depth:.15,bevelEnabled:false});
+    mesh.translate(0,0,-.075);
+    const {position,uv}=mesh.attributes;
+    for(let i=0;i<position.count;i++)
+      uv.setXY(i,position.getX(i)/W+.5,position.getY(i)/H);
+    cuts.set(id,{mesh,side,upper,widthAt});
+  }
+}
+const cornerCut = mask => mask.size===3 ? cuts.get([...mask].sort().join("")) : null;
+const { abs, round, min, max, PI, sin, cos } = Math;
+const step = (i) => [round(sin((i * PI) / 2)), round(cos((i * PI) / 2))];
+const cell = (x, z) => [round(x / W) * W, round((z + 6) / W) * W - 6];
+const inside = (x, z, p) =>
+  abs(x - p.x) <= HALF + 0.001 && abs(z - p.z) <= HALF + 0.001;
+const key = (p) => [p.type, p.x, p.y, p.z].join("/");
+const tile = (p, x, z) => (x >= p.x ? 1 : 0) + (z >= p.z ? 2 : 0);
+// A roof is a fan of four triangles. Editing lifts individual corners.
+const corners = [
+  [-1, -1],
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+];
+const roofHeight = (mask, x, z) => {
+  const u = abs(x),
+    v = abs(z),
+    corner = (x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0);
+  const adjoining = corner ^ (u > v ? 2 : 1);
+  return (
+    H *
+    ((1 - max(u, v)) * 0.5 +
+      min(u, v) * Number(mask.has(corner)) +
+      abs(u - v) *
+        0.5 *
+        (Number(mask.has(corner)) + Number(mask.has(adjoining))))
+  );
+};
+const height = (p, x, z) => {
+  if (p.type === 1) return p.mask.has(tile(p, x, z)) ? -Infinity : p.y;
+  if (p.type === 3)
+    return p.y + roofHeight(p.mask, (x - p.x) / HALF, (z - p.z) / HALF);
+  if (p.lane && ((x-p.x)*p.dz-(z-p.z)*p.dx)*p.lane < 0) return -Infinity;
+  return p.y + H * (0.5 + ((x - p.x) * p.dx + (z - p.z) * p.dz) / W);
+};
+
+function brickMap() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 512;
+  const c = canvas.getContext("2d");
+  c.fillStyle = "#956754";
+  c.fillRect(0, 0, 768, 512);
+  const palette = [
+    "#bd6042",
+    "#d6774c",
+    "#c46943",
+    "#d98657",
+    "#b95639",
+    "#d07445",
+  ];
+  for (let row = 0; row < 6; row++)
+    for (let col = -1; col < 4; col++) {
+      const x = col * 192 + (row % 2) * 96,
+        y = (row * 512) / 6;
+      c.fillStyle = "#f1b489";
+      c.fillRect(x + 3, y + 3, 187, 80);
+      c.fillStyle = palette[(row * 3 + col * 43 + row * col + 99) % 6];
+      c.fillRect(x + 4, y + 7, 185, 75);
+      c.fillStyle = "#6d37252e";
+      c.fillRect(x + 4, y + 74, 185, 8);
+      for (let j = 0; j < 23; j++)
+        c.fillRect(
+          x + 5 + ((j * 29 + row * 13) % 172),
+          y + 7 + ((j * 11) % 66),
+          2 + (j % 9),
+          1,
+        );
+    }
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// Bake the grain, knots, bevels and fasteners once, independent of piece count.
+function plankMap() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1024;
+  const pen = canvas.getContext("2d");
+  let seed = 251;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  pen.fillStyle = "#382635";
+  pen.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 1024) / 12,
+      w = 1024 / 12 - 3;
+    pen.fillStyle = ["#af7848", "#c39160", "#a47043", "#b77f4b", "#bf8956"][
+      i % 5
+    ];
+    pen.fillRect(x, 0, w, 1024);
+    pen.fillStyle = "#60372880";
+    pen.fillRect(x + w - 6, 0, 6, 1024);
+    pen.fillStyle = "#ffe5acb0";
+    pen.fillRect(x, 0, 4, 1024);
+    const knotY = 170 + random() * 664,
+      knotX = x + 22 + random() * 37;
+    for (let j = 0; j < 52; j++) {
+      const u = x + 7 + random() * (w - 15);
+      const start = random() * 1240 - 210,
+        len = 58 + random() * 410;
+      pen.beginPath();
+      for (let y = start; y < start + len; y += 11) {
+        const curl =
+          (u - knotX) *
+          1.2 *
+          Math.exp(-(((y - knotY) / 44) ** 2 + ((u - knotX) / 14) ** 2));
+        pen.lineTo(u + 2 * sin(y / 55 + i) + curl, y);
+      }
+      pen.lineWidth = 0.6 + random() * 3;
+      pen.strokeStyle = j % 3 ? "#58261e36" : "#fff2ab48";
+      pen.stroke();
+    }
+    for (const [cx, cy, r, h] of [
+      [knotX, knotY, 5, 17],
+      [x + 16, 34, 4, 4],
+      [x + w - 17, 984, 4, 4],
+    ]) {
+      pen.fillStyle = "#503127b0";
+      pen.beginPath();
+      pen.ellipse(cx, cy, r, h, 0, 0, 2 * PI);
+      pen.fill();
+      pen.fillStyle = "#ffe3b577";
+      pen.fillRect(cx - 2, cy - h, 4, 2);
+    }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+// All surfaces use the same world grid for their geometry and collision.
+export function builder(scene, runner, hud, onPlace) {
+  const pieces = new Map(),
+    history = [],
+    ray = new T.Raycaster(),
+    pointer = new T.Vector2();
+  const box = new T.BoxGeometry(),
+    brick = brickMap();
+  const masonry = new T.MeshStandardMaterial({ map: brick, roughness: 0.91 });
+  let timber = true;
+  const wood = new T.MeshStandardMaterial({ map: plankMap(), roughness: 0.88 });
+  const wallMap = brick.clone();
+  wallMap.wrapS = wallMap.wrapT = T.RepeatWrapping;
+  wallMap.repeat.set(2, 2);
+  wallMap.needsUpdate = true;
+  const wallMat = new T.MeshStandardMaterial({ map: wallMap, roughness: 0.91 });
+  // Each edited cell samples its original third of the wall. A window
+  // should not cause the surrounding bricks to shrink or change courses.
+  const sectors = Array.from({ length: 9 }, (_, i) => {
+    const g = new T.BoxGeometry();
+    const { uv, normal } = g.attributes;
+    for (let j = 0; j < uv.count; j++) {
+      const col = normal.getZ(j) < 0 ? 2 - (i % 3) : i % 3;
+      const row = Math.floor(i / 3);
+      const u = (col + uv.getX(j) * (abs(normal.getX(j)) > 0.5 ? 0.1 : 1)) / 3;
+      const v =
+        (row + uv.getY(j) * (abs(normal.getY(j)) > 0.5 ? 0.135 : 1)) / 3;
+      uv.setXY(j, u, v);
+    }
+    return g;
+  });
+  const roofs = new Map(),
+    roofMat = masonry.clone();
+  roofMat.side = T.DoubleSide;
+  function roof(mask) {
+    const k = [...mask].sort().join("");
+    if (roofs.has(k)) return roofs.get(k);
+    const geometry = new T.BufferGeometry(),
+      pos = [],
+      uv = [];
+    for (let i = 0; i < 4; i++) {
+      for (const [x, z] of [[0, 0], corners[i], corners[(i + 1) % 4]]) {
+        pos.push(x * HALF, roofHeight(mask, x, z), z * HALF);
+        uv.push(0.5 + x * 0.5, 0.5 + z * 0.5);
+      }
+    }
+    geometry.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    geometry.computeVertexNormals();
+    roofs.set(k, geometry);
+    return geometry;
+  }
+  const timberShape=timberFactory(W,H,corners,roofHeight,cornerCut);
+  // Picking uses the actual openings but ignores the spaces between
+  // decorative studs. Keep the collision surfaces out of the render list.
+  function framedPiece(p,material){
+    const mesh=new T.Mesh(timberShape(p.type,p.mask),material);
+    mesh.raycast=()=>{};
+    const collision=new T.Group();
+    collision.visible=false;
+    mesh.add(collision);
+    if(p.type===0){
+      const cut=cornerCut(p.mask);
+      if(cut) collision.add(new T.Mesh(cut.mesh,wallMat));
+      else if(!p.mask.size) add(collision,wallMat,0,H/2,0,W,H,.15);
+      else for(let i=0;i<9;i++) if(!p.mask.has(i))
+        add(collision,wallMat,(i%3-1)*W/3,(Math.floor(i/3)+.5)*H/3,0,W/3,H/3,.15);
+    }else if(p.type===1){
+      for(let i=0;i<4;i++) if(!p.mask.has(i))
+        add(collision,masonry,(i%2)*2-1,-.045,(i>>1)*2-1,2,.12,2);
+    }else if(p.type===2){
+      add(collision,masonry,0,H/2-.075,0,W,.14,Math.hypot(H,W)).rotation.x=-Math.atan2(H,W);
+    }else collision.add(new T.Mesh(roof(p.mask),roofMat));
+    return mesh;
+  }
+  function assembleDeck(material,progress) {
+    material.customProgramCacheKey=()=>"nova-timber-1";
+    material.onBeforeCompile = shader => {
+      shader.uniforms.buildTime=progress;
+      shader.vertexShader="attribute float boardPhase; uniform float buildTime; varying float fitted;\n"+
+        shader.vertexShader.replace("#include <begin_vertex>",`
+          #include <begin_vertex>
+          float t=smoothstep(0.,1.,(buildTime-boardPhase*.70)/.30);
+          fitted=smoothstep(.06,.86,t);
+          float wave=sin(t*3.14159);
+          transformed.y+=wave*(.075-.012*transformed.x);
+          transformed.x+=wave*.048*sin(79.*boardPhase);`);
+      shader.fragmentShader="varying float fitted;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+        #include <map_fragment>
+        vec3 plan=vec3(.16,.39,.88)+diffuseColor.rgb*.42;
+        diffuseColor.rgb=mix(plan,diffuseColor.rgb,fitted)+vec3(.13,.19,.25)*sin(fitted*3.14159);
+        diffuseColor.a=mix(.34,1.,fitted);`);
+    };
+    return material;
+  }
+
+  // Keep a small warm pool so isolated builds do not discard the last
+  // compiled timber shader and compile it again on the next placement.
+  const timberPool=[], formingPieces=new Set();
+  function releaseAssembly(p){
+    const m=p.forming;
+    if(!m) return;
+    formingPieces.delete(p);
+    p.forming=null;
+    if(m.timberProgress && timberPool.length<12) timberPool.push(m);
+    else m.dispose();
+  }
+  function assembling(p, duration = p.wood ? 2.65 : 0.56) {
+    formingPieces.add(p);
+    p.started = runner.t;
+    p.duration = duration;
+    p.editAssembly=duration<.3;
+    if(p.wood && timberPool.length){
+      const cached=timberPool.pop();
+      p.progress=cached.timberProgress;
+      p.progress.value=p.editAssembly?.68:0;
+      return cached;
+    }
+    const material = p.surface.clone();
+    material.transparent = true;
+    material.depthWrite = p.wood;
+    material.forceSinglePass = true;
+    p.progress = { value: p.editAssembly ? .68 : 0 };
+    if(p.wood){
+      material.timberProgress=p.progress;
+      return assembleDeck(material,p.progress);
+    }
+    material.onBeforeCompile = (s) => {
+      s.uniforms.progress = p.progress;
+      s.uniforms.boards = { value: Number(p.wood) };
+      // An interpolated world coordinate can jump between seeds across
+      // one sloping face. Use a single phase for the entire placed piece.
+      s.uniforms.pieceSeed = {
+        value: (p.x * 2.8 + p.y * 2.4 + p.z * 4.1) % 6.28,
+      };
+      s.fragmentShader =
+        "uniform float progress, boards, pieceSeed;\n" +
+        s.fragmentShader.replace(
+          "#include <map_fragment>",
+          `
+      #include <map_fragment>
+      float row=floor(vMapUv.y*6.);
+      vec2 id=vec2(floor(vMapUv.x*4.+.5*mod(row+1.,2.)),row);
+      id=mix(id,vec2(floor(vMapUv.x*12.),0.),boards);
+      float t=fract(sin(dot(id,vec2(41.1,97.2))+pieceSeed)*1052.43);
+      float rise=progress-.69*t-.1*(1.-vMapUv.y);
+      float fill=smoothstep(.025,.19,rise);
+      float shimmer=1.-smoothstep(.0,.09,abs(rise-.035));
+      diffuseColor.rgb=mix(vec3(.38,.74,1.)+diffuseColor.rgb*.48,diffuseColor.rgb,fill);
+      diffuseColor.rgb+=vec3(.51,.78,1.)*shimmer;
+      diffuseColor.a=mix(.38+.14*diffuseColor.r,1.,fill);
+      `,
+        );
+    };
+    return material;
+  }
+  const stepMap = brick.clone();
+  stepMap.repeat.set(2, 0.1);
+  stepMap.wrapS = T.RepeatWrapping;
+  stepMap.needsUpdate = true;
+  const stepSurface = new T.MeshStandardMaterial({
+    map: stepMap,
+    roughness: 0.94,
+  });
+  const trim = new T.MeshStandardMaterial({ color: 0xd6a570 });
+  const grid = new T.MeshBasicMaterial({
+    color: 0x398ffc,
+    transparent: true,
+    opacity: 0.33,
+    depthWrite: false,
+  });
+  // World-space guide lines stay the same size on every build type.
+  grid.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 guidePos;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nguidePos=(modelMatrix*vec4(position,1.)).xyz;",
+      );
+    shader.fragmentShader =
+      "varying vec3 guidePos;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+      vec3 n=abs(normalize(cross(dFdx(guidePos),dFdy(guidePos))));
+      bool vertical=n.y<.05;
+      float row = vertical ? (guidePos.x+guidePos.z)*3. : (n.x>n.z ? guidePos.x : guidePos.z)*3.5;
+      float offset = vertical ? guidePos.y/3.05 : (n.x>n.z ? guidePos.z : guidePos.x)/4.;
+      float aa = clamp(fwidth(row),.002,.15);
+      float edge = abs(fract(row)-.5);
+      float board = 1.-smoothstep(.36-aa,.36+aa,edge);
+      float lip = 1.-smoothstep(.012,.034+aa,abs(edge-.32));
+      float brace = 1.-smoothstep(.022,.033+fwidth(offset),abs(fract(offset-.055*row)-.5));
+      float ink=max(lip,brace);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.88,1.),.28*board+.68*ink);
+      diffuseColor.a=(.12+.26*board+.34*ink)*smoothstep(.32,1.9,length(cameraPosition-guidePos));`,
+      );
+  };
+  const roofGrid=grid.clone();
+  roofGrid.side=T.DoubleSide;
+  roofGrid.forceSinglePass=true;
+  roofGrid.onBeforeCompile=grid.onBeforeCompile;
+  const outline = new T.MeshBasicMaterial({
+    color: 0xbbf4ff,
+    transparent: true,
+    opacity: 0.87,
+    depthWrite: false,
+  });
+  const editBlue = new T.MeshBasicMaterial({
+    color: 0x009ff3,
+    transparent: true,
+    opacity: 0.78,
+  });
+  const cut = new T.MeshBasicMaterial({
+    color: 0xd5d4d2,
+    transparent: true,
+    opacity: 0.96,
+  });
+  // Paint the border on each face so depth sorting can never hide it
+  // behind an adjacent transparent tile, including overhead floor edits.
+  function editShader(shader) {
+    shader.vertexShader =
+      "varying vec2 panelUv;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\npanelUv=uv;",
+      );
+    shader.fragmentShader =
+      "varying vec2 panelUv;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+       vec2 d=abs(panelUv-.5);
+       vec2 q=d-vec2(.416);
+       float sd=length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-.063;
+       float aa=clamp(fwidth(sd),.001,.03);
+       float fill=1.-smoothstep(-aa,aa,sd);
+       float rim=1.-smoothstep(.001,.006+aa,abs(sd));
+       float groove=smoothstep(.22,.32,abs(fract(panelUv.x*5.)-.5));
+       diffuseColor.rgb*=mix(.31,1.,fill);
+       diffuseColor.rgb+=vec3(.16,.24,.31)*rim;
+       diffuseColor.a*=mix(.84,1.,fill);
+       diffuseColor.a-=groove*.12*(1.-step(.30,diffuseColor.r));`,
+      );
+  }
+  const hoverBlue = editBlue.clone(),
+    hoverCut = cut.clone();
+  hoverBlue.color.setHex(0x36ceff);
+  hoverCut.color.setHex(0xbec8da);
+  for (const m of [editBlue, cut, hoverBlue, hoverCut])
+    m.onBeforeCompile = editShader;
+  const preview = new T.Group();
+  scene.add(preview);
+  let version = 0,
+    active = false,
+    type = 0,
+    rotation = 0,
+    editing = null,
+    selection = new Set(),
+    last = "",
+    lastPlace = -Infinity,
+    cutting = null;
+  const hint = hud.querySelector("output");
+  const buttons = [...hud.querySelectorAll("[data-type]")];
+  const add = (root, material, x, y, z, w, h, d) => {
+    const m = new T.Mesh(box, material);
+    m.position.set(x, y, z);
+    m.scale.set(w, h, d);
+    m.castShadow = m.receiveShadow =
+      material === masonry ||
+      material === wallMat ||
+      material === trim ||
+      material === stepSurface;
+    root.add(m);
+    return m;
+  };
+  // The direction is relative to the unmodified stair, even during a drag.
+  const pads = [7,5,1,3], deckY = .085;
+  const arrow = new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
+  const veil = new T.MeshBasicMaterial({color:0xc3defa,transparent:true,opacity:.24,
+    side:T.DoubleSide,depthWrite:false});
+  const sheet = new T.PlaneGeometry(W, Math.hypot(H,W));
+  const guide = new T.Mesh(sheet,veil);
+  guide.position.y = H/2;
+  guide.rotation.order = "YXZ";
+  guide.rotation.x = -PI/2-Math.atan2(H,W);
+  guide.renderOrder = 3;
+  const unused = editBlue.clone();
+  unused.color.setHex(0x79767a);
+  unused.opacity=.94;
+  unused.onBeforeCompile=editShader;
+  let lane=0, directionIndex=0;
+  function showStair(turn,side){
+    lane=side;
+    directionIndex=turn;
+    const [dx,dz]=step(turn);
+    guide.rotation.y=turn*PI/2;
+    guide.scale.x=lane ? .5 : 1;
+    guide.position.set(lane*dz*W/4,H/2,-lane*dx*W/4);
+    for(let i=0;i<9;i++) paintMaterial(i);
+  }
+  function stairGrid(root,p) {
+    const turn = resetRamp ? (p.originalDir-p.dir+4)%4 : 0;
+    guide.rotation.y = turn*PI/2;
+    root.add(guide);
+    for(let id=0;id<9;id++){
+      if(id===4) continue;
+      const x=(id%3-1)*W/3,z=(Math.floor(id/3)-1)*W/3;
+      const dir=pads.indexOf(id);
+      const pad=add(root,dir===turn?hoverBlue:editBlue,x,deckY-.025,z,W/3-.034,.05,W/3-.034);
+      pad.userData.tile=id;
+      if(dir<0) continue;
+      const icon=new T.Group();
+      icon.position.set(x,deckY+.012,z);
+      icon.rotation.y=dir*PI/2;
+      for(const sign of [-1,1])
+        add(icon,arrow,sign*.207,0,0,.57,.012,.115).rotation.y=sign*.68;
+      root.add(icon);
+    }
+    showStair(turn,resetRamp?0:p.lane||0);
+  }
+  function draw(p, root, ghost = false, edit = false) {
+    root.clear();
+    root.position.set(p.x, p.y, p.z);
+    root.rotation.y = p.type === 1 || p.type === 3 ? 0 : (p.dir * PI) / 2;
+    const material = ghost ? grid : p.forming || p.surface,
+      edge = ghost ? outline : trim;
+    const panel = (id, x, y, z, w, h, d) => {
+      if (!edit && p.mask.has(id)) return;
+      const part = add(
+        root,
+        edit ? (selection.has(id) ? cut : editBlue) : material,
+        x,
+        y,
+        z,
+        w,
+        h,
+        d,
+      );
+      if (p.forming && !edit) part.castShadow = part.receiveShadow = true;
+      if (edit) {
+        part.userData.tile = id;
+        part.renderOrder=4;
+      }
+      else if (p.type === 0) {
+        part.geometry = sectors[id];
+        part.material = material;
+      }
+    };
+    if(!edit && !ghost && p.wood) {
+      root.add(framedPiece(p,material));
+    } else if (p.type === 0) {
+      const corner = cornerCut(p.mask);
+      if (!edit && corner) {
+        const lintel = new T.Mesh(corner.mesh, material);
+        lintel.castShadow = lintel.receiveShadow = true;
+        root.add(lintel);
+      } else if (!edit && !p.mask.size) {
+        const face = add(root, material, 0, H / 2, 0, W, H, 0.135);
+        face.castShadow = face.receiveShadow = !ghost;
+      } else
+        for (let i = 0; i < 9; i++) {
+          const x = (((i % 3) - 1) * W) / 3,
+            y = ((Math.floor(i / 3) + 0.5) * H) / 3;
+          panel(i, x, y, 0, W / 3, H / 3, 0.135);
+        }
+      if (ghost) {
+        for (let i = 0; i <= 3; i++) {
+          if (ghost && i !== 0 && i !== 3) continue;
+          add(root, outline, -HALF + (i * W) / 3, H / 2, 0, 0.02, H, 0.15);
+          add(root, outline, 0, (i * H) / 3, 0, W, 0.02, 0.15);
+        }
+      }
+    } else if (p.type === 1 || (p.type === 3 && edit)) {
+      for (let i = 0; i < 4; i++)
+        panel(i, (i % 2) * 2 - 1, -0.045, (i >> 1) * 2 - 1, 2, 0.12, 2);
+      if(edit && p.type===3){
+        const roofGuide=new T.Mesh(roof(selection),veil);
+        roofGuide.name="cone-preview";
+        roofGuide.renderOrder=2;
+        root.add(roofGuide);
+      }
+      if (ghost)
+        for (const v of [-2, 0, 2]) {
+          add(root, outline, v, 0.025, 0, 0.022, 0.02, W);
+          add(root, outline, 0, 0.025, v, W, 0.02, 0.022);
+        }
+    } else if (p.type === 2) {
+      const angle = -Math.atan2(H, W),
+        len = Math.hypot(H, W);
+      if (edit) {
+        stairGrid(root,p);
+        root.updateMatrixWorld(true);
+        return;
+      }
+      const steps = !ghost && !p.wood && !p.forming;
+      add(
+        root,
+        material,
+        0,
+        H / 2 - (steps ? 0.105 : 0.075),
+        0,
+        W,
+        0.14,
+        len,
+      ).rotation.x = angle;
+      if (steps)
+        for (let i = 0; i < 14; i++) {
+          add(
+            root,
+            stepSurface,
+            0,
+            (H * (i + 0.5)) / 14 - 0.076,
+            (W * (i + 0.5)) / 14 - HALF,
+            W - 0.14,
+            0.166,
+            W / 14 - 0.006,
+          );
+        }
+      for (const x of [-1.96, 1.96])
+        add(root, edge, x, H / 2, 0, 0.09, 0.115, len).rotation.x = angle;
+    } else {
+      const cap = new T.Mesh(roof(p.mask), ghost ? roofGrid : material);
+      cap.castShadow = cap.receiveShadow = !ghost;
+      root.add(cap);
+      for (const [x, z] of corners) {
+        const end = new V(x * HALF, roofHeight(p.mask, x, z), z * HALF);
+        const axis = end.clone().sub(new V(0, H / 2, 0));
+        const seam = add(
+          root,
+          edge,
+          end.x * 0.5,
+          H / 4 + end.y * 0.5 + 0.012,
+          end.z * 0.5,
+          0.057,
+          0.065,
+          axis.length(),
+        );
+        seam.quaternion.setFromUnitVectors(new V(0, 0, 1), axis.normalize());
+      }
+    }
+    if(p.type===2 && p.lane && !ghost){
+      for(const mesh of root.children){
+        mesh.scale.x*=.5;
+        mesh.position.x=mesh.position.x*.5+p.lane*W/4;
+      }
+    }
+    for (const mesh of root.children) {
+      if (mesh.material === wood)
+        mesh.castShadow = mesh.receiveShadow = true;
+      if (p.forming) mesh.castShadow = false;
+    }
+    root.updateMatrixWorld(true);
+  }
+  // Intersect the horizontal sight line with the current cell. Near
+  // diagonals the first edge depends on the player's position as well as yaw.
+  let previousEdge = null, rampFace = null, recentCap = null;
+  let queuedFloor=null;
+  const floorReach=.85;
+  // At the top of a cone jump the board may still intersect the torso.
+  // Only assist a new placement below the head, never an existing ceiling.
+  const coneReach = r => r.vy > 2 ? floorReach : r.bodyHeight-.035;
+  function candidate(yaw, pitch = 0, shoulder = 0.365, jumpQueued=false) {
+    const { x: px, z: pz } = runner.pos;
+    const [cx, cz] = cell(px, pz);
+    const sx = sin(yaw),
+      sz = cos(yaw);
+    const ox = T.MathUtils.clamp(
+      px - cx - shoulder * sz,
+      -HALF + 0.025,
+      HALF - 0.025,
+    );
+    const oz = T.MathUtils.clamp(
+      pz - cz + shoulder * sx,
+      -HALF + 0.025,
+      HALF - 0.025,
+    );
+    const tx = abs(sx) < 0.0001 ? Infinity : (Math.sign(sx) * HALF - ox) / sx;
+    const tz = abs(sz) < 0.0001 ? Infinity : (Math.sign(sz) * HALF - oz) / sz;
+    // A narrow dead band at the corner avoids flickering between two walls.
+    let alongX = tx < tz;
+    if (previousEdge?.x === cx && previousEdge.z === cz && abs(tx - tz) < 0.135)
+      alongX = previousEdge.alongX;
+
+    // A shoulder close to a wall can cross its plane even when looking
+    // almost parallel to it. A quarter turn must select the new edge.
+    if (abs(sx) > 2 * abs(sz)) alongX = true;
+    if (abs(sz) > 2 * abs(sx)) alongX = false;
+    // Only remember the wall actually chosen, never a floor/ramp probe.
+    if (type === 0) previousEdge = { x: cx, z: cz, alongX };
+    // Keep a ramp oriented through small reticle corrections near 45 degrees.
+    const nearest = ((round(yaw / (PI / 2)) % 4) + 4) % 4;
+    const cardinal = type===2 && rampFace!==null &&
+      cos(yaw-rampFace*PI/2)>cos(PI/4+.055) ? rampFace : nearest;
+    if(type===2) rampFace=cardinal;
+    // Only walls use the closest edge. Stairs need to extend along the
+    // same axis that they climb, even when the camera hugs a side wall.
+    if (type !== 0) alongX = cardinal % 2 === 1;
+    const facing = alongX ? (sx > 0 ? 1 : 3) : sz > 0 ? 0 : 2;
+    const dir = (cardinal + rotation) % 4;
+    const [fx, fz] = step(facing),
+      [dx, dz] = step(dir);
+    const distance = alongX ? tx : tz;
+    const launch = !runner.grounded && runner.takeoff;
+    let support = launch ? launch.platform : runner.platform;
+    if (
+      !launch &&
+      support?.type === 2 &&
+      (support.x !== cx || support.z !== cz)
+    ) {
+      support =
+        pieces.get(
+          key({ type: 2, x: cx, z: cz, y: round(runner.ground / H) * H }),
+        ) ?? support;
+    }
+    const base = launch ? min(launch.y, runner.pos.y + 0.2) : runner.ground;
+    let level = max(0, round(base / H));
+    const onRamp =
+      support?.type === 2 &&
+      support.x === cx &&
+      support.z === cz &&
+      base >= support.y - 0.01;
+    const uphill = onRamp && fx * support.dx + fz * support.dz > 0;
+    if (onRamp) {
+      const rising =
+        base - support.y > H * 0.46 ||
+        (launch && runner.pos.y > support.y + H * 0.72);
+      level = round(support.y / H) + (uphill || rising ? 1 : 0);
+    }
+    const aimHeight =
+      1.48 - 0.26 * runner.duck - Math.tan(pitch) * max(1.9, distance);
+    const overhead = type !== 2 && aimHeight > H - 0.19;
+    // Look up from a stair to cap its high edge. Once the player's head
+    // passes that edge, follow the next stair if the run continues.
+    const cap = onRamp && (type === 1 || type === 3) && pitch < -.28;
+    const lip = cap ? round(support.y/H)+1 : 0;
+    const aboveLip = cap && runner.pos.y + runner.bodyHeight + .105 > lip*H;
+    const nextRamp = aboveLip && uphill && pieces.get(key({
+      type:2,x:cx+fx*W,y:lip*H,z:cz+fz*W
+    }));
+    // A cone's peak is only half a storey. Rounding the launch height
+    // picks the occupied floor below for almost every point on the slope.
+    const coneJump = type===1 && (launch || jumpQueued) && !overhead &&
+      support?.type===3 && support.x===cx && support.z===cz &&
+      pieces.get(key(support))===support && (jumpQueued || runner.vy>0 ||
+        runner.pos.y >= support.y+H-coneReach(runner));
+    const y = coneJump ? (round(support.y/H)+1)*H : cap ? (lip + (nextRamp ? 1 : 0))*H :
+      (level + (overhead && !onRamp ? 1 : 0)) * H;
+    const atFeet = { x: cx, y, z: cz };
+    const jumping = launch && !overhead && runner.pos.y >= y - 0.85;
+    const turning = onRamp && cardinal !== support.dir;
+    const floorHere = pieces.has(key({ ...atFeet, type: 1 }));
+    const wallAhead = pieces.get(
+      key({ type: 0, x: cx + fx * HALF, y, z: cz + fz * HALF }),
+    );
+    // Keep ordinary stair runs extending forward. A jump-turn, a freshly
+    // placed floor or a wall in front instead anchors the stair underfoot.
+    const here = coneJump || (cap ? (!aboveLip || !uphill) :
+      (type === 3 && !onRamp && aimHeight < -.035) ||
+      (type === 1 &&
+        ((aimHeight < -0.035 && !onRamp) ||
+          (jumping && (turning || wallAhead || pitch > 0.12 || !onRamp)))) ||
+      (type === 2 &&
+        jumping &&
+        (turning ||
+          floorHere ||
+          wallAhead ||
+          pitch > 0.48 ||
+          (!support && pitch >= 0)) &&
+        !(onRamp && support.y === y) &&
+        !pieces.has(key({ ...atFeet, type: 3 }))) ||
+      ((type === 1 || type === 3) && overhead && pitch < -0.64));
+    const offset = type === 0 ? HALF : here ? 0 : W;
+    const x = cx + fx * offset,
+      z = cz + fz * offset;
+    const p = {
+      x,
+      y,
+      z,
+      type,
+      slope: H / W,
+      dir: type === 0 ? facing : dir,
+      dx: type === 0 ? fx : dx,
+      dz: type === 0 ? fz : dz,
+      mask: new Set(),
+    };
+    // A floor + cone chord can span the instant the runner crosses the
+    // lip threshold. Keep both on one socket unless the aim has turned.
+    if(cap && recentCap && recentCap.support===support &&
+        runner.t-recentCap.piece.born<.16 && recentCap.piece.type!==type &&
+        cos(yaw-recentCap.yaw)>.94 && abs(pitch-recentCap.pitch)<.22 &&
+        pieces.get(key(recentCap.piece))===recentCap.piece){
+      const prior=recentCap.piece;
+      if(!pieces.has(key({...prior,type})) &&
+         !(type===3 && pieces.has(key({...prior,type:2})))){
+        p.x=prior.x;
+        p.y=prior.y;
+        p.z=prior.z;
+      }
+    }
+    if(coneJump) p.jumpBase=support;
+    const occupied = pieces.get(key(p));
+    const liningUp =
+      type === 2 &&
+      uphill &&
+      runner.grounded &&
+      support.underfoot &&
+      base < support.y + H * 0.5 &&
+      runner.t - support.born < 0.4;
+    // Only forward stairs cross this edge. Leave jump-turn stairs underfoot.
+    let throughWall = false;
+    if (type === 2 && !here && wallAhead && wallAhead.breakAt === undefined) {
+      const col = HALF + (alongX ? (pz - cz) * -wallAhead.dx : (px - cx) * wallAhead.dz);
+      const foot = runner.pos.y - wallAhead.y;
+      throughWall = foot + .04 < H && foot + runner.bodyHeight > 0 &&
+        wallGap(wallAhead, col, foot + .04, foot + runner.bodyHeight) < .23;
+    }
+    const blocked =
+      throughWall ||
+      liningUp ||
+      occupied ||
+      ((type === 3 || type === 2) && pieces.has(key({ ...p, type: 5 - type })));
+    p.reason = blocked
+      ? occupied || liningUp
+        ? "Already placed"
+        : "Space occupied"
+      : abs(p.x) > edge - HALF || abs(p.z) > edge - HALF
+        ? "Outside baseplate"
+        : "";
+    return p;
+  }
+  let broadcast=()=>{};
+  function place(yaw, pitch, shoulder, jumpQueued=false) {
+    if (!active || editing) return;
+    const p = candidate(yaw, pitch, shoulder, jumpQueued);
+    queuedFloor=null;
+    if (p.reason) return;
+    const reach=p.jumpBase ? coneReach(runner) : floorReach;
+    if(p.jumpBase && (runner.grounded || p.y-runner.pos.y>reach)){
+      queuedFloor={base:p.jumpBase,yaw,pitch,shoulder,expires:runner.t+.4};
+      return;
+    }
+    delete p.jumpBase;
+    const root = new T.Group();
+    p.wood = timber;
+    p.surface = p.wood
+      ? wood
+      : p.type === 3
+        ? roofMat
+        : p.type === 0
+          ? wallMat
+          : masonry;
+    p.forming = assembling(p);
+    p.hp = p.maxHp = durability[p.type];
+    p.originalDir = p.dir;
+    version++;
+    draw(p, root);
+    scene.add(root);
+    p.root = root;
+    p.born = runner.t;
+    pieces.set(key(p), p);
+    registerSupport(p);
+    broadcast(p);
+    recentCap=(type===1 || type===3) && pitch<-.28 && runner.platform?.type===2
+      ? {piece:p,support:runner.platform,yaw,pitch} : null;
+    // A newly built surface can intersect the player's legs. Catch the
+    // jump on top of it, but never pull a player through an overhead floor.
+    if (
+      !runner.grounded &&
+      (p.type === 1 || p.type === 2) &&
+      inside(runner.pos.x, runner.pos.z, p)
+    ) {
+      p.underfoot = true;
+      const surface = height(p, runner.pos.x, runner.pos.z);
+      const rise = surface - runner.pos.y;
+      if (rise > 0 && rise <= (p.type === 2 ? 2.55 : reach))
+        runner.catchSurface = p;
+    }
+    history.push({ p });
+    lastPlace = runner.t;
+    last = "";
+    onPlace();
+  }
+  function undo() {
+    queuedFloor=null;
+    if (editing) {
+      selection.clear();
+      resetRamp = editing.type === 2;
+      stroke = null;
+      cutting = null;
+      hovered = null;
+      draw(editing, editing.root, false, true);
+      return;
+    }
+    const entry = history.pop();
+    if (!entry) return;
+    const { p, before } = entry;
+    if (before) {
+      p.joints = null;
+      p.mask = before.mask;
+      p.dir = before.dir;
+      p.lane = before.lane;
+      [p.dx, p.dz] = step(p.dir);
+      draw(p, p.root);
+      broadcast(p);
+      version++;
+      last = "";
+      return;
+    }
+    releaseAssembly(p);
+    version++;
+    scene.remove(p.root);
+    pieces.delete(key(p));
+    broadcast(p,true);
+    last = "";
+  }
+  function finishEdit(save) {
+    if (!editing) return;
+    if (save && validEdit(editing.type, selection)) {
+      const before = { mask: editing.mask, dir: editing.dir, lane: editing.lane||0 };
+      if (editing.type === 2 && resetRamp && !selection.size) {
+        editing.lane=0;
+        editing.dir = editing.originalDir;
+        [editing.dx, editing.dz] = step(editing.dir);
+      } else if (editing.type === 2 && selection.size) {
+        editing.lane=lane;
+        const [turn] = selection;
+        editing.dir = (editing.dir + turn) % 4;
+        [editing.dx, editing.dz] = step(editing.dir);
+      } else if (editing.type !== 2) editing.mask = selection;
+      if (
+        before.lane !== (editing.lane||0) ||
+        before.dir !== editing.dir ||
+        before.mask.size !== editing.mask.size ||
+        [...before.mask].some((id) => !editing.mask.has(id))
+      ) {
+        editing.joints = null;
+        history.push({ p: editing, before });
+        // Never evict placement records, even after a long edit session.
+        if (history.length > pieces.size + 96)
+          history.splice(
+            history.findIndex((entry) => entry.before),
+            1,
+          );
+        version++;
+        editing.forming = assembling(editing, 0.19);
+        editing.replica=false;broadcast(editing);
+        onPlace("edit");
+      }
+    }
+    draw(editing, editing.root);
+    editing = null;
+    stroke = null;
+    hovered = null;
+    cutting = null;
+    last = "";
+  }
+  function select(i) {
+    queuedFloor=null;
+    finishEdit(false);
+    active = i !== null;
+    if(i!==2) rampFace=null;
+    type = i ?? type;
+    rotation = 0;
+    last = "";
+    hud.hidden = !active;
+    preview.visible = active;
+    buttons.forEach((b, j) =>
+      b.setAttribute("aria-pressed", String(j === type)),
+    );
+  }
+  function edit(camera, resetOnly = false) {
+    if (editing) {
+      finishEdit(true);
+      return true;
+    }
+    const best = focus(camera, resetOnly);
+    if (!best) return false;
+    if (resetOnly && !best.mask.size && !best.lane && best.dir === best.originalDir) return false;
+    releaseAssembly(best);
+    // Editing is temporary. Return to the original build slot and rotation.
+    if (!active) select(best.type);
+    queuedFloor=null;
+    editing = best;
+    resetRamp = false;
+    selection = new Set(best.mask);
+    cutting = null;
+    draw(best, best.root, false, true);
+    preview.visible = false;
+    return true;
+  }
+  let resetRamp = false,
+    stroke = null,
+    hovered = null;
+  const hitPoint = new V(), editRay = new T.Ray(), inverse = new T.Matrix4();
+  function tileAt(camera, x, y) {
+    ray.setFromCamera(
+      pointer.set((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
+      camera,
+    );
+    // Project onto a continuous sheet instead of picking individual tile edges.
+    const wall = editing.type === 0, stair = editing.type === 2, n = wall || stair ? 3 : 2;
+    editRay.copy(ray.ray).applyMatrix4(inverse.copy(editing.root.matrixWorld).invert());
+    const axis = wall ? "z" : "y";
+    if (abs(editRay.direction[axis]) < .00001) return null;
+    const distance = ((wall ? 0 : stair ? deckY : -.045) - editRay.origin[axis]) / editRay.direction[axis];
+    if (distance < 0) return null;
+    const local = editRay.at(distance, hitPoint);
+    let u = (local.x/W+.5)*n, v = (wall ? local.y/H : local.z/W+.5)*n;
+    // Keep the last edge in reach on flicks, without selecting adjacent
+    // tiles from tiny reticle tremors while running.
+    const margin=stroke ? (stair ? .65 : .24) : .055;
+    if(u < -margin || v < -margin || u > n+margin || v > n+margin) return null;
+    u=T.MathUtils.clamp(u,.001,n-.001);
+    v=T.MathUtils.clamp(v,.001,n-.001);
+    if(stroke && !stair){
+      const c=stroke.id%n,r=Math.floor(stroke.id/n);
+      if(u>=c-.043 && u<=c+1.043) u=T.MathUtils.clamp(u,c+.001,c+.999);
+      if(v>=r-.043 && v<=r+1.043) v=T.MathUtils.clamp(v,r+.001,r+.999);
+    }
+    return {id:Math.floor(u)+n*Math.floor(v),n,u,v};
+  }
+  function paintMaterial(id) {
+    if (id == null) return;
+    const mesh = editing.root.children.find((m) => m.userData.tile === id);
+    if(editing.type===2){
+      const [dx,dz]=step(directionIndex);
+      const side=(id%3-1)*dz-(Math.floor(id/3)-1)*dx;
+      if(mesh) mesh.material=lane && side!==lane ? unused :
+        id===hovered || (!lane && id===pads[directionIndex]) ? hoverBlue : editBlue;
+      return;
+    }
+    if (mesh)
+      mesh.material = selection.has(id)
+        ? hovered === id
+          ? hoverCut
+          : cut
+        : hovered === id
+          ? hoverBlue
+          : editBlue;
+  }
+  function highlight(id) {
+    if (id === hovered) return;
+    const old = hovered;
+    hovered = id;
+    paintMaterial(old);
+    paintMaterial(id);
+  }
+  function hover(camera, x, y) {
+    stroke=null;
+    if (editing) highlight(tileAt(camera, x, y)?.id ?? null);
+  }
+  function paint(id) {
+    if (cutting === null) cutting = !selection.has(id);
+    if (selection.has(id) === cutting) return;
+    if (!cutting) selection.delete(id);
+    else selection.add(id);
+    if(editing.type===3) editing.root.getObjectByName("cone-preview").geometry=roof(selection);
+    paintMaterial(id);
+  }
+  function mark(camera, x, y, start) {
+    if (!editing) return;
+    if (start) {
+      stroke = null;
+      cutting = null;
+    }
+    const hit = tileAt(camera, x, y);
+    highlight(hit?.id ?? null);
+    if(editing.type===2){
+      if(!hit) return;
+      stroke ??= hit;
+      const dx=hit.u-stroke.u,dz=hit.v-stroke.v;
+      let turn=pads.indexOf(hit.id);
+      if(Math.max(abs(dx),abs(dz))>.38){
+        if(abs(abs(dx)-abs(dz))>.14) turn=abs(dx)>abs(dz)?(dx>0?1:3):(dz>0?0:2);
+        else if(selection.size) return;
+      } else if(cutting!==null) return;
+      if(turn<0) return;
+      // A stroke along an outside track keeps only that half. The center
+      // track and single arrow taps still set full-width stairs.
+      const [ax,az]=step(turn);
+      const track=pt=>(pt.u-1.5)*az-(pt.v-1.5)*ax;
+      const a=track(stroke), b=track(hit);
+      const side=Math.max(abs(dx),abs(dz))>.38 && abs(a)>.5 && b*Math.sign(a)>.38 ? Math.sign(a) : 0;
+      if(cutting!==null && selection.has(turn) && side===lane) return;
+      cutting=true;
+      resetRamp=false;
+      selection.clear();
+      selection.add(turn);
+      showStair(turn,side);
+      return;
+    }
+    // During pointer lock the cursor never moves in screen coordinates.
+    // Trace the path on the piece itself so a fast turn still paints the
+    // intermediate squares. Break the stroke if the pointer leaves the grid.
+    if (hit) {
+      if (stroke && hit.id !== stroke.id) {
+        const du = hit.u - stroke.u,
+          dv = hit.v - stroke.v;
+        const samples = Math.ceil(max(abs(du), abs(dv)) * 12);
+        for (let i = 1; i < samples; i++) {
+          const col = Math.floor(stroke.u + (du * i) / samples);
+          const row = Math.floor(stroke.v + (dv * i) / samples);
+          // Ignore grazes across a corner during diagonal flicks.
+          const fx = stroke.u + du*i/samples - col, fy = stroke.v + dv*i/samples - row;
+          if (min(fx,1-fx,fy,1-fy) > .035) paint(row * hit.n + col);
+        }
+      }
+      paint(hit.id);
+    }
+    stroke = hit;
+  }
+  // Share edge samples at sixths so half floors and third-wall cuts agree.
+  // A single touching corner never joins two islands.
+  function sockets(p) {
+    const ids = [];
+    const pin = (x,y,z) => ids.push([round(x*3),round(y/H*12),round(z*3)].join(":"));
+    for (let i=0;i<6;i++) {
+      const u=(i+.5)/6, a=W*(u-.5);
+      if (p.type===0) {
+        const cut=cornerCut(p.mask);
+        function wall(x,y,col,row) {
+          if (cut ? (x-HALF)*cut.side > cut.widthAt(y)-HALF : p.mask.has(row*3+col)) return;
+          pin(p.x+(x-HALF)*p.dz,p.y+y,p.z-(x-HALF)*p.dx);
+        }
+        for (const side of [0,1]) {
+          wall(u*W,side*H,i>>1,side*2);
+          wall(side*W,u*H,side*2,i>>1);
+        }
+      } else {
+        for (const side of [-HALF,HALF]) {
+          for(const [x,z] of [[p.x+a,p.z+side],[p.x+side,p.z+a]]) {
+            const y=height(p,x,z);
+            if(Number.isFinite(y)) pin(x,y,z);
+          }
+        }
+      }
+    }
+    return ids;
+  }
+  let checked=-1, due=Infinity;
+  // Extending a stable build only adds support. Check the new joints
+  // locally instead of walking the entire tower on every placement.
+  // Edits, removals and pending collapses still need a connectivity pass.
+  const groundedJoints=new Set();
+  function registerSupport(p){
+    if(checked!==version-1 || due!==Infinity) return;
+    p.joints=sockets(p);
+    if(p.y!==0 && !anchor?.(p) && !p.joints.some(id=>groundedJoints.has(id))) return;
+    for(const id of p.joints) groundedJoints.add(id);
+    checked=version;
+  }
+  function checkSupport() {
+    const joints=new Map(), connected=new Set();
+    groundedJoints.clear();
+    for(const p of pieces.values()){
+      if(p.y===0||anchor?.(p)) connected.add(p);
+      p.joints ??= sockets(p);
+      for(const id of p.joints){
+        if(!joints.has(id)) joints.set(id,[]);
+        joints.get(id).push(p);
+      }
+    }
+    for(const p of connected)
+      for(const id of p.joints){
+        if(groundedJoints.has(id)) continue;
+        groundedJoints.add(id);
+        for(const other of joints.get(id)) connected.add(other);
+      }
+    checked=version;
+    due=Infinity;
+    let wave=0;
+    for(const p of pieces.values()){
+      if(connected.has(p)) delete p.breakAt;
+      else {
+        // Allow a quick follow-up piece to reconnect a jump build.
+        p.breakAt ??= runner.t + .24 + Math.min(.48,wave++*.055);
+        due=Math.min(due,p.breakAt);
+      }
+    }
+  }
+  // One reusable draw call, including when an entire tower comes down.
+  const debris=new T.InstancedMesh(box,new T.MeshStandardMaterial({roughness:.93}),288);
+  debris.frustumCulled=false;
+  debris.count=0;
+  const shards=[], fragment=new T.Object3D(), tint=new T.Color();
+  function fracture(p,remote=false) {
+    if(!remote && !p.replica)broadcast(p,true);
+    if(editing===p) finishEdit(false);
+    if(runner.catchSurface===p) runner.catchSurface=null;
+    if(runner.platform===p) runner.platform=null;
+    if(runner.takeoff.platform===p) runner.takeoff.platform=null;
+    releaseAssembly(p);
+    scene.remove(p.root);
+    pieces.delete(key(p));
+    for(let i=history.length-1;i>=0;i--) if(history[i].p===p) history.splice(i,1);
+    version++;
+    last="";
+    for(let i=0;i<12;i++){
+      const u=(i%4+.5)/4, v=(Math.floor(i/4)+.5)/3;
+      let x=p.x+W*(u-.5), z=p.z+W*(v-.5), y;
+      if(p.type===0){
+        if(wallGap(p,u*W,v*H-.01,v*H+.01)>0) continue;
+        x=p.x+W*(u-.5)*p.dz;
+        z=p.z-W*(u-.5)*p.dx;
+        y=p.y+v*H;
+      }else y=height(p,x,z);
+      if(!Number.isFinite(y)) continue;
+      shards.push({x,y,z,start:runner.t,spin:(Math.random()-.5)*13,
+        vx:(Math.random()-.5)*3,vz:(Math.random()-.5)*3,vy:Math.random()*2,
+        wood:p.wood,yaw:p.dir*PI/2,shade:.68+Math.random()*.42});
+    }
+    if(shards.length>288) shards.splice(0,shards.length-288);
+  }
+  function collapse(){
+    if(checked!==version) checkSupport();
+    if(runner.t>=due){
+      due=Infinity;
+      for(const p of pieces.values()){
+        if(p.breakAt<=runner.t) fracture(p);
+        else if(p.breakAt!==undefined) due=min(due,p.breakAt);
+      }
+      checked=version;
+    }
+    if(!shards.length) return;
+    let n=0;
+    for(const s of shards){
+      const t=runner.t-s.start;
+      if(t>=.66 || t<0) continue;
+      const k=1-T.MathUtils.smoothstep(t,.22,.66);
+      fragment.position.set(s.x+s.vx*t,max(.04,s.y+s.vy*t-12*t*t),s.z+s.vz*t);
+      fragment.rotation.set(t*s.spin,s.yaw+t*s.vx,t*s.vz*2);
+      fragment.scale.set(s.wood?.24:.53,s.wood?.91:.32,s.wood?.1:.27).multiplyScalar(k);
+      fragment.updateMatrix();
+      debris.setMatrixAt(n,fragment.matrix);
+      debris.setColorAt(n,tint.setHex(s.wood?0xc88951:0xb27860).multiplyScalar(s.shade));
+      shards[n++]=s;
+    }
+    shards.length=debris.count=n;
+    if(!n) scene.remove(debris);
+    else {
+      if(!debris.parent) scene.add(debris);
+      debris.instanceMatrix.needsUpdate=debris.instanceColor.needsUpdate=true;
+    }
+  }
+
+  let plan = null;
+  function update(
+    yaw,
+    camera,
+    pitch,
+    shoulder,
+    { releaseEdit = true, turbo = true } = {},
+    keyName = (code) => code.slice(-1),
+  ) {
+    collapse();
+    plan = null;
+    if (active) {
+      const p = candidate(yaw, pitch, shoulder);
+      if (!editing && !p.reason) plan = p.type;
+      const signature =
+        key(p) +
+        "/" +
+        p.dir +
+        "/" +
+        p.reason +
+        "/" +
+        pieces.size +
+        "/" +
+        !!editing +
+        "/" +
+        releaseEdit +
+        "/" +
+        turbo +
+        keyName("KeyG");
+      if (last !== signature) {
+        last = signature;
+        const blocked = !!p.reason && p.reason !== "Already placed";
+        preview.visible = !editing && (!p.reason || blocked);
+        grid.color.setHex(blocked ? 0xff434e : 0x398ffc);
+        roofGrid.color.copy(grid.color);
+        outline.color.setHex(blocked ? 0xffafa2 : 0xbbf4ff);
+        if (preview.visible) draw(p, preview, true);
+        hint.textContent = editing
+          ? (editing.type === 2 ? "Arrow: full · Drag along a side: half" : "Drag tiles") +
+            (releaseEdit
+              ? " · Release to confirm"
+              : " · " + keyName("KeyG") + " to confirm")
+          : (p.reason === "Already placed"
+              ? type === 2 && turbo
+                ? "Ramp   ·   Hold left click to extend"
+                : names[type] + "   ·   " + keyName("KeyG") + " to edit"
+              : p.reason ||
+                names[type] +
+                  (turbo
+                    ? "   ·   Left click to place, hold to repeat"
+                    : "   ·   Left click to place")) +
+            "   /   " +
+            pieces.size +
+            " built · ∞";
+      }
+    }
+    for (const p of formingPieces) {
+      const elapsed=(runner.t-p.started)/p.duration;
+      p.progress.value=p.editAssembly && p.wood ? .68+.32*elapsed : elapsed;
+      if (elapsed >= 1) {
+        releaseAssembly(p);
+        draw(p, p.root);
+      }
+    }
+  }
+  // Reuse a local set across the physics ticks, camera and edit picking.
+  // Keep every height in the column for landings from tall structures.
+  const local=[], localCenter=new V();
+  let localVersion=-1;
+  function localPieces(){
+    const {x,z}=runner.pos;
+    if(localVersion!==version || abs(x-localCenter.x)>4 || abs(z-localCenter.z)>4){
+      local.length=0;
+      localCenter.set(x,0,z);
+      localVersion=version;
+      for(const p of pieces.values())
+        if(abs(x-p.x)<=16 && abs(z-p.z)<=16) local.push(p);
+    }
+    return local;
+  }
+  // Keep the camera on the player's side of nearby geometry. Test the
+  // actual meshes so an edited doorway still lets the camera pass.
+  const boom = new T.Raycaster(),
+    direction = new V(),
+    hits = [];
+  function cameraReach(origin, end) {
+    direction.subVectors(end, origin);
+    const length = direction.length();
+    if (length < 0.001 || !pieces.size) return length;
+    boom.set(origin, direction.normalize());
+    boom.far = length + 0.12;
+    const close=origin.distanceTo(runner.pos)+boom.far+4.5<=12;
+    for (const p of close ? localPieces() : pieces.values()) {
+      if (
+        p===editing ||
+        boom.ray.distanceSqToPoint(p.root.position) > 20 ||
+        origin.distanceToSquared(p.root.position) > (boom.far + 4.5) ** 2
+      )
+        continue;
+      hits.length = 0;
+      boom.intersectObject(p.root, true, hits);
+      if (hits.length) boom.far = min(boom.far, hits[0].distance);
+    }
+    return max(0, boom.far - 0.12);
+  }
+  // Distance in the plane of a wall to the closest intact course at body
+  // height. Edited doorways and corners use the same dimensions as draw().
+  function wallGap(p, col, foot, head) {
+    if (!p.mask.size) return max(0, -col, col - W);
+    const corner = cornerCut(p.mask);
+    if (corner) {
+      if (head <= 0 || foot >= H) return Infinity;
+      const along = corner.side < 0 ? col : W - col;
+      const width = corner.widthAt(corner.upper ? max(0,foot) : min(H,head));
+      return max(0,W-width-along,along-W);
+    }
+    let gap = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (p.mask.has(i)) continue;
+      const bottom = (Math.floor(i / 3) * H) / 3;
+      if (bottom >= head || bottom + H / 3 <= foot) continue;
+      const left = ((i % 3) * W) / 3;
+      gap = min(gap, max(0, left - col, col - left - W / 3));
+    }
+    return gap;
+  }
+  const nearby = [];
+  const underside = (p) => (p.type === 2 ? 0.19 : p.type === 1 ? 0.105 : 0.035);
+  // A stair is a sheet with a walkable top and a solid underside. Sweep
+  // separately on each axis so players slide along a lip instead of stopping
+  // in the open space beneath the high end.
+  function movePastSurfaces(r, before, axis, body) {
+    if (r.pos[axis] === before[axis]) return;
+    const x = axis === "x" ? before.x : r.pos.x,
+      z = axis === "z" ? before.z : r.pos.z;
+    let foot = before.y,
+      headroom = Infinity;
+    for (const p of nearby) {
+      if (p.type === 0 || p === r.catchSurface || !inside(r.pos.x, r.pos.z, p))
+        continue;
+      const next = height(p, r.pos.x, r.pos.z);
+      if (next === -Infinity) continue;
+      const prior = inside(x, z, p) ? height(p, x, z) : -Infinity;
+      const walking =
+        next <= before.y + (r.grounded ? 0.13 : 0.001) ||
+        (prior !== -Infinity &&
+          prior <= before.y + 0.001 &&
+          abs(next - prior) < 0.13);
+      if (walking) {
+        if (r.grounded) foot = max(foot, next);
+        continue;
+      }
+      const bottom = next - underside(p);
+      if (bottom >= before.y + body - 0.001) {
+        headroom = min(headroom, bottom);
+        continue;
+      }
+      // Permit moving away from a new piece that was placed overlapping
+      // the player. Never enter the slab from a free edge or from below.
+      if (
+        prior === -Infinity ||
+        prior - underside(p) >= before.y + body - 0.001 ||
+        (prior > before.y + 0.13 && next < prior && prior > before.y + body / 2)
+      ) {
+        headroom = -Infinity;
+        break;
+      }
+    }
+    if (foot + body > headroom + 0.001) {
+      r.pos[axis] = before[axis];
+      r.vel[axis] = 0;
+    }
+  }
+  let terrain,anchor;
+  function resolve(r, before) {
+    // Recheck on physics ticks so a tap works without holding turbo build.
+    if(queuedFloor){
+      const {base,yaw,pitch,shoulder,expires}=queuedFloor;
+      if(r.t>expires || !inside(r.pos.x,r.pos.z,base) ||
+         pieces.get(key(base))!==base || (r.grounded ? r.platform : r.takeoff.platform)!==base ||
+         (!r.grounded && r.vy<=0)) queuedFloor=null;
+      else if(!r.grounded && base.y+H-r.pos.y<=coneReach(r))
+        place(yaw,pitch,shoulder);
+    }
+    // Turbo placement runs between physics ticks. Validate the new pieces
+    // before they can catch a fall, even if no frame has rendered yet.
+    // Disconnected pieces still have their usual time to be reconnected.
+    if(checked!==version) checkSupport();
+    if(r.catchSurface?.breakAt!==undefined) r.catchSurface=null;
+    const body = r.bodyHeight;
+    nearby.length = 0;
+    for (const p of localPieces()) {
+      if(p.breakAt!==undefined) continue;
+      if (abs(r.pos.x - p.x) > HALF + 0.4 || abs(r.pos.z - p.z) > HALF + 0.4)
+        continue;
+      nearby.push(p);
+      if (p.type !== 0 || before.y + 0.04 >= p.y + H || before.y + body <= p.y)
+        continue;
+      const n = p.dx ? "x" : "z",
+        a = p.dx ? "z" : "x";
+      const distance = abs(r.pos[n] - p[n]);
+      if (distance >= 0.30) continue;
+      const col = (r.pos[a] - p[a]) * (p.dx ? -p.dx : p.dz) + HALF;
+      const gap = wallGap(p, col, before.y + 0.04 - p.y, before.y + body - p.y);
+      if (gap >= 0.23) continue;
+      // Rounded ends avoid snapping sideways at corners and door frames.
+      const clearance = 0.07 + Math.sqrt(0.23 * 0.23 - gap * gap);
+      if (distance < clearance) {
+        const side = before[n] < p[n] ? -1 : 1;
+        r.pos[n] = p[n] + side * clearance;
+        if (r.vel[n] * side < 0) r.vel[n] = 0;
+      }
+    }
+    let ground = terrain?.(r,before)??0,
+      platform = null,
+      ceiling = Infinity;
+    const landing = r.catchSurface;
+    if (
+      landing &&
+      (r.t - landing.born > 0.32 ||
+        !inside(r.pos.x, r.pos.z, landing) ||
+        r.grounded ||
+        pieces.get(key(landing)) !== landing)
+    )
+      r.catchSurface = null;
+    // Resolve the second axis against the already corrected first one.
+    const nextZ = r.pos.z;
+    r.pos.z = before.z;
+    movePastSurfaces(r, before, "x", body);
+    r.pos.z = nextZ;
+    movePastSurfaces(r, before, "z", body);
+    r.catchHeight = -Infinity;
+    for (const p of nearby) {
+      if (p.type === 0 || !inside(r.pos.x, r.pos.z, p)) continue;
+      const y = height(p, r.pos.x, r.pos.z);
+      if (p === r.catchSurface) {
+        r.catchHeight = y;
+        continue;
+      }
+      // Compare both ends of the stride. A rising ramp can meet the feet
+      // faster than the player descends, even near the apex of a jump.
+      const fromAbove =
+        !r.grounded &&
+        (p.type === 2 || p.type === 3) &&
+        inside(before.x, before.z, p) &&
+        height(p, before.x, before.z) <= before.y + 0.001;
+      if (
+        (fromAbove || y <= before.y + (r.grounded ? 0.13 : 0.001)) &&
+        y >= ground
+      ) {
+        ground = y;
+        platform = p;
+      }
+      if (y > before.y + body) ceiling = min(ceiling, y - underside(p));
+    }
+    r.ground = ground;
+    r.platform = platform;
+    return ceiling;
+  }
+  // The HUD and edit key share one pick. A reset can target the missing
+  // part of an edited piece. A normal pick sees the next layer through it.
+  const aimRay = new T.Raycaster(), mid = new V(), aperture = new V();
+  const facePlane = new T.Plane(), normal = new V(), contacts = [];
+  function focus(camera,resetOnly=false) {
+    if (editing) return editing;
+    aimRay.setFromCamera(pointer.set(0,0),camera);
+    aimRay.far = camera.position.distanceTo(runner.pos)+5.5;
+    let best=null, opening=null, openingDistance=aimRay.far;
+    for(const p of localPieces()){
+      if(!p.root.visible) continue;
+      mid.set(p.x,p.y+(p.type===0||p.type===2?H/2:0),p.z);
+      if(mid.distanceToSquared(runner.pos)>42.25 ||
+         aimRay.ray.distanceSqToPoint(mid)>12) continue;
+      // Pick on the continuous surface across decorative board seams.
+      // A cut or a half stair still needs the exact visible geometry.
+      if(!p.mask.size && !p.lane && p.type!==3){
+        if(p.type===0) normal.set(p.dx,0,p.dz);
+        else if(p.type===2) normal.set(-p.dx*H/W,1,-p.dz*H/W).normalize();
+        else normal.set(0,1,0);
+        facePlane.setFromNormalAndCoplanarPoint(normal,mid);
+        const at=aimRay.ray.intersectPlane(facePlane,aperture);
+        if(at && abs(at.x-p.x)<=HALF+.005 && abs(at.z-p.z)<=HALF+.005 &&
+            (p.type!==0 || abs(at.y-mid.y)<=H/2+.005)){
+          const distance=at.distanceTo(camera.position);
+          if(distance<aimRay.far){best=p;aimRay.far=distance;}
+          continue;
+        }
+      }
+      if(p.mask.size || p.lane || p.dir!==p.originalDir){
+        if(p.type===0) normal.set(p.dx,0,p.dz);
+        else normal.set(0,1,0);
+        facePlane.setFromNormalAndCoplanarPoint(normal,mid);
+        const at=aimRay.ray.intersectPlane(facePlane,aperture);
+        if(at && abs(at.x-p.x)<=HALF && abs(at.z-p.z)<=HALF &&
+            (p.type!==0 || abs(at.y-mid.y)<=H/2)){
+          const distance=at.distanceTo(camera.position);
+          if(distance<openingDistance){opening=p;openingDistance=distance;}
+        }
+      }
+      contacts.length=0;
+      aimRay.intersectObject(p.root,true,contacts);
+      const hit=contacts[0];
+      if(hit && hit.distance<aimRay.far){
+        best=p;
+        aimRay.far=hit.distance;
+      }
+    }
+    if(resetOnly && opening && openingDistance<=aimRay.far+.13) return opening;
+    return best || opening;
+  }
+  function segment(start, end, distant = false) {
+    const direction = end.clone().sub(start),
+      length = direction.length();
+    if (length < 0.001) return;
+    ray.set(start, direction.normalize());
+    ray.far = length + 0.075;
+    let contact = null;
+    for (const p of pieces.values()) {
+      if (
+        !p.root.visible ||
+        (distant
+          ? ray.ray.distanceSqToPoint(p.root.position) > 20
+          : p.root.position.distanceToSquared(runner.pos) > 36)
+      )
+        continue;
+      const h = ray.intersectObject(p.root, true)[0];
+      if (h && h.distance < ray.far) {
+        contact = { p, point: h.point };
+        ray.far = h.distance;
+      }
+    }
+    ray.far = Infinity;
+    return contact;
+  }
+  function strike(path, time) {
+    // At arm's length the tip can start beyond the wall. Sweep from
+    // the body to the head as well, only in the forward part of the arc.
+    const origin = runner.pos.clone();
+    origin.y += 1.24 - runner.duck * 0.3 - runner.lift * 0.16;
+    const reach = path.end.clone().sub(origin);
+    const forward = reach.x * sin(runner.yaw) + reach.z * cos(runner.yaw);
+    let contact;
+    if (time >= 0.245 && forward > 0.29) contact = segment(origin, path.end);
+    contact ??= segment(path.start, path.end);
+    if (!contact) return;
+    return damage(contact, 100).point;
+  }
+  function damage(contact, amount) {
+    const { p, point } = contact;
+    const dealt = Math.min(p.hp, amount);
+    p.hp -= dealt;
+    p.replica=false;
+    if (p.hp <= 0) fracture(p);else broadcast(p);
+    return { point, damage: dealt, left: p.hp };
+  }
+  return {
+    set anchor(fn){anchor=fn},
+    set terrain(fn){terrain=fn},
+    listen(fn){broadcast=fn},
+    receive(data){
+      const {x,y,z,type,dir,lane,mask,hp,wood:useWood,removed}=data;
+      if(![x,y,z,type,dir,hp,lane].every(Number.isFinite)||!Number.isInteger(type)||type<0||type>3||
+        !Number.isInteger(dir)||dir<0||dir>3||abs(x)>64||abs(z)>64||y<0||y>1024||
+        !Array.isArray(mask)||mask.length>9||mask.some(v=>!Number.isInteger(v)||v<0||v>8))return;
+      const p={replica:true,x,y,z,type,dir,lane,mask:new Set(mask),slope:H/W,wood:!!useWood,originalDir:dir};
+      const old=pieces.get(key(p));
+      if(removed){if(old)fracture(old,true);return}
+      if(old===editing&&old)finishEdit(false);
+      if(old){releaseAssembly(old);scene.remove(old.root);for(let i=history.length-1;i>=0;i--)if(history[i].p===old)history.splice(i,1)}
+      ;[p.dx,p.dz]=step(dir);
+      p.maxHp=durability[type];p.hp=min(p.maxHp,max(1,hp));
+      p.surface=p.wood?wood:type===3?roofMat:type===0?wallMat:masonry;
+      p.root=new T.Group();p.born=runner.t;
+      draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);version++;registerSupport(p);
+    },
+    set timber(value) {
+      timber = value;
+    },
+    get plan() {
+      return plan === null ? null : durability[plan];
+    },
+    focus,
+    pulse(start, end, amount) {
+      const contact = segment(start, end, true);
+      if (contact && contact.point.distanceTo(start) <= start.distanceTo(end))
+        return damage(contact, amount);
+    },
+    cameraReach,
+    strike,
+    get version() {
+      return version;
+    },
+    groundCover(mask) {
+      mask.fill(0);
+      for (const p of pieces.values())
+        if (p.y === 0 && p.type !== 0) {
+          for (let i = 0; i < 4; i++) {
+            if (p.type === 1 && p.mask.has(i)) continue;
+            const x = 32 + p.x / 2 - 1 + (i % 2),
+              z = 32 + p.z / 2 - 1 + (i >> 1);
+            mask[z * 64 + x] = 255;
+          }
+        }
+    },
+    select,
+    place,
+    undo,
+    edit,
+    mark,
+    hover,
+    get selectedCount() {
+      return selection.size;
+    },
+    get editingRamp() {
+      return editing?.type === 2;
+    },
+    finishEdit,
+    update,
+    resolve,
+    rotate() {
+      if (active && !editing && type === 2) rotation = (rotation + 1) % 4;
+    },
+    reset() {
+      select(null);
+      previousEdge = rampFace = recentCap = null;
+      lastPlace = -Infinity;
+      for (const p of pieces.values()) {
+        releaseAssembly(p);
+        scene.remove(p.root);
+      }
+      pieces.clear();
+      groundedJoints.clear();
+      local.length=0;
+      shards.length=debris.count=0;
+      scene.remove(debris);
+      due=Infinity;
+      history.length = 0;
+      version++;
+      last = "";
+    },
+    get active() {
+      return active;
+    },
+    get validSelection() { return !editing || validEdit(editing.type, selection); },
+    get edited() {
+      return editing && cutting !== null;
+    },
+    get canUndoEdit() {
+      return !!history.at(-1)?.before;
+    },
+    get editing() {
+      return !!editing;
+    },
+    get placing() {
+      return active && runner.t - lastPlace < 0.14;
+    },
+    get count() {
+      return pieces.size;
+    },
+  };
+}

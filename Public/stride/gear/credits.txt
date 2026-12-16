@@ -1,0 +1,41 @@
+Models supplied for Nova Free Build. Rendered thumbnails, rescaling, pose and material adjustments by Nova.
+
+Havoc Shotgun - Fortnite (PBR)
+Wicked_Vixx (https://sketchfab.com/tylukex)
+https://sketchfab.com/3d-models/havoc-shotgun-fortnite-pbr-acdc3f3d6c3645c3b280fd8b0b1db1d1
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Hunting Rifle - Fortnite (PBR)
+Wicked_Vixx (https://sketchfab.com/tylukex)
+https://sketchfab.com/3d-models/hunting-rifle-fortnite-pbr-2d6cb620d5a8478b9ac83782d1319d47
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Legendary Shotgun - Fortnite
+pi0trx (https://sketchfab.com/pi0trx)
+https://sketchfab.com/3d-models/legendary-shotgun-fortnite-f5f823d493b94554af659691a1c3ccc6
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Scar - Fortnite Gun
+Skyrush (https://sketchfab.com/Skyrush)
+https://sketchfab.com/3d-models/scar-fortnite-gun-f661b1fd09f6408cb109183bfa63edeb
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Stinger SMG - Fortnite (PBR)
+Wicked_Vixx (https://sketchfab.com/tylukex)
+https://sketchfab.com/3d-models/stinger-smg-fortnite-pbr-65162521dc6349cda614ba6ededcc5ed
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Fortnite Tac Shotgun
+Michele.Passerino (https://sketchfab.com/Michele.Passerino)
+https://sketchfab.com/3d-models/fortnite-tac-shotgun-c16248ae6c9f4b17b2780d4c3eae0853
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Thunder Shotgun - Fortnite (PBR)
+Wicked_Vixx (https://sketchfab.com/tylukex)
+https://sketchfab.com/3d-models/thunder-shotgun-fortnite-pbr-ef92cda80cb44ffcb3fb27c7a786eb4a
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Twin Mag SMG - Fortnite (PBR)
+Wicked_Vixx (https://sketchfab.com/tylukex)
+https://sketchfab.com/3d-models/twin-mag-smg-fortnite-pbr-591736505d85410089aa73150a0deaf3
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

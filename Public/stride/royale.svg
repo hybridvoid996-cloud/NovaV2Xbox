@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+<radialGradient id="sky" cy="25%" r="70%"><stop stop-color="#347bc4"/><stop offset=".52" stop-color="#132958"/><stop offset="1" stop-color="#050b23"/></radialGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#122244"/><stop offset=".42" stop-color="#455f88"/><stop offset="1" stop-color="#101b3a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#83ffff"/><stop offset=".32" stop-color="#00dfff" stop-opacity=".55"/><stop offset="1" stop-color="#00aaff" stop-opacity="0"/></radialGradient>
+<pattern id="stars" width="343" height="201" patternUnits="userSpaceOnUse"><path fill="#a3eaff" d="M85 42l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/><path stroke="white" stroke-width="2" d="M33 8h1M91 179h1M228 92h1M250 55h2M290 180h1M169 110h1M305 89h1"/></pattern>
+<filter id="noise"><feTurbulence baseFrequency=".012 .26" numOctaves="3" stitchTiles="stitch"/></filter>
+<path id="pine" d="M0 0l-18 62 8-5-20 45 12-5-24 47 37-8v29H5v-29l37 8-24-47 12 5-20-45 8 5Z"/>
+<g id="bank" fill="#060f28"><use href="#pine" x="80" y="470"/><use href="#pine" x="180" y="485"/><use href="#pine" x="367" y="510"/><use href="#pine" x="418" y="487"/><use href="#pine" x="449" y="526"/><use href="#pine" x="517" y="540"/><path d="M0 532L590 624H0Z"/></g>
+<g id="pad"><ellipse rx="128" ry="20" fill="#08132b"/><ellipse rx="117" ry="16" cy="-5" fill="#26395b" stroke="#55719b" stroke-width="4"/><ellipse rx="87" ry="11" cy="-5" fill="#7193b1"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v900H0z"/><path fill="url(#stars)" opacity=".56" d="M0 0h1600v590H0z"/>
+<path fill="#142752" d="M0 340L176 371 308 315 541 502 609 477 792 579 1031 392 1092 423 1350 202 1600 355V690H0Z"/>
+<path fill="#0a1736" d="M0 306L300 512 490 428 763 615 950 539 1080 469 1160 509 1415 312 1600 391V670H0Z"/>
+<use href="#bank"/><use href="#bank" transform="translate(1600) scale(-1 1)"/>
+<path fill="url(#ice)" d="M0 612h1600v288H0z"/>
+<path stroke="#0b193b" stroke-width="3" opacity=".54" d="M0 665H1600M0 756H1600M660 612L-60 900M940 612L1660 900M765 612L590 900M835 612L1010 900"/>
+<use href="#pad" x="522" y="668"/><use href="#pad" x="1078" y="668"/>
+<ellipse cx="800" cy="650" rx="306" ry="392" fill="url(#glow)"/><ellipse cx="800" cy="820" rx="112" ry="228" fill="url(#glow)"/>
+<path filter="url(#noise)" opacity=".29" d="M0 649h1600v251H0z"/>
+</svg>

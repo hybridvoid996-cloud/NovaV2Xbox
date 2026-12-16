@@ -1,0 +1,45 @@
+#hall nav{top:0;padding:1.65vh 0;background:linear-gradient(#02122eeb,#07183c99);gap:.3em}
+#hall nav button{padding:.38em 1.4em;letter-spacing:.04em}
+#hall .tag{top:12%}
+#hall #party{top:59%;left:10%;font-size:.92em;background:#081c47c9;border:1px solid #99caff}
+#hall #party:hover{background:white}
+#hall #notice{top:11%;right:3%;background:#041335f5;border-left:4px solid #6cffe1;font:700 .83em Inter;padding:1em;max-width:34%;z-index:12}
+#notice:empty,#drawer[hidden]{display:none}
+#hall #drawer{right:0;inset-block:0;z-index:10;width:min(550px,100%);padding:4vh 2vw;background:linear-gradient(152deg,#12418bfa,#031331 60%);border-left:2px solid #5599ee;box-shadow:-10vw 0 30vw #01082088;overflow:auto}
+#hall #drawer h2{background:none;font:italic 2em Impact;text-transform:uppercase;margin-bottom:.6em;padding:0}
+#hall #drawer>button:first-child{float:right;padding:.1em .6em;font:2em Arial;transform:none}
+#drawer .pal{display:flex;align-items:center;gap:.6em;background:#2861aa55;margin:.4em 0;padding:.6em;font:600 .9em Inter}
+#drawer .pal i{border-radius:50%;background:#456bbe;padding:.6em 1em}
+#drawer .pal b{flex:1;overflow:hidden;text-overflow:ellipsis}
+#hall .pal button{padding:.6em;font-size:.84em}
+#hall .modeCard{display:block;text-align:left;width:98%;padding:1em .7em;margin:.55em 0;font-size:1.65em;transform:skew(-3deg);background:linear-gradient(115deg,#201848,#803bcc);border:2px solid #ffffff55}
+#hall .modeCard.pit{background:linear-gradient(115deg,#792813,#ff9225)}
+#hall .modeCard.grass{background:linear-gradient(115deg,#074047,#12bfa1)}
+#hall .modeCard small{display:block;font:600 .52em Inter;text-transform:none;margin-top:.5em}
+#hall .modeCard:hover{color:white;filter:brightness(1.25);outline:2px solid white}
+#hall #ready:disabled{font-size:1.05em;opacity:.8}
+#frameRate,#arenaFeed,#arenaStats,.rival{position:fixed;pointer-events:none;z-index:3;color:white;text-shadow:0 2px 3px black;font:700 14px Inter;top:0;left:0}
+#arenaStats,#arenaFeed{top:9%;left:50%;transform:translateX(-50%);background:#021538d9;border-radius:5px;padding:.5em 1em}
+#arenaFeed{top:16%;color:#ffdc38}
+#arenaFeed:empty{display:none}
+#frameRate{top:8%;left:2%}
+#options{width:min(860px,95vw);border-radius:2px;background:linear-gradient(115deg,#0b5297,#061635)}
+#options .settingsHead,#options .settingsActions{background:#071835}
+#options fieldset,#options details{background:#061a4277;border-radius:2px}
+#options legend,#settingsTitle{font:italic 22px Impact;color:#8ce8ff;text-transform:uppercase}
+.adjust{display:flex;align-items:center;gap:4px;padding:8px;background:#03153988;margin:4px 0;font:600 14px Inter;flex-wrap:wrap}
+.adjust strong{min-width:130px;flex:1;letter-spacing:0;transform:none;font:inherit}
+#hall .adjust button,#options .adjust button{font:700 13px Inter;background:#214780;color:white;padding:8px;border-radius:2px;transform:none;text-transform:none}
+#hall .adjust button[aria-pressed=true],#options .adjust button[aria-pressed=true]{color:#031539;background:#a7ebff;box-shadow:0 3px #ffdf29}
+#video p{color:#addaff}
+@media(max-width:800px){#hall nav button{padding:.4em .65em}#hall #party{left:2%;top:69%}.adjust strong{min-width:100%}}
+#hall #drawer .pal i{position:relative;display:grid;place-items:center;width:2.6em;height:2.6em;padding:0;overflow:hidden;flex:none}
+.pal i img{position:absolute;width:100%;height:100%;object-fit:cover}
+.pal small{display:block;color:#b2dcff;font-weight:500;margin-top:4px}
+#hall #notice{pointer-events:none}
+#hall #drawer:not([hidden]){animation:drawerIn .2s ease-out}
+@keyframes drawerIn{from{transform:translateX(30px);opacity:.3}}
+@media(prefers-reduced-motion:reduce){#hall #drawer:not([hidden]){animation:none}}
+#hall .pal button:disabled{opacity:.6}
+#hall #party{top:64%}
+@media(max-height:580px){#hall #party{top:73%}.season{font-size:12px}}

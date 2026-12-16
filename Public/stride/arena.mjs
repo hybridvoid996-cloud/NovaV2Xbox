@@ -1,0 +1,192 @@
+import * as T from '/vendor/three/three.module.min.js';
+import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
+import {Runner,rig} from './motion.mjs?v=freebuild-44';
+const V=T.Vector3;
+export function arena(scene,mode,builds){
+ const pit=mode==='pit',limit=pit?24:mode==='duel'?32:64;
+ if(mode==='grass')return {constrain(){},spawn:i=>[i?4:0,0,-6,0]};
+ const cube=new T.BoxGeometry(),solids=[];
+ function box(x,y,z,w,h,d,material){
+ const mesh=new T.Mesh(cube,material);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);scene.add(mesh);mesh.receiveShadow=true;return mesh
+ }
+ function grid(a,b,line,n,m){
+ const c=document.createElement('canvas');c.width=c.height=512;
+ const ctx=c.getContext('2d');ctx.fillStyle=line;ctx.fillRect(0,0,512,512);
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+ const g=ctx.createLinearGradient(0,j*256,0,j*256+256);
+ g.addColorStop(0,i===j?a:b);g.addColorStop(1,new T.Color(i===j?a:b).multiplyScalar(.62).getStyle());
+ ctx.fillStyle=g;ctx.fillRect(i*256+3,j*256+3,250,250);
+ ctx.strokeStyle='#ffffff55';ctx.strokeRect(i*256+5,j*256+5,246,246)
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(n,m);map.anisotropy=4;
+ return new T.MeshBasicMaterial({map})
+ }
+ const neon=new T.MeshBasicMaterial({color:0x6cffff});
+ function panel(x,y,z,w,h,color,turn=0){
+ const obj=new T.Mesh(new T.PlaneGeometry(w,h),color);obj.position.set(x,y,z);obj.rotation.y=turn;scene.add(obj);return obj
+ }
+ const deck=grid(...(pit?['#ffac18','#2871ff','#173692']:['#444271','#3a3968','#7276ac']),limit/4,limit/4);
+ panel(0,.008,0,limit*2,limit*2,deck).rotation.x=-Math.PI/2;
+ if(pit){
+ builds.anchor=p=>Math.abs(p.y-6.1)<.01&&Math.max(Math.abs(p.x),Math.abs(p.z))>=16;
+ const top=grid('#ffac18','#2871ff','#183285',6,1),side=grid('#ff9215','#ffab1b','#6e311c',4,1);
+ const high=grid('#28bdff','#2987fc','#1b62ae',6,2);
+ for(let i=0;i<4;i++){
+ const a=i*Math.PI/2,s=Math.sin(a),c=Math.cos(a);
+ const ledge=panel(20*s,6.1,20*c,i%2?32:48,8,top,a);ledge.rotateX(-Math.PI/2);
+ panel(16*s,3.05,16*c,32,6.1,side,a+Math.PI);
+ panel(24*s,14.1,24*c,48,16,high,a+Math.PI);
+ const edge=box(16*s,6.11,16*c,32,.07,.08,neon);edge.rotation.y=a;
+ solids.push(new T.Box3().setFromCenterAndSize(new V(20*s,3.05,20*c),new V(i%2?8:48,6.1,i%2?48:8)))
+ }
+ }else{
+ builds.anchor=p=>Math.abs(p.y-3.05)<.01&&Math.abs(p.x)<=4&&Math.abs(p.z)<=4;
+ const rail=new T.MeshBasicMaterial({color:0x8977ff});
+ for(const sign of [-1,1]){
+ box(32*sign,.04,0,.12,.09,64,rail);box(0,.04,32*sign,64,.09,.12,rail);
+ const a=-sign*Math.atan2(3.05,4);
+ for(const x of [-2,2]){
+ const incline=box(x,1.45,2*sign,4,.12,5.03,new T.MeshStandardMaterial({color:0x978ed6}));
+ incline.rotation.x=a;
+ for(const offset of [-1.95,1.95])box(x+offset,1.56,2*sign,.08,.08,5.03,neon).rotation.x=a;
+ solids.push(incline)
+ }
+ for(let j=-3;j<=3;j++)box(j*8,.025,sign*20,.055,.04,24,rail)
+ }
+ const dust=[];for(let n=0;n<1300;n++)dust.push(Math.random()*150-75,Math.random()*55,Math.random()*150-75);
+ scene.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(dust,3)),new T.PointsMaterial({color:0xd9acff,size:.12})))
+ }
+ builds.terrain=(r,before)=>{
+ const p=r.pos;
+ if(pit){
+ const depth=Math.max(Math.abs(p.x),Math.abs(p.z));
+ if(depth>16&&before.y<6.095){p.x=T.MathUtils.clamp(p.x,-16,16);p.z=T.MathUtils.clamp(p.z,-16,16)}
+ return depth>=16&&before.y>=6.095?6.1:0
+ }
+ if(Math.abs(p.x)>4||Math.abs(p.z)>4)return 0;
+ const y=Math.abs(p.z)*3.05/4;
+ if(y>before.y+.15){p.x=before.x;p.z=before.z;return 0}
+ return y
+ };
+ return {solids,protect(camera,aim){
+ const pos=camera.position;
+ if(!pit&&Math.abs(pos.x)<4.1&&Math.abs(pos.z)<4.2&&Math.abs(aim.z)<4.1){
+ const minY=Math.abs(pos.z)*3.05/4+.25;
+ if(pos.y<minY){pos.y=minY;camera.lookAt(aim)}
+ }
+ },spawn:i=>pit?[(i%2?27:20)*Math.sin(i*Math.PI/4),6.1,(i%2?27:20)*Math.cos(i*Math.PI/4),i*Math.PI/4+Math.PI]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
+ constrain(r){for(const k of ['x','z'])r.pos[k]=T.MathUtils.clamp(r.pos[k],.25-limit,limit-.25)}};
+}
+function badge(id){
+ const e=document.createElement('div');e.id=id;document.body.append(e);return e
+}
+export function match(game,scene,runner,builds,practice,wardrobe,field){
+ const fps=badge('frameRate'),room=game.room;
+ if(!room)return {fps,yaw:0,tick(){}};
+ const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
+ const base=path+'/rounds/'+session;
+ const write=(p,v)=>db.set(base+'/'+p,v).catch(()=>feed.textContent='Connection interrupted');
+ let previousPacket="",published=0;
+ let hp=200,kills=0,deaths=0,last=-1,life=crypto.randomUUID(),roster={},stamp=0;
+ function spawn(){
+ const [x,y,z,yaw]=field.spawn(room.spawn??slot);runner.pos.set(x,y,z);runner.previous.copy(runner.pos);runner.ground=y;runner.vel.set(0,0,0);runner.vy=0;runner.platform=null;
+ return yaw
+ }
+ const yaw=spawn();
+ function message(text){feed.textContent=text;clearTimeout(stamp);stamp=setTimeout(()=>feed.textContent='',3500)}
+ const skins=new Map(),tools=new Map();
+ async function dress(p,skin,tool){
+   if(!['ramirez','lizard','lara','dahlia'].includes(skin)||!['starter','star','ice-breaker','crowbar'].includes(tool))return;
+   const chosen=p.look=skin+'/'+tool;
+   const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
+   const {prepareTool,prepareSkin}=await import('./outfits.mjs?v=50');
+   const loader=new GLTFLoader();
+   if(!skins.has(skin))skins.set(skin,wardrobe.cast.get(skin)?.actor.children[0]||loader.loadAsync('./'+skin+'.glb').then(g=>prepareSkin(g.scene,skin)));
+   if(!tools.has(tool))tools.set(tool,wardrobe.picks.get(tool)||loader.loadAsync('./'+tool+'.glb').then(g=>prepareTool(tool,g.scene)));
+   const [body,axe]=await Promise.all([skins.get(skin),tools.get(tool)]);
+   if(p.look!==chosen||!p.avatar.actor.parent)return;
+   const avatar=rig(clone(body),new T.Group());
+   avatar.wand.add(clone(axe));scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar
+ }
+ function peer(id){
+ const body=new Runner(),model=clone(wardrobe.cast.get('ramirez').actor.children[0]);
+ const avatar=rig(model,new T.Group());
+ avatar.wand.add(clone(wardrobe.picks.get('starter')));
+ const tag=badge('');tag.className='rival';tag.textContent=roster[id]?.name||'Player';
+ scene.add(avatar.actor);const p={avatar,body,tag,dest:new V(),look:'ramirez/starter'};remote.set(id,p);return p
+ }
+ room.status?.(ok=>{if(!ok)message('Reconnecting to Nova…')});
+ const error=()=>message('Room connection lost • return to lobby');
+ db.watch(path+'/seats',v=>{roster=v},error);
+ db.watch(base+'/pos',v=>{
+ for(const [id,data] of Object.entries(v)){
+ if(id===String(slot)||!data||typeof data.j!=='string'||data.at<db.now()-6000)continue;
+ let a;try{a=JSON.parse(data.j)}catch{continue}
+ if(!Array.isArray(a)||a.length!==11||!a.slice(0,8).every(Number.isFinite))continue;
+ const p=remote.get(id)||peer(id);
+ if(p.look!==a[9]+"/"+a[10])dress(p,a[9],a[10]).catch(()=>{});
+ p.dest.set(...a.slice(0,3));if(!p.life||p.life!==a[8])p.body.pos.copy(p.dest);
+ p.body.yaw=a[3];p.body.run=a[4];p.body.duck=a[5];p.building=!!a[6];p.hp=a[7];p.life=a[8];p.at=data.at
+ }
+ },error);
+ const sync=v=>{if(!v||v.author===db.uid)return;try{builds.receive(JSON.parse(v.j))}catch{}};
+ db.add(base+'/pieces',sync,error);db.change(base+'/pieces',sync,error);
+ builds.listen((p,removed=false)=>{
+ const {type,x,y,z,dir,lane=0,hp,wood}=p;
+ const key=[type,x,Math.round(y/3.05),z].join('_');
+ write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp,wood,mask:[...p.mask],removed})})
+ });
+ const seen=new Set();
+ db.add(base+'/events',(e,key)=>{
+ if(!e||e.at<db.now()-6000||seen.has(key))return;seen.add(key);if(seen.size>256)seen.delete(seen.values().next().value);
+ if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
+ if(e.ko){kills++;game.record('kills');message('Elimination   +100 XP');return}
+ if(e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
+ hp-=e.amount;
+ if(hp<=0){
+ deaths++;game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});message('Eliminated • respawned');
+ hp=200;life=crypto.randomUUID();spawn()
+ }
+ },error);
+ function send(event){
+ const key=crypto.randomUUID();
+ write('events/'+key,{...event,from:String(slot),at:db.now()});
+ setTimeout(()=>write('events/'+key,null),8000)
+ }
+ if(game.mode!=='grass'){
+ const original=practice.pulse.bind(practice);
+ practice.pulse=(start,end,amount,build)=>{
+ const ray=new T.Ray(start,end.clone().sub(start).normalize());
+ let victim,point=new V();
+ for(const solid of field.solids){
+ const hit=solid.isBox3?ray.intersectBox(solid,point):new T.Raycaster(start,ray.direction).intersectObject(solid)[0]?.point;
+ if(hit&&hit.distanceToSquared(start)<end.distanceToSquared(start))end.copy(hit)
+ }
+ for(const [id,p] of remote){
+ const pos=p.body.pos;
+ if(ray.intersectBox(new T.Box3(new V(pos.x-.36,pos.y,pos.z-.36),new V(pos.x+.36,pos.y+1.58-p.body.duck*.4,pos.z+.36)),point)&&point.distanceToSquared(start)<end.distanceToSquared(start)){
+ end.copy(point);victim={id,p}
+ }
+ }
+ const result=original(start,end,amount,build);if(result||!victim)return result;
+ send({to:room.public?victim.id:+victim.id,life:victim.p.life,amount});
+ return {point:end.clone(),damage:amount,left:Math.max(0,victim.p.hp-amount)}
+ }
+ }
+ return {fps,yaw,tick(dt,heading,building,camera){
+ if(performance.now()-last>80){
+ last=performance.now();
+ const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool));
+ if(j!==previousPacket||last-published>1800){previousPacket=j;published=last;write('pos/'+slot,{at:db.now(),j})}
+ }
+ for(const [id,p] of remote){
+ if(!roster[id]||db.now()-p.at>6000){scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
+ const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase+=dt*12*r.run;r.t+=dt;
+ p.avatar.apply(r,dt,{active:p.building});
+ const screen=r.pos.clone();screen.y+=1.95;screen.project(camera);p.tag.hidden=screen.z>1||screen.z<0;
+ p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
+ }
+ const text=(game.mode==='grass'?'Playground':hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':'Waiting for players');
+ if(hud.textContent!==text)hud.textContent=text
+ }}
+}
