@@ -100,5 +100,13 @@ export function shotEffects(scene) {
     }
     streaks.instanceMatrix.needsUpdate=streaks.instanceColor.needsUpdate=true;
   }
-  return {burst,update};
+  function dispose(){
+    for(const obj of [flash,streaks]){
+      obj.removeFromParent();
+      obj.dispose?.();
+      if(obj===streaks)obj.geometry.dispose();else map.dispose();
+      obj.material.dispose();
+    }
+  }
+  return {burst,update,dispose};
 }

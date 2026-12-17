@@ -265,6 +265,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
       }
       root.localToWorld(start.copy(shown.tip));
       effects.burst(start,end,camera,item.wide);
+      practice.onShot?.(start,end);
       age = 0;
     }
     if(this.held){
