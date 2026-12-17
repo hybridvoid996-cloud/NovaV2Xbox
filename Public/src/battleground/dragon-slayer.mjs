@@ -7,7 +7,7 @@
 //   Water Spirit     his whole body is running water. What he wears is in water-body.mjs, his moves in moves-water.mjs
 //   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=15';
+import { STYLES } from './anims.mjs?v=16';
 import { byId } from './items.mjs?v=1';
 import { waterOutfit } from './water-body.mjs?v=1';
 import { stoneOutfit } from './stone-body.mjs?v=1';

@@ -29,7 +29,7 @@ export function startSlam(a, target, others, ground) {
   if (target) { target.locked = true; target.vel.set(0, 0, 0); target.tumble = 0; target.spinX = 0; target.hurtT = 0; target.yaw = a.yaw + Math.PI; }
   a.vel.set(0, 0, 0);
   const kick = a.f.style.name === 'Brawler' || a.f.who === 'garoku';
-  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, color: a.f.who === 'garoku' ? 0xff1e2c : a.f.who === 'water' ? 0x1ee6ff : a.f.who === 'stone' ? 0x6fe03a : kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
+  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, rock: a.f.who === 'stone' && !kick, color: a.f.who === 'garoku' ? 0xff1e2c : a.f.who === 'water' ? 0x1ee6ff : a.f.who === 'stone' ? 0x6fe03a : kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
 }
 
 // returns true when it's over
@@ -43,13 +43,18 @@ export function stepSlam(m, a, dt, ctx) {
     if (t > T_FLIP && once('swing')) ctx.trail(a, m.kick ? 'legR' : 'armR', 1.5);
     const u = c01((t - T_FLIP) / (T_DIVE - T_FLIP));
     A.y = m.g + lerp(m.a0.y - m.g, m.top, out(c01(t / 0.24))); a.spinX = Math.PI * 2 * (0.25 * u + 0.75 * ease(u));
-    a.override = m.kick
+    if (m.rock) { a.spinX = 0; A.y += 1.2 * out(c01(t / 0.3)); }      // Wildstone doesn't flip: he goes straight up with both fists locked together over his head
+    a.override = m.rock
+      ? (P) => { const e = out(c01(t / 0.2)); P.armL.x = P.armR.x = lerp(-1.4, -3.05, e); P.armL.z = -0.42; P.armR.z = 0.42; P.armL.b = P.armR.b = 0.45; P.armL.pz = P.armR.pz = 0.1; P.torso.x = lerp(0.35, -0.22, e); P.head.x = 0.2 * e; P.legL.x = -1.35; P.legL.b = 2; P.legR.x = -0.45; P.legR.b = 1.7; P.bob = 0.1; }
+      : m.kick
       ? (P) => { P.legR.x = lerp(-0.6, -2.7, u); P.legR.b = 0.15; P.legL.x = -0.5; P.legL.b = 1.5; P.torso.x = 0.35 - 0.6 * u; P.armL.x = P.armR.x = 0.2; P.armL.z = 0.9; P.armR.z = -0.9; P.armL.b = P.armR.b = 0.6; }
       : (P) => { P.armL.x = P.armR.x = -2.95; P.armL.z = -0.16; P.armR.z = 0.16; P.armL.b = P.armR.b = 0.3; P.torso.x = 0.5 - 0.85 * u; P.head.x = 0.25; P.legL.x = -1.1; P.legR.x = -0.7; P.legL.b = 1.6; P.legR.b = 1.5; };
   } else if (t < T_HIT) {                      // straight down
     const u = c01((t - T_DIVE) / (T_HIT - T_DIVE)), s = out(c01(u * 1.5));
-    A.y = m.g + m.top * (1 - u * u); a.spinX = 0;
-    a.override = m.kick
+    A.y = m.g + (m.top + (m.rock ? 1.2 : 0)) * (1 - u * u); a.spinX = 0;
+    a.override = m.rock      // and brings them down like a hammer, his front knee driving at the floor
+      ? (P) => { P.armL.x = P.armR.x = lerp(-3.05, -0.55, s); P.armL.z = -0.4; P.armR.z = 0.4; P.armL.b = P.armR.b = lerp(0.45, 0.1, s); P.armL.pz = P.armR.pz = 0.25 * s; P.torso.x = lerp(-0.22, 1.05, s); P.head.x = lerp(0.2, -0.4, s); P.legL.x = -1.2; P.legL.b = 1.7; P.legR.x = lerp(-0.45, 0.6, s); P.legR.b = 1.2; }
+      : m.kick
       ? (P) => { P.legR.x = lerp(-2.7, -0.75, s); P.legR.pz = 0.35; P.legL.x = 0.4; P.legL.b = 1.1; P.torso.x = lerp(-0.25, 0.35, s); P.armL.z = 1.2; P.armR.z = -1.2; P.armL.x = P.armR.x = 0.3; }
       : (P) => { P.armL.x = P.armR.x = lerp(-3.1, -0.95, s); P.armL.z = -0.26; P.armR.z = 0.26; P.armL.pz = P.armR.pz = 0.3; P.torso.x = lerp(-0.35, 0.8, s); P.head.x = -0.2; P.legL.x = -0.7; P.legL.b = 1.3; P.legR.x = 0.4; P.legR.b = 0.9; };
   } else {                                     // impact, hold it, stand up
@@ -72,7 +77,9 @@ export function stepSlam(m, a, dt, ctx) {
     }
     const hold = 1 - ease(c01((t - T_RISE) / (T_END - T_RISE)));
     A.y = ctx.ground(A.x, A.z); a.spinX = 0;
-    a.override = m.kick
+    a.override = m.rock      // lands down on one knee with both fists buried in the floor, shaking, then pushes himself up
+      ? (P) => { const j = 0.03 * hold * Math.sin(t * 70); P.bob = -1.25 * hold; P.bx = 0.15 * hold; P.torso.x = 1.05 * hold + j; P.torso.y = 0.1 * hold; P.head.x = -0.6 * hold; P.armL.x = P.armR.x = -0.45 * hold; P.armL.z = -0.38 * hold; P.armR.z = 0.38 * hold; P.armL.pz = P.armR.pz = 0.3 * hold; P.armL.b = P.armR.b = 0.15 + 0.4 * (1 - hold); P.legL.x = -1.05 * hold; P.legL.b = 1.75 * hold; P.legR.x = 0.55 * hold; P.legR.b = 2.1 * hold; }
+      : m.kick
       ? (P) => { P.bob = -0.75 * hold; P.torso.x = 0.4 * hold; P.legR.x = -0.95 * hold; P.legL.x = 0.7 * hold; P.armL.z = 0.1 + 0.8 * hold; P.armR.z = -0.1 - 0.8 * hold; P.armL.x = 0.4 * hold; P.armL.b = P.armR.b = 0.6; P.head.x = -0.2 * hold; }
       : (P) => { P.bob = -0.95 * hold; P.torso.x = 0.85 * hold; P.head.x = -0.45 * hold; P.legL.x = -0.8 * hold; P.legR.x = 0.75 * hold; P.armL.x = P.armR.x = -1.0 * hold; P.armL.z = -0.22 * hold; P.armR.z = 0.22 * hold; P.armL.pz = P.armR.pz = 0.25 * hold; P.armL.b = P.armR.b = 0.5 * (1 - hold); };
   }

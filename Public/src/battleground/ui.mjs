@@ -1,8 +1,8 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
 import { DEFAULTS, dailySet } from './save.mjs?v=11';
-import { Thumbs } from './thumbs.mjs?v=9';
-import { FIGHTERS } from './dragon-slayer.mjs?v=40';
+import { Thumbs } from './thumbs.mjs?v=10';
+import { FIGHTERS } from './dragon-slayer.mjs?v=41';
 import { KITS } from './moves.mjs?v=137';
 
 // names typed by players only ever go in as plain text, never as HTML

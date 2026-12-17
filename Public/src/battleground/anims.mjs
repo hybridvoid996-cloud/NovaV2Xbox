@@ -278,6 +278,13 @@ const ember = { ...brawler, name: 'Ember Core', glow: 0xff7a1c };
 const rift = { ...brawler, name: 'Riftbound', glow: 0x8a5cff };
 // Water Spirit: loose and quick, every punch runs into the next
 const water = { ...brawler, name: 'Water Spirit', glow: 0x1ec8ff };
-// Wildstone: heavy, every punch has his whole weight behind it
-const stone = { ...brawler, name: 'Wildstone', glow: 0x6fe03a };
+// Wildstone: heavy, every punch has his whole weight behind it. His uppercut starts right down at the floor: he
+// sinks into a deep crouch with his fist dragging by his back foot, then the whole body comes up behind it and
+// carries him off his feet, his other arm thrown down and back
+const STONE_UP = track([[0, { bob: -0.16, t: [0.12, 0.1], aL: [-1.45, 0, -0.35], aR: [-1.3, 0, 0.45], lL: [-0.3], lR: [0.3] }],
+  [0.3, { bob: -1.05, by: -0.25, bx: 0.1, t: [0.8, -0.6, 0.12], h: [-0.7, 0.55], aL: [-1.25, 0, -0.55], aR: [0.55, 0, -0.4, 0, -0.25, 0], lL: [-1.05, 0, 0.14, 0, 0.32, 0.4], lR: [0.95, 0, -0.14, 0, 0.3, 0.1] }, 'out'],
+  [0.46, { bob: 0.45, sz: 0.55, by: 0.4, t: [-0.4, 0.6, -0.06], h: [-0.5, -0.65], aL: [0.75, 0, 0.6], aR: [-3.1, 0, 0.12, 0, 0.5, 0.25], lL: [-0.2], lR: [0.75] }, 'in'],
+  [0.8, { bob: 0.5, sz: 0.55, by: 0.45, t: [-0.44, 0.66, -0.06], h: [-0.55, -0.7], aL: [0.8, 0, 0.62], aR: [-3.2, 0, 0.1, 0, 0.5, 0.2], lL: [-0.25], lR: [0.78] }, 'out'],
+  [1, { bob: -0.45, t: [0.3, 0.1], aL: [-1.45, 0, -0.35], aR: [-1.3, 0, 0.45], lL: [-0.45], lR: [0.45] }]]);
+const stone = { ...brawler, name: 'Wildstone', glow: 0x6fe03a, punch: [...brawler.punch.slice(0, 4), STONE_UP, DASH_HIT] };
 export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water, stone };
