@@ -123,7 +123,11 @@ export function lounge(dialog){
  try{
  await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now()});
  watchParty(id,id);db.disconnect('parties/'+id).catch(()=>{});
- await db.set('invites/'+db.uid+'/'+id,null)
+ await db.set('invites/'+db.uid+'/'+id,null);
+ if(!busy&&invite.mode==='duel'){
+ const seat=await db.get('rooms/'+id+'/seats/0');
+ if(!busy&&seat?.uid===id&&seat.at>=invite.at&&seat.at>db.now()-30000){peer=id;leader=false;setMode('duel');readyGuest()}
+ }
  }catch{alertUser('Invite expired or party full')}
  }),button('Decline',()=>db.set('invites/'+db.uid+'/'+id,null)))
  }else if(!peer){

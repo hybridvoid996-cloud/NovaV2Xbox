@@ -4,7 +4,7 @@ import { loadout, items } from "./loadout.mjs?v=68";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-58";
-import { locker } from "./locker.mjs?v=69";
+import { locker } from "./locker.mjs?v=70";
 import { island } from "./island.mjs?v=freebuild-51";
 import { starPractice } from "./stars.mjs?v=freebuild-41";
 import { builder } from "./build.mjs?v=freebuild-65";
@@ -97,7 +97,7 @@ let doll=await wardrobe.choose();
 resize();
 const game=wardrobe.lounge;
 const {arena,match}=await import('./arena.mjs?v=69');
-const {video,defaultsVideo}=await import('./lounge.mjs?v=69');
+const {video,defaultsVideo}=await import('./lounge.mjs?v=70');
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
