@@ -56,8 +56,8 @@ export function layout(classic = false) {
   const keys = Object.fromEntries(ids.map(id => [id,id]));
   keys.KeyC="ControlLeft";
   if (!classic) Object.assign(keys, {
-    Digit2:"KeyQ", Digit3:"KeyC", Digit4:"KeyV", Digit5:"KeyG",
-    KeyG:"KeyF", Digit1:"KeyZ", Digit6:"Digit1", Digit7:"Digit2",
+    Digit2:"KeyZ", Digit3:"KeyX", Digit4:"KeyC", Digit5:"KeyV", KeyX:"KeyG",
+    KeyG:"KeyQ", Digit1:"KeyF", Digit6:"Digit1", Digit7:"Digit2",
     Digit8:"Digit3", Digit9:"Digit4", Digit0:"Digit5",
     KeyQ:"KeyU", KeyZ:"KeyY", KeyF:"KeyI"
   });
@@ -65,6 +65,8 @@ export function layout(classic = false) {
 }
 export function restoreLayout(saved) {
   if (!saved) return layout();
+  const previousDefault={...layout(),Digit2:"KeyQ",Digit3:"KeyC",Digit4:"KeyV",Digit5:"KeyG",KeyX:"KeyX",KeyG:"KeyF",Digit1:"KeyZ"};
+  if(ids.every(id=>saved[id]===previousDefault[id]))return layout();
   const map={...saved};
   if (!Object.hasOwn(map,"Equal")) {
     // Migrate defaults without taking a key assigned to a custom action.
