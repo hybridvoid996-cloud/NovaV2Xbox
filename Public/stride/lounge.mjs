@@ -95,6 +95,11 @@ export function lounge(dialog){
  ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':waiting&&mode==='duel'?'Free build while waiting':'Ready';
  setMode(mode)
  }
+ game.publishSkin=async skin=>{
+   if(!db||!peer||catalog.get(skin)?.type!=='skin')return;
+   try{await db.set('parties/'+(leader?db.uid:peer)+'/'+(leader?'hostSkin':'guestSkin'),skin)}
+   catch{alertUser('Could not update party outfit')}
+ };
  function disband(){
  if(db&&peer)db.set('parties/'+(leader?db.uid:peer),null).catch(()=>{});
  stopParty?.();peer=waiting='';leader=false;party()
@@ -107,8 +112,9 @@ export function lounge(dialog){
  }
  if(host===db.uid&&!peer)db.disconnect('parties/'+host).catch(()=>{});
  if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
+ const joining=peer!==other;
  const startWarmup=host===db.uid && !peer && busy && game.room?.slot===0;
- peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin);waiting='';setMode(p.mode in modes?p.mode:'grass');party();close();
+ peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin);waiting='';setMode(p.mode in modes?p.mode:'grass');party();if(joining)close();
  if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
  if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
  },()=>{if(peer===other){peer=waiting='';leader=false;party()}alertUser('Party unavailable')})
@@ -171,7 +177,11 @@ export function lounge(dialog){
  panel('Choose mode');
  for(const [id,[title,desc]] of Object.entries(modes)){
  const b=button(title,async()=>{setMode(id);close();if(leader)await db.set('parties/'+db.uid+'/mode',id)});
- b.className='modeCard '+id;b.append(el('small',desc));drawer.append(b);
+ b.className='modeCard '+id;
+ const art=el('div','');art.className='modeArt';art.setAttribute('aria-hidden','true');
+ const outfits={duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
+ for(const outfit of outfits[id]){const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp';art.append(portrait)}
+ b.prepend(art);b.append(el('small',desc));drawer.append(b);
  if(id==='grass')continue;
  const info=el('div','Checking public rooms…');info.className='modeRoster';b.append(info);
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{

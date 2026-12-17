@@ -58,3 +58,12 @@
 .lobby.partyPair .kitBase{width:43%;left:30%}
 .lobby.partyPair .kitBase:after{content:'';position:absolute;inset:0;transform:translateX(93%);border-radius:inherit;background:inherit}
 .lobby.partyPair #hall .tag{left:42%}
+
+#hall .modeCard{position:relative;isolation:isolate;overflow:hidden;min-height:5.8em;padding-right:40%;text-shadow:0 1px 4px #001029}
+.modeArt{position:absolute;inset:0 0 0 39%;z-index:-1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 28%);pointer-events:none}
+.modeArt:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#091835,#22345122),url(aurora.webp) center/cover;opacity:.65}
+.modeArt img{position:absolute;height:125%;width:69%;object-fit:contain;right:0;bottom:-16%;filter:drop-shadow(0 3px 4px #0005)}
+.modeArt img:first-child{right:32%;bottom:-5%;height:108%}
+.modeArt img:nth-child(3){right:16%;height:95%;bottom:-20%}
+#hall .modeRoster{font-size:clamp(10px,.52em,16px);overflow-wrap:anywhere}
+#hall #drawer .modeCard:is(:hover,:focus-visible){color:white;background-color:#163253;filter:brightness(1.08);outline:2px solid #b9edff}

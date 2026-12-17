@@ -343,7 +343,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=72");
+  const online=await import("./lounge.mjs?v=73");
   const lounge=online.lounge(dialog);
   lounge.equippedSkin=()=>original&&shopping?original.skin:skin;
   const label=document.createElement('span');
@@ -366,6 +366,7 @@ export async function locker(renderer,loader) {
     }catch{if(mateKey===key)mateKey=''}
   };
   function save(){
+    if(dialog.classList.contains("lobby")||!shopping)lounge.publishSkin?.(skin);
     try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}
   }
   let restored=false;
