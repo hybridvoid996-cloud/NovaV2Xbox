@@ -24,12 +24,12 @@ function cloudNoise(size) {
 }
 
 export function buildSky(sunDir, low) {
-  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 }, uRift: { value: 0 }, uPull: { value: 0 } };
+  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 }, uRift: { value: 0 }, uPull: { value: 0 }, uSea: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(1400, 40, 20), new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, defines: low ? { LOW: 1 } : {},
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-uniform sampler2D uN; uniform float uT, uDim, uRift, uPull; uniform vec3 uSun; varying vec3 vD;
+uniform sampler2D uN; uniform float uT, uDim, uRift, uPull, uSea; uniform vec3 uSun; varying vec3 vD;
 float dens(vec2 p) {
 	float a = texture2D(uN, p * 0.040 + vec2(uT * 0.0011, uT * 0.0004)).g;
 	float b = texture2D(uN, p * 0.115 + vec2(uT * 0.0019, -uT * 0.0006)).r;
@@ -50,6 +50,7 @@ void main() {
 	// night side for a clash: deep purple with stars
 	if (storm > 0.01) {
 		vec3 nc = mix(vec3(0.20, 0.10, 0.36), vec3(0.030, 0.020, 0.090), smoothstep(0.0, 0.6, y));
+		nc = mix(nc, mix(vec3(0.02, 0.42, 0.62), vec3(0.0, 0.05, 0.20), smoothstep(0.0, 0.6, y)), uSea);
 		vec2 g = floor(d.xz / (y + 0.3) * 170.0); float h = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
 		nc += step(0.995, h) * (0.5 + 0.5 * sin(uT * 3.0 + h * 900.0)) * 0.8;
 		col = mix(col, nc + col * 0.12, storm);
@@ -73,6 +74,7 @@ void main() {
 			cc += vec3(1.0, 0.80, 0.55) * pow(s, 16.0) * (1.0 - cov * 0.75) * 0.4;         // bright rims near the sun
 			cc = mix(cc, hor, (1.0 - smoothstep(0.03, 0.30, y)) * 0.55);
 			vec3 sc = mix(vec3(0.07, 0.04, 0.15), vec3(0.42, 0.26, 0.72), lit) + vec3(0.5, 0.35, 0.9) * pow(max(0.0, sin(uT * 7.0 + n * 9.0) * sin(uT * 2.3)), 14.0) * 0.5;
+			sc = mix(sc, mix(vec3(0.0, 0.07, 0.20), vec3(0.10, 0.50, 0.72), lit) + vec3(0.5, 0.95, 1.0) * pow(max(0.0, sin(uT * 7.0 + n * 9.0) * sin(uT * 2.3)), 14.0) * 0.8, uSea);      // Water Spirit's storm is the colour of the sea
 			col = mix(col, mix(cc, sc, storm), cov * 0.97);
 		}
 	}
@@ -92,5 +94,5 @@ void main() {
 	gl_FragColor = vec4(col, 1.0);
 }` }));
   m.renderOrder = -10; m.frustumCulled = false;
-  return { mesh: m, set dim(v) { u.uDim.value = v; }, rift(v, pull = 0) { u.uRift.value = v; u.uPull.value = pull; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
+  return { mesh: m, set dim(v) { u.uDim.value = v; }, rift(v, pull = 0) { u.uRift.value = v; u.uPull.value = pull; }, sea(v) { u.uSea.value = v; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
 }

@@ -7,9 +7,9 @@
 // Only KOs from real online fights count; practice and dummies never do.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { fire } from './net.mjs?v=5';
-import { Fighter } from './rig.mjs?v=24';
-import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=38';
-import { STYLES } from './anims.mjs?v=13';
+import { Fighter } from './rig.mjs?v=25';
+import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=39';
+import { STYLES } from './anims.mjs?v=14';
 import { POSES } from './emotes.mjs?v=1';
 
 const ROOM = 'novaHoops/rooms/BGTOP/players', SLOT = 'topslot';

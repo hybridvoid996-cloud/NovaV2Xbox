@@ -10,7 +10,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures, crackDecal, shadowSpot, HORIZON } from './textures.mjs?v=3';
-import { buildSky } from './sky.mjs?v=4';
+import { buildSky } from './sky.mjs?v=5';
 
 const FLOOR = 580;                                   // how far out the walls stand
 const PLAZA = 215, RING = 255, STREET = 17, WALK = 13, CURB = 0.6, TILE = 16;
@@ -538,7 +538,7 @@ export function buildMap(scene, low) {
 
   return {
     group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { solid.push({ x, z, r }); },
-    set dim(v) { sky.dim = v; }, riftSky(v, pull) { sky.rift(v, pull); }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
+    set dim(v) { sky.dim = v; }, riftSky(v, pull) { sky.rift(v, pull); }, seaSky(v) { sky.sea(v); }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit
     rattle(pos, r) { for (const P of props) if (P.o.kind === 'fall') for (const it of P.items) { const d = Math.hypot(it.x - pos.x, it.z - pos.z); if (d < r) wobble(it, 0.07 * (1 - d / r)); } },

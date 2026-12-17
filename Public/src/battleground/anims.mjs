@@ -276,4 +276,6 @@ const gale = { ...brawler, name: 'Gale Fist', glow: 0x8fe9ff };
 const ember = { ...brawler, name: 'Ember Core', glow: 0xff7a1c };
 // Riftbound too, calm and light
 const rift = { ...brawler, name: 'Riftbound', glow: 0x8a5cff };
-export const STYLES = { dragon, garoku, brawler, gale, ember, rift };
+// Water Spirit: loose and quick, every punch runs into the next
+const water = { ...brawler, name: 'Water Spirit', glow: 0x1ec8ff };
+export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water };

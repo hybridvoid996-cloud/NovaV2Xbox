@@ -29,7 +29,7 @@ export function startSlam(a, target, others, ground) {
   if (target) { target.locked = true; target.vel.set(0, 0, 0); target.tumble = 0; target.spinX = 0; target.hurtT = 0; target.yaw = a.yaw + Math.PI; }
   a.vel.set(0, 0, 0);
   const kick = a.f.style.name === 'Brawler' || a.f.who === 'garoku';
-  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, color: a.f.who === 'garoku' ? 0xff1e2c : kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
+  return { kind: 'slam', t: 0, target, others, X, g, f, kick, a0: a.pos.clone(), yaw: a.yaw, color: a.f.who === 'garoku' ? 0xff1e2c : a.f.who === 'water' ? 0x1ee6ff : kick ? 0xff8a55 : PURPLE, ty: target ? target.pos.y - g : 0, top: Math.max(a.pos.y - g, 2.2) + 1.5, done: {} };
 }
 
 // returns true when it's over
@@ -64,7 +64,7 @@ export function stepSlam(m, a, dt, ctx) {
         ctx.hit(d, SLAM.splash, false, a); d.vel.set(dx / r * 20, 14, dz / r * 20); d.pos.y += 0.1; d.grounded = false; d.hurtMax = d.hurtT = 0.5;
       }
       if (T) ctx.slam(p, 3.6, 0.7);
-      big.impact(V(p.x, m.g + 1, p.z), T ? 9 : 6, 0.34); big.whirl(p, T ? 13 : 9, 0.3, a.f.who === 'garoku' ? 0xff2a36 : undefined);
+      big.impact(V(p.x, m.g + 1, p.z), T ? 9 : 6, 0.34); big.whirl(p, T ? 13 : 9, 0.3, a.f.who === 'garoku' ? 0xff2a36 : a.f.who === 'water' ? 0x1ec8ff : undefined); if (a.f.who === 'water' && ctx.wfx) { const w = ctx.wfx, s = T ? 1 : 0.7; w.crown(p, 10 * s, 8 * s, 0.75, 19); w.crown(p, 5 * s, 12 * s, 0.6, 13); w.drops(p, 46 * s, 34, 0.32); w.pool(p, 9 * s, 1.8); w.splat(V(p.x, m.g + 2, p.z), 8 * s, 0.32, 14); ctx.say('splash', 1, 0.75); }
       fx.ring(p, T ? 12 : 8, 0.4, 0xffffff); fx.ring(p, T ? 7 : 5, 0.32, m.color);
       big.craterRocks(p, T ? 8 : 5, 3.4, 6); fx.debris(p, T ? 14 : 7, 0.8); fx.cracks(p, T ? 1.2 : 0.8); big.dust(p, 8, 2.5, 13, 3.2);
       fx.burst(V(p.x, m.g + 1, p.z), 18, 17, m.color, 9);

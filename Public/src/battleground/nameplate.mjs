@@ -17,10 +17,10 @@ const P = (d) => new Path2D(d), HEAD = {
 
 export class NamePlate {
   constructor(canvas, name, who = 'dragon') {
-    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; this.water = who === 'water'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = this.red || this.blue || this.fire || this.rift ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
+    this.heads = this.red || this.blue || this.fire || this.rift || this.water ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -31,11 +31,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.water ? '#021028' : this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.water ? '#0a4fc0' : this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.water) { o.a = draw(face('#ffffff', '#a8f6ff', '#1ec8ff', '#0a55e0')); o.b = draw(face('#ffffff', '#ffffff', '#b8fbff', '#3fdcff')); } else if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -47,7 +47,7 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else this.draw(slow);
+    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else if (this.water) this.drawWater(); else this.draw(slow);
   }
   // Galaxy Garoku: the name in starlight, on a patch of night sky, with stars that twinkle and lines that join them
   galaxy(on) {
@@ -61,6 +61,20 @@ export class NamePlate {
       if (!l.a) continue; const lit = Math.min(1, hot * (0.4 + 0.35 * Math.sin(t * 6 - i * 0.6)));
       g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x0 + l.x + l.w / 2 + Math.sin(t * 2.4 - i * 0.5) * 0.8, H / 2 + 3 + Math.sin(t * 1.7 - i * 0.6) * 1); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
+  }
+  // Water Spirit: the word floats in the sea. One line of swell rolls along behind the letters and another in front of
+  // their feet, the letters bob on it, and bubbles come up past them. Rougher when he's fighting
+  drawWater() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, cy = H / 2 + 3, L0 = x0 - 34, L1 = W - L0;
+    const sea = (x, o) => Math.sin(x * 0.045 + t * 2.2 + o) * (2 + 2.6 * hot) + Math.sin(x * 0.11 - t * 3.1 + o * 2) * (0.9 + hot);
+    const band = (y, o, top, low, foam) => { g.beginPath(); g.moveTo(L0, H); for (let x = L0; x <= L1; x += 6) { const e = Math.min(1, Math.min(x - L0, L1 - x) / 40); g.lineTo(x, y + sea(x, o) + (1 - e) * 24); } g.lineTo(L1, H); g.closePath(); const q = g.createLinearGradient(0, y - 4, 0, y + 24); q.addColorStop(0, top); q.addColorStop(1, low); g.fillStyle = q; g.fill(); g.beginPath(); for (let x = L0 + 14; x <= L1 - 14; x += 6) { const e = Math.min(1, Math.min(x - L0, L1 - x) / 40); g.lineTo(x, y + sea(x, o) + (1 - e) * 24); } g.strokeStyle = foam; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke(); };
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H); band(cy - 9, 1.7, 'rgba(10,80,220,.75)', 'rgba(4,20,80,0)', 'rgba(120,225,255,.55)');
+    for (let i = 0; i < 9; i++) { const u = (t * (0.28 + 0.05 * (i % 4)) * (1 + hot) + i * 0.37) % 1, x = L0 + 26 + ((i * 97) % Math.max(1, L1 - L0 - 52)) + Math.sin(t * 3 + i) * 3, y = cy + 20 - 44 * u, r = 1.4 + (i % 3) * 1.1; g.globalAlpha = Math.min(1, u * 5) * (1 - u); g.strokeStyle = '#d6fbff'; g.lineWidth = 1.1; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const x = x0 + l.x + l.w / 2, lit = Math.min(1, 0.1 + hot * (0.4 + 0.4 * Math.sin(t * 5 - i * 0.7)));
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x, cy + sea(x, 0) * 0.55); g.rotate((sea(x + 6, 0) - sea(x - 6, 0)) * 0.03); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); band(cy + 12, 0, 'rgba(30,200,255,.62)', 'rgba(6,60,200,0)', 'rgba(230,253,255,.9)');
   }
   // Riftbound: a thin purple ring behind the word that turns slowly, and a blue orb and a red orb chasing each other
   // round the name, passing behind it at the top and in front of it at the bottom. Faster and brighter when he's fighting

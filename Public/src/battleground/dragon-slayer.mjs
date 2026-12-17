@@ -3,16 +3,19 @@
 //   Monster Garoku   a red one. Awakened he turns black all over and grows horns. His moves are in moves-garoku.mjs
 //   Gale Fist        white and sky blue, a boxer whose punches turn into wind. His moves are in moves-gale.mjs
 //   Riftbound        admin only. Blue, red and purple: he bends space. His moves are in moves-rift.mjs
+//   Water Spirit     his whole body is running water. What he wears is in water-body.mjs, his moves in moves-water.mjs
 //   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=13';
+import { STYLES } from './anims.mjs?v=14';
 import { byId } from './items.mjs?v=1';
+import { waterOutfit } from './water-body.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
   dragon: { id: 'dragon', name: 'Dragon Slayer', img: '/Img/battleground/dragon-slayer.png', style: STYLES.dragon, main: 0x9b6bff, pale: 0xe9e0ff, wear: [0x2a2140, 0x16141c], aura: { c: 0x8f5cff, eye: 0xd8c8ff, fist: 0x8a4dff, core: 0xe9dcff } },
   gale: { id: 'gale', name: 'Gale Fist', img: '/Img/battleground/gale-fist.png', style: STYLES.gale, main: 0x5fd8ff, pale: 0xe6fbff, wear: [0xe9eff3, 0x1c5f8a], aura: { c: 0x2fa6e0, eye: 0xeafcff, fist: 0x4fcfff, core: 0xffffff } },
   ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, wear: [0x2b211d, 0x3a2217], aura: { c: 0xff7414, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
+  water: { id: 'water', name: 'Water Spirit', img: '/Img/battleground/water-spirit.svg', style: STYLES.water, main: 0x1ec8ff, pale: 0xd6fbff, wear: [0x0a6ae0, 0x0a3ad0], aura: { c: 0x1ee6ff, eye: 0xe8ffff, fist: 0x0a9bff, core: 0xd6fbff } },
   rift: { id: 'rift', name: 'Riftbound', admin: true, img: '/Img/battleground/riftbound.svg', style: STYLES.rift, main: 0x7f6bff, pale: 0xe2dcff, wear: [0x12162a, 0x0a0c18], aura: { c: 0x6a4dff, eye: 0xbfe6ff, fist: 0x8a5cff, core: 0xf0e8ff } },
   garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, wear: [0x161013, 0x3a0a10], aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
@@ -174,6 +177,7 @@ function outfit(f) {
     const cr = new THREE.OctahedronGeometry(1, 0).scale(0.13, 0.42, 0.13); f.riftShards = []; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = put('rift', 'torso', cr, [0, 0, 0], q === L1 ? rb : rr); o.castShadow = false; o.userData = { q, i }; f.riftShards.push(o); }
     const ball = (m, k) => { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m), c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6), rw), h = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, depthWrite: false })); c.position.z = 0.1; g.add(o, c, h); g.visible = false; f.hand[k].add(g); return g; };
     f.riftOrbs = [ball(rb, 'L'), ball(rr, 'R')]; f.riftK = 0; f.riftAt = { x: tx, y: T.max.y + 0.75, z: T.min.z - 0.35, w: tw }; }
+  waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist });
   f.extras.push((dt, fi, st) => {
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
     if (f.riftOrbs) { const on = fi.who === 'rift', T = performance.now() / 1000, big = fi.wild ? 1.6 : 1; f.riftOrbs.forEach((o, i) => { if (o.visible !== on) o.visible = on; if (on) { const w = T * (fi.wild ? 6 : 3) + i * Math.PI; o.position.set(Math.cos(w) * 0.75, -0.2 + Math.sin(w * 1.7) * 0.2, Math.sin(w) * 0.75); o.scale.setScalar(big * (0.9 + 0.1 * Math.sin(T * 9 + i))); } }); if (on) {
@@ -197,7 +201,7 @@ void main() { vec2 q = vUv - vec2(0.5, 0.36); float up = max(q.y, 0.0);
 	q.x += (n(vec2(q.x * 5.0, q.y * 5.0 - uT * 4.0)) - 0.5) * 0.45 * up * 2.0; float r = length(q * vec2(1.0 + up * 2.2, q.y > 0.0 ? 0.62 : 1.25));
 	float f = smoothstep(0.34, 0.06, r + (n(q * 9.0 - vec2(0.0, uT * 6.0)) - 0.5) * 0.2);
 	gl_FragColor = vec4((uC * f + uW * pow(f, 4.0) * 0.8) * min(1.0, 0.1 + uK * 1.2) * (0.35 + 0.65 * uK), 1.0); }` }));
-  m.frustumCulled = false; f.hand.R.add(m); f.fist = u;
+  m.frustumCulled = false; f.hand.R.add(m); f.fist = u; f.extras.push((dt, fi) => { const on = fi.who !== 'water'; if (m.visible !== on) m.visible = on; });      // Water Spirit's fists carry water instead
   f.extras.push((dt, fi, s) => { u.uT.value += dt; const to = s.emote ? 0 : s.attack || s.override ? 1 : s.stance ? 0.7 : 0.42; u.uK.value += (to - u.uK.value) * (1 - Math.exp(-dt * 14));
     if (fi.gal && u.g === undefined) { u.g = u.uC.value.getHex(); u.uC.value.setHex(0x6a52ff); } else if (!fi.gal && u.g !== undefined) { u.uC.value.setHex(u.g); u.g = undefined; } });      // Galaxy: the fist burns violet
 }
@@ -213,16 +217,22 @@ vec3 nbgFlare(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=nbgH(vec3(i,7.3));if
 float nbgStar(vec3 p){vec3 i=floor(p),f=fract(p)-.5;float h=nbgH(i*1.7+.3);vec3 o=(vec3(nbgH(i+1.3),nbgH(i+7.1),nbgH(i+3.7))-.5)*.6;return smoothstep(.12,.0,length(f-o))*smoothstep(.86,1.,h)*(.65+.35*sin(uT*(2.+h*6.)+h*40.));}
 `;
 export function addAura(f, color, eye, rest) {
-  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) }, uGal = { value: 0 }, uT = { value: 0 }, uRift = { value: 0 }, uSide = { value: f.j.armL.position.x >= 0 ? 1 : -1 };
+  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) }, uGal = { value: 0 }, uT = { value: 0 }, uRift = { value: 0 }, uWater = { value: 0 }, uSide = { value: f.j.armL.position.x >= 0 ? 1 : -1 };
   for (const m of f.mats) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC; sh.uniforms.uGal = uGal; sh.uniforms.uT = uT; sh.uniforms.uRift = uRift; sh.uniforms.uSide = uSide;
+      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC; sh.uniforms.uGal = uGal; sh.uniforms.uT = uT; sh.uniforms.uRift = uRift; sh.uniforms.uWater = uWater; sh.uniforms.uSide = uSide;
       sh.vertexShader = 'varying vec3 nbgP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tnbgP = position;');
-      sh.fragmentShader = 'uniform float uAura, uDark, uGal, uT, uRift, uSide;\nuniform vec3 uAuraC;\nvarying vec3 nbgP;\n' + SPACE + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'uniform float uAura, uDark, uGal, uT, uRift, uSide, uWater;\nuniform vec3 uAuraC;\nvarying vec3 nbgP;\n' + SPACE + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	float nbgRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
 	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.008, 0.011), uDark);
 	totalEmissiveRadiance += uAuraC * nbgRim * uAura * (1.0 - uGal * 0.75);
 	if (uRift > 0.002) { float nbgV = nbgF(nbgP * 1.15 + 3.0), nbgL = abs(nbgV - 0.5), nbgI = smoothstep(0.016, 0.003, nbgL), nbgO = exp(-nbgL * 34.0) * 0.5, nbgX = nbgP.x * uSide; vec3 nbgK = nbgX > 0.0 ? mix(vec3(0.58, 0.24, 1.0), vec3(0.12, 0.46, 1.0), smoothstep(0.0, 0.7, nbgX)) : mix(vec3(0.58, 0.24, 1.0), vec3(1.0, 0.09, 0.2), smoothstep(0.0, 0.7, -nbgX)); totalEmissiveRadiance += (nbgK * (nbgO + nbgI) + vec3(0.7) * nbgI) * uRift * (0.75 + 0.25 * sin(uT * 4.0 + nbgP.y * 3.0)); diffuseColor.rgb *= 1.0 - 0.5 * uRift; }      // Riftbound awakened: light through cracks all over him
+	if (uWater > 0.002) {      // Water Spirit: all of him is water, running down
+		float nbgW = nbgF(vec3(nbgP.x * 2.4, nbgP.y * 0.8 + uT * 1.5, nbgP.z * 2.4)), nbgQ = nbgN(vec3(nbgP.x * 8.0, nbgP.y * 2.4 + uT * 3.4, nbgP.z * 8.0)), nbgR = pow(1.0 - abs(nbgN(nbgP * 2.3 + vec3(0.0, uT * 0.9, 4.0)) * 2.0 - 1.0), 6.0);
+		float nbgLt = dot(normalize(normal), normalize(vec3(0.3, 0.75, 0.6))) * 0.5 + 0.5, nbgK = 0.13 + 0.38 * nbgLt + (nbgW - 0.5) * 0.26 + (nbgQ - 0.5) * 0.07 + nbgR * 0.2 + smoothstep(0.3, 0.9, nbgRim) * 0.34 + 0.1 * (uWater - 1.0);
+		nbgK = max(nbgK, smoothstep(0.975, 0.99, dot(normalize(normal), normalize(vec3(0.25, 0.5, 0.83))) + (nbgQ - 0.5) * 0.02));
+		vec3 nbgS = mix(vec3(0.01, 0.06, 0.36), vec3(0.0, 0.26, 0.86), smoothstep(0.1, 0.24, nbgK)); nbgS = mix(nbgS, vec3(0.0, 0.56, 1.0), smoothstep(0.28, 0.46, nbgK)); nbgS = mix(nbgS, vec3(0.1, 0.88, 1.0), smoothstep(0.5, 0.68, nbgK)); nbgS = mix(nbgS, vec3(0.93, 1.0, 1.0), smoothstep(0.8, 0.88, nbgK));
+		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), min(1.0, uWater)); totalEmissiveRadiance = mix(totalEmissiveRadiance, pow(nbgS, vec3(2.2)), min(1.0, uWater)); }
 	if (uGal > 0.002) { vec2 nbgS = gl_FragCoord.xy / 430.0; float nbgA = nbgF(vec3(nbgS * 3.0, uT * 0.04)), nbgB = nbgF(vec3(nbgS * 6.5 + 4.0, uT * 0.06)); vec3 nbgC = vec3(0.006, 0.01, 0.035) + vec3(0.03, 0.06, 0.24) * smoothstep(0.45, 0.8, nbgA) + vec3(0.02, 0.2, 0.24) * smoothstep(0.62, 0.85, nbgB) * smoothstep(0.4, 0.7, nbgA) + vec3(0.22, 0.04, 0.26) * smoothstep(0.7, 0.9, nbgB); nbgC += vec3(0.85, 0.9, 1.0) * (nbgStar(vec3(nbgS * 70.0, 1.0)) * 0.9 + nbgStar(vec3(nbgS * 150.0, 4.0)) * 0.5); nbgC += nbgFlare(nbgS * 7.0 + vec2(0.0, uT * 0.02)) * 1.4 + nbgFlare(nbgS * 13.0 + vec2(5.0, uT * 0.03)) * 0.8; float nbgEdge = pow(nbgRim, 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.006, 0.02), uGal); totalEmissiveRadiance = mix(totalEmissiveRadiance, nbgC + vec3(0.3, 0.4, 1.0) * pow(nbgRim, 3.5) * 0.45 + vec3(0.6, 0.25, 1.0) * pow(nbgRim, 7.0) * 0.6, uGal); }`);
     };
     m.customProgramCacheKey = () => 'nbg-aura';
@@ -231,7 +241,7 @@ export function addAura(f, color, eye, rest) {
   const eyeDark = new THREE.Color(0x15171c), eyeGlow = new THREE.Color(eye), eyeGal = new THREE.Color(0xbfeaff);
   f.auraTarget = f.auraRest = rest; f.auraC = uAuraC.value; f.auraEye = eyeGlow;      // so aura colors can be swapped
   f.extras.push((dt, fi) => {
-    uDark.value += ((fi.who === 'garoku' && (fi.wild || fi.gal) ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5)); uGal.value += ((fi.gal ? 1 : 0) - uGal.value) * (1 - Math.exp(-dt * (fi.galFast || 3))); uT.value += dt; uRift.value += ((fi.who === 'rift' && fi.wild ? 1 : 0) - uRift.value) * (1 - Math.exp(-dt * 4));      // black all over
+    uDark.value += ((fi.who === 'garoku' && (fi.wild || fi.gal) ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5)); uGal.value += ((fi.gal ? 1 : 0) - uGal.value) * (1 - Math.exp(-dt * (fi.galFast || 3))); uT.value += dt; uRift.value += ((fi.who === 'rift' && fi.wild ? 1 : 0) - uRift.value) * (1 - Math.exp(-dt * 4)); uWater.value = fi.who === 'water' ? uWater.value < 1 ? 1 : uWater.value + ((fi.wild ? 1.6 : 1) - uWater.value) * (1 - Math.exp(-dt * 4)) : 0;      // black all over
     uAura.value += (fi.auraTarget - uAura.value) * (1 - Math.exp(-dt * 8));
     fi.eyeMat.color.copy(eyeDark).lerp(eyeGlow, Math.min(1, uAura.value * 0.9)); if (uGal.value > 0.01) fi.eyeMat.color.lerp(eyeGal, uGal.value);
   });
