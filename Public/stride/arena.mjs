@@ -238,7 +238,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const screen=r.pos.clone();screen.y+=1.95;screen.project(camera);p.tag.hidden=screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
- const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':'Waiting for players');
+ const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');
  if(hud.textContent!==text)hud.textContent=text
  }}
 }

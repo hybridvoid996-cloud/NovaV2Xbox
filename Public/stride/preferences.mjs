@@ -36,6 +36,7 @@ const sections=[
 ["Edit multiplier","padEdit",speed,"Adjust stick speed in the edit grid."],
 ["Invert vertical look","flip",toggle,"Reverse right stick vertical movement."]]]
 ];
+import {bindings} from "./bindings.mjs?v=69";
 export function lobbySettings(video,defaults,dialog){
  const box=document.createElement("dialog");
  box.id="royalePrefs";box.setAttribute("aria-label","Nova Royale settings");
@@ -99,6 +100,18 @@ export function lobbySettings(video,defaults,dialog){
  actions.children[1].onclick=()=>{
   for(const [,k] of sections[page][2])if(k!=="window")source(k)[k]=controlDefaults[k]??defaults[k];
   save();render()
+ };
+ const keys=document.createElement("button");
+ keys.textContent="Keyboard binds";
+ nav.append(keys);
+ keys.onclick=()=>{
+   bindings();
+   const options=document.getElementById("options"),panel=document.getElementById("bindingPanel");
+   const oldResume=document.getElementById("resume").onclick;
+   options.classList.add("onlyBinds");panel.open=true;
+   document.getElementById("resume").onclick=()=>options.close();
+   options.addEventListener("close",()=>{options.classList.remove("onlyBinds");document.getElementById("resume").onclick=oldResume},{once:true});
+   options.showModal();
  };
  actions.lastChild.onclick=()=>box.close();
  document.addEventListener("fullscreenchange",()=>{if(box.open&&page===0)render()});

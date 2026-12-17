@@ -78,7 +78,9 @@ export function restoreLayout(saved) {
   }
   return ids.every(id=>allowed.test(map[id])) && new Set(ids.map(id=>map[id])).size===ids.length ? map : layout();
 }
+let currentBindings;
 export function bindings() {
+  if(currentBindings)return currentBindings;
   const store = "nova.stride.bindings.v1",
     menu = document.querySelector("#options"),
     list = document.querySelector("#bindList");
@@ -199,7 +201,7 @@ export function bindings() {
     }
   });
   refresh();
-  return {
+  return currentBindings = {
     name,
     translate,
     refresh,

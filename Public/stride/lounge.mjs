@@ -1,4 +1,4 @@
-import {lobbySettings,padDefaults} from "./preferences.mjs?v=67";
+import {lobbySettings,padDefaults} from "./preferences.mjs?v=69";
 import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
@@ -83,7 +83,7 @@ export function lounge(dialog){
  function party(){
  $('party').textContent=peer?('● '+(friendNames[peer]||'Friend')+' · Leave party'):'＋ Invite friend';
  ready.disabled=busy||!!peer&&!leader;
- ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':'Ready';
+ ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':waiting&&mode==='duel'?'Free build while waiting':'Ready';
  setMode(mode)
  }
  function disband(){
@@ -98,7 +98,9 @@ export function lounge(dialog){
  }
  if(host===db.uid&&!peer)db.disconnect('parties/'+host).catch(()=>{});
  if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
+ const startWarmup=host===db.uid && !peer && busy && game.room?.slot===0;
  peer=other;leader=host===db.uid;waiting='';setMode(p.mode in modes?p.mode:'grass');party();close();
+ if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
  if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
  },()=>alertUser('Party unavailable'))
  }
@@ -192,17 +194,19 @@ export function lounge(dialog){
  async function join(){
  if(busy)return;busy=true;party();
  try{
- if(waiting)throw Error("Cancel your invite or wait for a reply");
+ const warming=!!waiting && mode==="duel";
+ if(waiting&&!warming)throw Error("Cancel your invite or wait for a reply");
  if(mode!=='grass'||peer){
  await connected;
  if(!db)throw Error('Sign in to Nova for multiplayer');
- if(!peer){
+ if(!peer&&!warming){
  const {publicRoom}=await import('./public-room.mjs?v=52');
  game.room=await publicRoom(mode,game.name||'Player');
  }else{
- const path='rooms/'+(leader?db.uid:peer),slot=leader?0:1;
+ const hosting=leader||warming;
+ const path='rooms/'+(hosting?db.uid:peer),slot=hosting?0:1;
  const seats=await db.get(path+'/seats')||{};
- const session=leader?crypto.randomUUID():seats[0]?.session;
+ const session=hosting?crypto.randomUUID():seats[0]?.session;
  if(!session)throw Error('The host left the party');
  const seat=path+'/seats/'+slot;
  const renew=()=>db.set(seat,{session,uid:db.uid,name:game.name||'Player',at:db.now()});
