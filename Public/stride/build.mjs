@@ -392,10 +392,10 @@ export function builder(scene, runner, hud, onPlace) {
   const editBlue = new T.MeshBasicMaterial({
     color: 0x009ff3,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.73,
   });
   const cut = new T.MeshBasicMaterial({
-    color: 0xd5d4d2,
+    color: 0xaaa39f,
     transparent: true,
     opacity: 0.96,
   });
@@ -414,20 +414,24 @@ export function builder(scene, runner, hud, onPlace) {
         "#include <color_fragment>",
         `#include <color_fragment>
        vec2 d=abs(panelUv-.5);
-       vec2 q=d-vec2(.416);
-       float sd=length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-.063;
-       float aa=clamp(fwidth(sd),.001,.03);
-       float fill=1.-smoothstep(-aa,aa,sd);
-       float rim=1.-smoothstep(.001,.006+aa,abs(sd));
-       float groove=smoothstep(.22,.32,abs(fract(panelUv.x*5.)-.5));
-       diffuseColor.rgb*=mix(.31,1.,fill);
-       diffuseColor.rgb+=vec3(.16,.24,.31)*rim;
-       diffuseColor.a*=mix(.84,1.,fill);
-       diffuseColor.a-=groove*.12*(1.-step(.30,diffuseColor.r));`,
+       float edge=max(d.x,d.y);
+       float aa=max(fwidth(edge),.001);
+       float rim=smoothstep(.484-aa,.484,edge);
+       float alpha=1.-smoothstep(.492,.492+aa,edge);
+       #ifdef CUT_TILE
+         float diagonal=abs(d.x-d.y);
+         float width=max(fwidth(d.x-d.y),.002);
+         rim=max(rim,1.-smoothstep(.003,.003+width,diagonal));
+       #endif
+       diffuseColor=mix(diffuseColor,vec4(1.),rim*.95);
+       diffuseColor.a*=alpha;
+       if(diffuseColor.a<.01) discard;`,
       );
   }
+  cut.defines={...cut.defines,CUT_TILE:1};
   const hoverBlue = editBlue.clone(),
     hoverCut = cut.clone();
+  hoverCut.defines=cut.defines;
   hoverBlue.color.setHex(0x36ceff);
   hoverCut.color.setHex(0xbec8da);
   for (const m of [editBlue, cut, hoverBlue, hoverCut])
@@ -782,6 +786,35 @@ export function builder(scene, runner, hud, onPlace) {
       }
     }
     if(coneJump) p.jumpBase=support;
+    // Follow the crosshair through an opening to the socket below it.
+    // Test the opening at the shoulder ray, not the player's feet.
+    let belowEdit = false;
+    if (level > 0 && pitch > .45 && !jumping && !onRamp && !coneJump && !jumpQueued) {
+      const drop = Math.tan(pitch);
+      const eye = runner.pos.y - y + 1.245 - .26 * runner.duck;
+      const height = eye - drop * distance;
+      const edgeX = cx + ox + sx * distance, edgeZ = cz + oz + sz * distance;
+      const col = wallAhead && HALF + (edgeX - p.x) * wallAhead.dz - (edgeZ - p.z) * wallAhead.dx;
+      const at = max(.02, height);
+      const opening = wallAhead?.mask.size && at < H &&
+        wallGap(wallAhead,col,at-.01,at+.01) > 0;
+      const reach = eye / drop;
+      const hitX = cx + ox + sx * reach, hitZ = cz + oz + sz * reach;
+      const [floorX,floorZ] = cell(hitX,hitZ);
+      const floor = pieces.get(key({type:1,x:floorX,y,z:floorZ}));
+      const hole = floor?.mask.has(tile(floor,hitX,hitZ));
+      const same = floorX===cx && floorZ===cz;
+      const next = floorX===cx+fx*W && floorZ===cz+fz*W;
+      const clearEdge = !wallAhead || opening;
+      if (type===0) {
+        belowEdit = (opening || (!wallAhead && hole)) && (height>=0 || !floor || hole);
+      } else if ((same && hole) || (next && clearEdge && (hole || (!floor && opening)))) {
+        belowEdit = true;
+        p.x=floorX;
+        p.z=floorZ;
+      }
+      if (belowEdit) p.y=(level-1)*H;
+    }
     const occupied = pieces.get(key(p));
     const liningUp =
       type === 2 &&
@@ -792,7 +825,7 @@ export function builder(scene, runner, hud, onPlace) {
       runner.t - support.born < 0.4;
     // Only forward stairs cross this edge. Leave jump-turn stairs underfoot.
     let throughWall = false;
-    if (type === 2 && !here && wallAhead && wallAhead.breakAt === undefined) {
+    if (type === 2 && !belowEdit && !here && wallAhead && wallAhead.breakAt === undefined) {
       const col = HALF + (alongX ? (pz - cz) * -wallAhead.dx : (px - cx) * wallAhead.dz);
       const foot = runner.pos.y - wallAhead.y;
       throughWall = foot + .04 < H && foot + runner.bodyHeight > 0 &&
@@ -1574,6 +1607,7 @@ export function builder(scene, runner, hud, onPlace) {
     if (!contact) return;
     return damage(contact, 100).point;
   }
+  let hitKey, hitUntil = 0;
   function damage(contact, amount) {
     const { p, point } = contact;
     const dealt = Math.min(p.hp, amount);
@@ -1609,10 +1643,17 @@ export function builder(scene, runner, hud, onPlace) {
       return plan === null ? null : durability[plan];
     },
     focus,
+    get recentHit() {
+      return runner.t < hitUntil ? pieces.get(hitKey) : null;
+    },
     pulse(start, end, amount) {
       const contact = segment(start, end, true);
       if (contact && contact.point.distanceTo(start) <= start.distanceTo(end))
+      {
+        hitKey = key(contact.p);
+        hitUntil = runner.t + 1.5;
         return damage(contact, amount);
+      }
     },
     cameraReach,
     strike,

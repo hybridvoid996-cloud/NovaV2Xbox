@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/webp" href="./cover.webp" />
     <title>Nova Royale</title>
     <style>
       @font-face {
@@ -319,6 +319,9 @@
       }
       #sight {
         position: fixed;
+        /* Brightness filters put the game canvas in its own stacking context. */
+        z-index: 2;
+        filter: drop-shadow(0 0 1px #06152f);
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
@@ -557,9 +560,9 @@
       }
       .locked #editTools {
         pointer-events: none;
-        bottom: auto;
-        left: calc(50% + clamp(75px, 9vw, 112px));
-        top: calc(50% + 14px);
+        bottom: calc(50% + clamp(32px,5vh,54px));
+        left: 50%;
+        top: auto;
         padding: 0;
         gap: 6px;
         border: none;
@@ -569,8 +572,7 @@
       }
       .locked
         #editTools
-        :is(#tileStatus, #cancelEdit, #release:not([aria-pressed="true"])),
-      .locked #editTools #release[aria-pressed="true"] + #confirmEdit,
+        :is(#tileStatus, #cancelEdit, #release),
       .locked #editTools #release::before {
         display: none;
       }
@@ -585,7 +587,6 @@
         padding: 3px 6px;
       }
       @media (max-width: 480px) {
-        .locked #editTools,
         #focus {
           left: 55%;
         }
@@ -771,15 +772,32 @@
         background:radial-gradient(circle,#fff 1.2px,transparent 1.55px) 0 0/4px 4px;
         filter:drop-shadow(0 1px 1px #102d45);
       }
+      #focus {z-index:3}
+      #focus span[hidden] {display:none}
       #focus b {background:linear-gradient(90deg,#28bf78 var(--hp),#091821ba var(--hp));border-radius:2px}
       .locked #editTools button, .locked #editTools #release[aria-pressed="true"] {
         background:transparent; text-shadow:0 1px 3px #001530; font-weight:800;
       }
       .locked #editTools kbd,body.building #focus kbd,body:not(.building) #focus kbd {background:#fff;color:#102436;text-shadow:none;border-radius:4px}
+      .resetKeys svg {display:none}
+      body.locked.editing #editTools :is(#confirmEdit,#resetEdit) {
+        display:grid;justify-items:center;gap:4px;padding:0 3px;
+        color:white;background:none;text-transform:uppercase;
+        font:900 clamp(11px,1.5vh,15px)/1 Arial,sans-serif;
+        text-shadow:0 1px 3px #001330,0 0 5px #001330;
+      }
+      body.locked.editing #editTools :is(kbd,.resetKeys){
+        display:flex;align-items:center;justify-content:center;gap:5px;
+        height:28px;min-width:28px;box-sizing:border-box;padding:0 6px;
+        background:#051b34df;border:1px solid #ffffff80;border-radius:4px;
+        box-shadow:0 2px 3px #00152a66;color:white;font:bold 14px Arial;text-transform:none;
+      }
+      body.locked.editing #editTools .resetKeys kbd {all:unset}
+      .locked .resetKeys svg {display:block}
     </style>
     <link rel="stylesheet" href="./gear.css?v=44" />
     <link rel="stylesheet" href="./locker.css?v=45" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css"></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css?v=66"></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -817,6 +835,7 @@
       <b></b><span><kbd data-bind="KeyG"></kbd> Edit</span>
     </div>
     <div id="state"><b>Idle</b><span>0.0 m/s</span></div>
+    <div id="autoRun" hidden style="position:fixed;z-index:3;bottom:12%;left:3%;background:#071835dd;color:white;padding:6px 12px;border-radius:6px;pointer-events:none">» Auto run · <span data-bind="Equal"></span></div>
     <div id="sight"><svg viewBox="-26 -26 52 52" aria-hidden="true"><path/></svg></div>
     <section id="editTools" aria-label="Edit controls">
       <span id="tileStatus">Select tiles</span>
@@ -828,7 +847,7 @@
         Release to confirm
       </button>
       <button id="confirmEdit"><kbd data-bind="KeyG"></kbd> Confirm</button>
-      <button id="resetEdit"><kbd data-bind="KeyZ"></kbd> Reset</button>
+      <button id="resetEdit"><span class="resetKeys"><kbd data-bind="KeyZ"></kbd><svg aria-label="Right click" width="15" height="20" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="white" stroke-width="1.5"/><path fill="white" d="M9 2Q15 3 15 9H9Z"/><path stroke="white" d="M1 9H15M8 1V9"/></svg></span> Reset</button>
       <button id="cancelEdit"><kbd>Esc</kbd> Cancel</button>
     </section>
     <section id="buildbar" hidden aria-label="Building">
@@ -914,7 +933,7 @@
             Choose an action, then press a key or a middle or side mouse button.
             Assigned keys swap. Esc cancels.
           </p>
-          <div class="layouts"><button data-layout="fast">Quick build · Q C V Shift</button><button data-layout="classic">Classic · 2 3 4 5</button></div>
+          <div class="layouts"><button data-layout="fast">Quick build · Q C V G</button><button data-layout="classic">Classic · 2 3 4 5</button></div>
           <div id="bindList"></div>
         </details>
         <fieldset>
@@ -1015,6 +1034,7 @@
               ><span data-bind="Space"></span> /
               <span data-bind="KeyC"></span></b
             ><span>Jump / crouch</span>
+            <b><span data-bind="Equal"></span></b><span>Toggle auto run</span>
             <b><span data-bind="KeyQ"></span></b><span>Hold to walk</span>
             <b><span data-bind="KeyL"></span></b
             ><span>Capture mouse · Esc releases</span>
@@ -1091,19 +1111,24 @@
 <div class="queue"><h3 id="privacy">PRIVATE</h3><small>GAME MODE</small><div id="mode">Playground</div><button id="terrain">Change mode</button><button id="ready">READY</button></div>
 <div id="notice" role="status"></div><div id="drawer" hidden></div><button id="party">＋ Invite friend</button>
 
-</section><div class="kitLayout">
+</section><button id="prevOffer" aria-label="Previous item">‹</button><button id="nextOffer" aria-label="Next item">›</button><div class="kitLayout">
         <div class="kitChoices">
           <div class="kitBrand">NOVA ROYALE <i></i> LOADOUT</div>
           <h1 id="lockerTitle">Locker</h1>
           <div id="shopInfo"><div class="currency"><i>V</i><b id="cash"></b> V-Bucks</div>Royale only · +50 per elimination</div><div class="kitLabel">Gear</div><div id="equipped"></div>
 <div class="kitLabel">Wraps</div><div id="wrapSlots"></div>
 <div id="finishTitle" class="kitLabel">Finish</div><div id="finishes"></div>
-<div class="kitLabel" id="skinLabel">Outfits</div>
+<input id="kitSearch" type="search" autocomplete="off" placeholder="Search your locker" aria-label="Search your locker"><p hidden id="noResults">No matching items</p><div class="kitLabel" id="skinLabel">Outfits</div>
           <div id="skinCards" role="group" aria-labelledby="skinLabel"></div>
           <div class="kitLabel" id="toolLabel">Harvesting tools</div>
           <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
           <div class="kitLabel" id="packLabel">Back bling</div><div id="packCards"></div>
-          <div id="purchase"><span id="deal" role="status"></span><button id="buy"></button></div>
+          <div id="itemDetail">
+            <div id="detailArt"></div>
+            <div class="detailHead"><small id="detailType"></small><strong id="detailTitle"></strong></div>
+            <p id="detailText"></p>
+          </div>
+          <div id="purchase"><strong id="priceTag"></strong><span id="deal" role="status"></span><button id="buy"></button></div>
           <button id="playKit" autofocus>Play <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M1 12h27M18 2l10 10-10 10"/></svg></button>
         </div>
         <div id="kitStage">
@@ -1117,7 +1142,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-53").catch((e) => {
+      import("./main.mjs?v=freebuild-66").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

@@ -24,8 +24,8 @@ function poseTrack(keys, loop=false) {
 const jogFoot=poseTrack([
   [0,   -1,    .076, .47,   0],
   [.10, -1.43, .205, .96,  .023],
-  [.24, -1.46, .431, 1.34, .064],
-  [.36, -1.04, .472, 1.21, .074],
+  [.24, -1.46, .431, 1.34, .033],
+  [.36, -1.04, .472, 1.21, .038],
   [.52, -.24,  .351, .71,  .039],
   [.67,  .51,  .237, .29,  .005],
   [.82,  1.09, .131,-.085,-.01],
@@ -76,6 +76,20 @@ const footTracks=[walkFoot,jogFoot,backFoot,sideFoot,lowFoot];
 const swingSamples=footTracks.map(track=>track.resultBuffer);
 const liftOff=footTracks.map(track=>track.evaluate(0).slice());
 const touchDown=footTracks.map(track=>track.evaluate(1).slice());
+// Carry follows the opposite leg. Hold the low pose through contact,
+ // then bring the leading hand up as the other foot passes.
+const carryCycle=poseTrack([
+  // phase, lateral shift, height, depth, handle pitch, chest turn
+  [0,    -.055, -.03, -.024, .22, -.13],
+  [.12,  -.082, -.06, -.038, .15, -.22],
+  [.26,  -.058, -.04, -.01,  .25, -.16],
+  [.39,  -.019,  .01,  .018, .47, -.04],
+  [.53,   .038,  .077, .025, .83,  .19],
+  [.63,   .042,  .068, .018, .78,  .21],
+  [.77,   .014,  .006, .005, .52,  .08],
+  [.9,   -.021, -.009,-.007, .32, -.02],
+  [1,    -.055, -.03, -.024, .22, -.13],
+],true);
 // One complete stride. Compression, weight shift, shoulder drive, bank.
 // The chest follows the footfall slightly later than the hips.
 const bodyCycle=poseTrack([
@@ -147,7 +161,7 @@ export class Runner {
       n = hypot(x, z),
       active = n > 0.05;
     const slideStart =
-      input.allowSlide && low && !this.lastSlide && this.grounded && this.speed > 5.6;
+      input.allowSlide && low && !this.lastSlide && this.grounded && this.speed > 4.8;
     this.lastSlide = low;
     if (slideStart) {
       this.slide = 0.94;
@@ -155,8 +169,9 @@ export class Runner {
     }
     if (!input.allowSlide || !low || input.jump) this.slide = 0;
     this.slide = max(0, this.slide - dt);
-    const sprint = fast && z > 0.2 && !low && !slow;
-    const top = low ? 2.6 : slow ? 2.2 : sprint ? 7.7 : 5.15;
+    const sprint = fast && z > 0.2 && !low && !slow && !builds?.active && !builds?.editing;
+    // Four world units per floor. Stay at a controllable pace during edits.
+    const top = low ? 2.05 : slow ? 2.2 : sprint ? 5.15 : z < 0 ? 3.15 : 3.65;
     const right = x / max(n, 1),
       fwd = z / max(n, 1);
     const ax = cos(yaw) * right + sin(yaw) * fwd,
@@ -171,7 +186,7 @@ export class Runner {
       // Brake faster on reversals without accelerating diagonal inputs.
       const reverse = this.vel.x * ax + this.vel.z * az < 0;
       const acceleration = this.grounded
-        ? (!active ? 110 : reverse ? 146 : 94)
+        ? (!active ? 92 : reverse ? 105 : 53)
         : (!active ? 3 : reverse ? 52 : 26);
       const change = min(
         1,
@@ -302,13 +317,13 @@ export class Runner {
     this.lift = ease(this.lift, this.slide ? 1 : 0, 19, dt);
     this.air = ease(this.air, this.grounded ? 0 : 1, 20, dt);
     this.stride = ease(this.stride, clamp(this.gaitSpeed / 1.65), 20, dt);
-    this.run = ease(this.run, clamp((this.gaitSpeed - 2.1) / 5.5)*(1-this.duck), 13, dt);
+    this.run = ease(this.run, clamp((this.gaitSpeed - 2.2) / 2.95)*(1-this.duck), 13, dt);
     // Walk through the planted leg, bound into a jog, and quicken the
     // shorter crouch steps without restarting the current foot cycle.
-    const pace = T.MathUtils.smoothstep(this.gaitSpeed,2.2,5.15);
-    const upright = 1.34 + pace*(.52-.16*this.strafe-.21*this.backpedal)
-      + .095 * max(0,this.gaitSpeed-5.15);
-    this.frequency = T.MathUtils.lerp(upright,1.16-.13*this.strafe+.04*this.backpedal,this.duck);
+    const pace = T.MathUtils.smoothstep(this.gaitSpeed,2.2,3.65);
+    const upright = 1.15 + .42*pace - pace*(.115*this.strafe+.135*this.backpedal)
+      + .245 * max(0,this.gaitSpeed-3.65);
+    this.frequency = T.MathUtils.lerp(upright,1.08-.105*this.strafe+.03*this.backpedal,this.duck);
     this.phase =
       (this.phase +
         dt *
@@ -714,8 +729,8 @@ export function rig(model, wand) {
     const ahead = max(0,1-lateral-back);
     const acrossStep = lateral*travel;
     const reverseStep = back*travel;
-    const pace = T.MathUtils.smoothstep(r.gaitSpeed, 2.3, 5.5) * (1-lowStep);
-    const walk = 1 - T.MathUtils.smoothstep(r.gaitSpeed, 2.3, 4.7) * (1-lowStep);
+    const pace = T.MathUtils.smoothstep(r.gaitSpeed, 2.2, 3.65) * (1-lowStep);
+    const walk = 1 - T.MathUtils.smoothstep(r.gaitSpeed, 2.3, 3.65) * (1-lowStep);
     // Both soles support a walk briefly. The hips rise over the standing
     // leg, then sink into the next heel strike. A run has a flight phase.
     const advance = r.gaitSpeed / (max(1, r.frequency)*actorScale);
@@ -724,6 +739,10 @@ export function rig(model, wand) {
     const span=T.MathUtils.lerp(.72-.055*back-.15*lateral,.45-.085*lateral,lowStep);
     const stance = min(.52 - .05*lowStep, span / max(.1,advance));
     const [load, shift, drive, bank] = bodyCycle.evaluate(phase);
+    const [carryX,carryY,carryZ,carryPitch,chestTurn]=carryCycle.evaluate(phase);
+    const movingTool=building||heldProp?0:travel*carry*(1-weight)*(1-overhead);
+    const pump=movingTool*(ahead+.32*lateral+.42*back)*(1-.72*lowStep);
+
     const uprightStep=travel*(1-lowStep);
     const shoulders=uprightStep*(1-weight)*(1-overhead)*(1-(prop?.aim ?? 0))
       *(ahead+.23*lateral+.39*back);
@@ -731,7 +750,7 @@ export function rig(model, wand) {
     const bob =
       travel *
       T.MathUtils.lerp((.046 + .01*run - .019*lateral - .01*back)*load,
-        (.048 - .029*lowStep)*settle,walk);
+        (.036 - .021*lowStep)*settle,walk);
     const drop =
       0.029 +
       weight * (0.025 + 0.135 * max(0, pose[7])) +
@@ -780,7 +799,7 @@ export function rig(model, wand) {
       .04 * lowStep * travel +
       .022 * load * shoulders * (1-.5*walk) +
       (building ? 0.033 : 0) +
-      .15 * T.MathUtils.smoothstep(r.gaitSpeed,5.15,7.7) +
+      .105 * T.MathUtils.smoothstep(r.gaitSpeed,3.65,5.15) +
       0.12 * air +
       .28 * duck + .04 * lowStep -
       0.95 * lift +
@@ -795,14 +814,14 @@ export function rig(model, wand) {
     );
     rotate(
       "spine_03",
-      pitch * 0.8,
+      pitch * 0.8 + .075*pump,
       r.gaitYaw * .19 + .138 * twist + .84 * turnBody,
       r.lean + .052 * bank * shoulders,
     );
     rotate(
       "spine_05",
-      pitch,
-      .155 * twist + turnBody + .14 * drive * shoulders,
+      pitch + .09*pump,
+      (.13 * twist + (.095 + .09 * run) * drive * shoulders)*(1-pump) + turnBody - 1.35*chestTurn*pump,
       r.lean + .092 * shoulders * bank - .12 * turnBody,
     );
     rotate(
@@ -834,7 +853,7 @@ export function rig(model, wand) {
     const heading=r.gaitYaw;
     // Reverse the passing lane as the hips open into a backward diagonal.
     const lane=1-2*T.MathUtils.smoothstep(-forward,.18,.65);
-    const width=T.MathUtils.lerp(.15+travel*(-.025-.046*sideMix-.031*backMix),.112-.02*lateral,lowStep);
+    const width=T.MathUtils.lerp(.15+travel*(-.025-.046*sideMix-.031*backMix-.033*ahead),.112-.02*lateral,lowStep);
     const reach=advance*stance*.5*travel;
     for (const sign of [-1, 1]) {
       const side = sign > 0 ? "l" : "r";
@@ -865,9 +884,9 @@ export function rig(model, wand) {
       // Offset the crossing legs in depth, mirrored for A and D. The
       // supporting shoe tracks the ground while the other clears its calf.
       const pass=sideMix*sideStep*sign*travel*lane;
-      const clearance=.116+.105*sin(PI*u);
+      const clearance=.146+.115*sin(PI*u);
       const ankle = new V(
-        sign*(width*cos(heading)+sweep*(1-sideMix)) + sideStep*distance,
+        sign*(width*cos(heading)+sweep*(1-sideMix)) + sideStep*distance*(1-.98*lowStep*backMix),
         leg.height + travel*heel*(1-.33*lowStep*sideMix),
         -.043 - sign*width*sin(heading) + forward*distance -
           pass*clearance - sign*.042*backMix*travel +
@@ -1038,19 +1057,19 @@ export function rig(model, wand) {
       const strideBob = travel * sin(cycle * 2) * .014 * (1-.7*aim);
       const mid = point("upperarm_l").lerp(point("upperarm_r"), 0.5);
       const axisAngle =
-        clamp(look, -0.65, 0.96) * (0.28 + 0.72 * aim) -
-        .19 * (1 - aim) +
-        .12 * run * (1-aim) -
-        1.12 * lower -
+        clamp(look, -0.65, 0.96) * (0.28 + 0.72 * aim) +
+        (item.wide ? .015 : .115) * (1 - aim) +
+        .12 * run * (1-aim) +
+        .75 * lower -
         kick * (item.wide ? .38 : .105) - .44*reload;
-      const facing = .66 - .70 * aim + .42 * lower + .035 * twist + .37*reload;
+      const facing = 1.04 - 1.08 * aim + .42 * lower + .035 * twist + .37*reload;
       root.visible = true;
       root.rotation.set(axisAngle, facing, -.06-.38*lower-.06*kick-.65*reload, "YXZ");
       const right = mid.add(
         new V(
-          -.232 + .044 * aim + .06*lower,
-          -.174 + .138 * aim + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload,
-          .267 - (item.wide ? .071 : .03)*kick - .047 * aim,
+          -.123 - .065 * aim + .06*lower,
+          -.10 + .064 * aim + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload,
+          .274 - (item.wide ? .071 : .03)*kick - .047 * aim,
         ),
       );
       root.position
@@ -1060,6 +1079,11 @@ export function rig(model, wand) {
         .clone()
         .applyQuaternion(root.quaternion)
         .add(root.position);
+      // Offset the hands from the prop center for the SCAR mesh.
+      if (item.id === "scar") {
+        right.add(new V(0, -.145, -.034).applyQuaternion(root.quaternion));
+        left.add(new V(0, -.046, -.018).applyQuaternion(root.quaternion));
+      }
       left.lerp(point("upperarm_l").add(new V(.06,-.46,.18)),sweep);
       carryArm(
         arms[0],
@@ -1106,16 +1130,20 @@ export function rig(model, wand) {
         (.042 * drive - .008) * shoulders + .052 * reverseStep +
         0.008 * sin(r.t * 2.9);
       center.z += .317 + .032 * twist - .033 * run + .026 * lift - .046 * shoulders;
-      const angle =
+      center.x += pump*(carryX-.074*drive*shoulders-.037*sway);
+      center.y += pump*(carryY-.042*drive*shoulders);
+      center.z += pump*carryZ;
+      const baseAngle =
         0.48 -
         0.074 * travel +
         0.085 * abs(r.lean) +
         0.093 * sway +
-        .205 * drive * shoulders +
+        (.115 + .12*run) * drive * shoulders +
         0.012 * bounce +
         0.07 * air -
         .066 * duck +
         0.014 * sin(r.t * 2.9);
+      const angle = T.MathUtils.lerp(baseAngle,carryPitch,pump);
       const axis = new V(
         -cos(angle),
         sin(angle),

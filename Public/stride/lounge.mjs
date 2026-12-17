@@ -3,14 +3,19 @@ import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
 const modes={duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
-const initialVideo={quality:'Auto',fps:false,brightness:100,sprint:true,limit:0};
+const initialVideo={quality:'Auto',fps:false,brightness:100,sprint:false,limit:0};
 export const video={...initialVideo};
 export function defaultsVideo(){
  Object.assign(video,initialVideo);
  try{localStorage.removeItem('royale.display')}catch{}
  settings($('video'));window.dispatchEvent(new Event('royaleQuality'))
 }
-try{Object.assign(video,JSON.parse(localStorage.getItem('royale.display')))}catch{}
+try{
+ const saved=JSON.parse(localStorage.getItem('royale.display'));
+ // Old saves included auto-sprint even if only brightness was changed.
+ if(saved?.movementVersion!==2 && saved)delete saved.sprint;
+ Object.assign(video,saved);
+}catch{}
 function el(tag,text,action){
  const node=document.createElement(tag);node.textContent=text;
  if(action)node.onclick=action;return node
@@ -22,14 +27,14 @@ function settings(panel){
  const row=el('div','');row.className='adjust';row.append(el('strong',label));
  for(const v of values){
  const b=button(typeof v==='boolean'?v?'On':'Off':v||'Off',()=>{
- video[key]=v;try{localStorage.setItem('royale.display',JSON.stringify(video))}catch{}
+ video[key]=v;try{localStorage.setItem('royale.display',JSON.stringify({...video,movementVersion:2}))}catch{}
  settings(panel);window.dispatchEvent(new Event('royaleQuality'))
  });
  b.setAttribute('aria-pressed',String(video[key]===v));row.append(b)
  }
  panel.append(row)
  }
- panel.append(el('p','Auto balances resolution, shadows and grass detail using your frame rate. With sprint on, hold your sprint key to walk.'))
+ panel.append(el('p','Auto balances resolution, shadows and grass detail using your frame rate. Hold Shift to sprint. Sprint by default reverses this. Building and editing use normal speed.'))
 }
 export function lounge(dialog){
  let friendsReady=false;

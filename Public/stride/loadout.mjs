@@ -1,6 +1,6 @@
 import { paint } from "./wraps.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { shotEffects } from "./shots.mjs?v=44";
+import { shotEffects } from "./shots.mjs?v=57";
 import { magazine, flashPoint } from "./magazine.mjs?v=44";
 import { propGeometry } from "./props.mjs";
 

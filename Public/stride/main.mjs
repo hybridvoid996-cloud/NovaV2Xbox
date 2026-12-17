@@ -1,12 +1,12 @@
-import { bindings } from "./bindings.mjs?v=41";
-import { loadout, items } from "./loadout.mjs?v=49";
+import { bindings } from "./bindings.mjs?v=60";
+import { loadout, items } from "./loadout.mjs?v=57";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-53";
-import { locker } from "./locker.mjs?v=53";
+import { Runner } from "./motion.mjs?v=freebuild-58";
+import { locker } from "./locker.mjs?v=66";
 import { island } from "./island.mjs?v=freebuild-51";
 import { starPractice } from "./stars.mjs?v=freebuild-41";
-import { builder } from "./build.mjs?v=freebuild-51";
+import { builder } from "./build.mjs?v=freebuild-65";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -23,7 +23,7 @@ for (let i = -9; i <= 33; i++) {
   tick.style.left = i * 42 + "px";
   tape.append(tick);
 }
-let lastHeading, tracked, trackedHp, trackedEditing, trackedPlan, editStatus;
+let trackedRemote, lastHeading, tracked, trackedHp, trackedEditing, trackedPlan, editStatus;
 function hud() {
   const degrees = ((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
   if (degrees !== lastHeading) {
@@ -31,7 +31,10 @@ function hud() {
     tape.style.transform = "translateX(" + -degrees * 2.8 + "px)";
     lastHeading = degrees;
   }
-  const target = builds.count ? builds.focus(camera) : null;
+  const nearby = builds.count ? builds.focus(camera) : null;
+  // A gun can hit beyond edit reach. Keep the actual struck piece visible after recoil.
+  const target = (gear.held && !builds.active && builds.recentHit) || nearby;
+  const remote = target !== nearby;
   if (builds.editing) {
     const count = builds.selectedCount;
     const value = !builds.validSelection ? "Invalid edit · original kept" : builds.editingRamp
@@ -42,12 +45,15 @@ function hud() {
     if (value !== editStatus) $("#tileStatus").textContent = editStatus = value;
   }
   if (
+    remote === trackedRemote &&
     target === tracked &&
     target?.hp === trackedHp &&
     trackedEditing === builds.editing &&
     trackedPlan === builds.plan
   )
     return;
+  trackedRemote = remote;
+  actionHint.hidden = remote;
   tracked = target;
   trackedHp = target?.hp;
   trackedEditing = builds.editing;
@@ -89,8 +95,8 @@ const wardrobe=await locker(renderer,loader);
 let doll=await wardrobe.choose();
 resize();
 const game=wardrobe.lounge;
-const {arena,match}=await import('./arena.mjs?v=53');
-const {video,defaultsVideo}=await import('./lounge.mjs?v=53');
+const {arena,match}=await import('./arena.mjs?v=58');
+const {video,defaultsVideo}=await import('./lounge.mjs?v=58');
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
@@ -199,6 +205,11 @@ function trail(dt) {
   }
   dust.count = cloud.length;
   dust.instanceMatrix.needsUpdate = true;
+}
+let autoRun=false;
+function setAutoRun(on){
+  autoRun=on;
+  $("#autoRun").hidden=!on;
 }
 const keys = new Set(),
   canvas = renderer.domElement;
@@ -364,6 +375,7 @@ $("#info").onclick = () => {
   gear.cancel();
   resumeLock = locked();
   resumeAuto = autoCapture;
+  setAutoRun(false);
   keys.clear();
   jump = drag = painting = placing = lockedSwing = false;
   clickStart = rightStart = null;
@@ -478,7 +490,11 @@ $("#gear").onclick = (e) => {
   if (button) equip(Number(button.dataset.slot));
 };
 function keyDown(e) {
-  if (picker.open || menu.open || e.ctrlKey || e.metaKey) return;
+  if (picker.open || menu.open || e.metaKey) return;
+  if(e.ctrlKey){
+    if(binds.translate("ControlLeft")!=="KeyC" || (e.code!=="ControlLeft"&&!keys.has("KeyC")))return;
+    e.preventDefault();
+  }
   if (e.code === "Comma" && !e.repeat) {
     e.preventDefault();
     $("#info").click();
@@ -489,6 +505,8 @@ function keyDown(e) {
   if (e.code === "Tab" || e.code === "Space") e.preventDefault();
   if (code === "Space") e.preventDefault();
   if (e.repeat) return;
+  if(code==="Equal"){e.preventDefault();setAutoRun(!autoRun);return}
+  if(["KeyW","KeyS","ArrowUp","ArrowDown","Escape"].includes(code))setAutoRun(false);
   keys.add(code);
   if (code === "KeyL") mouseLook();
   if (code === "KeyM" && !game.room) $("#floor").click();
@@ -549,6 +567,7 @@ function keyDown(e) {
     if (gear.selected>=0 && !builds.active && !e.shiftKey) return gear.reload();
     keys.delete("KeyF");
     if(game.room)return;
+    setAutoRun(false);
     runner.reset();
     practice.resetHealth();
     gear.cancel();
@@ -581,6 +600,7 @@ function sideButton(e) {
 addEventListener("blur", () => {
   gear.cancel();
   releaseMouse();
+  setAutoRun(false);
   keys.clear();
   placing = false;
   jump = drag = lockedSwing = painting = false;
@@ -835,8 +855,8 @@ function frame(ms) {
   Object.assign(input, {
     yaw,
     x: held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
-    z: held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown"),
-    fast: !!held("ShiftLeft", "ShiftRight") !== video.sprint,
+    z: (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown"),
+    fast: autoRun || !!held("ShiftLeft", "ShiftRight") !== video.sprint,
     slow: held("KeyQ"),
     low: held("KeyC"),
     allowSlide: prefs.allowSlide,

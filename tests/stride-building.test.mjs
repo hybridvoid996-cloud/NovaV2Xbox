@@ -16,7 +16,7 @@ const hooks = registerHooks({
 const T = await import("/vendor/three/three.module.min.js");
 const { builder, validEdit } = await import("../Public/stride/build.mjs");
 const { Runner } = await import("../Public/stride/motion.mjs");
-const { layout } = await import("../Public/stride/bindings.mjs");
+const { layout, restoreLayout } = await import("../Public/stride/bindings.mjs");
 hooks.deregister();
 
 function setup(t) {
@@ -85,7 +85,7 @@ test("jump turns can be chained in either direction with fast and staggered plac
 test("holding ramp while running builds one continuous staircase", (t) => {
   const { player, builds } = setup(t);
   builds.select(2);
-  for (let i = 0; i < 390; i++) {
+  for (let i = 0; i < 550; i++) {
     builds.place(0, 0.13, 0.45);
     player.step(1 / 120, { yaw: 0, x: 0, z: 1 }, builds);
   }
@@ -165,15 +165,15 @@ test("solid ramp underside blocks movement but the high end is open underneath",
   builds.select(2);
   builds.place(0, 0.137, 0.45);
   player.pos.set(0, 0, 1);
-  run(player, builds, 65, Math.PI);
+  run(player, builds, 140, Math.PI);
   assert.ok(
     Math.abs(player.pos.z - (-4 + (player.bodyHeight + .19)*4/3.05)) < .07,
     "stop where the player's head meets the slope",
   );
   assert.equal(player.pos.y, 0);
-  run(player, builds, 65, Math.PI / 2);
+  run(player, builds, 140, Math.PI / 2);
   assert.ok(player.pos.x > 2.3, "slide sideways into free space");
-  run(player, builds, 60, Math.PI);
+  run(player, builds, 126, Math.PI);
   assert.ok(
     player.pos.z < -4,
     "walk past the stair without an invisible barrier",
@@ -224,18 +224,18 @@ test("an edited doorway opens immediately and undo restores only the wall", (t) 
     builds.pulse(new T.Vector3(0, 1, -6), new T.Vector3(0, 1, 3), 35),
     undefined,
   );
-  run(player, builds, 85);
+  run(player, builds, 177);
   assert.ok(player.pos.z > -3);
   player.reset();
   player.pos.x = 1.2;
-  run(player, builds, 85);
+  run(player, builds, 177);
   assert.ok(player.pos.z <= -4.3);
   builds.undo();
   player.reset();
-  run(player, builds, 85);
+  run(player, builds, 177);
   assert.ok(player.pos.z <= -4.3);
   builds.undo();
-  run(player, builds, 60);
+  run(player, builds, 126);
   assert.ok(player.pos.z > -3);
 });
 
@@ -325,10 +325,25 @@ test("both layouts reach every action without collisions", () => {
     const map = layout(classic);
     assert.equal(new Set(Object.values(map)).size, Object.keys(map).length);
     assert.equal(map.KeyG, classic ? "KeyG" : "KeyF");
-    assert.equal(map.Digit5, classic ? "Digit5" : "ShiftLeft");
+    assert.equal(map.Digit5, classic ? "Digit5" : "KeyG");
   }
 });
 
+test("default controls and legacy saves keep movement independent of building",()=>{
+  for(const classic of [false,true]){
+    const map=layout(classic);
+    for(const id of ["KeyW","KeyS","KeyA","KeyD","Space","ShiftLeft","Equal"])assert.equal(map[id],id);
+    assert.equal(map.KeyC,"ControlLeft");
+    const old={...map,KeyC:classic?"KeyC":"KeyG"};
+    if(!classic)Object.assign(old,{Digit5:"ShiftLeft",ShiftLeft:"CapsLock"});
+    delete old.Equal;
+    assert.deepEqual(restoreLayout(old),map);
+    old.KeyP="Equal";
+    const migrated=restoreLayout(old);
+    assert.equal(migrated.KeyP,"Equal");
+    assert.notEqual(migrated.Equal,"Equal");
+  }
+});
 test("strafe reverses quickly, stops cleanly and diagonals are capped", () => {
   const player = new Runner();
   function move(x,z,ticks) {
@@ -470,7 +485,7 @@ test("a ramp clears a half-floor edit but stops beneath the intact floor", t => 
   const floor=scene.children.at(-1);
   assert.equal(floor.position.y,3.05);
   assert.equal(floor.position.z,-2);
-  run(player,builds,90);
+  run(player,builds,187);
   assert.ok(Math.abs(player.pos.y + player.bodyHeight - (3.05-.105)) < .055);
   const camera=new T.PerspectiveCamera(53,1.6,.04,250);
   camera.position.set(0,1,-3.5);
@@ -487,7 +502,7 @@ test("a ramp clears a half-floor edit but stops beneath the intact floor", t => 
   }
   assert.equal(builds.selectedCount,2);
   builds.finishEdit(true);
-  run(player,builds,25);
+  run(player,builds,52);
   assert.ok(player.pos.z > -1 && player.pos.y>2);
 });
 
@@ -648,7 +663,7 @@ for(const side of [-1,1]) test("outer stair stroke leaves an open lane, side "+s
   assert.equal(ramp.children[0].scale.x,.5);
   for(const x of [-side,side]){
     player.pos.set(x,0,-6);
-    run(player,builds,85);
+    run(player,builds,177);
     if(x===side) assert.ok(player.pos.y>.5);
     else assert.equal(player.pos.y,0);
   }
@@ -683,7 +698,7 @@ test("a running double edit targets the cone through the new opening and clears 
   t.after(()=>{delete globalThis.innerWidth;delete globalThis.innerHeight});
   builds.select(2);
   builds.place(0,.13,.32);
-  run(player,builds,66);
+  run(player,builds,134);
   for(const type of [1,3]){
     builds.select(type);
     builds.place(0,-.58,.32);
@@ -704,9 +719,9 @@ test("a running double edit targets the cone through the new opening and clears 
     }
     assert.equal(builds.selectedCount,2);
     builds.finishEdit(true);
-    run(player,builds,12);
+    run(player,builds,25);
   }
-  run(player,builds,35);
+  run(player,builds,30);
   assert.ok(player.pos.z>-.95 && player.pos.y>2.25);
   assert.equal(builds.count,3);
 });
@@ -752,7 +767,7 @@ test("fast floor and cone switches keep both pieces together across the ramp mid
 test("one floor click during a cone jump lands on the wall tops, even off center", t=>{
   const {builds,player,scene}=setup(t);
   const step=jump=>player.step(1/120,{yaw:0,x:0,z:0,jump},builds);
-  for(const [x,ticks] of [[0,67],[.38,67],[-.6,67],[0,88]]) for(const delay of [0,1,18,44,52]){
+  for(const [x,ticks] of [[0,136],[.38,136],[-.6,136],[0,180]]) for(const delay of [0,1,18,44,52]){
     builds.reset();
     player.reset();
     player.pos.x=x;
@@ -804,4 +819,52 @@ test("raised arena platforms support builds while neighboring floating pieces br
   assert.equal(builds.count,1);
   builds.receive({...wall,removed:true});
   assert.equal(builds.count,0);
+});
+
+test("aiming down through a corner edit places a wall below without replacing the edit",t=>{
+  const {player,builds}=setup(t);
+  const base={dir:0,lane:0,hp:280,wood:true};
+  builds.receive({...base,type:1,x:0,z:-6,y:3.05,mask:[]});
+  builds.receive({...base,type:0,x:0,z:-4,y:3.05,mask:[1,2,5]});
+  player.ground=3.05;
+  player.pos.set(-1,3.05,-4.45);
+  builds.select(0);
+  const placed=[];
+  builds.listen(p=>placed.push([p.x,p.y,p.z]));
+  builds.place(0,.85,0);
+  assert.equal(placed.length,0,"solid side");
+  player.pos.x=1;
+  builds.place(0,.1,0);
+  assert.equal(placed.length,0,"level aim");
+  builds.place(0,.85,0);
+  builds.place(0,.85,0);
+  assert.deepEqual(placed,[[0,0,-4]]);
+});
+test("a floor cutout allows a lower wall only over the missing tile",t=>{
+  const {player,builds}=setup(t);
+  builds.receive({dir:0,lane:0,hp:280,wood:true,type:1,x:0,z:-6,y:3.05,mask:[3]});
+  player.ground=3.05;
+  player.pos.set(1,3.05,-6.1);
+  builds.select(0);
+  const heights=[];
+  builds.listen(p=>heights.push(p.y));
+  builds.place(0,.95,0);
+  assert.deepEqual(heights,[0]);
+});
+
+test("a ramp, cone or floor follows the opening beyond a diagonal wall edit",t=>{
+  for(const type of [1,2,3]){
+    const {player,builds}=setup(t);
+    const base={dir:0,lane:0,hp:280,wood:true};
+    builds.receive({...base,type:1,x:0,z:-6,y:3.05,mask:[]});
+    builds.receive({...base,type:0,x:0,z:-4,y:3.05,mask:[1,2,5]});
+    builds.receive({...base,type:1,x:0,z:-2,y:3.05,mask:[1]});
+    player.pos.set(1.15,3.05,-4.48);
+    player.ground=3.05;
+    const placed=[];
+    builds.listen(p=>placed.push([p.type,p.x,p.y,p.z]));
+    builds.select(type);
+    builds.place(0,.85,.327);
+    assert.deepEqual(placed,[[type,0,0,-2]]);
+  }
 });

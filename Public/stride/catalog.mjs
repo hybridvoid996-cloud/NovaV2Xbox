@@ -28,7 +28,6 @@ const names = [
   "Wildcat",
 ];
 const bodies = {
-  15: [20, 22, 23, 24, 25],
   16: [3, 5, 6, 8],
   17: Array.from({ length: 14 }, (_, i) => i),
   18: [2, 3, 5, 9, 11],
@@ -38,7 +37,7 @@ names.forEach((name, i) =>
     "skin",
     name.toLowerCase().replaceAll(" ", "-"),
     name,
-    i + 4,
+    name === "Jax" ? "jax" : i + 4,
     800,
     bodies[i + 4],
   ),
@@ -189,7 +188,9 @@ export async function cosmetic(loader, id) {
   );
   if (file === null)
     return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
-  if (type === "skin" && ![6, 8, 14, 15, 16, 17, 18].includes(file)) {
+  // Jax is already upright. Resetting the bind pose collapses the right shoulder.
+  if (id === "jax") return prepareSkin(model, id);
+  if (type === "skin" && ![6, 8, 14, 16, 17, 18].includes(file)) {
     model.updateMatrixWorld(true);
     model.getObjectByProperty("isSkinnedMesh", true).skeleton.pose();
     if (file !== 11) model.rotation.x = Math.PI / 2;

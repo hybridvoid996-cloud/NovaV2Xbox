@@ -41,3 +41,5 @@ Textures resized for the browser. Some sets separated and rigged for Nova.
 18 rumi__fortnite__kpop_demon_hunters_3d_model.glb {"author":"Centrixe the Dodo (https://sketchfab.com/CentrixeTheDodo)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/rumi-fortnite-kpop-demon-hunters-3d-model-61401e8d527044b3bba43925669300e6","title":"Rumi | Fortnite | Kpop Demon Hunters 3D Model"}
 
 19 wildcat__fortnite_exclusive_skin_updated.glb {"author":"SketchSupreme (https://sketchfab.com/sketchsupreme)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/wildcat-fortnite-exclusive-skin-updated-78dbd21a2f87420e9a66c50f56d0f635","title":"Wildcat | Fortnite Exclusive Skin (UPDATED)"}
+
+jax.glb {"author":"GatoBugadoBR (https://sketchfab.com/GatoBugadoBR)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/jax-fortnite-skin-c2839a3a04ad404abf28926b65f7cc17","title":"Jax - Fortnite Skin"}

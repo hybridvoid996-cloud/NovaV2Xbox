@@ -2,12 +2,13 @@ import { items } from "./loadout.mjs";
 const groups = {
   Movement: {
     KeyW: "Forward",
-    KeyS: "Back",
+    KeyS: "Backward",
     KeyA: "Left",
     KeyD: "Right",
     ShiftLeft: "Sprint (hold)",
     Space: "Jump",
     KeyC: "Crouch / slide",
+    Equal: "Auto run",
     KeyQ: "Walk",
   },
   Tools: {
@@ -34,10 +35,11 @@ const groups = {
 const ids = Object.values(groups).flatMap((g) => Object.keys(g));
 const normalize = (key) => (key === "ShiftRight" ? "ShiftLeft" : key);
 const allowed =
-  /^(Key[A-Z]|Digit\d|ShiftLeft|Space|Tab|CapsLock|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backslash|Period|Slash|Mouse[345])$/;
+  /^(Key[A-Z]|Digit\d|ShiftLeft|ControlLeft|Space|Tab|CapsLock|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backslash|Period|Slash|Mouse[345])$/;
 const format = (key) =>
   ({
-    ShiftLeft: "Shift",
+    ShiftLeft: "Left Shift",
+    ControlLeft: "Left Ctrl",
     Backquote: "`",
     Minus: "-",
     Equal: "=",
@@ -52,13 +54,29 @@ const format = (key) =>
   })[key] ?? key.replace(/^(Key|Digit)/, "");
 export function layout(classic = false) {
   const keys = Object.fromEntries(ids.map(id => [id,id]));
+  keys.KeyC="ControlLeft";
   if (!classic) Object.assign(keys, {
-    Digit2:"KeyQ", Digit3:"KeyC", Digit4:"KeyV", Digit5:"ShiftLeft",
+    Digit2:"KeyQ", Digit3:"KeyC", Digit4:"KeyV", Digit5:"KeyG",
     KeyG:"KeyF", Digit1:"KeyZ", Digit6:"Digit1", Digit7:"Digit2",
     Digit8:"Digit3", Digit9:"Digit4", Digit0:"Digit5",
-    KeyQ:"KeyU", KeyC:"KeyG", ShiftLeft:"CapsLock", KeyZ:"KeyY", KeyF:"KeyI"
+    KeyQ:"KeyU", KeyZ:"KeyY", KeyF:"KeyI"
   });
   return keys;
+}
+export function restoreLayout(saved) {
+  if (!saved) return layout();
+  const map={...saved};
+  if (!Object.hasOwn(map,"Equal")) {
+    // Migrate defaults without taking a key assigned to a custom action.
+    const free=key=>!Object.values(map).includes(key);
+    if (map.KeyC==="KeyG" || map.KeyC==="KeyC") map.KeyC="ControlLeft";
+    if (map.ShiftLeft==="CapsLock" && map.Digit5==="ShiftLeft" && free("KeyG")) {
+      map.Digit5="KeyG";
+      map.ShiftLeft="ShiftLeft";
+    }
+    map.Equal=["Equal","CapsLock","Minus","Backquote",...ids].find(free);
+  }
+  return ids.every(id=>allowed.test(map[id])) && new Set(ids.map(id=>map[id])).size===ids.length ? map : layout();
 }
 export function bindings() {
   const store = "nova.stride.bindings.v1",
@@ -68,12 +86,7 @@ export function bindings() {
     active = null;
   try {
     const saved = JSON.parse(localStorage.getItem(store));
-    if (
-      saved &&
-      ids.every((id) => allowed.test(saved[id])) &&
-      new Set(ids.map((id) => saved[id])).size === ids.length
-    )
-      map = saved;
+    map = restoreLayout(saved);
   } catch {}
   function reset() {
     map = layout();

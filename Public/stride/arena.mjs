@@ -2,7 +2,7 @@ import {catalog,cosmetic,wear} from './catalog.mjs';
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-53';
+import {Runner,rig} from './motion.mjs?v=freebuild-58';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
  const pit=mode==='pit',limit=pit?24:mode==='duel'?32:64;
