@@ -343,8 +343,28 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=71");
+  const online=await import("./lounge.mjs?v=72");
   const lounge=online.lounge(dialog);
+  lounge.equippedSkin=()=>original&&shopping?original.skin:skin;
+  const label=document.createElement('span');
+  label.className='mateName';label.hidden=true;stage.append(label);
+  const mateRunner=new Runner(),anchor=new T.Vector3();
+  let mate=null,mateKey='';
+  lounge.showTeammate=async(id,name,chosen)=>{
+    const outfit=catalog.get(chosen)?.type==='skin'?chosen:'ramirez';
+    const key=id?id+'/'+outfit:'';
+    if(key===mateKey)return;
+    mateKey=key;
+    if(mate)preview.remove(mate.actor);
+    mate=null;label.hidden=true;dialog.classList.remove('partyPair');
+    if(!id)return;
+    try{
+      const model=await cosmetic(loader,outfit);
+      if(mateKey!==key)return;
+      mate=rig(model,new T.Group());preview.add(mate.actor);
+      label.textContent=name;label.dataset.outfit=outfit;dialog.classList.add('partyPair');fit();
+    }catch{if(mateKey===key)mateKey=''}
+  };
   function save(){
     try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}
   }
@@ -414,7 +434,19 @@ export async function locker(renderer,loader) {
     active.apply(runner,dt);
     if(category!=="tool"&&!dialog.classList.contains("lobby"))active.wand.visible=false;
     active.actor.rotation.y=rotation;
+    const paired=!!mate&&dialog.classList.contains('lobby');
+    if(mate)mate.actor.visible=paired;
+    label.hidden=!paired;
+    if(paired){
+      const offset=camera.right*.40;
+      active.actor.position.x-=offset;
+      mateRunner.t+=dt;mate.apply(mateRunner,dt);mate.wand.visible=false;
+      mate.actor.position.set(offset,0,-.22);mate.actor.rotation.y=rotation;
+      anchor.set(offset,1.70,-.22).project(camera);
+      label.style.left=(50+50*anchor.x)+'%';label.style.top=(50-50*anchor.y)+'%';
+    }
     renderer.render(preview,camera);
+    if(paired)active.actor.position.x+=camera.right*.40;
   }
   let last=0;
   function animate(ms){

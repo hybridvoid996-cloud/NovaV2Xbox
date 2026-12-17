@@ -53,3 +53,8 @@
 #hall .socialParty small,#hall .socialGroup h3{color:#99dafa;font:700 .8em system-ui;letter-spacing:.07em}
 #hall .socialGroup h3{margin:1em 0 .3em}
 #hall .socialGroup .pal{border-radius:6px;border:1px solid #4980ad;background:#123252}
+
+#kitStage .mateName{position:absolute;z-index:4;transform:translate(-50%,-100%);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.24em .65em;border-radius:4px;background:#091832dc;color:#fff;font:700 clamp(11px,1.3vw,17px) system-ui;pointer-events:none}
+.lobby.partyPair .kitBase{width:43%;left:30%}
+.lobby.partyPair .kitBase:after{content:'';position:absolute;inset:0;transform:translateX(93%);border-radius:inherit;background:inherit}
+.lobby.partyPair #hall .tag{left:42%}

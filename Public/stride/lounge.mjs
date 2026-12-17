@@ -88,6 +88,7 @@ export function lounge(dialog){
  return names;
  }
  function party(){
+ if(!peer)game.showTeammate?.(null);
  $('partyRoster').textContent=partyNames().join('  •  ')+(waiting?'  ·  Invited '+(friendNames[waiting]||'friend'):'');
  $('party').textContent=peer?('● '+(friendNames[peer]||'Friend')+' · Leave party'):'＋ Invite friend';
  ready.disabled=busy||!!peer&&!leader;
@@ -107,10 +108,10 @@ export function lounge(dialog){
  if(host===db.uid&&!peer)db.disconnect('parties/'+host).catch(()=>{});
  if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
  const startWarmup=host===db.uid && !peer && busy && game.room?.slot===0;
- peer=other;leader=host===db.uid;waiting='';setMode(p.mode in modes?p.mode:'grass');party();close();
+ peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin);waiting='';setMode(p.mode in modes?p.mode:'grass');party();close();
  if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
  if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
- },()=>alertUser('Party unavailable'))
+ },()=>{if(peer===other){peer=waiting='';leader=false;party()}alertUser('Party unavailable')})
  }
  function friends(){
  panel('Nova friends');
@@ -133,7 +134,7 @@ export function lounge(dialog){
  if(invite&&invite.at>db.now()-120000&&!peer){
  row.append(button('Accept',async()=>{
  try{
- await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now()});
+ await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now(),hostSkin:invite.skin||'ramirez',guestSkin:game.equippedSkin?.()||'ramirez'});
  watchParty(id,id);db.disconnect('parties/'+id).catch(()=>{});
  await db.set('invites/'+db.uid+'/'+id,null);
  if(!busy&&invite.mode==='duel'){
@@ -147,7 +148,7 @@ export function lounge(dialog){
  if(waiting||peer)return;
  waiting=id;party();b.disabled=true;
  try{
- await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode});
+ await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode,skin:game.equippedSkin?.()||'ramirez'});
  watchParty(db.uid,id);
  const unsubscribe=db.watch('invites/'+id+'/'+db.uid,v=>{
  if(!v.at)unsubscribe();
