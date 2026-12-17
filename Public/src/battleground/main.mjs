@@ -41,7 +41,7 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=123';
+import { Online } from './online.mjs?v=124';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=14';
 
@@ -525,6 +525,7 @@ function stepPlayer(dt) {
     e.dashCd = woke ? 0.18 : e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0; e.wokeT = 0;
     if (woke) { const c = mainC(e), q = v3.set(e.pos.x, e.pos.y + 2.6, e.pos.z); mfx.spin.ghost(e.f, 0.45, c, 0.9); mfx.spin.wave(q.clone(), e.dashDir, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.ring(e.pos, 7, 0.3, c); fx.burst(q.clone(), 10, 18, c, 4); say('swingBig', 0.5, 1.4); }
     if (e.rush) { const y = Math.atan2(e.dashDir.x, e.dashDir.z); v3.set(e.pos.x, e.pos.y + 2.8, e.pos.z); trail.gate(v3.addScaledVector(e.dashDir, -0.8), y); }
+    if (isStone(e)) stoneDash(e, e.rush, e.dashDir);
     if (!(lock && lock.hard) && !shiftLock) e.yaw = Math.atan2(e.dashDir.x, e.dashDir.z);
   }
 
@@ -579,6 +580,7 @@ function stepPlayer(dt) {
       e.wokeT = 0.045; const c = mainC(e), b = v3.set(e.pos.x, e.pos.y + 2.4, e.pos.z); mfx.spin.ghost(e.f, 0.32, (e.wokeN = (e.wokeN || 0) + 1) % 2 ? c : paleC(e), 0.7);
       for (const w of [-0.9, 0.9]) awk.streak(b.clone().add(tmp.set(e.dashDir.z * w, w * 0.4, -e.dashDir.x * w)), tmp.copy(e.dashDir).negate(), 9, 0.25, 0.3, w > 0 ? c : 0xffffff);
     }
+    if (e.dashT > 0 && isStone(e)) stoneTrail(e, dt, e.dashDir);
     if (e.dashT > 0) { const v = e.dashK * (e.rush ? MOVE.rush : MOVE.dash) * (0.38 + 0.62 * Math.sin(Math.min(1, e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) * 1.35) * Math.PI / 2));          // fast out of the gate, slides to a stop
     e.vel.x = e.dashDir.x * v; e.vel.z = e.dashDir.z * v; }
   } else {
@@ -848,6 +850,24 @@ function hurtMe(by, h) {
   if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; me.brace = undefined; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
   say(big ? 'heavy' : 'hit', big ? 1 : 0.8); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), big ? 6 : 3.2); damage(me, dmg, big); shake = Math.max(shake, big ? 0.5 : 0.14);
 }
+// Wildstone's dash: the ground cracks green where he pushes off, rock chips and leaves blow out behind him, a ring of
+// green light goes out from his feet, and a charge kicks a spike up out of the floor behind him
+const dashWay = (e, D) => D || new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+function stoneDash(e, rush, D0) {
+  if (!sfxS) return; const D = dashWay(e, D0), back = new THREE.Vector3(-D.x, 0, -D.z), p = e.pos.clone(), q = new THREE.Vector3(p.x, p.y + 1.2, p.z), low = sfxS.low;
+  e.f.stoneHot = 1; e.stT = 0; e.stN = 0; sfxS.patch(p, rush ? 3.2 : 2.4, 0.9); sfxS.chips(q, low ? 6 : rush ? 16 : 10, 16, 0.2, { dir: back, wide: 0.8 }); sfxS.leaves(q, low ? 3 : rush ? 10 : 6, 10, 0.5, { dir: back, wide: 0.9 });
+  mfx.shock(p, rush ? 7 : 5, 0.3, 0x6fe03a); mfx.spin.ghost(e.f, 0.4, 0x6fe03a, 0.85); fx.burst(new THREE.Vector3(p.x, p.y + 2.4, p.z), low ? 5 : 9, 14, 0x8ff05a, 3); mfx.spin.wave(new THREE.Vector3(p.x, p.y + 2.4, p.z), D, 0.7, rush ? 6 : 4.5, 0.26, 0xe6ffc8, { thick: 0.2 }); say('crack', 0.35, 1.4, e.pos);
+  if (rush) sfxS.spike(new THREE.Vector3(p.x + back.x * 1.4, 0, p.z + back.z * 1.4), 0.6, 2.4, { lean: 0.6, dir: Math.atan2(back.x, back.z), dur: 0.5, up: 0.06 });
+}
+// ...and while he runs: green streaks off his sides, chips and leaves kicked up behind him, and on a charge a line of
+// small spikes popping up in his footsteps
+function stoneTrail(e, dt, D0) {
+  if (!sfxS || (e.stT = (e.stT || 0) - dt) > 0) return; const low = sfxS.low; e.stT = low ? 0.09 : 0.05; const D = dashWay(e, D0), p = e.pos, b = new THREE.Vector3(p.x - D.x * 0.8, p.y + 0.5, p.z - D.z * 0.8), n = (e.stN = (e.stN || 0) + 1);
+  sfxS.chips(b, low ? 1 : 3, 6, 0.15, { dir: UPV, wide: 0.6 }); if (n % 2) sfxS.leaves(new THREE.Vector3(b.x, p.y + 2, b.z), 1, 4, 0.45, { dir: UPV });
+  if (!low || n % 2) { const c = new THREE.Vector3(p.x, p.y + 2.4, p.z), w = n % 2 ? 0.9 : -0.9; awk.streak(c.add(new THREE.Vector3(D.z * w, 0.3 * w, -D.x * w)), new THREE.Vector3(-D.x, 0, -D.z), 7, 0.22, 0.25, n % 4 < 2 ? 0x6fe03a : 0xe6ffc8); }
+  if (n % (low ? 4 : 2) === 0) mfx.spin.ghost(e.f, 0.26, n % 4 ? 0xe6ffc8 : 0x6fe03a, 0.55);
+  if (e.rush && n % 3 === 0) sfxS.spike(new THREE.Vector3(b.x, 0, b.z), 0.4, 1.4, { lean: 0.5, dir: Math.atan2(-D.x, -D.z), dur: 0.4, up: 0.06 });
+}
 function swingR(r, kind) { const limb = r.f.style.limb[kind]; r.attack = { kind, t: 0, hit: true, limb }; r.wp = false; say(kind >= 3 ? 'swingBig' : 'swing', kind >= 3 ? 0.6 : 0.42, 1, r.pos); if (limb !== 'legR') fx.glow(limb === 'armL' ? r.f.hand.L : r.f.hand.R, 0.22, 1.4); }
 function attackR(r, dt) {
   const at = r.attack, P = PUNCH[at.kind]; if (!(r.hold > 0)) at.t += dt;
@@ -866,7 +886,7 @@ function makeOnline(parts) {
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
     endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && (a.f.who === 'rift' || m.kind === 'riftborn')) { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } if (a.f.who === 'water') { for (const k of ['o1', 'o2']) if (m[k]) { wfx.drop(m[k], 0.15); m[k] = null; } if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } if (a.f.who === 'stone') { dropStone(m); if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
-    swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
+    swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); if (isStone(r)) stoneDash(r, r.rush); }, dashing: (r, dt) => { if (isStone(r)) stoneTrail(r, dt); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }

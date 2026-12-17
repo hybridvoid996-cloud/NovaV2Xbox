@@ -185,7 +185,7 @@ export class Online {
     const way = r.ko ? 0 : landWay(s.f); if (way && r.down > 0 && !r.brace) g.fall(r, way); else if (r.brace && !way && (r.ko || !r.brace.land)) { r.brace = undefined; r.spinX = 0; }
     if (r.brace) { r.down = Math.max(r.down, 0.1); g.falling(r, dt); }
     const lie = (r.ko || r.down > 0) && r.grounded ? 1 : 0; if (!r.brace) r.lie += (lie - r.lie) * (1 - Math.exp(-dt * (lie ? 12 : 8)));
-    if (s.f & F.dash) { if (!(r.dashT > 0)) { r.rush = !!(s.f & F.rush); r.dashT = r.rush ? 0.46 : 0.26; g.dust(r); } r.dashT = Math.max(0.02, r.dashT - dt); } else r.dashT = 0;
+    if (s.f & F.dash) { if (!(r.dashT > 0)) { r.rush = !!(s.f & F.rush); r.dashT = r.rush ? 0.46 : 0.26; g.dust(r); } r.dashT = Math.max(0.02, r.dashT - dt); if (g.dashing) g.dashing(r, dt); } else r.dashT = 0;
     if (s.as !== r.aseq) { r.aseq = s.as; if (!r.lie) g.swing(r, s.ak); }
     if (r.attack) g.attack(r, dt);
     if (s.em !== (r.emoteId || 0)) { r.emoteId = s.em || null; const p = r.emoteId && POSES[s.em]; let t = 0; const d0 = this; r.emT = 0; r.override = p ? (P) => p.f(P, r.emT) : null; r.emote = p ? { id: s.em } : null; } if (r.emote) r.emT += dt;
