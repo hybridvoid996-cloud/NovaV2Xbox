@@ -17,10 +17,10 @@ const P = (d) => new Path2D(d), HEAD = {
 
 export class NamePlate {
   constructor(canvas, name, who = 'dragon') {
-    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; this.water = who === 'water'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; this.water = who === 'water'; this.stone = who === 'stone'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = this.red || this.blue || this.fire || this.rift || this.water ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
+    this.heads = this.red || this.blue || this.fire || this.rift || this.water || this.stone ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -31,11 +31,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.water ? '#021028' : this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.water ? '#0a4fc0' : this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.stone ? '#0c1408' : this.water ? '#021028' : this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.stone ? '#2f6a1a' : this.water ? '#0a4fc0' : this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.water) { o.a = draw(face('#ffffff', '#a8f6ff', '#1ec8ff', '#0a55e0')); o.b = draw(face('#ffffff', '#ffffff', '#b8fbff', '#3fdcff')); } else if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.stone) { o.a = draw(face('#f4ffe6', '#c9d2c0', '#7f8a78', '#3c4436')); o.b = draw(face('#ffffff', '#f0ffd8', '#a8f070', '#4fc21c')); } else if (this.water) { o.a = draw(face('#ffffff', '#a8f6ff', '#1ec8ff', '#0a55e0')); o.b = draw(face('#ffffff', '#ffffff', '#b8fbff', '#3fdcff')); } else if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -47,7 +47,7 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else if (this.water) this.drawWater(); else this.draw(slow);
+    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else if (this.water) this.drawWater(); else if (this.stone) this.drawStone(); else this.draw(slow);
   }
   // Galaxy Garoku: the name in starlight, on a patch of night sky, with stars that twinkle and lines that join them
   galaxy(on) {
@@ -75,6 +75,25 @@ export class NamePlate {
       g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x, cy + sea(x, 0) * 0.55); g.rotate((sea(x + 6, 0) - sea(x - 6, 0)) * 0.03); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
     g.setTransform(this.k, 0, 0, this.k, 0, 0); band(cy + 12, 0, 'rgba(30,200,255,.62)', 'rgba(6,60,200,0)', 'rgba(230,253,255,.9)');
+  }
+  // Wildstone: the word sits on a broken ledge of rock with moss on top. Two vines grow along it and curl up round the
+  // ends, and leaves drift down past the letters. The cracks in the rock glow green and the letters shake when he's fighting
+  drawStone() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, cy = H / 2 + 3, L0 = x0 - 26, L1 = W - L0, top = cy + 12;
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H);
+    const edge = (x) => top + ((Math.floor(x / 9) * 37) % 5) - 2;
+    g.beginPath(); g.moveTo(L0, top + 3); for (let x = L0 + 9; x <= L1 - 9; x += 9) g.lineTo(x, edge(x)); g.lineTo(L1, top + 3); g.lineTo(L1 - 12, top + 15); for (let x = L1 - 20; x > L0 + 12; x -= 13) g.lineTo(x, top + 14 + ((Math.floor(x / 13) * 29) % 6)); g.lineTo(L0 + 10, top + 15); g.closePath();
+    const r = g.createLinearGradient(0, top - 3, 0, top + 18); r.addColorStop(0, 'rgba(120,130,112,.95)'); r.addColorStop(1, 'rgba(40,46,36,.2)'); g.fillStyle = r; g.fill(); g.strokeStyle = '#0c1408'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = 'rgba(111,224,58,' + (0.25 + 0.65 * hot * (0.6 + 0.4 * Math.sin(t * 6))) + ')'; g.lineWidth = 1.3; g.beginPath(); for (let x = L0 + 30; x < L1 - 20; x += 47) { g.moveTo(x, top + 1); g.lineTo(x + 5, top + 7); g.lineTo(x + 1, top + 13); } g.stroke();
+    g.fillStyle = '#4fae24'; for (let x = L0 + 8; x < L1 - 8; x += 7) { const h = 2 + ((x * 13) % 4); g.beginPath(); g.moveTo(x - 4, edge(x) + 1); g.quadraticCurveTo(x, edge(x) - h, x + 4, edge(x) + 1); g.fill(); }
+    const vine = (s) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, x = s > 0 ? lerpN(L0 - 2, L1 - 30, u) : lerpN(L1 + 2, L0 + 30, u), y = top + 3 + Math.sin(u * 14 + t * 1.6 * s) * 2.2; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = '#2f6a1a'; g.lineWidth = 2.2; g.stroke(); const ex = s > 0 ? L0 : L1; g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * 4.4, rr = 11 - i * 0.5; g.lineTo(ex - s * 2 + Math.cos(a + 1.6) * rr * -s, top - 2 - Math.sin(a + 1.6) * rr * 0.9 - 6); } g.stroke(); for (let i = 1; i < 8; i++) { const u = i / 8, x = s > 0 ? lerpN(L0, L1 - 30, u) : lerpN(L1, L0 + 30, u), y = top + 3 + Math.sin(u * 14 + t * 1.6 * s) * 2.2; leaf(x, y, (i % 2 ? -1 : 1) * 0.9 + Math.sin(t * 2 + i) * 0.15, 3.4); } };
+    const leaf = (x, y, a, s) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s, -s * 0.8, s * 2.2, 0); g.quadraticCurveTo(s, s * 0.8, 0, 0); g.fillStyle = '#6fe03a'; g.fill(); g.restore(); };
+    for (let i = 0; i < 7; i++) { const u = (t * (0.12 + 0.03 * (i % 3)) * (1 + hot) + i * 0.29) % 1, x = L0 + 30 + ((i * 89) % Math.max(1, L1 - L0 - 60)) + Math.sin(t * 2 + i * 2) * 6, y = cy - 26 + 44 * u; g.globalAlpha = Math.min(1, u * 5) * (1 - u); leaf(x, y, t * 2 + i, 2.6); } g.globalAlpha = 1;
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const x = x0 + l.x + l.w / 2, lit = Math.min(1, 0.1 + hot * (0.4 + 0.4 * Math.sin(t * 5 - i * 0.7))), j = hot * 0.7;
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x + Math.sin(t * 31 + i * 3) * j, cy + Math.sin(t * 27 + i * 5) * j); g.rotate(((i * 7) % 5 - 2) * 0.012); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); vine(1); vine(-1);
   }
   // Riftbound: a thin purple ring behind the word that turns slowly, and a blue orb and a red orb chasing each other
   // round the name, passing behind it at the top and in front of it at the bottom. Faster and brighter when he's fighting
@@ -218,3 +237,4 @@ export class NamePlate {
   }
 }
 const mix = (a, b, t) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join(''); };
+const lerpN = (a, b, t) => a + (b - a) * t;

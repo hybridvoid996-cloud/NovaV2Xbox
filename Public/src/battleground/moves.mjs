@@ -15,6 +15,7 @@ import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.
 import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-ember.mjs?v=29';
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=11';
 import { WATER_MOVES, WATER_AWAKE, WATER_STEP, stepWaterFinish } from './moves-water.mjs?v=1';
+import { STONE_MOVES, STONE_AWAKE, STONE_STEP, stepStoneFinish } from './moves-stone.mjs?v=1';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
@@ -35,7 +36,7 @@ export const AWAKE_MOVES = [
   { kind: 'extract', name: 'Dragon Extract', cd: 30, miss: 4, range: 48, wakes: 3 },
 ];
 // what each fighter has on 1 to 4 (and 5): [normal, awakened]
-export const KITS = { dragon: [MOVES, AWAKE_MOVES], garoku: [GAROKU_MOVES, GAROKU_AWAKE], gale: [GALE_MOVES, GALE_AWAKE], ember: [EMBER_MOVES, EMBER_AWAKE], rift: [RIFT_MOVES, RIFT_AWAKE], water: [WATER_MOVES, WATER_AWAKE] };
+export const KITS = { dragon: [MOVES, AWAKE_MOVES], garoku: [GAROKU_MOVES, GAROKU_AWAKE], gale: [GALE_MOVES, GALE_AWAKE], ember: [EMBER_MOVES, EMBER_AWAKE], rift: [RIFT_MOVES, RIFT_AWAKE], water: [WATER_MOVES, WATER_AWAKE], stone: [STONE_MOVES, STONE_AWAKE] };
 // gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts
 export const AWAKEN = { max: 100, gain: 0.62, hurt: 0.8, time: 30, punch: 1.6, speed: 1.22, heal: 2 };
 // flat on the ground right now (not still flying, and not already back on their feet)
@@ -64,7 +65,7 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
 }
 // everybody a move has hold of. Most only ever hold one person
 export const held = (m) => { const T = m.T || m.target; return T ? m.more ? [T, ...m.more] : [T] : []; };
-const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, ...GAROKU_STEP, ...GALAXY_STEP, ...GALE_STEP, ...EMBER_STEP, ...RIFT_STEP, ...WATER_STEP, fin: (m, ...q) => (m.v >= 100 ? stepWaterFinish : m.v >= 80 ? stepRiftFinish : m.v >= 60 ? stepEmberFinish : m.v >= 40 ? stepGaleFinish : m.v >= 20 ? stepGarokuFinish : stepFinish)(m, ...q) };
+const STEP = { flurry: stepFlurry, ghost: stepGhost, sling: stepSling, drop: stepDrop, awaken: stepAwaken, wall: stepWall, claws: stepClaws, maw: stepMaw, breath: stepBreath, extract: stepExtract, ...GAROKU_STEP, ...GALAXY_STEP, ...GALE_STEP, ...EMBER_STEP, ...RIFT_STEP, ...WATER_STEP, ...STONE_STEP, fin: (m, ...q) => (m.v >= 120 ? stepStoneFinish : m.v >= 100 ? stepWaterFinish : m.v >= 80 ? stepRiftFinish : m.v >= 60 ? stepEmberFinish : m.v >= 40 ? stepGaleFinish : m.v >= 20 ? stepGarokuFinish : stepFinish)(m, ...q) };
 export const stepMove = (m, a, dt, ctx) => { m.t += dt; return STEP[m.kind](m, a, dt, ctx, (k) => (m.done[k] ? false : (m.done[k] = true))); };
 
 // ---------- 1: Fang Flurry ----------

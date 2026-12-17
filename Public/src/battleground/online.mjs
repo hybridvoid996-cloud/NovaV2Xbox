@@ -3,20 +3,20 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=136';
-import { startSlam, stepSlam } from './slamdown.mjs?v=8';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=137';
+import { startSlam, stepSlam } from './slamdown.mjs?v=9';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=39';
+import { setFighter } from './dragon-slayer.mjs?v=40';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
-const KINDS = new Set(['blast', 'pillar', 'jet', 'cannon', 'ignite', 'arm', 'sun', 'flare', 'meteor', 'jabs', 'plain', 'shove', 'hook', 'focus', 'split', 'flip', 'storm', 'skyfall', 'flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const', 'undertow', 'rebound', 'blink', 'erase', 'well', 'recoil', 'riftstorm', 'voidline', 'unbind', 'riftborn', 'riptide', 'cascade', 'bubble', 'deeprise', 'floodgate', 'twinfists', 'tidalwave', 'maelstrom', 'abyss']);
+const KINDS = new Set(['blast', 'pillar', 'jet', 'cannon', 'ignite', 'arm', 'sun', 'flare', 'meteor', 'jabs', 'plain', 'shove', 'hook', 'focus', 'split', 'flip', 'storm', 'skyfall', 'flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const', 'undertow', 'rebound', 'blink', 'erase', 'well', 'recoil', 'riftstorm', 'voidline', 'unbind', 'riftborn', 'riptide', 'cascade', 'bubble', 'deeprise', 'floodgate', 'twinfists', 'tidalwave', 'maelstrom', 'abyss', 'faultline', 'vineslam', 'boulder', 'rockjaws', 'overgrow', 'rootstorm', 'grovefist', 'thornwood', 'mountain']);
 // how far away somebody can be when a move takes hold of them (24 for the rest). FREE = it never takes hold of one person
-const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, grave: 40, mark: 30, eater: 32, reap: 20, planet: 64, hole: 32, bang: 26, const: 28 };
+const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, grave: 40, mark: 30, eater: 32, reap: 20, planet: 64, hole: 32, bang: 26, const: 28, faultline: 40, vineslam: 36, boulder: 44, rockjaws: 40, rootstorm: 66, grovefist: 86, thornwood: 76, mountain: 166 };
 
 const landWay = (f) => f & F.stick ? 1 : f & F.slide ? 2 : 0;          // how they're landing: fall.mjs
 
@@ -53,7 +53,7 @@ export class Online {
   info(id, p) {
     const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
-    const who = ['garoku', 'gale', 'ember', 'rift', 'water'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
+    const who = ['garoku', 'gale', 'ember', 'rift', 'water', 'stone'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
   }
   leave(id) {
     const r = this.all.get(id); if (!r) return; this.all.delete(id); if (r.move) this.cancel(r); for (const x of [this.g.me, ...this.all.values()]) if (x.move && held(x.move).includes(r)) this.drop(x, r);
@@ -112,10 +112,10 @@ export class Online {
       const X = [...this.all.values()].find((x) => x !== r && x.move && x.move.kind === 'riftborn'); if (X) { if (X.move.sentAt < e.at || (X.move.sentAt === e.at && X.id < r.id)) return; this.cancel(X); } g.orbTaken();
     }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
-    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 40 && e.s <= 52) || (e.s >= 60 && e.s <= 72) || (e.s >= 80 && e.s <= 92) || (e.s >= 100 && e.s <= 112)))) return;
+    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 40 && e.s <= 52) || (e.s >= 60 && e.s <= 72) || (e.s >= 80 && e.s <= 92) || (e.s >= 100 && e.s <= 112) || (e.s >= 120 && e.s <= 132)))) return;
     if (T === me) {
       const low = (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && !e.w && e.s === 3, onFloor = fin && e.s === 27, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
-        justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1) || (e.m === 'lash' && !e.w), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && (e.s >= 87 && e.s <= 90) || (e.s >= 107 && e.s <= 110) ? 74 : fin && e.s === 30 ? 44 : REACH[e.m] || 24);
+        justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1) || (e.m === 'lash' && !e.w), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && (e.s >= 87 && e.s <= 90) || (e.s >= 107 && e.s <= 110) || (e.s >= 127 && e.s <= 130) ? 74 : fin && e.s === 30 ? 44 : REACH[e.m] || 24);
       // both grabbed each other at the same moment: the same one wins on both screens
       const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.nid; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
       if (me.ko > 0 || (fin && me.hp > FIN_DMG) || (me.locked && !inIt) || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0 && !justUp && !inIt)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }

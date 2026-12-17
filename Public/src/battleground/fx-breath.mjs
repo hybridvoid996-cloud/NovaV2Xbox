@@ -257,13 +257,19 @@ if(mode==1){                                   // the colour drains out of every
   float ra=spk(th,58.,sd)*.62+spk(th+.7,23.,sd+3.)*.5,ray=step(1.04-ra,smoothstep(.06,.95,r)),st=step(r,.02+.15*pow(spk(th,13.,sd+7.),1.7)+.05*spk(th+.3,31.,sd));
   vec3 D=p<.5?vec3(0.):p<1.5?vec3(1.):p<2.5?vec3(.008,.02,.1):p<3.5?vec3(.09,.0,.015):vec3(.04,.0,.11),H=p<.5?vec3(1.):p<1.5?vec3(0.):p<2.5?vec3(.16,.52,1.):p<3.5?vec3(1.,.13,.2):vec3(.62,.3,1.);
   o=mix(H,D,fig);o=mix(o,p>1.5?vec3(1.):D,ray);o=mix(o,p<.5?vec3(0.):vec3(1.),st);
-}
-else if(mode==18){                            // Water Spirit's impact frame: a splash and broken ripples spreading out of the place it happened. p = 0 blue on white, 1 aqua on the deep, 2 white on bright blue
+}else if(mode==18){                            // Water Spirit's impact frame: a splash and broken ripples spreading out of the place it happened. p = 0 blue on white, 1 aqua on the deep, 2 white on bright blue
   vec2 w=q+(vec2(n(q*34.+sd),n(q*34.+sd+9.))-.5)*.006;float g=L(w),e=edge(w,2.4);vec2 d=(q-ctr)*vec2(asp,1.);float r=length(d),th=atan(d.y,d.x);float fig=max(smoothstep(.42,.37,g),smoothstep(.34,.5,e));
   float wob=(n(vec2(th*2.5+sd,r*5.))-.5)*.09,x=sqrt(r+wob*.6)*7.5-.6,i=floor(x),f=fract(x);float rip=step(f,.34-.028*i)*step(.36+.03*i,n(vec2(th*(2.+i*1.7)+i*5.,i+sd)))*step(.5,i);
   float a=spk(th+.12*sin(r*9.+sd),15.,sd),b=spk(th+.4,27.,sd+5.);float R=.06+.05*n(vec2(th*3.,sd))+.34*max(pow(a,1.6),.75*pow(b,1.8));float sp=step(r,R);vec2 gg=floor(d*26.);float hh=h(gg+sd);sp=max(sp,step(length(fract(d*26.)-.5),.1+.32*h(gg+sd+3.))*step(hh,.3*smoothstep(.62,.12,r)));float in2=step(r,R*.62);
   vec3 D=p<.5?vec3(.0,.06,.34):p<1.5?vec3(.0,.03,.16):vec3(.0,.1,.5),H=p<.5?vec3(1.):p<1.5?vec3(.0,.34,.86):vec3(.06,.8,1.),K=p<.5?vec3(.0,.5,1.):p<1.5?vec3(.12,.92,1.):vec3(1.);
   o=mix(H,D,fig);o=mix(o,K,rip);o=mix(o,p<.5?vec3(.0,.3,.95):vec3(.08,.85,1.),sp);o=mix(o,vec3(1.),in2);
+}else if(mode==20){                            // Wildstone's impact frame: the picture splits like rock round the place it happened, with chips flying out. p = 0 dark green on pale, 1 leaf green on black, 2 white on green
+  vec2 w=q+(vec2(n(q*34.+sd),n(q*34.+sd+9.))-.5)*.006;float g=L(w),e=edge(w,2.4);vec2 d=(q-ctr)*vec2(asp,1.);float r=length(d),th=atan(d.y,d.x);float fig=max(smoothstep(.42,.37,g),smoothstep(.34,.5,e));
+  float ca=(th/6.28318+.5)*11.+.5*(n(vec2(r*7.,sd))-.5)+.2*(n(vec2(r*26.,sd+3.))-.5),fa=abs(fract(ca)-.5);float cr=step(fa,.016+.03*(1.-r))*step(.07,r)*step(.25,h(vec2(floor(ca),sd)));
+  float x=sqrt(r)*6.,ri=floor(x);cr=max(cr,step(abs(fract(x)-.5),.035)*step(.5,n(vec2(th*4.+ri*3.,ri+sd)))*step(.5,ri));
+  float R=.05+.24*pow(spk(th,9.,sd),1.2)+.08*spk(th+.3,21.,sd+4.);float sh=step(r,R);vec2 gg=floor(d*20.),fq=fract(d*20.)-.5;float chip=step(abs(fq.x)+abs(fq.y),.1+.3*h(gg+sd+3.))*step(h(gg+sd),.3*smoothstep(.7,.15,r));
+  vec3 D=p<.5?vec3(.04,.1,.04):p<1.5?vec3(.01,.02,.01):vec3(.03,.2,.02),H=p<.5?vec3(.93,1.,.84):p<1.5?vec3(.3,.8,.16):vec3(.42,.88,.18),K=p<.5?vec3(.1,.45,.05):p<1.5?vec3(.85,1.,.6):vec3(1.);
+  o=mix(H,D,fig);o=mix(o,K,max(cr,chip));o=mix(o,p<1.5?K:vec3(1.),sh);o=mix(o,D,step(r,R*.42));
 }else if(mode==19){                            // under water: everything blue and swaying, light falling through it. p = how deep
   vec2 w=q+vec2(sin(q.y*11.+t*2.1),cos(q.x*9.+t*1.7))*.005;vec3 s2=texture2D(tex,w).rgb;float m=dot(s2,vec3(.3,.59,.11));o=mix(vec3(.0,.06,.3),vec3(.0,.42,.95),smoothstep(.05,.5,m));o=mix(o,vec3(.35,.95,1.),smoothstep(.45,.8,m));o=mix(o,vec3(1.),smoothstep(.8,.98,m));o=mix(s2,o,.5+.4*p);
   float ry=n(vec2(c.x*5.+c.y*1.6+t*.25,3.))*n(vec2(c.x*11.+c.y*3.2-t*.4,8.));o+=vec3(.25,.75,.9)*smoothstep(.25,.6,ry)*smoothstep(-.5,.6,c.y)*.5;o*=1.-.45*smoothstep(.45,1.1,vg);

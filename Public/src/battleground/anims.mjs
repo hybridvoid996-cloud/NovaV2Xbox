@@ -278,4 +278,6 @@ const ember = { ...brawler, name: 'Ember Core', glow: 0xff7a1c };
 const rift = { ...brawler, name: 'Riftbound', glow: 0x8a5cff };
 // Water Spirit: loose and quick, every punch runs into the next
 const water = { ...brawler, name: 'Water Spirit', glow: 0x1ec8ff };
-export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water };
+// Wildstone: heavy, every punch has his whole weight behind it
+const stone = { ...brawler, name: 'Wildstone', glow: 0x6fe03a };
+export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water, stone };
