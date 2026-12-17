@@ -1,0 +1,48 @@
+#hall #earnBucks{position:absolute;right:2%;top:1.3vh;z-index:5;display:flex;align-items:center;gap:.42em;background:#03183bde;border:1px solid #4dacff88;border-radius:4px;color:#6aefff;font:bold clamp(11px,1.8vh,19px) Arial;padding:.48em .8em;transform:none}
+#hall #earnBucks:hover{border-color:white;background:#12489a}
+@media(max-width:1070px){#hall #earnBucks{top:11vh}#hall #notice{top:19vh}}
+#royalePrefs,#earnInfo{font:600 clamp(14px,1.22vw,22px)/1.4 "Segoe UI",Arial,sans-serif;color:#f4fbff;border:none;margin:auto;padding:0;box-sizing:border-box;letter-spacing:normal}
+#royalePrefs[open]{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;background:radial-gradient(ellipse at -20% 32%,#087399 0%,transparent 52%),radial-gradient(circle at 106% 90%,#123781,transparent 54%),linear-gradient(115deg,#03254a,#0b1029 65%)}
+#royalePrefs button,#earnInfo button{border:0;font:inherit;color:inherit;cursor:pointer;background:#4874b633;padding:.55em 1em;border-radius:4px}
+#royalePrefs nav,.rpActions{display:flex;justify-content:center;gap:.5em;align-items:center;background:#010c2199;padding:1.6vh 5vw}
+#royalePrefs nav button{display:flex;gap:.45em;align-items:center;text-transform:uppercase;font-size:.9em;font-weight:800;background:none}
+#royalePrefs nav svg{width:1.45em;fill:none;stroke:currentColor;stroke-width:2}
+#royalePrefs button:is(:hover,:focus-visible,[aria-pressed=true]),#royalePrefs .rpActions button:last-child,#earnInfo button{background:white;color:#051b47}
+.rpContent{display:grid;grid-template-columns:56% 44%;min-height:0;padding:5vh 6vw}
+.rpList{overflow:auto;scrollbar-color:#65dcff #142c50;scrollbar-width:thin;padding-right:2vw}
+#royalePrefs h1,#royalePrefs h2,#earnInfo h2{font:italic 400 clamp(24px,3vw,60px)/1.12 Impact,sans-serif;text-transform:uppercase;margin:0 0 .6em;letter-spacing:.025em}
+.rpRow{display:flex;align-items:center;gap:.35em;padding:.6em .85em;margin:0 0 .42em;background:#020d2a99;border:2px solid transparent;border-radius:6px}
+.rpRow:is(:hover,:focus-within){border-color:#98f2ff;background:#03224be6}
+.rpRow b{flex:1}
+#royalePrefs .rpRow button{padding:.18em .6em;min-width:2em}
+#royalePrefs .rpRow button:nth-child(3){width:31%;background:#1e417a88}
+#royalePrefs .rpRow button:nth-child(3):hover{background:white}
+.rpRow input{width:35%;accent-color:#3ddaff;cursor:pointer}
+.rpRow output{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
+.rpContent aside{position:static;padding:2vh 0 0 4vw;overflow:auto;border-left:1px solid #89dcff44;width:auto;text-align:left;display:block;background:none;transform:none}
+.rpContent aside small{display:block;color:#6de7ff;text-transform:uppercase;letter-spacing:.15em;font-size:.75em;margin-bottom:1em}
+#royalePrefs aside p,#earnInfo p,.rpContent aside div{color:#cee1ff;font:400 1em/1.65 "Segoe UI",Arial,sans-serif;white-space:pre-line}
+.rpContent aside div:not(:empty){border-top:1px solid #6793c855;margin-top:1.5em;padding-top:1.5em;font-size:.9em}
+.rpActions span{margin-right:auto;color:#96dafa;font-size:.85em}
+#earnInfo{max-width:min(90vw,460px);background:linear-gradient(140deg,#1055a7,#061637 66%);padding:2em;border:1px solid #58c9ff88;border-radius:14px}
+#earnInfo strong{color:#7beaff}
+#earnInfo button{width:100%}
+body.padLook.editing #sight{display:block;visibility:visible}
+@media(max-width:720px){
+ #royalePrefs nav button{font-size:11px;padding:6px}
+ #royalePrefs nav svg{display:none}
+ .rpContent{grid-template-columns:1fr;grid-template-rows:1fr 26%;padding:2vh 3vw}
+ .rpContent aside{padding:1em;border:none}
+ .rpContent aside small{display:none}
+ .rpActions span{max-width:40%}
+ .rpRow{padding:.4em;font-size:12px}
+}
+.padLook #buildbar [data-bind^=Digit],.padLook :is(#focus,#editTools) kbd{font-size:0}
+.padLook #buildbar [data-bind^=Digit]::before,.padLook :is(#focus,#editTools) kbd::before{font:bold 12px Arial;content:"RT"}
+.padLook.proBinds [data-type="1"] span::before{content:"RB"!important}
+.padLook.proBinds [data-type="2"] span::before{content:"LT"!important}
+.padLook.proBinds [data-type="3"] span::before{content:"LB"!important}
+body.padLook :is(#focus,#editTools) kbd::before{content:"D↑"}
+body.padLook #resetEdit kbd::before{content:"RB"}
+body.padLook.editing #editTools :is(kbd,.resetKeys kbd){font-size:0}
+body.padLook #editTools .resetKeys svg,.padLook #buildbar output,.padLook #buildbar div{display:none}

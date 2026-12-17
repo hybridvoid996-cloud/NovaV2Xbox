@@ -502,7 +502,7 @@
       }
       #editTools,
       .editing #buildbar:not([hidden]),
-      .editing:not(.locked) #sight {
+      .editing:not(.locked,.padLook) #sight {
         display: none;
       }
       .editing #editTools {
@@ -558,7 +558,7 @@
       .editing canvas:active {
         cursor: crosshair;
       }
-      .locked #editTools {
+      :is(.locked,.padLook) #editTools {
         pointer-events: none;
         bottom: calc(50% + clamp(32px,5vh,54px));
         left: 50%;
@@ -570,14 +570,13 @@
         box-shadow: none;
         text-shadow: 0 1px 3px #001533;
       }
-      .locked
-        #editTools
+      :is(.locked,.padLook) #editTools
         :is(#tileStatus, #cancelEdit, #release),
-      .locked #editTools #release::before {
+      :is(.locked,.padLook) #editTools #release::before {
         display: none;
       }
-      .locked #editTools button,
-      .locked #editTools #release[aria-pressed="true"] {
+      :is(.locked,.padLook) #editTools button,
+      :is(.locked,.padLook) #editTools #release[aria-pressed="true"] {
         min-height: 22px;
         font-size: 11px;
         color: white;
@@ -775,29 +774,29 @@
       #focus {z-index:3}
       #focus span[hidden] {display:none}
       #focus b {background:linear-gradient(90deg,#28bf78 var(--hp),#091821ba var(--hp));border-radius:2px}
-      .locked #editTools button, .locked #editTools #release[aria-pressed="true"] {
+      :is(.locked,.padLook) #editTools button, :is(.locked,.padLook) #editTools #release[aria-pressed="true"] {
         background:transparent; text-shadow:0 1px 3px #001530; font-weight:800;
       }
-      .locked #editTools kbd,body.building #focus kbd,body:not(.building) #focus kbd {background:#fff;color:#102436;text-shadow:none;border-radius:4px}
+      :is(.locked,.padLook) #editTools kbd,body.building #focus kbd,body:not(.building) #focus kbd {background:#fff;color:#102436;text-shadow:none;border-radius:4px}
       .resetKeys svg {display:none}
-      body.locked.editing #editTools :is(#confirmEdit,#resetEdit) {
+      body:is(.locked,.padLook).editing #editTools :is(#confirmEdit,#resetEdit) {
         display:grid;justify-items:center;gap:4px;padding:0 3px;
         color:white;background:none;text-transform:uppercase;
         font:900 clamp(11px,1.5vh,15px)/1 Arial,sans-serif;
         text-shadow:0 1px 3px #001330,0 0 5px #001330;
       }
-      body.locked.editing #editTools :is(kbd,.resetKeys){
+      body:is(.locked,.padLook).editing #editTools :is(kbd,.resetKeys){
         display:flex;align-items:center;justify-content:center;gap:5px;
         height:28px;min-width:28px;box-sizing:border-box;padding:0 6px;
         background:#051b34df;border:1px solid #ffffff80;border-radius:4px;
         box-shadow:0 2px 3px #00152a66;color:white;font:bold 14px Arial;text-transform:none;
       }
-      body.locked.editing #editTools .resetKeys kbd {all:unset}
+      body:is(.locked,.padLook).editing #editTools .resetKeys kbd {all:unset}
       .locked .resetKeys svg {display:block}
     </style>
     <link rel="stylesheet" href="./gear.css?v=44" />
     <link rel="stylesheet" href="./locker.css?v=45" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css?v=66"></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css?v=66"><link rel="stylesheet" href="./preferences.css?v=67"></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -1103,7 +1102,7 @@
       <section id="hall" aria-label="Nova Royale lobby">
 
 <nav><button disabled>Lobby</button><button id="outfits">Locker</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
-<div class="season"><div class="currency"><i>V</i><b id="bucks">0</b> V-Bucks</div><h2>SEASON 01</h2>
+<button class="currency" id="earnBucks" title="How to earn V-Bucks"><i>V</i><b id="bucks">0</b> V-Bucks</button><div class="season"><h2>SEASON 01</h2>
 <div class="rank"><div id="portrait"></div><div>LEVEL <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
 <h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
 </div>
@@ -1142,7 +1141,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-66").catch((e) => {
+      import("./main.mjs?v=freebuild-67").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

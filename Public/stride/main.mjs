@@ -1,9 +1,10 @@
+import {controller} from "./controller.mjs?v=67";
 import { bindings } from "./bindings.mjs?v=60";
 import { loadout, items } from "./loadout.mjs?v=57";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-58";
-import { locker } from "./locker.mjs?v=66";
+import { locker } from "./locker.mjs?v=67";
 import { island } from "./island.mjs?v=freebuild-51";
 import { starPractice } from "./stars.mjs?v=freebuild-41";
 import { builder } from "./build.mjs?v=freebuild-65";
@@ -96,7 +97,7 @@ let doll=await wardrobe.choose();
 resize();
 const game=wardrobe.lounge;
 const {arena,match}=await import('./arena.mjs?v=58');
-const {video,defaultsVideo}=await import('./lounge.mjs?v=58');
+const {video,defaultsVideo}=await import('./lounge.mjs?v=67');
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
@@ -418,6 +419,7 @@ function captureFailed() {
     : "Right drag to look";
 }
 function captureMouse(auto = false, allowRetry = auto) {
+  if(usingPad)return;
   if (locked() || requesting) return;
   autoCapture = auto;
   requesting = true;
@@ -489,8 +491,31 @@ $("#gear").onclick = (e) => {
   const button = e.target.closest("[data-slot]");
   if (button) equip(Number(button.dataset.slot));
 };
+function editAction(){
+    if(builds.editing)return finishEdit(true);
+    const heldBuild = placing;
+    const wasTool = !builds.active;
+    // Mouse input can turn the view between frames, especially just after capture.
+    updateCamera();
+    if (builds.edit(camera)) {
+      placing=false;
+      painting=heldBuild;
+      if (painting) builds.mark(camera,usingPad||locked()?innerWidth/2:pointer.x,usingPad||locked()?innerHeight/2:pointer.y,true);
+      gear.cancel();
+      drag = lockedSwing = false;
+      clickStart = null;
+      queued = 0;
+      doll.cancel();
+      practice.reset();
+      fromTool = wasTool;
+      $("#build").setAttribute("aria-pressed", "true");
+      document.body.classList.add("building");
+      if (wasTool && prefs.autoLock) captureMouse(true);
+    }
+}
 function keyDown(e) {
   if (picker.open || menu.open || e.metaKey) return;
+  document.body.classList.remove("padLook");
   if(e.ctrlKey){
     if(binds.translate("ControlLeft")!=="KeyC" || (e.code!=="ControlLeft"&&!keys.has("KeyC")))return;
     e.preventDefault();
@@ -525,30 +550,7 @@ function keyDown(e) {
     else buildMode(null);
   }
   if (builds.editing && code === "KeyH") toggleRelease();
-  if (builds.editing && (code === "KeyG" || code === "Enter")) {
-    e.preventDefault();
-    finishEdit(true);
-  } else if (code === "KeyG") {
-    const heldBuild = placing;
-    const wasTool = !builds.active;
-    // Mouse input can turn the view between frames, especially just after capture.
-    updateCamera();
-    if (builds.edit(camera)) {
-      placing=false;
-      painting=heldBuild;
-      if (painting) builds.mark(camera,locked()?innerWidth/2:pointer.x,locked()?innerHeight/2:pointer.y,true);
-      gear.cancel();
-      drag = lockedSwing = false;
-      clickStart = null;
-      queued = 0;
-      doll.cancel();
-      practice.reset();
-      fromTool = wasTool;
-      $("#build").setAttribute("aria-pressed", "true");
-      document.body.classList.add("building");
-      if (wasTool && prefs.autoLock) captureMouse(true);
-    }
-  }
+  if(code==="KeyG" || (builds.editing && code==="Enter")){e.preventDefault();editAction()}
   if (code === "KeyT") builds.rotate();
   if (code === "KeyZ") {
     if (builds.editing) restorePiece();
@@ -759,14 +761,16 @@ function look(e) {
             ? prefs.gearSpeed
             : prefs.lookSpeed)) /
     100;
-  const turn = -e.movementX * sensitivity;
+  const targeting=gear.focused&&!builds.active?video.ads/100:1;
+  const turn = -e.movementX * sensitivity * video.mouseX/100 * targeting;
+  const rise = e.movementY * sensitivity * video.mouseY/100 * targeting * (video.invert?-1:1);
   // Sample the arc of a flick while holding build, even at low frame rates.
   if (repeating()) {
     const steps = Math.min(12, Math.ceil(Math.abs(turn) / 0.48));
     for (let i = 1; i < steps; i++) {
       const mix = i / steps;
       const aim = T.MathUtils.clamp(
-        pitch + e.movementY * sensitivity * mix,
+        pitch + rise * mix,
         -1.22,
         1.36,
       );
@@ -774,10 +778,11 @@ function look(e) {
     }
   }
   yaw += turn;
-  pitch = T.MathUtils.clamp(pitch + e.movementY * sensitivity, -1.22, 1.36);
+  pitch = T.MathUtils.clamp(pitch + rise, -1.22, 1.36);
   if (repeating()) place();
 }
 document.addEventListener("mousemove", (e) => {
+  document.body.classList.remove("padLook");
   if (locked()) {
     look(e);
     // The last input in a fast stroke can arrive after the previous
@@ -829,6 +834,23 @@ function quality(){
  canvas.style.filter=video.brightness===100?'':'brightness('+video.brightness+'%)'
 }
 addEventListener('royaleQuality',quality);addEventListener('resize',()=>{if(!picker.open)quality()});quality();
+const pollPad=controller();
+let usingPad=false;
+const commands={
+  get building(){return builds.active},get editing(){return builds.editing},
+  mode:buildMode,edit:editAction,reset:restorePiece,rotate:()=>builds.rotate(),
+  menu:()=>$("#info").click(),jump:()=>jump=true,
+  swap:()=>equip(gear.selected<0||builds.active?gear.last:-1),
+  cycle:d=>equip(gear.selected<0?(d>0?0:items.length-1):(gear.selected+d+items.length)%items.length),
+  reload:()=>{if(gear.held)gear.reload()},aim:v=>gear.focused=v,
+  fire:v=>{lockedSwing=v;if(v)swing()},
+  hold:v=>placing=v,place:()=>{placing=true;place()},
+  paint:(v,confirm)=>{
+    painting=v&&!!builds.editing;
+    if(painting)builds.mark(camera,innerWidth/2,innerHeight/2,true);
+    else if(confirm&&builds.editing&&prefs.releaseEdit&&builds.edited)finishEdit(true);
+  }
+};
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
@@ -837,6 +859,16 @@ function frame(ms) {
     requestAnimationFrame(frame);
     return;
   }
+  const pad=video.pad!=="Off" && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
+  usingPad=true;
+  const stick=pollPad(pad,video,dt,commands);
+  usingPad=false;
+  if(menu.open){requestAnimationFrame(frame);return}
+  if(stick.center)document.body.classList.add("padLook");
+  if(!pad)document.body.classList.remove("padLook");
+  document.body.classList.toggle("proBinds",video.pad==="Builder Pro");
+  if(stick.z)setAutoRun(false);
+  yaw+=stick.turn;pitch=T.MathUtils.clamp(pitch+stick.tilt,-1.22,1.36);
   elapsed+=dt;frames++;
   if(elapsed>=1){
     const rate=frames/elapsed;
@@ -854,11 +886,11 @@ function frame(ms) {
   }
   Object.assign(input, {
     yaw,
-    x: held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
-    z: (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown"),
-    fast: autoRun || !!held("ShiftLeft", "ShiftRight") !== video.sprint,
+    x: stick.x || held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
+    z: stick.z || (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown"),
+    fast: autoRun || !!(stick.fast||held("ShiftLeft", "ShiftRight")) !== video.sprint,
     slow: held("KeyQ"),
-    low: held("KeyC"),
+    low: stick.low||held("KeyC"),
     allowSlide: prefs.allowSlide,
   });
   debt += dt;
@@ -928,8 +960,9 @@ function frame(ms) {
   updateCamera(dt,visual);
   world(runner, camera, builds);
   if (builds.editing) {
-    const x = locked() ? innerWidth / 2 : pointer.x,
-      y = locked() ? innerHeight / 2 : pointer.y;
+    const centered=locked()||document.body.classList.contains("padLook");
+    const x = centered ? innerWidth / 2 : pointer.x,
+      y = centered ? innerHeight / 2 : pointer.y;
     if (painting) builds.mark(camera, x, y, false);
     else builds.hover(camera, x, y);
   }

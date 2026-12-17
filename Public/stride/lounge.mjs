@@ -1,9 +1,10 @@
+import {lobbySettings,padDefaults} from "./preferences.mjs?v=67";
 import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
 const modes={duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
-const initialVideo={quality:'Auto',fps:false,brightness:100,sprint:false,limit:0};
+const initialVideo={...padDefaults,quality:'Auto',fps:false,brightness:100,sprint:false,limit:0};
 export const video={...initialVideo};
 export function defaultsVideo(){
  Object.assign(video,initialVideo);
@@ -23,7 +24,7 @@ function el(tag,text,action){
 const button=(text,fn)=>el('button',text,fn);
 function settings(panel){
  panel.replaceChildren();
- for(const [label,key,values] of [['Quality','quality',['Low','Medium','High','Epic','Auto']],['Frame limit','limit',[0,30,60,120]],['Brightness','brightness',[80,90,100,110,120]],['Show FPS','fps',[false,true]],['Sprint by default','sprint',[false,true]]]){
+ for(const [label,key,values] of [['Quality','quality',['Low','Medium','High','Epic','Auto']],['Frame limit','limit',[0,30,60,90,120,144,165,240]],['Brightness','brightness',[80,85,90,95,100,105,110,115,120]],['Show FPS','fps',[false,true]],['Sprint by default','sprint',[false,true]]]){
  const row=el('div','');row.className='adjust';row.append(el('strong',label));
  for(const v of values){
  const b=button(typeof v==='boolean'?v?'On':'Off':v||'Off',()=>{
@@ -153,7 +154,7 @@ export function lounge(dialog){
  }
  };
  $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','50 V-Bucks + 100 XP per elimination • 1,000 XP per level'))};
- $('display').onclick=()=>{panel('Settings');const box=el('section','');drawer.append(box);settings(box);drawer.append(button('Fullscreen',()=>document.documentElement.requestFullscreen().catch(()=>alertUser('Fullscreen unavailable'))))};
+ lobbySettings(video,initialVideo,dialog);
  record();party();
  const connected=connect().catch(()=>null);
  connected.then(async link=>{
