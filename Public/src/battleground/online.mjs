@@ -6,7 +6,7 @@
 import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=132';
 import { startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { finish } from './move-util.mjs?v=3';
-import { joinServer, MAX } from './net.mjs?v=3';
+import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -45,7 +45,7 @@ export class Online {
   // ---------- coming and going ----------
   join(id, p) {
     if (this.all.has(id) || this.all.size >= MAX + 3) return;
-    const r = this.spare.pop() || this.g.makeFighter(); r.id = id; r.buf = []; r.clk = null; r.seen = 0; r.off = this.g.vec(); r.move = null; r.locked = false; r.override = null; r.sim = 0; r.hp = 100; r.hpT = 0; r.ko = r.down = r.lie = r.tumble = r.spinX = r.spinZ = r.awT = r.guard = r.strT = r.hurtT = r.dashT = 0;
+    const r = this.spare.pop() || this.g.makeFighter(); r.id = id; r.buf = []; r.clk = null; r.seen = 0; r.off = this.g.vec(); r.move = null; r.lastMoveEvent = 0; r.locked = false; r.override = null; r.sim = 0; r.hp = 100; r.hpT = 0; r.ko = r.down = r.lie = r.tumble = r.spinX = r.spinZ = r.awT = r.guard = r.strT = r.hurtT = r.dashT = 0;
     r.attack = null; r.emoteId = null; r.aseq = null; r.ready = false; r.lockT = 0; if (!r.wear) r.wear = new Wear(r.f); if (!r.ctx) r.ctx = this.g.ctxFor(r); r.f.root.visible = false;
     this.all.set(id, r); this.info(id, p, true);
     if (this.net) this.g.toast(r.name + ' joined'); this.g.people();
@@ -76,13 +76,13 @@ export class Online {
   send() {
     const n = this.net, e = this.g.me; if (!n) return;
     if (e.attack && e.attack !== this.lastAtk) this.atk = (this.atk + 1) % 1000; const hit = e.attack !== this.lastAtk; this.lastAtk = e.attack; if (e.attack) this.ak = e.attack.kind;
-    if (e.move && e.move !== this.lastMove) this.sendMove(e.move); this.lastMove = e.move;
+    const moveChanged = e.move !== this.lastMove; if (e.move && moveChanged) this.sendMove(e.move); this.lastMove = e.move;
     const f = (e.grounded ? F.ground : 0) | (e.block ? F.block : 0) | (e.dashT > 0 ? F.dash : 0) | (e.rush ? F.rush : 0) | (e.stanceT > 0 ? F.stance : 0) | (e.ko > 0 ? F.ko : 0) | (e.awT > 0 ? F.awake : 0) | (e.move ? F.slam : 0) | [0, F.stick, F.slide][this.g.landing(e)];
-    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0], hit && e.attack);
+    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0], !!(hit && e.attack) || moveChanged, !!(e.move || e.attack || e.dashT > 0));
   }
   sendMove(m) {
     const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; 
-    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : m.air && m.kind === 'heel' ? 4 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
+    this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, A: m.aim && m.aim.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : m.air && m.kind === 'heel' ? 4 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
   }
   again(m) { if (this.net && this.on && m.nid) this.net.send({ k: 're', n: m.nid }); }
   hit(d, o) { if (this.net && d.id) this.net.send({ k: 'hit', to: d.id, ...o }); }
@@ -100,13 +100,14 @@ export class Online {
     const g = this.g, me = g.me, mine = this.net && this.net.id;
     if (e.k === 'hit') { if (e.to === mine && this.on && this.net.now() - e.at < 3000) g.hurtMe(r, e); else if (e.to !== mine) { const v = this.all.get(e.to); if (v && !v.locked) { v.hurtT = v.hurtMax = 0.35; v.f.flash(); g.spark(v); } } return; }
     if (e.k === 'ko') {
-      const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r); if (by === me) g.gotKo(r); else if (by) by.kos++; g.people(); return;
+      const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r); if (by === me) g.gotKo(r,e); else if (by) by.kos++; g.people(); return;
     }
     if (e.k === 're') { if (r.move && r.move.nid === e.n) r.move.re = true; return; }
     if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && mine && (e.T === mine || (Array.isArray(e.L) && e.L.includes(mine)))) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
+    if ((r.lastMoveEvent || 0) >= e.i) return; r.lastMoveEvent = e.i;
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
-    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 80 && e.s <= 92)))) return;
+    const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 40 && e.s <= 52) || (e.s >= 60 && e.s <= 72) || (e.s >= 80 && e.s <= 92)))) return;
     if (T === me) {
       const low = (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && !e.w && e.s === 3, onFloor = fin && e.s === 27, inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
         justUp = low && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1) || (e.m === 'lash' && !e.w), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && e.s >= 87 && e.s <= 90 ? 74 : fin && e.s === 30 ? 44 : REACH[e.m] || 24);
@@ -115,9 +116,9 @@ export class Online {
       if (me.ko > 0 || (fin && me.hp > FIN_DMG) || (me.locked && !inIt) || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0 && !justUp && !inIt)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
       g.grabbed();
     } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
-    const was = r.move && r.move.glide ? r.pos.clone() : null; if (r.move) this.cancel(r);
+    if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); if (was && e.s === (fin ? 8 : 2)) { r.move.a0.copy(was); r.pos.copy(was); } r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); r.move.aim = e.A === mine ? me : this.all.get(e.A) || null; r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {
@@ -128,7 +129,7 @@ export class Online {
     }
     if (!L.length) return; if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0;
-    r.move = startMove('fin', r, L[0], !!e.w, +e.c || 0, { v: 11, more: L.slice(1) }); r.move.yaw = r.yaw = r.vyaw = +e.y || 0; r.move.f.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)); r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    r.move = startMove('fin', r, L[0], !!e.w, +e.c || 0, { v: 11, more: L.slice(1) }); r.move.yaw = r.yaw = r.vyaw = +e.y || 0; r.move.f.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)); r.move.aim = e.A === mine ? me : this.all.get(e.A) || null; r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
   }
   // r isn't in a's move after all. If it still has somebody else it carries on without them. True = the whole move is off
   drop(a, r) {
@@ -163,7 +164,7 @@ export class Online {
     r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = r.grounded && !r.ko && (r.brace ? !!r.brace.land : r.lie > 0.5) ? 0 : 0.8; else r.guard -= dt;
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
-    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || ((m.kind === 'claws' || m.kind === 'breath') && !m.T) || (m.kind === 'grave' && !m.hit)) { const o = this.sample(r); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
+    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || ((m.kind === 'claws' || m.kind === 'breath') && !m.T) || (m.kind === 'grave' && !m.hit)) { const o = this.sample(r); this.lead(r, o, dt); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
     if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 26) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {

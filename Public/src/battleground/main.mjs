@@ -35,9 +35,9 @@ import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=113';
-import { MAX, countServer } from './net.mjs?v=3';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=7';
+import { Online } from './online.mjs?v=116';
+import { MAX, countServer } from './net.mjs?v=5';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=9';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -800,7 +800,7 @@ function makeOnline(parts) {
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
     endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && a.f.who === 'rift') { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
-    koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r) { save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
+    koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }
 const RED = 0xff4a3d;
@@ -1239,7 +1239,7 @@ loadParts().then(async parts => {
   frame();                    // the first frame is the slow one, so it happens behind the loading screen
   await nextPaint(); await nextPaint(); loading.done(); awk.dragon.hide(); for (const o of [awk.wall, awk.mound]) if (!o.on) o.m.visible = false; awk.shards.visible = false;
   online.spare[0] && (online.spare[0].f.root.visible = false);
-  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=3')).useFirebase(window.__fire);      // testing only
+  if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=5')).useFirebase(window.__fire);      // testing only
   // the main menu: nothing joins a server until they press Play
   lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name, count: countServer, max: MAX });
   online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();

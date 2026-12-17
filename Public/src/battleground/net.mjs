@@ -1,3 +1,4 @@
+import {stateInterval,eventReceipt} from './net-timing.mjs';
 // Nova BattleGround online. One shared room ("Server 1") that everybody lands in by themselves.
 // Everything travels through Nova's own database connection (Firebase), the same way Nova Hoops does it, because
 // school networks block direct links between browsers. It uses the rooms the Hoops rules already allow:
@@ -57,7 +58,7 @@ export async function joinServer({ name, info, on }) {
     if (k === id) return; if (v) known.set(k, v);
     if (!alive || !here.has(k) || !known.has(k) || !fresh(k)) return;
     if (subs.has(k)) { if (v) on.info(k, v); return; }
-    let last = 0; const ev = (s) => { const m = parse(s.val()?.j); if (!m || m.at < born - 1500 || m.i <= last) return; last = m.i; on.event(k, m); };
+    const receipt = eventReceipt(); const ev = (s) => { const m = parse(s.val()?.j); if (!m || m.at < born - 1500 || !receipt(m.i)) return; on.event(k, m); };
     const q = []; subs.set(k, () => q.forEach((f) => f())); on.join(k, known.get(k));
     q.push(onChildAdded(R('live/' + k), ev), onChildChanged(R('live/' + k), ev), onValue(R('pos/' + k), (s) => { const a = parse(s.val()); if (Array.isArray(a) && a.length > 12) on.state(k, a); }));
   }
@@ -78,10 +79,10 @@ export async function joinServer({ name, info, on }) {
   return {
     id, name, now, get size() { return subs.size + 1; },
     // the more people, the less often each one sends, so it stays light for school laptops
-    state(a, force) {
-      const t = performance.now(), k = subs.size; if (!k || !connected || (!force && t - lastT < (k < 3 ? 50 : k < 7 ? 75 : 130))) return;
+    state(a, force, combat=false) {
+      const t = performance.now(), k = subs.size; if (!k || !connected || (!force && t - lastT < stateInterval(k,combat))) return;
       const j = JSON.stringify(a); if (j === lastJ && t - lastT < 1500) return; lastJ = j; lastT = t;
-      const full = '[' + Math.round(now()) + ',' + j.slice(1); if (flying < 4) put(full); else next = full;
+      const full = '[' + Math.round(now()) + ',' + j.slice(1); if (flying < 2) { next = null; put(full); } else next = full;
     },
     send(m) { if (!alive || !subs.size) return; const i = ++n; set(R('live/' + id + '/' + id + '_e' + i % RING), { f: id, j: JSON.stringify({ ...m, i, at: Math.round(now()) }) }).catch(() => {}); },
     info: sendInfo,
