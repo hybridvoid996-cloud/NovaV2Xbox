@@ -24,12 +24,12 @@ function cloudNoise(size) {
 }
 
 export function buildSky(sunDir, low) {
-  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 } };
+  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 }, uRift: { value: 0 }, uPull: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(1400, 40, 20), new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, defines: low ? { LOW: 1 } : {},
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-uniform sampler2D uN; uniform float uT, uDim; uniform vec3 uSun; varying vec3 vD;
+uniform sampler2D uN; uniform float uT, uDim, uRift, uPull; uniform vec3 uSun; varying vec3 vD;
 float dens(vec2 p) {
 	float a = texture2D(uN, p * 0.040 + vec2(uT * 0.0011, uT * 0.0004)).g;
 	float b = texture2D(uN, p * 0.115 + vec2(uT * 0.0019, -uT * 0.0006)).r;
@@ -76,8 +76,21 @@ void main() {
 			col = mix(col, mix(cc, sc, storm), cov * 0.97);
 		}
 	}
+	// Riftbound: the sky itself winds up into blue, purple and red, round a hole straight above
+	if (uRift > 0.004) {
+		float yy = max(d.y, 0.0), rr = acos(clamp(yy, 0.0, 1.0)) / 1.5708, an = atan(d.z, d.x) + uT * 0.16 + (1.0 - rr) * (3.2 + 2.2 * uPull);
+		vec2 q = vec2(cos(an), sin(an)) * (0.35 + rr);
+		float a = texture2D(uN, q * 0.16 + uT * 0.004).g, b = textureLod(uN, vec2(an * 0.15915 * 2.0, rr * 0.55 - uT * 0.03 * (1.0 + uPull)), 1.0).r;
+		float w = fract(an / 6.28318 + (a - 0.5) * 0.5) * 3.0; vec3 B = vec3(0.05, 0.30, 1.0), P = vec3(0.42, 0.12, 0.95), R = vec3(1.0, 0.05, 0.16);
+		vec3 c3 = w < 1.0 ? mix(B, P, smoothstep(0.35, 1.0, w)) : w < 2.0 ? mix(P, R, smoothstep(0.35, 1.0, w - 1.0)) : mix(R, B, smoothstep(0.35, 1.0, w - 2.0));
+		float band = smoothstep(0.42, 0.72, b * 0.72 + a * 0.4), hot = smoothstep(0.66, 0.86, b * 0.72 + a * 0.42);
+		vec3 rc = c3 * (0.10 + 0.95 * band) + mix(c3, vec3(1.0), 0.65) * hot * 0.9;
+		rc += mix(P, vec3(1.0), 0.6) * exp(-abs(rr - 0.13) * 42.0) * 0.9; rc *= mix(0.04, 1.0, smoothstep(0.07, 0.16, rr));                                  // the hole and the bright edge round it
+		rc = mix(rc, c3 * 0.55 + vec3(0.08, 0.05, 0.16), smoothstep(0.8, 1.0, rr));
+		col = mix(col, rc, uRift);
+	}
 	gl_FragColor = vec4(col, 1.0);
 }` }));
   m.renderOrder = -10; m.frustumCulled = false;
-  return { mesh: m, set dim(v) { u.uDim.value = v; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
+  return { mesh: m, set dim(v) { u.uDim.value = v; }, rift(v, pull = 0) { u.uRift.value = v; u.uPull.value = pull; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
 }

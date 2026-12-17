@@ -13,7 +13,7 @@ import { GALAXY_STEP } from './moves-galaxy.mjs?v=10';
 import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=3';
 import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=30';
 import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-ember.mjs?v=29';
-import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=7';
+import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=11';
 export { DOWN, FIN_DMG };
 
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone

@@ -8,15 +8,17 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=13';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=35';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=132';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=38';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=135';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
-import { dropRift } from './moves-rift.mjs?v=7';
+import { dropRift } from './rift-kit.mjs?v=3';
+import { RiftFX } from './fx-rift.mjs?v=3';
+import { RiftOrb, ORB } from './rift-orb.mjs?v=4';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=10';
-import { BreathFX } from './fx-breath.mjs?v=8';
+import { BreathFX } from './fx-breath.mjs?v=10';
 import { ArtCard } from './fx-art.mjs?v=5';
 import { BrushCard } from './fx-brush.mjs?v=2';
 const brush = new BrushCard();
@@ -26,18 +28,18 @@ import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=1
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=4';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=10';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=11';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=9';
-import { createUI } from './ui.mjs?v=110';
+import { createUI } from './ui.mjs?v=115';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=116';
+import { Online } from './online.mjs?v=121';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=9';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=12';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -274,10 +276,10 @@ function makeEntity(f, x, z) {
 let me = null;
 const dummies = [];
 // what a fighter has on 1 to 4, what colour his hits are, and which way he awakens
-const isG = e => !!e && e.f.who === 'garoku', isGale = e => !!e && e.f.who === 'gale', isEmber = e => !!e && e.f.who === 'ember', isRift = e => !!e && e.f.who === 'rift', kitOf = (e, aw) => aw && e.gal ? GALAXY_MOVES : (KITS[e.f.who] || KITS.dragon)[aw ? 1 : 0], mainC = e => !e || e.f.who === undefined ? RED : isG(e) ? 0xff1e2c : isGale(e) ? 0x5fd8ff : isEmber(e) ? 0xff7a1c : isRift(e) ? 0x7f6bff : PURPLE, paleC = e => isG(e) ? 0xffc2bd : isGale(e) ? 0xe6fbff : isEmber(e) ? 0xffe2b0 : isRift(e) ? 0xe2dcff : PALE, waking = m => !!m && (m.kind === 'unbind' || m.kind === 'awaken' || m.kind === 'turn' || m.kind === 'focus' || m.kind === 'ignite' || m.kind === 'galaxy');
+const isG = e => !!e && e.f.who === 'garoku', isGale = e => !!e && e.f.who === 'gale', isEmber = e => !!e && e.f.who === 'ember', isRift = e => !!e && e.f.who === 'rift', kitOf = (e, aw) => aw && e.gal ? GALAXY_MOVES : (KITS[e.f.who] || KITS.dragon)[aw ? 1 : 0], mainC = e => !e || e.f.who === undefined ? RED : isG(e) ? 0xff1e2c : isGale(e) ? 0x5fd8ff : isEmber(e) ? 0xff7a1c : isRift(e) ? 0x7f6bff : PURPLE, paleC = e => isG(e) ? 0xffc2bd : isGale(e) ? 0xe6fbff : isEmber(e) ? 0xffe2b0 : isRift(e) ? 0xe2dcff : PALE, waking = m => !!m && (m.kind === 'unbind' || m.kind === 'riftborn' || m.kind === 'awaken' || m.kind === 'turn' || m.kind === 'focus' || m.kind === 'ignite' || m.kind === 'galaxy');
 const SPLIT = { skull: 9, grave: 19, heel: 24, lash: 18, undertow: 18, rebound: 16, blink: 16, erase: 24 };      // what his moves do to someone's health, so the last one becomes a finisher
 const clashC = (d, a) => [d, a].map((e, i, l) => e.f.who === undefined ? (isG(l[1 - i]) ? 0xe8e4f5 : RED) : mainC(e));
-let gfx = null, hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, ink = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
+let rfx = null, orb = null, gfx = null, hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, ink = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
@@ -293,9 +295,28 @@ function startEmote(id) {
 }
 function stopEmote(e) { if (!e.emote) return; if (e.override === e.emote.pose) e.override = null; e.emote = null; }
 
+// Riftbound on loan: whoever takes a fallen rift orb is him until they're knocked out or the time is up. It's never
+// saved as your fighter, so it can't follow you out of the game
+let borrow = null; const whoNow = () => borrow ? 'rift' : save.who;
+function become() {
+  me.hp = 100; me.stam = STAM.max; me.aw = AWAKEN.max; me.again = me.chain = null; me.combo = 0; me.wakes = 0; for (const c of me.cds) c.fill(0); if (save.who !== 'rift') borrow = { t: ORB.lasts, told: false }; dress();
+}
+function giveBack(why) {
+  if (!borrow) return; borrow = null; if (me.awT > 0 || me.f.wild) sleepAgain(me); me.aw = 0; me.again = me.chain = null; me.combo = 0; for (const c of me.cds) c.fill(0); dress();
+  const p = v3.set(me.pos.x, me.pos.y + 3, me.pos.z).clone(); rfx.shatter(p, 12, 0.5); rfx.shards(p, 26, 24, 0.6); fx.ring(me.pos, 9, 0.45, mainC(me)); ui.toast('Riftbound is gone', why);
+}
+function makeOrb() {
+  orb = new RiftOrb({ ctx: moveCtx, me, map, others: () => online && online.on ? dummies : [], now: () => online && online.net ? online.net.now() : Date.now(), live: () => !!(joined && online && online.net),
+    free: () => !clash && !(lobby && lobby.on) && !me.move && !me.locked && !(me.ko > 0) && !ui.open, name: r => r.name, holdE: () => keys.has('e') && !me.attack && !(me.dashT > 0) && me.grounded && !ui.open && !clash, screen: p => toScreen(p), toast: (a, b) => ui.toast(a, b),
+    begin(at, id) {
+      stopEmote(me); if (me.attack) { trail.stop(); me.attack = null; } if (me.awT > 0) sleepAgain(me); me.override = null; me.block = false; if (lock) lock = null; me.yaw = Math.atan2(at[0] - me.pos.x, at[2] - me.pos.z); me.got = id;
+      me.move = startMove('riftborn', me, null, true, camYaw, { at, orb: id }); if (online && online.net) online.net.info();
+    } });
+}
+
 function dress() {
-  wear.set(save.gear); setFighter(me.f, save.who, save.aura); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me)); document.body.classList.toggle('gale', isGale(me)); document.body.classList.toggle('ember', isEmber(me)); document.body.classList.toggle('rift', isRift(me));
-  if (!plate || plate.who !== save.who) { plate = new NamePlate($('plate'), FIGHTERS[save.who].name, save.who); plate.who = save.who; }
+  wear.set(save.gear); setFighter(me.f, whoNow(), save.aura); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me)); document.body.classList.toggle('gale', isGale(me)); document.body.classList.toggle('ember', isEmber(me)); document.body.classList.toggle('rift', isRift(me));
+  if (!plate || plate.who !== whoNow()) { const w = whoNow(); plate = new NamePlate($('plate'), FIGHTERS[w].name, w); plate.who = w; }
   titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); if (online && online.net) online.net.info();
 }
 // pick somebody else to play. Not in the middle of a fight
@@ -307,7 +328,7 @@ function pickFighter(who) {
   if (!FIGHTERS[who] || who === save.who) return false;
   if (FIGHTERS[who].admin && !admin) { ui.toast('Admin only', FIGHTERS[who].name + ' is only for Nova admins'); return false; }
   if (me.move || me.locked || clash || me.ko > 0 || me.down > 0 || me.awT > 0 || me.attack || me.stun > 0 || me.hurtT > 0 || me.fightT > 0) { ui.toast('Not right now', me.awT > 0 ? 'Wait until your awakening is over' : me.fightT > 0 || me.stun > 0 || me.hurtT > 0 ? 'You are in a fight. Try again in ' + Math.max(1, Math.ceil(me.fightT || 0)) + 's' : 'Finish what you are doing first'); return false; }
-  stopEmote(me); save.who = who; save.soon(); me.again = me.chain = null; me.combo = 0; me.wakes = 0; me.f.wild = false; for (const c of me.cds) c.fill(0); if (practicing()) setPractice(-1);
+  stopEmote(me); borrow = null; save.who = who; save.soon(); me.again = me.chain = null; me.combo = 0; me.wakes = 0; me.f.wild = false; for (const c of me.cds) c.fill(0); if (practicing()) setPractice(-1);
   dress(); fx.ring(me.pos, 9, 0.45, mainC(me)); fx.burst(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 16, 16, mainC(me), 5); mfx.blast(me.pos, 12, paleC(me)); say('charge', 0.7, isG(me) ? 0.7 : 1.1); if (isG(me)) ink.scraps(v3.set(me.pos.x, me.pos.y + 3, me.pos.z), 14, 18, 0.9); return true;
 }
 
@@ -394,6 +415,8 @@ function stepPlayer(dt) {
     .addScaledVector(right, (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0));
   // rocked by a hit from another player: no swinging or running until it passes
   if (e.stun > 0) { e.stun -= dt; dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; }
+  // the rift orb: while it falls everyone watches and nobody can be hit. Holding on to it, you can't do anything else
+  const still = !!orb && (orb.filming || orb.holding); if (still) { dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; e.dashT = 0; if (orb.filming) e.guard = Math.max(e.guard, 0.4); }
   if (e.down > 0) e.guard = lying(e) ? 0 : STRING.guard; else e.guard -= dt;
   const moving = dir.lengthSq() > 0;
   if (moving) dir.normalize();
@@ -408,9 +431,10 @@ function stepPlayer(dt) {
     e.aw = Math.max(0, e.awT / (e.gal ? GALAXY_TIME : AWAKEN.time) * AWAKEN.max); if (e.awT <= 0 || e.ko > 0) sleepAgain(e);
   }
   if (e.galReady > 0 && !waking(e.move) && (e.galReady -= dt) <= 0) { e.galReady = 0; if (e === me) ui.toast('Galaxy faded', 'Death Mark them, then Sky Eater the same one'); }
-  if (held && set.holdPunch && clickBuf < 0.05 && !(e.stun > 0)) clickBuf = 0.05;                  // holding click keeps the combo going
+  if (borrow && !e.move && !(e.ko > 0)) { borrow.t -= dt; if (borrow.t < 20 && !borrow.told) { borrow.told = true; ui.toast('20 seconds left', 'Then you are ' + FIGHTERS[save.who].name + ' again'); } if (borrow.t <= 0 && e.awT <= 0 && !e.locked && !e.attack && !clash) giveBack('Your time with it is up'); }
+  if (held && set.holdPunch && !still && clickBuf < 0.05 && !(e.stun > 0)) clickBuf = 0.05;                  // holding click keeps the combo going
   if (set.autoRun) sprint = keys.has('w') || keys.has('arrowup');
-  if (e.ko > 0 && !e.locked) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.tumble = e.spinX = e.stun = 0; e.vel.set(0, 0, 0); spot(e); e.guard = online.on ? 2.5 : 0; e.scars.clear(); } }
+  if (e.ko > 0 && !e.locked) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.tumble = e.spinX = e.stun = 0; e.vel.set(0, 0, 0); spot(e); e.guard = online.on ? 2.5 : 0; e.scars.clear(); if (borrow && e === me) giveBack('You were knocked out'); } }
   if (e.emote) {
     const em = e.emote; em.t += dt;
     if (moving || jumpBuf > 0 || dashBuf > 0 || clickBuf > 0 || abilityBuf > 0 || awakeBuf > 0 || keys.has('f') || e.hurtT > 0 || e.down > 0 || e.locked || (em.dur && em.t >= em.dur)) stopEmote(e);
@@ -727,6 +751,9 @@ function hitDummy(d, P, finisher, own = true) {
   if (finisher) { shake = 0.5; map.rattle(d.pos, 26); }
 }
 const moveCtx = {
+  get rfx() { return rfx; }, become: () => become(),
+  // Riftbound's sky. Call it every frame: it goes back by itself. v = how much of it, pull = how hard it winds up
+  sky: (v, pull = 0) => { const n = performance.now(); if (n - skyAt > 12 || v >= skyT) { skyT = v; skyP = pull; } skyAt = n; },
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, get ink() { return ink; }, get gfx() { return gfx; }, giver: T => giverFor(T), galaxy: () => goGalaxy(me), near: (p, r) => map.near(p, r), nudge: (W, r) => { if (W) map.rattle(W, r); }, smash: (W, e) => { if (W) map.smash(W.cliff ? 'cliff' : W, e, 60); }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
   steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   // redraw your own picture. Nothing flashes for people who asked for less motion
@@ -760,7 +787,9 @@ function ctxFor(r) {
     begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, giver: () => null, galaxy: () => { r.f.gal = true; }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
     flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, paint: (...q) => { if (film()) moveCtx.paint(...q); }, unpaint: () => { if (film()) moveCtx.unpaint(); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
-    grade: (...q) => { if (film()) moveCtx.grade(...q); }, back: (...q) => { if (film()) moveCtx.back(...q); }, trail: (e, limb, w, c) => trailR.start(e.f, limb, c || e.f.style.glow, w), trail2: (e, limb, w, c) => trailR2.start(e.f, limb, c || e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
+    become: () => { setFighter(r.f, 'rift', undefined); r.hp = 100; },
+    // one of Riftbound's impact frames close to you shows on your screen too, if nothing else is using it
+    grade: (...q) => { if (film()) moveCtx.grade(...q); else if (q[0] === 17) { const g = brt.grading; if (!q[1]) { if (g.mode === 17 && !(orb && orb.filming)) moveCtx.grade(...q); } else if (!me.move && !(orb && orb.filming) && near() > 0.35 && (g.mode === 17 || !g.mode)) moveCtx.grade(...q); } }, back: (...q) => { if (film()) moveCtx.back(...q); }, trail: (e, limb, w, c) => trailR.start(e.f, limb, c || e.f.style.glow, w), trail2: (e, limb, w, c) => trailR2.start(e.f, limb, c || e.f.style.glow, w), trailEnd: () => { trailR.stop(); trailR2.stop(); },
   };
   const c = Object.create(moveCtx, Object.getOwnPropertyDescriptors(own));
   Object.defineProperty(c, 'others', { get: () => online.around(r) }); Object.defineProperty(c, 'watching', { get: film }); return c;
@@ -792,13 +821,14 @@ function attackR(r, dt) {
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
-    info: () => ({ c: save.who, k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    info: () => ({ c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
     body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
     makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
+    orbHere: p => !!orb && orb.ok(p), orbTaken: () => { if (orb && orb.ev) { orb.ev.tookAt = orb.ev.tookAt || orb.g.now(); orb.taken(orb.ev.id); } }, orbGot: id => { if (orb) orb.taken(id); }, orbLost: name => { me.got = 0; ui.toast('Too slow', name + ' got the rift orb first'); }, claim: () => orb ? Math.round(orb.p / ORB.hold * 100) : 0,
     forget(r) { if (lock && (!r || lock.d === r)) lock = null; if (me.again && (!r || me.again.T === r)) me.again = null; },
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
-    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && a.f.who === 'rift') { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
+    endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && (a.f.who === 'rift' || m.kind === 'riftborn')) { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
@@ -806,13 +836,15 @@ function makeOnline(parts) {
 const RED = 0xff4a3d;
 let calm = !!set.calm;      // Settings > Effects > Calmer Effects. Used to follow the computer's "reduce motion", which a lot of school laptops have on, so they never saw the ink and black-sky shots
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
-const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f);
+const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f), fogRift = new THREE.Color(0x4a2a9c), RIFT_DIM = new Set(['well', 'recoil', 'riftstorm', 'voidline']);
+let skyT = 0, skyV = 0, skyP = 0, skyQ = 0, skyAt = 0;
 function stepMood(real) {
-  if (!clash && !(me.move && (waking(me.move) || me.move.kind === 'extract' || me.move.kind === 'breath'))) dimT = 0;
-  if (Math.abs(dimT - dimV) > 0.001) {
+  if (!clash && !(me.move && (waking(me.move) || me.move.kind === 'extract' || me.move.kind === 'breath' || RIFT_DIM.has(me.move.kind))) && !(orb && orb.filming)) dimT = 0;
+  const sw = performance.now() - skyAt < 300 ? skyT : 0, skyMoved = Math.abs(sw - skyV) > 0.001; if (skyMoved) { skyV += (sw - skyV) * (1 - Math.exp(-real * 6)); if (Math.abs(sw - skyV) < 0.004) skyV = sw; } skyQ += (skyP - skyQ) * (1 - Math.exp(-real * 5)); if (skyMoved || skyV > 0) map.riftSky(skyV, skyQ);
+  if (Math.abs(dimT - dimV) > 0.001 || skyMoved) {
     dimV += (dimT - dimV) * (1 - Math.exp(-real * 9)); if (Math.abs(dimT - dimV) < 0.004) dimV = dimT;
     sun.intensity = 2.7 * (1 - 0.74 * dimV); hemi.intensity = 1.3 * (1 - 0.6 * dimV);
-    scene.fog.color.lerpColors(fogDay, fogStorm, dimV); map.dim = dimV;
+    scene.fog.color.lerpColors(fogDay, fogStorm, dimV).lerp(fogRift, skyV * 0.75); map.dim = dimV;
     fx.big.shade = 1 - 0.8 * dimV;     // smoke goes dark with the sky
   }
   const f = impactT > 0 ? 'grayscale(1) contrast(3.2) brightness(.8)' : '';
@@ -952,10 +984,12 @@ const hpColor = h => h > 50 ? '#46d184' : h > 25 ? '#f08a35' : '#ee3f36';
 const aimEl = $('aim'), reticle = $('reticle'), clashWord = clashEl.querySelector('b');
 const stamEl = $('stam'), stamBox = stamEl.parentNode; let stamShown = -1;
 const titleEl = document.createElement('div'); titleEl.className = 'htitle'; $('ui').appendChild(titleEl);
+const loanEl = document.createElement('div'); loanEl.className = 'loan'; loanEl.hidden = true; $('ui').appendChild(loanEl);
 let wasClash = false, m4Shown = -1, wear = null;
 let fpsN = 0, fpsT = 0, hpShown = -1;
 function hud(dt) {
   practiceLabel();
+  { const on = !!borrow && !(me.move && me.move.kind === 'riftborn'), w = on ? 'Riftbound for ' + (Math.max(0, borrow.t) / 60 | 0) + ':' + String(Math.max(0, borrow.t) % 60 | 0).padStart(2, '0') : ''; if (loanEl.hidden === on) loanEl.hidden = !on; if (loanEl.textContent !== w) loanEl.textContent = w; }
   fpsN++; fpsT += dt;
   if (fpsT >= 0.5) { ui.fps(Math.round(fpsN / fpsT)); fpsN = 0; fpsT = 0; }
   const stm = Math.round(me.stam * 2) / 2;
@@ -1033,7 +1067,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get rfx() { return rfx; }, get orb() { return orb; }, get borrow() { return borrow; }, get me2() { return me; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 // ---------- main menu ----------
 function openLobby() {
@@ -1090,9 +1124,10 @@ function frame() {
   keepGoing(() => syncFighter(me, dt), me);
   for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
-  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos);
   clashFx.update(dt, camera);
+  if (orb) keepGoing(() => orb.update(real));
   stepMood(real);
   stepLock(real);
 
@@ -1160,6 +1195,7 @@ function tool(name, peek) {
   if (name === 'slow') { if (peek) return slow; slow = !slow; }
   if (name === 'style') { if (peek) return me.f.style.name; if (me.f.style.punch === STYLES.brawler.punch) dress(); else me.f.style = { ...STYLES.brawler, glow: me.f.style.glow }; }
   if (peek) return undefined;
+  if (name === 'orb') { if (!admin) return undefined; if (online.net) { ui.toast('Practice only', 'Go back to the menu and pick Practice first'); return undefined; } if (me.move || clash) return undefined; if (orb.summon()) ui.close(); else ui.toast('There is one already', 'Follow the marker'); return undefined; }
   if (name === 'reset') { resetDummies(); ui.toast('Dummies reset'); }
   if (name === 'galaxy') { if (!isG(me)) { ui.toast('That one is Monster Garoku\'s', 'Switch fighters at the top first'); return; } me.galReady = GALAXY_WINDOW * 4; me.galFrom = dummies[0] || null; ui.toast('Galaxy Garoku ready', 'Press G'); }
   if (name === 'awaken') { if (me.awT <= 0) me.aw = AWAKEN.max; ui.toast('Awakening ready', 'Press G'); }
@@ -1206,7 +1242,7 @@ loadParts().then(async parts => {
   PARTS = parts;
   await step(80, 'Getting the effects ready');
   H = parts.dims.H;
-  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); ink = new InkFX(scene, fx, low); gfx = new GalaxyFX(scene, fx, low, ink.tex); card = new ArtCard(scene);
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); rfx = new RiftFX(scene, fx, low); ink = new InkFX(scene, fx, low); gfx = new GalaxyFX(scene, fx, low, ink.tex); card = new ArtCard(scene);
   blood = new Blood(scene, map.groundY); blood.low = low;
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;
@@ -1229,7 +1265,7 @@ loadParts().then(async parts => {
   await step(88, 'Suiting up ' + FIGHTERS[save.who].name);
   online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
-  ui = createUI({ save, renderer, parts, hooks }); dress(); save.check();
+  ui = createUI({ save, renderer, parts, hooks }); dress(); makeOrb(); save.check();
   renderer.initTexture(ink.tex); renderer.initTexture(card.map2);
   for (const x of awk.dragon.textures) renderer.initTexture(x);
   renderer.compile(scene, camera);      // get every effect ready now, so the first move doesn't stutter

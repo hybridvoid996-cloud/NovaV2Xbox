@@ -114,6 +114,12 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
  .rift #reticle i{border-color:#9b7bff;filter:drop-shadow(0 0 3px rgba(30,10,90,.95))}.rift #reticle.hard i{border-color:#ffffff;filter:drop-shadow(-2px 0 4px rgba(47,134,255,.95)) drop-shadow(2px 0 4px rgba(255,34,56,.95))}
  @keyframes lockIn{from{opacity:0;scale:2.6}}
  @media (prefers-reduced-motion:reduce){.stam.low,.awbar.full,#vital.bad,#clash kbd,#clash.danger .meter{animation:none}}
+ .orbmark,.orbclaim,.loan{position:fixed;pointer-events:none;color:#fff;text-align:center}.orbmark[hidden],.orbclaim[hidden],.loan[hidden]{display:none}
+ .orbmark{left:0;top:0}.orbmark i{display:block;width:26px;height:26px;margin:0 auto 3px;border-radius:50%;background:conic-gradient(#2f86ff,#9b4dff,#ff2238,#2f86ff);box-shadow:0 0 0 2px #fff,0 0 14px 3px rgba(155,77,255,.9)}
+ .orbmark b{font:800 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 3px #000}
+ .orbclaim{left:50%;top:22%;transform:translateX(-50%);width:min(340px,70vw)}.orbclaim p{margin:0 0 7px;font:800 17px/1.2 system-ui,sans-serif;text-shadow:0 2px 4px #000,0 0 4px #000}
+ .orbclaim span{display:block;height:12px;border-radius:3px;background:rgba(10,8,26,.8);border:2px solid #fff;overflow:hidden}.orbclaim span i{display:block;height:100%;background:linear-gradient(90deg,#2f86ff,#9b4dff,#ff2238);transform-origin:left;transform:scaleX(0)}.orbclaim.them span{border-color:#ff5a68}
+ .loan{left:50%;top:64px;transform:translateX(-50%);font:800 14px/1 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 0 4px #1a0a50}.shot .loan,.shot .orbmark,.shot .orbclaim{display:none}
  #prompt{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(20,16,40,.85);border:1px solid #6a4fd6;font-weight:700;color:#fff;pointer-events:none}
  #prompt kbd{padding:0 6px;border:1px solid #9b84ff;border-radius:3px;margin-right:4px}
 </style>
@@ -208,6 +214,6 @@ body.garoku.galaxy .slot .fill,body.garoku.galaxy .slot.last .fill{background:li
 </div>
 <div id="menus"></div>
 <div class="credit">Model: “Roblox Default Character” by Imanexpertmodeler, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-<script type="module" src="/src/battleground/main.mjs?v=235" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
+<script type="module" src="/src/battleground/main.mjs?v=242" onerror="nbgLoad.fail('Could not download the game. Check your internet.')"></script>
 </body>
 </html>

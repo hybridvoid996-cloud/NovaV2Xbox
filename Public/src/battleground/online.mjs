@@ -3,18 +3,18 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=132';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=135';
 import { startSlam, stepSlam } from './slamdown.mjs?v=7';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=35';
+import { setFighter } from './dragon-slayer.mjs?v=38';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
-const KINDS = new Set(['blast', 'pillar', 'jet', 'cannon', 'ignite', 'arm', 'sun', 'flare', 'meteor', 'jabs', 'plain', 'shove', 'hook', 'focus', 'split', 'flip', 'storm', 'skyfall', 'flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const', 'undertow', 'rebound', 'blink', 'erase', 'well', 'recoil', 'riftstorm', 'voidline', 'unbind']);
+const KINDS = new Set(['blast', 'pillar', 'jet', 'cannon', 'ignite', 'arm', 'sun', 'flare', 'meteor', 'jabs', 'plain', 'shove', 'hook', 'focus', 'split', 'flip', 'storm', 'skyfall', 'flurry', 'ghost', 'sling', 'drop', 'wall', 'claws', 'maw', 'breath', 'extract', 'awaken', 'slam', 'fin', 'skull', 'grave', 'heel', 'lash', 'mark', 'palm', 'barrage', 'eater', 'turn', 'galaxy', 'reap', 'planet', 'hole', 'bang', 'const', 'undertow', 'rebound', 'blink', 'erase', 'well', 'recoil', 'riftstorm', 'voidline', 'unbind', 'riftborn']);
 // how far away somebody can be when a move takes hold of them (24 for the rest). FREE = it never takes hold of one person
 const REACH = { ghost: 60, claws: 60, extract: 60, breath: 44, lash: 44, grave: 40, mark: 30, eater: 32, reap: 20, planet: 64, hole: 32, bang: 26, const: 28 };
 
@@ -53,7 +53,7 @@ export class Online {
   info(id, p) {
     const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
-    const who = ['garoku', 'gale', 'ember', 'rift'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); r.tag.firstChild.textContent = r.name; this.g.people();
+    const who = ['garoku', 'gale', 'ember', 'rift'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
   }
   leave(id) {
     const r = this.all.get(id); if (!r) return; this.all.delete(id); if (r.move) this.cancel(r); for (const x of [this.g.me, ...this.all.values()]) if (x.move && held(x.move).includes(r)) this.drop(x, r);
@@ -78,10 +78,10 @@ export class Online {
     if (e.attack && e.attack !== this.lastAtk) this.atk = (this.atk + 1) % 1000; const hit = e.attack !== this.lastAtk; this.lastAtk = e.attack; if (e.attack) this.ak = e.attack.kind;
     const moveChanged = e.move !== this.lastMove; if (e.move && moveChanged) this.sendMove(e.move); this.lastMove = e.move;
     const f = (e.grounded ? F.ground : 0) | (e.block ? F.block : 0) | (e.dashT > 0 ? F.dash : 0) | (e.rush ? F.rush : 0) | (e.stanceT > 0 ? F.stance : 0) | (e.ko > 0 ? F.ko : 0) | (e.awT > 0 ? F.awake : 0) | (e.move ? F.slam : 0) | [0, F.stick, F.slide][this.g.landing(e)];
-    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0], !!(hit && e.attack) || moveChanged, !!(e.move || e.attack || e.dashT > 0));
+    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0, this.g.claim ? this.g.claim() : 0], !!(hit && e.attack) || moveChanged, !!(e.move || e.attack || e.dashT > 0));
   }
   sendMove(m) {
-    const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; 
+    const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; m.sentAt = Math.round(this.net.now());
     this.net.send({ k: 'mv', m: m.kind, n: m.nid, T: T && T.id || 0, A: m.aim && m.aim.id || 0, p: [r2(p.x), r2(p.y), r2(p.z)], y: r2(m.yaw), c: r2(m.camYaw || 0), s: m.kind === 'fin' ? m.v : m.second ? 1 : m.hit ? 2 : m.low ? 3 : m.air && m.kind === 'heel' ? 4 : 0, w: m.aw ? 1 : 0, ...(m.more ? { L: m.more.map((o) => o.id || 0) } : {}) });
   }
   again(m) { if (this.net && this.on && m.nid) this.net.send({ k: 're', n: m.nid }); }
@@ -93,7 +93,7 @@ export class Online {
     const r = this.all.get(id), n = this.net; if (!r || !n) return; const t = a[0]; if (!(t > (r.lastT || 0) - 60000)) return; if (r.buf.length && t <= r.buf[r.buf.length - 1].t) return;
     const d = n.now() - t; r.clk = r.clk === null ? d : d < r.clk ? r.clk + (d - r.clk) * 0.4 : r.clk + (d - r.clk) * 0.04;          // how late their news usually is
     const gap = r.lastT ? Math.min(400, t - r.lastT) : 80; r.gap = (r.gap || 80) + (gap - (r.gap || 80)) * 0.1; r.jit = (r.jit || 20) + (Math.min(250, Math.abs(d - r.clk)) - (r.jit || 20)) * 0.1; r.lastT = t;
-    const lim = this.g.map.limit || 4000, s = { t, x: num(a[1], -lim, lim), y: num(a[2], -60, 400), z: num(a[3], -lim, lim), yaw: num(a[4], -99, 99), vx: num(a[5], -200, 200), vy: num(a[6], -200, 200), vz: num(a[7], -200, 200), f: a[8] | 0, hp: num(a[9], 0, 100), as: a[10] | 0, ak: num(a[11], 0, 5) | 0, dn: num(a[12], 0, 4), em: a[13] };
+    const lim = this.g.map.limit || 4000, s = { t, x: num(a[1], -lim, lim), y: num(a[2], -60, 400), z: num(a[3], -lim, lim), yaw: num(a[4], -99, 99), vx: num(a[5], -200, 200), vy: num(a[6], -200, 200), vz: num(a[7], -200, 200), f: a[8] | 0, hp: num(a[9], 0, 100), as: a[10] | 0, ak: num(a[11], 0, 5) | 0, dn: num(a[12], 0, 4), em: a[13] }; r.claim = num(a[14], 0, 100);      // a[14]: how far along they are with the rift orb
     r.buf.push(s); if (r.buf.length > 24) r.buf.shift(); r.news = s; if (!r.ready) { r.ready = true; r.pos.set(s.x, s.y, s.z); r.yaw = r.vyaw = s.yaw; r.aseq = s.as; }
   }
   event(r, e) {
@@ -106,6 +106,11 @@ export class Online {
     if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
     if (e.k !== 'mv' || !KINDS.has(e.m) || !this.on || !Array.isArray(e.p) || this.net.now() - e.at > 2500) { if (e.k === 'mv' && mine && (e.T === mine || (Array.isArray(e.L) && e.L.includes(mine)))) this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
     if ((r.lastMoveEvent || 0) >= e.i) return; r.lastMoveEvent = e.i;
+    // two people finished holding the rift orb at the same moment: the first one has it, on every screen
+    if (e.m === 'riftborn') {
+      if (!g.orbHere(e.p)) return; const M = me.move; if (M && M.kind === 'riftborn') { const a = M.sentAt || 0; if (a < e.at || (a === e.at && mine < r.id)) return; this.cancel(me); g.orbLost(r.name); this.net.info(); }
+      const X = [...this.all.values()].find((x) => x !== r && x.move && x.move.kind === 'riftborn'); if (X) { if (X.move.sentAt < e.at || (X.move.sentAt === e.at && X.id < r.id)) return; this.cancel(X); } g.orbTaken();
+    }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
     const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 40 && e.s <= 52) || (e.s >= 60 && e.s <= 72) || (e.s >= 80 && e.s <= 92)))) return;
     if (T === me) {
@@ -118,7 +123,7 @@ export class Online {
     } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
     if (r.move) this.cancel(r);
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
-    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); r.move.aim = e.A === mine ? me : this.all.get(e.A) || null; r.move.nid = e.n; r.cue = {}; r.ctx.begin(r.move);
+    const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); r.move.aim = e.A === mine ? me : this.all.get(e.A) || null; r.move.nid = e.n; r.move.sentAt = e.at; r.cue = {}; r.ctx.begin(r.move);
   }
   // one finisher on several people. Anyone who can't be in it is left out, the rest goes ahead
   feast(r, e) {

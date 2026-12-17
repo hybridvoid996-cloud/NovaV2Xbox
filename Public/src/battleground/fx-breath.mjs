@@ -167,12 +167,12 @@ export class BreathFX {
   floorLight(p, r, dur) { const o = this._on(this.pool, p, r, dur); o.m.position.y = this.fx.ground(p.x, p.z) + 0.2; }
   // swap what is behind them. Every frame. kind: 0 speed lines along dir, 1 burning sky, 2 white, 3 black, 4 purple storm, 5 red storm
   back(kind, p, r, dir = null) { const o = this.behind; this._on(o, p, r, 0.05); o.m.material.uniforms.kind.value = kind; if (dir) o.m.material.uniforms.dir.value.copy(dir).normalize(); }
-  // mode: 1 grey 2 on fire 3 red ink 4 pen lines 5 ink wash 6 red horizon 10 cross of light 11 ink splat 12 our mark 13 hot dust 14 black shapes in fire 15 red over blue. Eases to `to`; snap = right away
-  grade(mode, to = 1, rate = 9, o = {}) { const g = this.grading; if (mode && mode !== g.mode) { g.mode = mode; g.k = 0; g.seed = Math.random() * 40; } g.to = to; g.rate = rate; if (o.snap) g.k = to; if (o.p !== undefined) g.p = o.p; if (o.at) g.v.copy(o.at); if (o.seed !== undefined) g.seed = o.seed; g.hold = o.hold === undefined ? 0 : o.hold; }
+  // mode: 1 grey 2 on fire 3 red ink 4 pen lines 5 ink wash 6 red horizon 10 cross of light 11 ink splat 12 our mark 13 hot dust 14 black shapes in fire 15 red over blue 16 deep space 17 Riftbound's impact frame (o.w = where in the world it happened). Eases to `to`; snap = right away
+  grade(mode, to = 1, rate = 9, o = {}) { const g = this.grading; if (mode && mode !== g.mode) { g.mode = mode; g.k = 0; g.seed = Math.random() * 40; } g.to = to; g.rate = rate; if (o.snap) g.k = to; if (o.p !== undefined) g.p = o.p; if (o.at) g.v.copy(o.at); if (o.w) g.w = o.w.clone(); else if (mode && mode !== 17) g.w = null; if (o.seed !== undefined) g.seed = o.seed; g.hold = o.hold === undefined ? 0 : o.hold; }
   stop() { for (const l of [this.shells, this.walls, this.balls, this.comets, this.tubes, this.sparks, this.arcs, this.pillars, this.halos, this.bolts, [this.star, this.mark, this.pool, this.behind, this.heart, this.hole]]) for (const o of l) o.t = Math.min(o.t, 0.12); this.grade(0, 0, 9); if (this.slab.on) this.slab.t = Math.max(this.slab.t, this.slab.d - 1); }
 
   update(dt, cam) {
-    this.t += dt; const T = this.t;
+    this.t += dt; this.cam = cam; const T = this.t;
     const run = (o, f) => { if (!(o.t > 0)) { if (o.m.visible) o.m.visible = false; return; } o.t -= dt; const u = 1 - c01(o.t / o.d), U = o.m.material.uniforms; o.m.visible = true; U.t.value = T; U.u.value = u; f(u, U); };
     for (const o of this.shells) run(o, (u, U) => { if (o.obj) o.obj.getWorldPosition(o.m.position); o.m.scale.setScalar(o.s * (0.3 + 0.7 * out(Math.min(1, u * 1.6)))); o.m.scale.y *= 0.86; U.a.value = Math.min(1, u * 5) * Math.min(1, (1 - u) * 3); });
     for (const o of this.tubes) run(o, (u, U) => { U.a.value = o01(o) * o.live; });
@@ -198,7 +198,7 @@ export class BreathFX {
   }
   // call right after the scene is drawn
   draw(renderer, real) {
-    const g = this.grading; if (g.hold > 0 && (g.hold -= real) <= 0) g.to = 0; g.k += (g.to - g.k) * (1 - Math.exp(-real * g.rate)); if (g.to === 0 && g.k < 0.02) { g.k = 0; g.mode = 0; } if (!g.mode || g.k <= 0) return;
+    const g = this.grading; if (g.hold > 0 && (g.hold -= real) <= 0) g.to = 0; g.k += (g.to - g.k) * (1 - Math.exp(-real * g.rate)); if (g.to === 0 && g.k < 0.02) { g.k = 0; g.mode = 0; } if (!g.mode || g.k <= 0) return; if (g.w && this.cam) { const q = this.X.copy(g.w).project(this.cam), k = q.z > 1 ? -1 : 1; g.v.set(Math.min(1.1, Math.max(-0.1, 0.5 + q.x * 0.5 * k)), Math.min(1.1, Math.max(-0.1, 0.5 + q.y * 0.5 * k))); }      // the middle follows a place in the world
     this.copy(renderer); this.post.material = this.looks[g.mode]; const U = this.postU; U.mode.value = g.mode; U.k.value = g.k; U.t.value = this.t; U.sd.value = g.seed; U.p.value = g.p; U.ctr.value.copy(g.v);
     const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(this.postS, this.postC); renderer.autoClear = ac;
   }
@@ -252,6 +252,11 @@ if(mode==1){                                   // the colour drains out of every
   float w=smoothstep(.62,.2,q.y)*p,u=smoothstep(.45,1.,q.y)*p;o=mix(s,vec3(s.r*.55,s.g*.6+.12,s.b*.5+.46),w*(1.-smoothstep(.45,.8,l)));o=mix(o,vec3(1.,.74,.78),u*smoothstep(.3,.75,l)*.7);vec2 g=floor(c*26.);float b=step(.965,h(g+floor(t*8.)));o+=vec3(.75,.5,1.)*b*smoothstep(.5,.0,length(fract(c*26.)-.5))*p;
 }else if(mode==16){                            // Riftbound: the world in deep space colours, dark blue to violet, the brightest things white
   float m=clamp(l*1.1,0.,1.);o=mix(vec3(.02,.01,.08),vec3(.16,.1,.55),smoothstep(.04,.35,m));o=mix(o,vec3(.55,.3,1.),smoothstep(.3,.62,m));o=mix(o,vec3(.95,.9,1.),smoothstep(.62,.92,m));o*=1.-.55*smoothstep(.35,1.1,vg);o=mix(o,s,.12);
+}else if(mode==17){                            // Riftbound's impact frame: solid shapes, hard rays out of the place it happened. p = 0 black on white, 1 white on black, 2 blue, 3 red, 4 purple
+  vec2 w=q+(vec2(n(q*34.+sd),n(q*34.+sd+9.))-.5)*.005;float g=L(w),e=edge(w,2.4);vec2 d=(q-ctr)*vec2(asp,1.);float r=length(d),th=atan(d.y,d.x);float fig=max(smoothstep(.42,.37,g),smoothstep(.34,.5,e));
+  float ra=spk(th,58.,sd)*.62+spk(th+.7,23.,sd+3.)*.5,ray=step(1.04-ra,smoothstep(.06,.95,r)),st=step(r,.02+.15*pow(spk(th,13.,sd+7.),1.7)+.05*spk(th+.3,31.,sd));
+  vec3 D=p<.5?vec3(0.):p<1.5?vec3(1.):p<2.5?vec3(.008,.02,.1):p<3.5?vec3(.09,.0,.015):vec3(.04,.0,.11),H=p<.5?vec3(1.):p<1.5?vec3(0.):p<2.5?vec3(.16,.52,1.):p<3.5?vec3(1.,.13,.2):vec3(.62,.3,1.);
+  o=mix(H,D,fig);o=mix(o,p>1.5?vec3(1.):D,ray);o=mix(o,p<.5?vec3(0.):vec3(1.),st);
 }
 gl_FragColor=vec4(mode>=3?mix(s,o,step(.5,k)):mix(s,o,k),1.);}`;
 

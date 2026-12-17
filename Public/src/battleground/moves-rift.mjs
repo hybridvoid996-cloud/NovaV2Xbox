@@ -1,16 +1,13 @@
 // Riftbound: admin-only fighter who bends space. Blue pulls everything in, red throws everything away, and the two
 // pushed together make purple, which erases whatever it goes through. He can also blink: step through a rift and
 // come out somewhere else. Awakened (Unbound) every one of those gets far bigger.
+// This file: his four normal moves (they keep the player's own camera) and his finishers. The awakening and the awakened
+// moves are in moves-rift-awake.mjs, and what they're all built from is in rift-kit.mjs.
 // Works like moves.mjs: each step function returns true when the move is over.
-// His four normal moves keep the player's own camera. The awakening, the big awakened moves and the finisher get film shots.
-import * as THREE from '/vendor/three/three.module.min.js';
 import { c01, ease, out, lerp, seg, V, TAU, hold, fling, finish, rocked, limp } from './move-util.mjs?v=3';
-import { film, blend, REST, rnd, UP, punch, palm, wide, fistSky, load, sink, curl, heel } from './garoku-kit.mjs?v=1';
-
-export const BLUE = 0x2f86ff, ICE = 0xa8dcff, RED = 0xff2238, ROSE = 0xff9aa8, PURP = 0x9b4dff, LILAC = 0xe2ccff, WHITE = 0xffffff;
-const SB = [0x0a2a7a, BLUE, WHITE], SR = [0x5a0010, RED, WHITE], SP = [0x2a0a6a, PURP, WHITE], FIN_DMG = 26;
-// colours for the shared fire shapes (fx-breath tone) and the puffs (fx-awake): blue, crimson, purple
-const TB = -2, TR = -1, TP = 1, PB = 7, PR = 8, PP = 1, SPACE = 16;
+import { film, blend, REST, rnd, UP, punch, palm, fistSky, load, sink, curl, heel } from './garoku-kit.mjs?v=1';
+import { BLUE, ICE, RED, ROSE, PURP, LILAC, WHITE, SB, SR, SP, FIN_DMG, TB, TR, TP, TRI, tk, chest, side, around, hand, handL, can, near, inLine, spot, away, grab, caught, orb, drop, dropAll, dropRift, frames, pullFx, pop, blinkFx, smack, point, hold2, float } from './rift-kit.mjs?v=3';
+import { RIFT_AWAKE_STEP } from './moves-rift-awake.mjs?v=4';
 
 export const RIFT_MOVES = [
   { kind: 'undertow', name: 'Undertow', cd: 9, miss: 9, range: 40, free: true, full: true },
@@ -24,78 +21,6 @@ export const RIFT_AWAKE = [
   { kind: 'riftstorm', name: 'Rift Storm', cd: 13, miss: 13, range: 60, free: true, full: true },
   { kind: 'voidline', name: 'Void Line', cd: 22, miss: 22, range: 160, free: true, full: true },
 ];
-
-// ---------- little helpers ----------
-const tk = (m, n, iv) => { const i = Math.floor(m.t / iv); if (m['_' + n] === i) return false; m['_' + n] = i; return true; };
-const chest = (e, y = 2.9) => V(e.pos.x, e.pos.y + y, e.pos.z);
-const side = (f) => V(f.z, 0, -f.x);
-const around = (m, o, g) => { const f = m.f, s = side(f); return (b, y = 0, q = 0) => V(o.x + f.x * b + s.x * q, g + y, o.z + f.z * b + s.z * q); };
-const hand = (a) => { const h = V(); a.f.hand.R.getWorldPosition(h); return h; };
-const handL = (a) => { const h = V(); a.f.hand.L.getWorldPosition(h); return h; };
-// anyone he can catch: guarding doesn't help against space bending
-const can = (d, a) => d !== a && !d.ko && !d.locked;
-const near = (ctx, a, p, r) => ctx.others.filter((d) => can(d, a) && Math.hypot(d.pos.x - p.x, d.pos.z - p.z) < r && Math.abs(d.pos.y - p.y) < 14);
-const inLine = (ctx, a, p, dir, len, w) => ctx.others.filter((d) => { if (!can(d, a)) return false; const v = V(d.pos.x - p.x, 0, d.pos.z - p.z), al = v.x * dir.x + v.z * dir.z; return al > -1 && al < len && v.lengthSq() - al * al < w * w && Math.abs(d.pos.y - p.y) < 12; });
-const spot = (m, ctx, max, def) => { const p = (m.aim && Math.hypot(m.aim.pos.x - m.a0.x, m.aim.pos.z - m.a0.z) < max ? m.aim.pos : m.a0.clone().addScaledVector(m.f, def)).clone(); ctx.collide(p); p.y = ctx.ground(p.x, p.z); return p; };
-const away = (A, B) => { const d = V(B.x - A.x, 0, B.z - A.z), n = d.length(); return n > 0.01 ? d.divideScalar(n) : V(1, 0, 0); };
-// grab everyone in the list: they hang where the move puts them until it lets go (main.mjs lets go if the move is cut short)
-const grab = (m, a, list) => { m.more = m.more || []; for (const d of list) if (!m.more.includes(d) && d !== m.T) { hold(d, Math.atan2(a.pos.x - d.pos.x, a.pos.z - d.pos.z)); m.more.push(d); } };
-const caught = (m) => (m.more || []).filter((d) => d.locked);
-
-// ---------- the orbs ----------
-// A few glowing balls: a white-hot middle, a coloured edge and a slow swirl. Reused, and nothing to do when none are out.
-const ORB_FS = `uniform vec3 c;uniform float a,t;varying vec3 vN,vE,vP;
-void main(){vec3 n=normalize(vN),e=normalize(-vE);float f=1.-abs(dot(n,e));float rim=pow(f,1.6),core=pow(1.-f,2.4);
-float sw=.5+.5*sin(atan(vP.y,vP.x)*4.+vP.z*5.+t*7.);vec3 col=mix(c,vec3(1.),core*.85)+c*sw*rim*.6;float al=min(1.,rim*1.25+core*.95+.18)*a;gl_FragColor=vec4(min(col,vec3(1.))*al,al);}`;
-let ORBS = null;
-function orbs(ctx) {
-  if (ORBS && ORBS.scene === ctx.fx.scene) return ORBS;
-  const geo = new THREE.IcosahedronGeometry(1, 3), list = [];
-  for (let i = 0; i < 6; i++) {
-    const U = { c: { value: new THREE.Color() }, a: { value: 0 }, t: { value: 0 } }, o = { U, p: V(), r: 1, t0: 0, d: 1, fade: 0.25, live: false };
-    o.m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, premultipliedAlpha: true,      // covers what's behind it, so red stays red against a blue sky
-      vertexShader: 'varying vec3 vN,vE,vP;void main(){vP=position;vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: ORB_FS }));
-    o.m.visible = false; o.m.frustumCulled = false; o.m.renderOrder = 4;
-    o.m.onBeforeRender = () => { const e = (performance.now() - o.t0) / 1000; if (!o.live && e > o.d) { o.m.visible = false; return; } const k = Math.min(1, e / 0.12) * (o.live ? 1 : Math.min(1, (o.d - e) / o.fade)); U.a.value = k; U.t.value = e; o.m.position.copy(o.p); o.m.scale.setScalar(o.r * (0.6 + 0.4 * Math.min(1, e / 0.15))); };
-    ctx.fx.scene.add(o.m); list.push(o);
-  }
-  ORBS = { scene: ctx.fx.scene, list, i: 0 }; return ORBS;
-}
-// a new orb. Move it by changing o.p and o.r every frame; drop(o) lets it fade
-function orb(ctx, p, r, color) { const O = orbs(ctx), o = O.list.find((x) => !x.live && !x.m.visible) || O.list[O.i++ % O.list.length]; o.p.copy(p); o.r = r; o.t0 = performance.now(); o.d = 1e6; o.live = true; o.U.c.value.setHex(color, THREE.LinearSRGBColorSpace); o.m.visible = true; return o; }
-function drop(o, fade = 0.25) { if (!o || !o.live) return; o.live = false; o.fade = fade; o.d = (performance.now() - o.t0) / 1000 + fade; }
-const dropAll = (m) => { for (const k of ['o1', 'o2', 'o3']) { drop(m[k]); m[k] = null; } };
-
-// space being sucked into a point: streaks falling inward and a spinning ring
-function pullFx(ctx, m, p, r, color, iv = 0.03) {
-  const { awk } = ctx; if (tk(m, 'pf', awk.low ? iv * 2 : iv)) { const w = V(rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1)).normalize(), L = rnd(2, 4) * r / 6; awk.streak(p.clone().addScaledVector(w, r * rnd(0.6, 1.1)), w.clone().negate(), L, 0.14, 0.14, m._pf % 3 ? color : WHITE); }
-}
-// something blowing up in one of the three colours
-function pop(ctx, p, s, c, tone, sc) {
-  const { fx, mfx, awk, brt } = ctx, g = ctx.ground(p.x, p.z);
-  brt.ball(p, 3 * s, 0.45 + 0.12 * s, tone, 1); brt.spark(p, 2.4 * s, 0.2, sc); awk.star(p, 4 * s, 0.25, c); awk.dome(p, 3.6 * s, 0.35, c);
-  mfx.spin.wave(p, UP, 0.7, 6 * s, 0.4, c, { thick: 0.24 }); fx.burst(p, Math.round(8 * s), 22, c, 6);
-  if (p.y - g < 5 * s) { mfx.shock(V(p.x, g, p.z), 14 * s, 0.45, c); fx.big.dust(V(p.x, g, p.z), Math.round(5 * s), 2 * s, 9 * s, 3 * s); }
-  ctx.shake(0.35 + 0.3 * s); ctx.say('slam', 0.9, Math.max(0.5, 1.15 - 0.12 * s));
-}
-// stepping through space: a flash where he was and one where he comes out
-// quick = many in a row: just the afterimage, a ring and the streak, so you can still see him
-function blinkFx(ctx, a, from, to, quick) {
-  const { fx, mfx, awk, brt } = ctx; ctx.mfx.spin.ghost(a.f, 0.3, PURP, 0.8);
-  for (const p of [from, to]) { const q = V(p.x, p.y + 3, p.z); mfx.spin.wave(q, UP, 0.5, 4.5, 0.26, PURP, { thick: 0.2 }); if (quick) continue; awk.star(q, 5, 0.2, LILAC); brt.spark(q, 1.8, 0.16, SP, { kind: 1 }); fx.ring(p, 4, 0.25, PURP); }
-  const d = to.clone().sub(from), L = d.length(); if (L > 1) awk.streak(V((from.x + to.x) / 2, from.y + 3, (from.z + to.z) / 2), d.normalize(), L, 0.25, 0.16, LILAC);
-  ctx.say('dash', 0.8, 1.35);
-}
-// a hit from him: a star in the right colour and a ring
-function smack(ctx, p, dir, k, c, sc) { const { fx, mfx, brt } = ctx; brt.spark(p, 1 + 0.9 * k, 0.12 + 0.03 * k, sc, { kind: 1 }); mfx.spin.wave(p, dir, 0.5, 3 * k, 0.22, c, { thick: 0.2 }); fx.burst(p, Math.round(5 * k), 14 + 3 * k, c, 3); ctx.shake(Math.min(1.1, 0.15 * k)); ctx.hitstop(Math.min(0.1, 0.025 * k)); ctx.say(k > 1.7 ? 'heavy' : 'hit', Math.min(1, 0.55 + 0.25 * k), rnd(0.9, 1.1)); }
-
-// ---------- his poses ----------
-// one hand out, two fingers up: pointing at a spot
-const point = (s = 1, k = 1) => (P) => { const J = s > 0 ? P.armL : P.armR, K = s > 0 ? P.armR : P.armL; P.bob = -0.25 * k; P.torso.y = -0.35 * s * k; P.head.y = 0.25 * s * k; J.x = -1.55 * k; J.z = -0.1 * s * k; J.b = 0.05; K.x = 0.2 * k; K.z = 0.25 * (s > 0 ? -1 : 1) * k; K.b = 0.4 * k; P.legL.x = -0.3 * k; P.legR.x = 0.3 * k; };
-// both hands out to the sides, one orb in each
-const hold2 = (k = 1, up = 0) => (P) => { P.bob = -0.4 * k; P.torso.x = -0.1 * k; P.head.x = -0.15 * k; P.armL.x = P.armR.x = (-0.9 - up) * k; P.armL.z = 0.75 * k; P.armR.z = -0.75 * k; P.armL.b = P.armR.b = 0.35 * k; P.legL.x = -0.4 * k; P.legR.x = 0.35 * k; P.legL.z = 0.2 * k; P.legR.z = -0.2 * k; };
-// floating, arms open, head back
-const float = (k = 1) => (P) => { P.bob = 0.2 * k; P.torso.x = -0.25 * k; P.head.x = -0.35 * k; P.armL.x = P.armR.x = 0.15 * k; P.armL.z = 1.05 * k; P.armR.z = -1.05 * k; P.armL.b = P.armR.b = 0.3 * k; P.legL.x = 0.15 * k; P.legR.x = -0.25 * k; P.legR.b = 0.5 * k; P.legL.b = 0.2 * k; };
 
 // ================= 1: Undertow (blue) =================
 // He points at a spot, a blue orb opens there and drags everyone near it in, crushing them together, then it pops.
@@ -201,185 +126,6 @@ function stepErase(m, a, dt, ctx, once) {
   }
   if (once('end')) { const p = mid.clone().addScaledVector(f, L); drop(m.o3, 0.1); pop(ctx, p, 2.2, PURP, TP, SP); }
   a.override = blend(palm(1), REST, ease(seg(t, TF, TE)));
-  if (t < TE) return false;
-  finish(a, m); return true;
-}
-
-// ================= awakening: Unbound =================
-// Close on his eyes lighting up. He lifts off the ground with a blue orb circling one hand and a red one the other,
-// faster and faster, the world going dark. Black and white: the two meet over his head. A purple orb the size of a
-// house drags in everyone around him, holds them there, then goes off and throws them all over the horizon.
-function stepUnbind(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, brt } = ctx, t = m.t, A = a.pos, f = m.f, sd = m.side || 1, g = m.g, at = around(m, m.a0, g), low = awk.low;
-  const T1 = 1.3, T2 = 3.1, T3 = 3.7, T4 = 6.0, T5 = 7.6, TE = 9.0, LIFT = 4, R = 70;
-  A.copy(m.a0); a.yaw = m.yaw; a.spinX = 0; a.grounded = false;
-  const lift = g + LIFT * ease(seg(t, T1, T2)) * (1 - ease(seg(t, T5, TE - 0.3))); A.y = lift;
-  m.aura = t < T1 ? 1.2 : t < T3 ? 1.8 : t < T5 ? 2.6 : 1.4;
-  const top = V(A.x, A.y + 11, A.z);
-  if (once('in')) { ctx.hud(false); ctx.say('charge', 0.8, 0.45); fx.ring(A, 10, 0.5, PURP); for (const d of near(ctx, a, A, 20)) fling(a, d, away(A, d.pos), 36, 14, 1.4, ctx); }
-  if (t < T1) {                               // his eyes
-    const u = seg(t, 0, T1); a.override = blend(REST, hold2(0.4), ease(u)); ctx.dim(0.4 * u);
-    film(ctx, m, 'eyes', at(lerp(4.2, 3.2, ease(u)), 4.4, 0.6 * sd), at(0, 4.4), lerp(40, 30, u), 0, 0); return false;
-  }
-  if (t < T2) {                               // rising, orbs circling his hands
-    const u = seg(t, T1, T2), w = t * lerp(4, 16, u);
-    if (once('orbs')) { m.o1 = orb(ctx, handL(a), 0.4, BLUE); m.o2 = orb(ctx, hand(a), 0.4, RED); ctx.say('dash', 0.9, 0.5); mfx.shock(V(A.x, g, A.z), 30, 0.6, LILAC); fx.big.dust(V(A.x, g, A.z), 10, 3, 14, 3); }
-    a.override = blend(hold2(0.4), hold2(1, 0.5), ease(c01(u * 2)));
-    const hl = handL(a), hr = hand(a); m.o1.p.copy(hl).add(V(Math.cos(w) * 0.9, Math.sin(w * 1.3) * 0.5, Math.sin(w) * 0.9)); m.o2.p.copy(hr).add(V(Math.cos(-w) * 0.9, Math.sin(w * 1.1) * 0.5, Math.sin(-w) * 0.9)); m.o1.r = m.o2.r = 0.4 + 0.8 * u;
-    ctx.dim(0.4 + 0.25 * u); ctx.shake(0.1 + 0.3 * u); pullFx(ctx, m, V(A.x, A.y + 3, A.z), 10, u > 0.5 ? PURP : BLUE, 0.025);
-    if (tk(m, 'rk', low ? 0.2 : 0.1)) awk.rocks(V(A.x + rnd(-10, 10), g, A.z + rnd(-10, 10)), 2, 8, 0.3);
-    const cw = m.yaw + sd * (1.2 - 2.2 * ease(u)); film(ctx, m, 'rise', V(A.x + Math.sin(cw) * 11, g + lerp(2, 6, u), A.z + Math.cos(cw) * 11), V(A.x, A.y + 3, A.z), 58, 0, 0.04 * sd); return false;
-  }
-  if (t < T3) {                               // black and white: the orbs meet over his head
-    const u = ease(seg(t, T2, T3));
-    if (once('bw')) { ctx.grade(4, 1, 60, { snap: true, p: 0 }); ctx.say('land', 1, 0.4); ctx.hitstop(0.1); }
-    a.override = blend(hold2(1, 0.5), fistSky(1), u); m.o1.p.lerpVectors(handL(a), top, u); m.o2.p.lerpVectors(hand(a), top, u);
-    film(ctx, m, 'meet', at(4.5, 2.4, 5 * sd), V(A.x, A.y + 6, A.z), 66, 0, -0.05 * sd); return false;
-  }
-  if (once('purple')) {
-    ctx.grade(SPACE, 1, 60, { snap: true }); ctx.awake(); dropAll(m); m.o3 = orb(ctx, top, 3, PURP); ctx.impact(); ctx.flash(0.8); ctx.hitstop(0.14); ctx.shake(2); ctx.slowmo(0.6, 0.3); ctx.dim(0.5);
-    awk.star(top, 16, 0.4, LILAC); brt.spark(top, 6, 0.25, SP); mfx.shock(V(A.x, g, A.z), 60, 0.8, PURP); awk.rays(top, 0.7, PURP); ctx.say('heavy', 1, 0.5); ctx.say('slam', 1, 0.5);
-  }
-  if (t < T4) {                               // the pull
-    const u = seg(t, T3, T4); m.o3.p.copy(top); m.o3.r = lerp(3, 10, out(u)) + 0.4 * Math.sin(t * 20);
-    grab(m, a, near(ctx, a, A, R));
-    for (const d of caught(m)) { const v = V(top.x - d.pos.x, 0, top.z - d.pos.z), r = v.length(), k = 1 - Math.exp(-dt * (1.2 + 3 * u)); if (r > 6) { d.pos.x += v.x * k; d.pos.z += v.z * k; } d.pos.y += (top.y - 6 - d.pos.y) * k * 0.6; d.override = rocked(Math.floor(t * 10), 1.3); }
-    if (tk(m, 'ph', 0.25)) for (const d of caught(m)) { ctx.hit(d, 2, false, a); smack(ctx, chest(d), away(d.pos, top), 1.2, LILAC, SP); }
-    pullFx(ctx, m, top, 30, PURP, 0.015); if (tk(m, 'wh', 0.5)) awk.wheel(top, 16, 0.6, PURP, 0.15, 2);
-    if (tk(m, 'fl', low ? 0.14 : 0.07)) { const w = rnd(0, TAU), r = rnd(10, 40); awk.rocks(V(A.x + Math.cos(w) * r, g, A.z + Math.sin(w) * r), 2, 6, 0.3); }
-    ctx.back(3, top, 400);
-    if (u < 0.5) film(ctx, m, 'pull', at(-22, 6, 16 * sd), V(A.x, A.y + 8, A.z), 66, 0, 0.03 * sd);
-    else film(ctx, m, 'high', at(-34, 30, 20 * sd), V(A.x, A.y + 4, A.z), 64, 0.6, 0.04 * sd);
-    return false;
-  }
-  if (once('blow')) {
-    drop(m.o3, 0.15); ctx.impact(); ctx.flash(1); ctx.hitstop(0.18); ctx.shake(2.6); ctx.grade(SPACE, 1, 60, { snap: true }); ctx.dim(0);
-    for (const r of [24, 46, 80]) mfx.shock(V(A.x, g, A.z), r, 0.7 + r / 120, r > 40 ? LILAC : PURP); awk.dome(top, 30, 0.8, PURP); awk.dome(top, 18, 0.5, LILAC); awk.star(top, 26, 0.5, WHITE);
-    brt.ball(top, 14, 0.9, TP, 1.4); brt.spark(top, 9, 0.3, SP); mfx.blast(V(A.x, g, A.z), 40, PURP); fx.cracks(V(A.x, g, A.z), 2.2); awk.rocks(V(A.x, g, A.z), 14, 30, 0.7); ctx.slam(V(A.x, 0, A.z), 14, 2, true);
-    ctx.say('slam', 1, 0.4); ctx.say('heavy', 1, 0.5); ctx.say('dash', 1, 0.4);
-    for (const d of caught(m)) { ctx.hit(d, 26, true, a); fling(a, d, away(A, d.pos), 95, 40, 2.6, ctx); } m.more = [];
-  }
-  if (t > T5 && once('ungrade')) ctx.grade(SPACE, 0, 2.5);
-  if (t < T5) { const u = seg(t, T4, T5); a.override = wide(1.15); film(ctx, m, 'boom', at(-48, lerp(18, 26, u), 30 * sd), V(A.x, A.y + 6, A.z), 70, 0, 0.03 * sd); return false; }
-  a.override = blend(wide(1.15), REST, ease(seg(t, T5, TE - 0.3)));
-  if (t < TE - 0.15) { const u = seg(t, T5, TE); film(ctx, m, 'look', at(lerp(5.5, 4.8, u), lerp(3.2, 3.6, u), 2.6 * sd), V(A.x, A.y + 3.6, A.z), 46, 0, -0.03 * sd); }
-  else { if (once('back')) ctx.hud(true); ctx.cine(null); }
-  if (t < TE) return false;
-  a.grounded = true; A.y = g; finish(a, m); return true;
-}
-
-// ================= awakened 1: Singularity (blue) =================
-// A blue orb the size of a car. Everyone in a huge circle is pulled into it and crushed, then it caves in on itself.
-function stepWell(m, a, dt, ctx, once) {
-  const { awk, mfx } = ctx, t = m.t, A = a.pos, T0 = 0.35, TC = 2.6, TE = 3.2, R = 42, CH = 6;
-  if (!m.P) { m.P = spot(m, ctx, 70, 22); m.P.y += CH; }
-  A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.override = blend(REST, point(1, 1.1), ease(seg(t, 0, 0.2)));
-  if (t < T0) { if (once('in')) { ctx.say('charge', 0.9, 0.9); ctx.dim(0.35); } return false; }
-  if (once('open')) { m.o1 = orb(ctx, m.P, 1, BLUE); mfx.shock(V(m.P.x, ctx.ground(m.P.x, m.P.z), m.P.z), 50, 0.8, ICE); ctx.say('dash', 1, 0.4); ctx.shake(0.8); awk.rays(m.P, TC - T0, BLUE); }
-  if (t < TC) {
-    const u = seg(t, T0, TC); m.o1.r = lerp(1, 6, out(c01(u * 2))) + 0.25 * Math.sin(t * 24);
-    grab(m, a, near(ctx, a, m.P, R));
-    for (const d of caught(m)) { const v = V(m.P.x - d.pos.x, 0, m.P.z - d.pos.z), k = 1 - Math.exp(-dt * 3.5); d.pos.x += v.x * k; d.pos.z += v.z * k; d.pos.y += (m.P.y - 1 - d.pos.y) * k; d.override = rocked(Math.floor(t * 14), 1.4); }
-    if (tk(m, 'ch', 0.15)) for (const d of caught(m)) { ctx.hit(d, 2, false, a); smack(ctx, chest(d, 2.4), away(d.pos, m.P), 1.1, ICE, SB); }
-    pullFx(ctx, m, m.P, 22, BLUE, 0.012); if (tk(m, 'wh', 0.4)) awk.wheel(m.P, 14, 0.5, BLUE, 0.16, 3);
-    if (tk(m, 'dr', awk.low ? 0.2 : 0.1)) { const w = rnd(0, TAU), r = rnd(8, R); ctx.fx.big.dust(V(m.P.x + Math.cos(w) * r, ctx.ground(m.P.x, m.P.z), m.P.z + Math.sin(w) * r), 2, 1.5, 6, 2); }
-    return false;
-  }
-  if (once('pop')) { drop(m.o1, 0.12); pop(ctx, m.P, 3.2, BLUE, TB, SB); awk.dome(m.P, 16, 0.6, ICE); ctx.flash(0.5); ctx.impact(); ctx.dim(0); for (const d of caught(m)) { ctx.hit(d, 18, true, a); fling(a, d, V(rnd(-0.3, 0.3), 1, rnd(-0.3, 0.3)).normalize(), 20, 55, 2.4, ctx); } m.more = []; }
-  if (t < TE) return false;
-  finish(a, m); return true;
-}
-
-// ================= awakened 2: Crimson Recoil (red) =================
-// Three red shots one after another at whoever's closest, each one a blast, then one big one with both hands.
-function stepRecoil(m, a, dt, ctx, once) {
-  const t = m.t, A = a.pos, f = m.f, SHOTS = [0.25, 0.55, 0.85], BIG = 1.45, TE = 2.4, SPD = 110;
-  A.copy(m.a0); A.y = ctx.ground(A.x, A.z); m.shots = m.shots || [];
-  for (let i = 0; i < SHOTS.length; i++) if (t > SHOTS[i] && once('s' + i)) {
-    const h = hand(a), tg = ctx.others.filter((d) => can(d, a) && Math.hypot(d.pos.x - A.x, d.pos.z - A.z) < 80).sort((x, y) => Math.hypot(x.pos.x - A.x, x.pos.z - A.z) - Math.hypot(y.pos.x - A.x, y.pos.z - A.z))[i % 2] || m.aim;
-    const dir = tg ? chest(tg, 2.5).sub(h).normalize() : f.clone(); m.shots.push({ p: h, dir, d: 0, o: orb(ctx, h, 0.9, RED), big: false }); ctx.say('swingBig', 0.9, 1.3); ctx.shake(0.4);
-  }
-  if (t > BIG && once('big')) { const h = V(A.x, A.y + 3, A.z).addScaledVector(f, 2); m.shots.push({ p: h, dir: f.clone(), d: 0, o: orb(ctx, h, 2.4, RED), big: true }); ctx.say('dash', 1, 0.5); ctx.flash(0.2); ctx.mfx.shock(A, 20, 0.4, RED); }
-  a.override = t < BIG - 0.2 ? punch(1) : blend(punch(1), palm(1.05), ease(seg(t, BIG - 0.2, BIG)));
-  for (const S of m.shots) {
-    if (S.done) continue; S.d += SPD * dt; const p = S.p.clone().addScaledVector(S.dir, S.d); S.o.p.copy(p); ctx.brt.comet(p, S.dir, S.big ? 3 : 1.3, 1.4, 1, TR);
-    const hit = ctx.others.find((d) => can(d, a) && chest(d, 2.5).distanceTo(p) < (S.big ? 6 : 3.5)), end = S.d > (S.big ? 90 : 80) || p.y < ctx.ground(p.x, p.z);
-    if (hit || end) {
-      S.done = true; drop(S.o, 0.1); pop(ctx, p, S.big ? 3 : 1.6, RED, TR, SR); if (S.big) { ctx.impact(); ctx.flash(0.4); }
-      for (const d of near(ctx, a, p, S.big ? 16 : 8)) { ctx.hit(d, S.big ? 22 : 10, true, a); fling(a, d, away(p, d.pos).add(S.dir).normalize(), S.big ? 100 : 55, S.big ? 30 : 20, 2.2, ctx); }
-    }
-  }
-  if (t < TE && !(t > BIG + 0.2 && m.shots.every((S) => S.done))) return false;
-  for (const S of m.shots) drop(S.o); finish(a, m); return true;
-}
-
-// ================= awakened 3: Rift Storm =================
-// He blinks from one person to the next, hitting each of them, faster than the camera can follow, then he's above
-// all of them and everyone he touched gets slammed into the floor at once.
-function stepStorm(m, a, dt, ctx, once) {
-  const t = m.t, A = a.pos, f = m.f, sd = m.side || 1, IV = 0.16, N = 8, TS = IV * N + 0.1, TE = TS + 1.1;
-  if (!m.list) { m.list = ctx.others.filter((d) => can(d, a) && Math.hypot(d.pos.x - A.x, d.pos.z - A.z) < 60).slice(0, 6); m.hitN = new Set(); if (once('in')) ctx.hud(false); }
-  const L = m.list;
-  if (t < TS) {
-    const n = Math.floor(t / IV);
-    if (n !== m.n) {
-      m.n = n; const T = L.length ? L[n % L.length] : null, from = A.clone();
-      if (T) { if (!T.locked) { grab(m, a, [T]); } const w = n * 2.1, to = V(T.pos.x + Math.sin(w) * 2.8, ctx.ground(T.pos.x, T.pos.z), T.pos.z + Math.cos(w) * 2.8); blinkFx(ctx, a, from, to, true); A.copy(to); a.yaw = Math.atan2(T.pos.x - A.x, T.pos.z - A.z); ctx.hit(T, 5, false, a); smack(ctx, chest(T), away(A, T.pos), 1.6, n % 2 ? PURP : LILAC, SP); ctx.mfx.slash(chest(T), a.yaw, 5, rnd(-1.2, 1.2), 0.18, n % 3 ? PURP : WHITE); m.hitN.add(T); T.pos.y = Math.max(T.pos.y, ctx.ground(T.pos.x, T.pos.z)) + 0.6; T.override = rocked(n, 1.4); }
-      else { const to = m.a0.clone().addScaledVector(V(Math.sin(n * 2.4), 0, Math.cos(n * 2.4)), 12); to.y = ctx.ground(to.x, to.z); blinkFx(ctx, a, from, to); A.copy(to); }
-    }
-    a.override = n % 2 ? punch(1) : heel(1, 0.6);
-    const c = m.a0; film(ctx, m, 'storm', V(c.x - f.x * 13 + side(f).x * 9 * sd, c.y + 7, c.z - f.z * 13 + side(f).z * 9 * sd), V(A.x, A.y + 2.5, A.z), 60, 0.12, 0.03 * sd);
-    return false;
-  }
-  const hits = [...m.hitN], mid = hits.length ? hits.reduce((s, d) => s.add(d.pos), V()).divideScalar(hits.length) : A.clone();
-  if (once('above')) { const to = V(mid.x, mid.y + 14, mid.z); blinkFx(ctx, a, A.clone(), to); A.copy(to); a.grounded = false; ctx.say('charge', 1, 0.7); ctx.dim(0.4); }
-  if (t < TS + 0.4) { A.set(mid.x, mid.y + 14, mid.z); a.override = blend(REST, fistSky(1), ease(seg(t, TS, TS + 0.3))); for (const d of hits) if (d.locked) d.override = rocked(1, 1.4); film(ctx, m, 'up', V(mid.x - f.x * 18, mid.y + 6, mid.z - f.z * 18), V(A.x, A.y, A.z), 58); return false; }
-  if (once('slam')) { ctx.impact(); ctx.flash(0.5); ctx.shake(1.6); ctx.dim(0); ctx.grade(4, 1, 60, { snap: true, p: 1 }); pop(ctx, V(mid.x, ctx.ground(mid.x, mid.z) + 1, mid.z), 2.6, PURP, TP, SP); ctx.fx.cracks(V(mid.x, ctx.ground(mid.x, mid.z), mid.z), 1.6); for (const d of hits) { ctx.hit(d, 12, true, a); fling(a, d, V(0, -1, 0), 0, -60, 2.4, ctx); } m.more = []; }
-  if (t > TS + 0.55 && once('ungrade')) ctx.grade(4, 0, 30);
-  const w = seg(t, TS + 0.4, TS + 0.7); A.y = lerp(mid.y + 14, ctx.ground(A.x, A.z), w * w); a.override = blend(fistSky(1), REST, w);
-  if (t < TE - 0.1) film(ctx, m, 'slam', V(mid.x - f.x * 24 + side(f).x * 10 * sd, mid.y + 10, mid.z - f.z * 24 + side(f).z * 10 * sd), V(mid.x, mid.y + 3, mid.z), 62);
-  else { if (once('back')) ctx.hud(true); ctx.cine(null); }
-  if (t < TE) return false;
-  a.grounded = true; A.y = ctx.ground(A.x, A.z); finish(a, m); return true;
-}
-
-// ================= awakened 4: Void Line (purple) =================
-// Close on his hands: blue and red. Black and white as they meet. Then a purple orb as big as a building goes out
-// across the whole arena, tearing a trench in the floor, and everyone anywhere near its path is erased.
-function stepVoid(m, a, dt, ctx, once) {
-  const { fx, mfx, awk, brt } = ctx, t = m.t, A = a.pos, f = m.f, s = side(f), sd = m.side || 1, g = m.g, at = around(m, m.a0, g);
-  const T1 = 1.1, T2 = 1.6, T3 = 2.0, TF = 4.2, TE = 5.4, L = 170, W = 13, RO = 7;
-  A.copy(m.a0); A.y = g; a.yaw = m.yaw;
-  if (once('in')) { ctx.hud(false); m.o1 = orb(ctx, handL(a), 0.4, BLUE); m.o2 = orb(ctx, hand(a), 0.4, RED); ctx.say('charge', 1, 0.6); ctx.dim(0.5); m.got = new Set(); }
-  if (t < T1) {
-    const u = seg(t, 0, T1); a.override = blend(REST, hold2(1, 0.3), ease(c01(u * 2))); m.o1.p.copy(handL(a)); m.o2.p.copy(hand(a)); m.o1.r = m.o2.r = 0.4 + 1 * u;
-    pullFx(ctx, m, handL(a), 4, BLUE, 0.03); ctx.shake(0.15 * u);
-    film(ctx, m, 'hands', at(4.5, 3.4, 3.5 * sd), at(0.6, 3.2), 50, 0, 0.03 * sd); return false;
-  }
-  const mid = at(3, 3.6);
-  if (t < T2) {
-    const u = ease(seg(t, T1, T2)); if (once('bw')) { ctx.grade(4, 1, 60, { snap: true, p: 1 }); ctx.say('land', 1, 0.4); ctx.hitstop(0.08); }
-    a.override = blend(hold2(1, 0.3), palm(1.1), u); m.o1.p.lerpVectors(handL(a), mid, u); m.o2.p.lerpVectors(hand(a), mid, u);
-    film(ctx, m, 'meet', at(3, 3.4, 6 * sd), mid, 44, 0, 0); return false;
-  }
-  if (once('purple')) { ctx.grade(4, 0, 60, { snap: true }); dropAll(m); m.o3 = orb(ctx, mid, 3, PURP); ctx.flash(0.6); ctx.impact(); ctx.shake(1.4); ctx.say('heavy', 1, 0.5); awk.star(mid, 12, 0.35, LILAC); brt.spark(mid, 5, 0.22, SP); mfx.shock(V(A.x, g, A.z), 34, 0.6, PURP); }
-  a.override = palm(1.1);
-  if (t < T3) { m.o3.p.copy(mid); m.o3.r = lerp(3, RO, out(seg(t, T2, T3))); film(ctx, m, 'grow', at(-9, 4.5, 6 * sd), mid, 60); return false; }
-  if (once('go')) { ctx.say('dash', 1, 0.4); ctx.say('slam', 1, 0.5); ctx.grade(SPACE, 1, 40, { snap: true }); ctx.dim(0.2); }
-  if (t < TF) {
-    const u = seg(t, T3, TF), d = L * ease(u), p = mid.clone().addScaledVector(f, d); p.y = g + RO * 0.6; m.o3.p.copy(p); m.o3.r = RO + 0.5 * Math.sin(t * 22);
-    brt.tunnel(mid, p, RO * 0.6, 1 - seg(u, 0.85, 1), TP, 0.4, 1.4);
-    if (tk(m, 'tr', awk.low ? 0.08 : 0.04)) { const q = V(p.x + s.x * rnd(-RO, RO), g, p.z + s.z * rnd(-RO, RO)); fx.cracks(q, 1); awk.rocks(q, 3, 18, 0.6); fx.big.dust(q, 3, 2, 10, 3); }
-    if (tk(m, 'sk', awk.low ? 0.1 : 0.05)) awk.streak(p.clone().addScaledVector(s, rnd(-RO * 1.4, RO * 1.4)).add(V(0, rnd(-3, 4), 0)), f, 10, 0.4, 0.25, m._sk % 2 ? PURP : LILAC);
-    for (const v of inLine(ctx, a, V(A.x, g, A.z), f, d + RO, W)) if (!m.got.has(v)) { m.got.add(v); ctx.hit(v, 48, true, a); smack(ctx, chest(v), f, 3, PURP, SP); fling(a, v, V(f.x, 0.4, f.z).normalize(), 110, 45, 2.8, ctx); }
-    if (u < 0.35) film(ctx, m, 'behind', at(-14, 7, 5 * sd), p, 66, 0.3);
-    else film(ctx, m, 'side', V(p.x + s.x * 40 * sd - f.x * 14, g + 14, p.z + s.z * 40 * sd - f.z * 14), p, 64, 0.4);
-    return false;
-  }
-  if (once('end')) { const p = mid.clone().addScaledVector(f, L); p.y = g + 4; drop(m.o3, 0.15); pop(ctx, p, 5, PURP, TP, SP); awk.dome(p, 26, 0.7, PURP); ctx.flash(0.6); ctx.grade(SPACE, 0, 2.5); ctx.dim(0); }
-  a.override = blend(palm(1.1), REST, ease(seg(t, TF, TE - 0.3)));
-  if (t < TE - 0.15) film(ctx, m, 'trench', at(-8, 5.5, 4 * sd), at(60, 2), 62, 0.4, -0.02 * sd);
-  else { if (once('back')) ctx.hud(true); ctx.cine(null); }
   if (t < TE) return false;
   finish(a, m); return true;
 }
@@ -516,7 +262,5 @@ function finErased(m, a, dt, ctx, once) {
   finish(a, m); return true;
 }
 
-// if a move is cut short, put its orbs away
-export function dropRift(m) { if (m) dropAll(m); if (m && m.shots) for (const S of m.shots) drop(S.o); }
-
-export const RIFT_STEP = { undertow: stepUndertow, rebound: stepRebound, blink: stepBlink, erase: stepErase, unbind: stepUnbind, well: stepWell, recoil: stepRecoil, riftstorm: stepStorm, voidline: stepVoid };
+export const RIFT_STEP = { undertow: stepUndertow, rebound: stepRebound, blink: stepBlink, erase: stepErase, ...RIFT_AWAKE_STEP };
+export { dropRift };
