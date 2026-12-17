@@ -39,6 +39,31 @@ export function watchRoom(room,cb){let stop=()=>{},dead=false,tick=0,last=null;
   tick=setInterval(()=>{if(last)cb(countHere(last,now()))},10000);stop=()=>{u();clearInterval(tick)}}).catch(()=>cb(null));
  return ()=>{dead=true;stop()}}
 
+// Read only presence and the display names of currently active players.
+export function watchRoomPlayers(room,notify){
+ let stopped=false,release=()=>{};
+ fire().then(({fb,db,now})=>{
+   if(stopped)return;
+   let here={},failed=false;
+   const members=new Map();
+   const refresh=()=>{
+     if(failed||stopped)return;
+     const ids=Object.keys(here).filter(id=>now()-Number(here[id])<ALIVE_MS);
+     for(const [id,m] of members)if(!ids.includes(id)){m.stop();members.delete(id)}
+     const emit=()=>{if(!stopped&&!failed)notify(Array.from(members.values(),m=>m.name))};
+     for(const id of ids)if(!members.has(id)){
+       const m={name:'Player',stop:()=>{}};members.set(id,m);
+       m.stop=fb.onValue(fb.ref(db,ROOT+'/'+room+'/players/'+id+'/name'),s=>{m.name=String(s.val()||'Player').slice(0,40);emit()},()=>{});
+     }
+     emit();
+   };
+   const off=fb.onValue(fb.ref(db,ROOT+'/'+room+'/here'),s=>{here=s.val()||{};refresh()},()=>{failed=true;notify(null)});
+   const timer=setInterval(refresh,10000);
+   release=()=>{off();clearInterval(timer);for(const m of members.values())m.stop()};
+ }).catch(()=>{if(!stopped)notify(null)});
+ return ()=>{stopped=true;release()};
+}
+
 // Make a private game. Returns its code.
 export async function hostPrivate(){const {auth,db,fb,now}=await fire();if(!signedIn(auth))throw Error('Sign in to Nova to host a game.');
  for(let i=0;i<8;i++){const code=Array.from({length:5},()=>ALPHA[Math.random()*ALPHA.length|0]).join('');if(code===PUBLIC_ROOM)continue;

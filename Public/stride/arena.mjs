@@ -87,6 +87,7 @@ function badge(id){
 }
 export function match(game,scene,runner,builds,practice,wardrobe,field){
  const fps=badge('frameRate'),room=game.room;
+ const count=badge('royalePlayerCount');count.textContent='1 player';
  if(!room)return {fps,yaw:0,tick(){}};
  const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
  const base=path+'/rounds/'+session;
@@ -239,6 +240,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
  const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');
+ const size=remote.size+1,label=size+' player'+(size===1?'':'s');if(count.textContent!==label)count.textContent=label;
  if(hud.textContent!==text)hud.textContent=text
  }}
 }

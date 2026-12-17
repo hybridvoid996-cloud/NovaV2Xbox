@@ -43,3 +43,7 @@
 #hall .pal button:disabled{opacity:.6}
 #hall #party{top:64%}
 @media(max-height:580px){#hall #party{top:73%}.season{font-size:12px}}
+
+#hall .modeCard{border-radius:8px;transform:none;padding:.8em 1em;border:1px solid #ffffff50;box-shadow:inset 4px 0 #ffffff90;text-wrap:pretty}
+#hall .modeRoster{margin-top:.7em;padding-top:.55em;border-top:1px solid #ffffff40;white-space:pre-line;text-transform:none;font:600 .5em/1.6 system-ui;color:white}
+#royalePlayerCount{position:fixed;top:3.4rem;left:1rem;z-index:3;pointer-events:none;color:#fff;background:#101e36dc;border-left:3px solid #67e8b5;border-radius:4px;padding:.35rem .7rem;font:700 13px system-ui}

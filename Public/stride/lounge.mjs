@@ -73,8 +73,10 @@ export function lounge(dialog){
  }
  }
  function alertUser(text){clearTimeout(msgTimer);notice.textContent=text;msgTimer=setTimeout(()=>notice.textContent='',5500)}
- function close(){screen='';drawer.hidden=true}
- function panel(title){
+ let rosterStops=[];
+ function stopRosters(){for(const stop of rosterStops)stop();rosterStops=[]}
+ function close(){stopRosters();screen='';drawer.hidden=true}
+ function panel(title){stopRosters();
  screen=title;drawer.hidden=false;drawer.replaceChildren(button('×',close),el('h2',title))
  }
  function setMode(id){
@@ -156,7 +158,22 @@ export function lounge(dialog){
  panel('Choose mode');
  for(const [id,[title,desc]] of Object.entries(modes)){
  const b=button(title,async()=>{setMode(id);close();if(leader)await db.set('parties/'+db.uid+'/mode',id)});
- b.className='modeCard '+id;b.append(el('small',desc));drawer.append(b)
+ b.className='modeCard '+id;b.append(el('small',desc));drawer.append(b);
+ if(id==='grass')continue;
+ const info=el('div','Checking public rooms…');info.className='modeRoster';b.append(info);
+ import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
+   if(!b.isConnected||drawer.hidden)return;
+   const rooms=new Map(),cap=id==='duel'?2:8;
+   for(let n=0;n<12;n++){
+     const code=(id==='duel'?'RD0':'RP0')+String(n).padStart(2,'0');
+     rosterStops.push(watchRoomPlayers(code,players=>{
+       rooms.set(n,players);
+       const rows=[...rooms].filter(([,p])=>p?.length).sort(([a],[b])=>a-b);
+       info.textContent=rows.length?rows.map(([i,p])=>'Room '+(i+1)+'  ·  '+p.length+'/'+cap+'  ·  '+p.join(', ')).join('\n'):
+         rooms.size<12?'Checking public rooms…':[...rooms.values()].includes(null)?'Room list unavailable':'0 playing  ·  Start a room';
+     }));
+   }
+ }).catch(()=>{info.textContent='Room list unavailable'});
  }
  };
  $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','50 V-Bucks + 100 XP per elimination • 1,000 XP per level'))};
