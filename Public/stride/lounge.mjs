@@ -82,7 +82,13 @@ export function lounge(dialog){
  function setMode(id){
  mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'PARTY MATCH':id==='grass'?'PRIVATE':'PUBLIC';
  }
+ function partyNames(){
+ const names=[game.name||'You'];
+ if(peer)names.push(friendNames[peer]||'Friend');
+ return names;
+ }
  function party(){
+ $('partyRoster').textContent=partyNames().join('  •  ')+(waiting?'  ·  Invited '+(friendNames[waiting]||'friend'):'');
  $('party').textContent=peer?('● '+(friendNames[peer]||'Friend')+' · Leave party'):'＋ Invite friend';
  ready.disabled=busy||!!peer&&!leader;
  ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':waiting&&mode==='duel'?'Free build while waiting':'Ready';
@@ -108,6 +114,10 @@ export function lounge(dialog){
  }
  function friends(){
  panel('Nova friends');
+ const team=el('section','');team.className='socialParty';
+ team.append(el('small','YOUR PARTY'),el('strong',partyNames().join('  •  ')));drawer.append(team);
+ const sections=new Map();
+ const section=title=>{if(!sections.has(title)){const group=el('section','');group.className='socialGroup';group.append(el('h3',title));drawer.append(group);sections.set(title,group)}return sections.get(title)};
  if(!db){drawer.append(el('p','Sign in to Nova to invite friends.'));return}
  if(!friendsReady){drawer.append(el("p","Loading friends…"));return}
  if(!Object.keys(friendNames).length)drawer.append(el('p','No Nova friends found.'));
@@ -134,20 +144,22 @@ export function lounge(dialog){
  }),button('Decline',()=>db.set('invites/'+db.uid+'/'+id,null)))
  }else if(!peer){
  const b=button(waiting===id?'Sent':'Invite',async()=>{
+ if(waiting||peer)return;
+ waiting=id;party();b.disabled=true;
  try{
  await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode});
- waiting=id;watchParty(db.uid,id);
+ watchParty(db.uid,id);
  const unsubscribe=db.watch('invites/'+id+'/'+db.uid,v=>{
  if(!v.at)unsubscribe();
  if(!v.at&&waiting===id&&!peer)db.get('parties/'+db.uid).then(p=>{
  if(!p&&waiting===id){waiting='';alertUser('Invitation declined');if(screen==='Nova friends')friends()}
  }).catch(()=>{})
  },()=>{});
- alertUser('Invite sent to '+name);friends()
- }catch{alertUser('Could not send invite')}
+ alertUser('Invite sent to '+name);if(screen==='Nova friends')friends()
+ }catch{if(waiting===id)waiting='';party();if(screen==='Nova friends')friends();alertUser('Could not send invite')}
  });b.disabled=!!waiting;row.append(b)
  }
- drawer.append(row)
+ section(invite&&invite.at>db.now()-120000?"Invitations":peer===id?"Party members":"Nova friends").append(row)
  }
  if(waiting)drawer.append(button('Cancel invite',async()=>{await db.set('invites/'+waiting+'/'+db.uid,null);disband();friends()}))
  }
@@ -185,7 +197,7 @@ export function lounge(dialog){
  db=link;const uid=db.uid;
  const profile=async id=>(await db.get('/novaChatV2/profiles/'+id).catch(()=>null))||{};
  const nameOf=p=>String(p.displayName||p.name||'Nova player').slice(0,32);
- game.name=nameOf(await profile(uid));$('alias').textContent=game.name;
+ game.name=nameOf(await profile(uid));$('alias').textContent=game.name;party();
  const saved=await db.get('career/'+uid).then(v=>{syncCareer=true;return v}).catch(()=>null);
  owned=saved?.owned||{};game.uid=uid;
  let cached;try{cached=JSON.parse(localStorage.getItem('royale.stats.'+uid))}catch{}

@@ -47,3 +47,9 @@
 #hall .modeCard{border-radius:8px;transform:none;padding:.8em 1em;border:1px solid #ffffff50;box-shadow:inset 4px 0 #ffffff90;text-wrap:pretty}
 #hall .modeRoster{margin-top:.7em;padding-top:.55em;border-top:1px solid #ffffff40;white-space:pre-line;text-transform:none;font:600 .5em/1.6 system-ui;color:white}
 #royalePlayerCount{position:fixed;top:3.4rem;left:1rem;z-index:3;pointer-events:none;color:#fff;background:#101e36dc;border-left:3px solid #67e8b5;border-radius:4px;padding:.35rem .7rem;font:700 13px system-ui}
+
+#hall #partyRoster{position:absolute;bottom:7%;left:3%;max-width:48%;background:#0a1f40ed;color:#e0f6ff;border-left:3px solid #59d6ec;padding:.45em .8em;font:700 .83em system-ui}
+#hall .socialParty{clear:both;display:grid;gap:.4em;padding:1em;margin-bottom:1em;background:#102942;border-left:4px solid #52d6c1}
+#hall .socialParty small,#hall .socialGroup h3{color:#99dafa;font:700 .8em system-ui;letter-spacing:.07em}
+#hall .socialGroup h3{margin:1em 0 .3em}
+#hall .socialGroup .pal{border-radius:6px;border:1px solid #4980ad;background:#123252}

@@ -343,7 +343,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=70");
+  const online=await import("./lounge.mjs?v=71");
   const lounge=online.lounge(dialog);
   function save(){
     try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}

@@ -796,7 +796,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=44" />
     <link rel="stylesheet" href="./locker.css?v=45" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=51"><link rel="stylesheet" href="./shop.css?v=66"><link rel="stylesheet" href="./preferences.css?v=67"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=71"><link rel="stylesheet" href="./shop.css?v=66"><link rel="stylesheet" href="./preferences.css?v=67"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -1108,7 +1108,7 @@
 </div>
 <div class="tag"><strong id="alias"></strong><br><small>In lobby</small></div>
 <div class="queue"><h3 id="privacy">PRIVATE</h3><small>GAME MODE</small><div id="mode">Playground</div><button id="terrain">Change mode</button><button id="ready">READY</button></div>
-<div id="notice" role="status"></div><div id="drawer" hidden></div><button id="party">＋ Invite friend</button>
+<div id="notice" role="status"></div><div id="drawer" hidden></div><div id="partyRoster" aria-label="Party members"></div><button id="party">＋ Invite friend</button>
 
 </section><button id="prevOffer" aria-label="Previous item">‹</button><button id="nextOffer" aria-label="Next item">›</button><div class="kitLayout">
         <div class="kitChoices">
@@ -1141,7 +1141,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-70").catch((e) => {
+      import("./main.mjs?v=freebuild-71").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;
