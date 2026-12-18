@@ -60,7 +60,7 @@ function stepReelspin(m, a, dt, ctx, once) {
     const u = seg(t, T0, TS), w = m.yaw + TAU * 2.1 * ease(u), r = lerp(2, R, out(c01(u * 4))) * (u > 0.9 ? lerp(1, 0.75, seg(u, 0.9, 1)) : 1), p = V(A.x + Math.sin(w) * r, A.y + 2.2 + 0.6 * Math.sin(w * 2), A.z + Math.cos(w) * r), dir = V(Math.cos(w), -0.4, -Math.sin(w));
     a.override = twirl(w); line(ctx, a, 0, p, dir, 0.5, { sag: 0.3 }); trail(ctx, m, p, 0.03); if (tk(m, 'sw', 0.32)) ctx.say('swingBig', 0.8, 0.9 + 0.05 * (m._sw % 3));
     if (tk(m, 'wv', ctx.awk.low ? 0.08 : 0.04)) ctx.wfx.splat(V(p.x, A.y + 0.4, p.z), 1.6, 0.25, 8);
-    for (const d of near(ctx, a, A, R + 3)) if (V(d.pos.x - p.x, 0, d.pos.z - p.z).length() < 3) { grab(m, a, [d]); ctx.hit(d, 3, false, a); smack(ctx, chest(d), V(Math.cos(w), 0, -Math.sin(w)), 1.1); }
+    const sx = Math.sin(w), sz = Math.cos(w); for (const d of near(ctx, a, A, R + 3)) { const vx = d.pos.x - A.x, vz = d.pos.z - A.z, along = vx * sx + vz * sz, across = Math.abs(vx * sz - vz * sx); if (Math.hypot(vx, vz) > 4.5 && (along < -1 || along > r + 2.5 || across > 3.2)) continue; if (caught(m).includes(d)) continue; grab(m, a, [d]); ctx.hit(d, 3, false, a); smack(ctx, chest(d), V(Math.cos(w), 0, -Math.sin(w)), 1.1); }
     let j = 0; for (const d of caught(m)) { const q = w - 0.25 - 0.3 * j++; d.pos.set(A.x + Math.sin(q) * (r - 0.6), A.y + 0.8 + 0.6 * Math.abs(Math.sin(t * 9 + j)), A.z + Math.cos(q) * (r - 0.6)); ctx.collide(d.pos); d.override = hung(t); }
     if (u > 0.5 && once('half')) for (const d of caught(m)) { ctx.hit(d, 2, false, a); }
     return false;
