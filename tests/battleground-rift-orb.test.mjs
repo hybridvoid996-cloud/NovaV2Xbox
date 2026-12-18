@@ -15,7 +15,7 @@ test('an orb is rare, and falls, waits and leaves inside its own five minutes',(
  assert.ok(Math.abs(n/N-ORB.chance)<.02,`${n/N}`);assert.equal(spots.size,SPOTS.length);
  assert.ok(roll(1,1)>=0&&roll(1,1)<1);
 });
-test('holding takes ten seconds and other players are told about the new move',async()=>{
- assert.equal(ORB.hold,10);
+test('holding takes five seconds and other players are told about the new move',async()=>{
+ assert.equal(ORB.hold,5);
  const online=await readFile(new URL('../Public/src/battleground/online.mjs',import.meta.url),'utf8');assert.match(online,/KINDS[^;]*'riftborn'/s);
 });
