@@ -8,9 +8,9 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=14
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=33';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=34';
 import { GALAXY_STEP } from './moves-galaxy.mjs?v=14';
-import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=3';
+import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=4';
 import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=30';
 import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-ember.mjs?v=29';
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=14';
@@ -60,6 +60,7 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
   const m = base(a, kind, T, aw); a.vel.set(0, 0, 0); m.camYaw = camYaw; Object.assign(m, extra);
   m.side = Math.sin(camYaw - a.yaw) >= 0 ? 1 : -1;
   if (T && extra && extra.low) m.y0 = T.yaw;
+  if (T) m.lay = T.lie > 0.5;      // they were on the floor when he got to them (hold stands them up)
   if (T && !(extra && extra.second)) hold(T, a.yaw + Math.PI); else if (T) { T.locked = true; T.tumble = T.spinX = 0; T.vel.set(0, 0, 0); }
   if (T) m.p0 = T.pos.clone(); if (m.more) for (const o of m.more) hold(o, a.yaw + Math.PI);
   return m;

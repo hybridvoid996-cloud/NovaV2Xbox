@@ -9,7 +9,7 @@ import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=57';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=149';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=150';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -37,13 +37,13 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=14';
 import { buildSeason } from './season.mjs?v=4';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=13';
-import { createUI } from './ui.mjs?v=149';
+import { createUI } from './ui.mjs?v=150';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=152';
+import { Online } from './online.mjs?v=154';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=31';
 
@@ -817,7 +817,7 @@ const moveCtx = {
   // Riftbound's sky. Call it every frame: it goes back by itself. v = how much of it, pull = how hard it winds up
   sky: (v, pull = 0) => { const n = performance.now(); if (n - skyAt > 12 || v >= skyT) { skyT = v; skyP = pull; } skyAt = n; },
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, get ink() { return ink; }, get gfx() { return gfx; }, giver: T => giverFor(T), galaxy: () => goGalaxy(me), near: (p, r) => map.near(p, r), nudge: (W, r) => { if (W) map.rattle(W, r); }, smash: (W, e) => { if (W) map.smash(W.cliff ? 'cliff' : W, e, 60); }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
-  steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: r => findTarget(me, foes(), r, lock && lock.d), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
+  steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: (r, floor) => findTarget(me, foes(), r, lock && lock.d, floor), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   // redraw your own picture. Nothing flashes for people who asked for less motion
   grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1 || q[0] > 3) brt.back(...q); }, get brt() { return brt; },
   awake: () => { me.awT = AWAKEN.time; me.f.wild = true; me.chain = null; if (++me.wakes === 3 && me.f.who === 'dragon') ui.toast('Dragon Extract unlocked', 'Press 5 while you are awakened'); me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
@@ -846,7 +846,7 @@ const FILMED = new Set(['sun', 'storm', 'jabs', 'maw', 'fin', 'claws', 'breath',
 function ctxFor(r) {
   let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && FILMED.has(m.kind), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
-    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: n => findTarget(r, online.around(r), n, null), camRight: () => true, steer: null,
+    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: (n, floor) => findTarget(r, online.around(r), n, null, floor), camRight: () => true, steer: null,
     awake: () => { r.awT = 1; flames(r, true); }, giver: () => null, galaxy: () => { r.f.gal = true; }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
     flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, paint: (...q) => { if (film()) moveCtx.paint(...q); }, unpaint: () => { if (film()) moveCtx.unpaint(); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
     become: () => { setFighter(r.f, 'rift', undefined); r.hp = 100; },

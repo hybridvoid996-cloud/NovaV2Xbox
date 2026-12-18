@@ -7,7 +7,7 @@ import { kit, blow, quake, rush, film, open, nose, shade, whiff, blend, keys, RE
 // charges = how many times in a row he can use it before it has to recharge. window = how long after he lands the next one has to be pressed
 export const GAROKU_MOVES = [
   { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3, window: 0.8 },
-  { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 7, free: true, full: true },
+  { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 7, floor: true, free: true, full: true },
   { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9, air: true },
   { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 18, floor: 2 },
 ];
@@ -76,12 +76,12 @@ function stepGrave(m, a, dt, ctx, once) {
     if (t < TR) {
       if (m.at) { const k = 1 - Math.exp(-dt * 14); A.x += (m.at.x - A.x) * k; A.z += (m.at.z - A.z) * k; a.yaw = turn(a.yaw, m.at.yaw, dt * 14); }
       else {
-        const s = ctx.steer ? ctx.steer() : null; if (s === null && ctx.find && tk(m, 'fd', 0.2)) m.go = ctx.find(40); const G = m.go, go = G && !G.ko && !G.locked ? Math.atan2(G.pos.x - A.x, G.pos.z - A.z) : null;
+        const s = ctx.steer ? ctx.steer() : null; if (s === null && ctx.find && tk(m, 'fd', 0.2)) m.go = ctx.find(40, true); const G = m.go, go = G && !G.ko && !G.locked ? Math.atan2(G.pos.x - A.x, G.pos.z - A.z) : null;
         if (s !== null) a.yaw = turn(a.yaw, s, dt * 7); else if (go !== null && Math.cos(go - a.yaw) > 0) a.yaw = turn(a.yaw, go, dt * 4);
         const v = SP * out(c01(t / 0.25)); a.vel.set(Math.sin(a.yaw) * v, 0, Math.cos(a.yaw) * v); A.x += a.vel.x * dt; A.z += a.vel.z * dt; ctx.collide(A);
       }
       f.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); m.yaw = a.yaw; A.y = ctx.ground(A.x, A.z); m.c = (m.c || 0) + dt * 26; a.override = runP(m.c); feet(); if (tk(m, 'ln', 0.04)) rush(ctx, V(A.x, A.y + 2.4, A.z), f, 2, 9, 1.4);
-      if (!m.at && t > 0.08 && ctx.find) { const T = ctx.find(3.6); if (T) { a.vel.set(0, 0, 0); m.next = T; return true; } }
+      if (!m.at && t > 0.08 && ctx.find) { const T = ctx.find(3.6, true); if (T) { a.vel.set(0, 0, 0); m.next = T; return true; } }
       return false;                            // the camera stays yours while you run
     }
     const u = seg(t, TR, TE), v = 14 * (1 - u); A.x += Math.sin(a.yaw) * v * dt; A.z += Math.cos(a.yaw) * v * dt; ctx.collide(A); A.y = ctx.ground(A.x, A.z); a.override = blend(runP(m.c), REST, ease(u)); if (tk(m, 'sk', 0.06)) fx.big.dust(A, 2, 1, 6, 2);
@@ -90,10 +90,11 @@ function stepGrave(m, a, dt, ctx, once) {
   if (!m.T) { finish(a, m); return true; }
   const { T, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), UPY = 6.2, TR = Math.max(0.2, (d0 - 2.4) / SP), TL = TR + 0.24, TS = TL + 0.14, TL2 = TS + 0.3, TJ = TL2 + 0.3, TS2 = TJ + 0.16, TE = TS2 + 0.55;
   eye(m, mid(a, T), 17, ctx);
-  if (t < TR) { const u = t / TR; put(a, lerp(-d0, -2.2, u)); a.override = runP(t * 28); T.override = rocked(0); feet(); if (once('go')) { ctx.say('dash', 0.9, 1); W.wave(V(A.x, A.y + 0.5, A.z), UP, 1, 6, 0.3, WHITE, { thick: 0.25 }); } if (tick('ln', 0.03)) rush(ctx, ch(a), f, 2, 9, 1.4); return false; }
+  if (t < TR) { const u = t / TR; put(a, lerp(-d0, -2.2, u)); a.override = runP(t * 28); if (m.lay) { T.lie = 1; T.override = flat; } else T.override = rocked(0); feet(); if (once('go')) { ctx.say('dash', 0.9, 1); W.wave(V(A.x, A.y + 0.5, A.z), UP, 1, 6, 0.3, WHITE, { thick: 0.25 }); } if (tick('ln', 0.03)) rush(ctx, ch(a), f, 2, 9, 1.4); return false; }
   if (once('grab')) { ctx.hit(T, 3, false, a); blow(ctx, ch(T), f, 1.6); ctx.say('heavy', 0.7, 1.1); }
   const over = (y = UPY) => { T.pos.set(A.x, A.y + y, A.z); T.yaw = m.yaw + Math.PI / 2; T.spinX = -Math.PI / 2; T.override = flat; };
-  if (t < TL) { const u = ease(seg(t, TR, TL)); put(a, lerp(-2.2, -0.6, u)); a.override = blend(runP(TR * 28), carry(1), u); put(T, lerp(0, -0.6, u), lerp(0, UPY, u)); T.spinX = -Math.PI / 2 * u; T.override = flat; return false; }
+  if (t < TL) { const u = ease(seg(t, TR, TL)); put(a, lerp(-2.2, -0.6, u)); a.override = blend(runP(TR * 28), carry(1), u); put(T, lerp(0, -0.6, u), lerp(0, UPY, u)); T.spinX = -Math.PI / 2 * u; if (m.lay) T.lie = 1 - u; T.override = flat; return false; }      // off the floor: already flat, so he just lifts them
+  if (m.lay && once('up')) T.lie = 0;
   if (t < TS) { const u = seg(t, TL, TS), k = u * u; put(a, -0.6); a.override = slamP(pull(u)); put(T, lerp(-0.6, 2, k), lerp(UPY, 0.3, k)); T.spinX = -Math.PI / 2; T.override = flat; if (once('dn')) ctx.say('swingBig', 1, 0.8); return false; }
   if (once('slam1')) { const p = at(2), c = at(2, 1.4); ctx.hit(T, 5, false, a); quake(ctx, p, 0.9, { flash: 0.1 }); blow(ctx, c, UP, 2.6, { rate: 0.8 }); brt.spark(c, 5, 0.22, STAR); ink.spears(p, 5, 0.3); fx.burst(c, 22, 24, RED, 6); W.wave(V(p.x, p.y + 0.5, p.z), UP, 1, 9, 0.32, WHITE, { thick: 0.3 }); fx.cracks(p, 1); fx.debris(p, 10, 0.9); ctx.say('slam', 0.9, 0.9); }
   if (t < TL2) { const u = ease(seg(t, TS + 0.06, TL2)); put(a, -0.6); a.override = blend(slamP(1), carry(1), u); put(T, lerp(2, -0.6, u), lerp(0.3, UPY, u)); T.spinX = -Math.PI / 2; T.override = flat; return false; }
