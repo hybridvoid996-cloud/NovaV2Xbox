@@ -4,12 +4,12 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, floor, splash, finish, look, rocked, limp } from './move-util.mjs?v=3';
 import { kit, blow, quake, rush, film, open, nose, shade, whiff, blend, keys, REST, snap, pull, rnd, RED, LIT, PINK, WHITE, STAR, UP, hunch, tackle, sink, tuck, plunge, kneeUp, carry, fistSky, load, punch, swipe, heel, round, cast, haul, fours, curl, loom, wide, palm, fold, flat, pinned } from './garoku-kit.mjs?v=1';
 
-// charges = how many times in a row he can use it before it has to recharge
+// charges = how many times in a row he can use it before it has to recharge. window = how long after he lands the next one has to be pressed
 export const GAROKU_MOVES = [
-  { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3 },
+  { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3, window: 0.8 },
   { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 7, free: true, full: true },
   { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9, air: true },
-  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 36, floor: 2 },
+  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 24, floor: 2 },
 ];
 export const GAROKU_AWAKE = [
   { kind: 'mark', name: 'Death Mark', cd: 12, miss: 3, range: 20 },
@@ -24,7 +24,7 @@ const mid = (a, T) => V((a.pos.x + T.pos.x) / 2, 0, (a.pos.z + T.pos.z) / 2);
 
 // ---------- 1: Skull Dive ----------
 // Springs way up into the sky off a red burst. Press 1 again up there (or wait) and he comes straight down on them like a red spear,
-// throws them across the floor and flips back off them. Three in a row before it recharges
+// throws them across the floor and flips back off them. Three in a row before it recharges, but each one has to be pressed the moment he lands
 const turn = (a, b, k) => { const d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + Math.max(-k, Math.min(k, d)); };
 const tk = (m, n, iv) => { const i = Math.floor(m.t / iv); if (m['_' + n] === i) return false; m['_' + n] = i; return true; };
 const runP = (c) => (P) => { const q = Math.sin(c), z = Math.cos(c); P.bob = -1 + Math.abs(z) * 0.2; P.torso.x = 0.95; P.torso.y = 0.35; P.head.x = -0.6; P.armR.x = -0.85; P.armR.z = -0.2; P.armR.pz = 0.3; P.armR.b = 0.05; P.armL.x = 1.1; P.armL.z = 0.4; P.armL.b = 0.2; P.legL.x = -0.25 - q * 1.2; P.legR.x = -0.25 + q * 1.2; P.legL.b = 0.5 + 0.8 * Math.max(0, z); P.legR.b = 0.5 + 0.8 * Math.max(0, -z); };
@@ -148,7 +148,7 @@ function stepHeel(m, a, dt, ctx, once) {
 // The black cloth shoots out and wraps them. Yanked in, then swung up over his head into the floor behind him, and back over into the floor in front
 function stepLash(m, a, dt, ctx, once) {
   if (!m.T) {                                  // nothing there to catch: the cloth cracks in the air
-    const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 24 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 24 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
+    const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 18 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 18 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
   }
   const { T, f, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, B = -Math.min(d0, 30), T1 = 0.13, T2 = 0.25, T3 = 0.33, T4 = 0.52, TA = 0.94, TB = 1.06, TC = 1.46, TE = 1.95, h = a.f.hand.R.getWorldPosition(V()), R = 8.5;
   eye(m, V(lerp(A.x, T.pos.x, 0.5), (A.y + T.pos.y) / 2, lerp(A.z, T.pos.z, 0.5)), 20, ctx); put(a, B);
@@ -169,13 +169,13 @@ function stepLash(m, a, dt, ctx, once) {
     const u = seg(t, T4, TA), k = pull(u) * 0.75 + u * 0.25, [b, y, q] = arc(S0, S1, k); put(T, b, y, q); a.yaw = m.yaw - 0.9 * sd * k; T.override = flat; T.spinX = -0.6 - Math.PI * k; T.lie = 0; a.override = blend(haul(1), fistSky(1), Math.sin(Math.PI * k));
     ink.ribbon(0, h, ch(T, 2.6), 0.6, 0.4); if (once('sw1')) ctx.say('swingBig', 1, 0.8); if (u > 0.2 && tick('ln', 0.025)) awk.streak(ch(T), V(0, -1, 0), 7, 0.5, 0.22, m._ln % 2 ? RED : WHITE); return false;
   }
-  if (once('f1')) { ctx.hit(T, 6, false, a); crash(T.pos, 0); }
+  if (once('f1')) { ctx.hit(T, 5, false, a); crash(T.pos, 0); }
   if (t < TB) { put(T, S1[0], 0.3, S1[1]); a.yaw = m.yaw - 0.9 * sd; T.override = flat; T.spinX = -Math.PI / 2; a.override = blend(fistSky(0.5), haul(1), seg(t, TA, TB)); ink.ribbon(0, h, ch(T, 1.2), 0.6, 0.6); return false; }
   if (t < TC) {                                // and back over the top into the floor in front
     const u = seg(t, TB, TC), k = pull(u) * 0.75 + u * 0.25, [b, y, q] = arc(S1, S2, k); put(T, b, y, q); a.yaw = m.yaw + lerp(-0.9, 0.5, ease(k)) * sd; T.override = flat; T.spinX = -Math.PI / 2 + Math.PI * k; a.override = blend(haul(1), fistSky(1), Math.sin(Math.PI * k));
     ink.ribbon(0, h, ch(T, 2.6), 0.6, 0.4); if (once('sw2')) { ctx.say('swingBig', 1, 0.7); ctx.trail(a, 'armR', 2); } if (u > 0.2 && tick('ln', 0.025)) awk.streak(ch(T), V(0, -1, 0), 8, 0.6, 0.24, m._ln % 2 ? RED : WHITE); return false;
   }
-  if (once('f2')) { ctx.trailEnd(); const p = T.pos.clone(); T.spinX = 0; ctx.hit(T, 10, true, a); crash(p, 1); awk.plates(p, 3.4, 0.8, 2.6); brt.ball(V(p.x, p.y + 1.4, p.z), 3, 0.35, -1, 1); fling(a, T, f, 12, 14, 2, ctx); splash(a, p, 8, 5, T, ctx); }
+  if (once('f2')) { ctx.trailEnd(); const p = T.pos.clone(); T.spinX = 0; ctx.hit(T, 8, true, a); crash(p, 1); awk.plates(p, 3.4, 0.8, 2.6); brt.ball(V(p.x, p.y + 1.4, p.z), 3, 0.35, -1, 1); fling(a, T, f, 12, 14, 2, ctx); splash(a, p, 8, 5, T, ctx); }
   a.yaw = m.yaw + 0.5 * sd * (1 - ease(seg(t, TC + 0.1, TE))); a.override = blend(haul(1), blend(sink(0.6), REST, ease(seg(t, TC + 0.15, TE))), ease(seg(t, TC, TC + 0.14))); if (t < TE) return false; finish(a, m); return true;
 }
 

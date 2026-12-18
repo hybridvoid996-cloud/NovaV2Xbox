@@ -9,7 +9,7 @@ import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=47';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=139';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=140';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -36,13 +36,13 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=13';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=12';
-import { createUI } from './ui.mjs?v=126';
+import { createUI } from './ui.mjs?v=127';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=132';
+import { Online } from './online.mjs?v=133';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=21';
 
@@ -501,7 +501,7 @@ function stepPlayer(dt) {
       e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low, ...(M.air && !e.grounded ? { air: true } : null) }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.full || (T && !M.free) ? M.cd : M.miss);
       // three in a row before it has to recharge
-      if (M.charges && T) { const n = e.chain ? e.chain.n + 1 : 1; e.chain = n < M.charges && !practicing() ? { n, t: 4 } : null; if (e.chain) { e.cds[aw][i] = 0; e.cdMax[aw][i] = 1; } }
+      if (M.charges && T) { const n = e.chain ? e.chain.n + 1 : 1; e.chain = n < M.charges && !practicing() ? { n, t: M.window || 4, w: M.window || 4 } : null; if (e.chain) { e.cds[aw][i] = 0; e.cdMax[aw][i] = 1; } }
       if (M.wakes && T) e.wakes = 0;
       save.add('moves'); if (M.stat && (T || M.full)) save.add(M.stat); if (T) lockOn(T);
       return;
@@ -1087,7 +1087,7 @@ function hud(dt) {
   for (let i = 0; i < L.length; i++) {
     const S = slots[i], c = Math.max(0, me.cds[ci][i]), left = !on && i === 0 && me.chain, again = !!left || (!on && i === 1 && !!me.again && !me.again.T.ko), text = c > 0 && !again && set.cooldowns ? (c >= 1 ? Math.ceil(c) : c.toFixed(1)) : '';
     if (S.shown !== L[i].name) { S.shown = L[i].name; S.name.textContent = S.shown; }
-    S.fill.style.transform = 'scaleY(' + (left ? Math.max(0, left.t / 4) : again ? me.again.t / MOVES[1].twice : Math.min(1, c / me.cdMax[ci][i])) + ')';
+    S.fill.style.transform = 'scaleY(' + (left ? Math.max(0, left.t / left.w) : again ? me.again.t / MOVES[1].twice : Math.min(1, c / me.cdMax[ci][i])) + ')';
     if (S.time.textContent !== String(text)) S.time.textContent = text;
     if (i < 4) { const w = left ? (L[0].charges - left.n) + ' more' : 'Press again'; if (again && S.more.textContent !== w) S.more.textContent = w; }
     if (i < 4 && S.more.hidden === again) { S.more.hidden = !again; S.el.classList.toggle('again', again); }
