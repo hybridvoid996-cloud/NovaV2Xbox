@@ -1,6 +1,6 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=13';
+import { DEFAULTS, dailySet } from './save.mjs?v=14';
 import { Thumbs } from './thumbs.mjs?v=11';
 import { FIGHTERS } from './dragon-slayer.mjs?v=57';
 import { KITS } from './moves.mjs?v=151';
@@ -29,7 +29,7 @@ const ICON = {
 };
 const icon = (n) => ICON[n].cloneNode(true);
 
-const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
+const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go (hitting someone locks on by itself)'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
 // [group, [key, label] = on/off, [key, label, min, max, step] = number, [!tool, label] = button]
 // Settings, one tab each. A row is [key, label, what it does, kind]
 //   kind: undefined = on/off, [min, max, step, unit] = slider, {choices} = buttons, 'tool' = a Training switch
@@ -60,6 +60,7 @@ const SETTINGS = [
   ['Mouse and Camera', 'Aim, turn speed and the camera', [
     ['turn', 'Mouse Sensitivity', 'How fast the camera turns when you move the mouse', [0.3, 2.5, 0.1, 'x']],
     ['autoLock', 'Lock Mouse in Game', 'Shift lock turns on by itself when you start, so the mouse turns the camera. Great on laptops. Shift or Esc gives you the cursor back'],
+    ['hitCam', 'Camera Follows Your Target', 'Hit someone and the camera stays on them. It lets go when they get far away, or when you look away or run off'],
     ['invY', 'Invert Mouse Y', 'Moving the mouse up looks down'],
     ['fov', 'Field of View', 'Wider shows more around you', [55, 100, 5, '']],
     ['zoom', 'Camera Distance', 'How far back the camera starts. The scroll wheel still zooms', [7, 40, 1, '']],

@@ -36,8 +36,8 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=13';
-import { createUI } from './ui.mjs?v=151';
+import { Save } from './save.mjs?v=14';
+import { createUI } from './ui.mjs?v=153';
 import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -136,7 +136,7 @@ canvas.addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (e.button === 0) held = false; if (e.button === 2) dragging = false; });
 addEventListener('mousemove', e => {
   if (shiftLock) {
-    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = 0.7;
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = lock && lock.cam && !lock.hard ? 0.4 : 0.7;
     camYaw -= e.movementX * 0.0034 * set.turn;
     camPitch = Math.min(1.3, Math.max(-0.35, camPitch + e.movementY * 0.0028 * set.turn * (set.invY ? -1 : 1)));
     return;
@@ -164,11 +164,14 @@ document.addEventListener('pointerlockchange', () => {
   else if (hadPointer && shiftLock) setShiftLock(false);      // Esc
 });
 
-// ---------- lock-on: hit someone and you stay on them ----------
-let lock = null;                  // { d, t, hard }
-const LOCK = { time: 5, range: 55 };
+// ---------- lock-on: hit someone and the camera stays on them ----------
+// cam = you landed a hit on them, so the camera keeps them in front of you. It lets go when they're knocked out, get far away
+// (or a bit away with nobody landing a hit for a while), when you run off, or when you turn the camera away from them yourself
+let lock = null;                  // { d, t, hard, cam, far, away }
+const LOCK = { time: 5, range: 55, near: 28 };
+function landedOn(d) { if (!set.hitCam || d === me || d.ko > 0) return; if (!lock || lock.d.ko) lockOn(d); if (lock && lock.d === d) { lock.cam = true; lock.t = LOCK.time; lock.away = 0; } }
 // a target picked with C is only let go of with C (or when they're out or far away), never because somebody else got hit
-function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard) }; }
+function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard), cam: !!(lock && lock.d === d && lock.cam), far: 0, away: 0 }; }
 function toggleLock() {
   if (lock && lock.hard) { lock = null; return; }
   if (lock && !lock.d.ko) { lockOn(lock.d, true); return; }      // already fighting someone: stay on them
@@ -181,13 +184,20 @@ function stepLock(dt) {
   if (!lock) return;
   const { d } = lock, dx = me.pos.x - d.pos.x, dz = me.pos.z - d.pos.z, r = Math.hypot(dx, dz);
   if (!clash && !me.move) lock.t -= dt;
-  if (d.ko || r > LOCK.range || (!lock.hard && lock.t <= 0)) { lock = null; return; }
+  const on = lock.hard || (lock.cam && set.hitCam); lock.far = r > LOCK.range ? lock.far + dt : 0;
+  if (d.ko || lock.far > (lock.cam ? 0.6 : 0) || (!lock.hard && lock.t <= 0 && !(on && r < LOCK.near))) { lock = null; return; }
+  if (on && !lock.hard && !me.move && !clash && !(me.down > 0)) {      // leaving on purpose: looking the other way, or running off
+    const off = Math.cos(Math.atan2(dx, dz) - camYaw) < -0.1 && camHands > 0, run = dir.lengthSq() > 0 && r > 20 && (dx * dir.x + dz * dir.z) / r > 0.5;
+    lock.away = off || run ? lock.away + dt : 0; if (lock.away > (off ? 0.35 : 0.8)) { lock = null; return; }
+  }
   // swing the camera around behind you, a little over one shoulder so you don't hide them
-  if (camHands <= 0 && !dragging && !cine && !soft && r > 2.2 && (lock.hard || (!shiftLock && fighting()))) camYaw += wrap(Math.atan2(dx, dz) + 0.24 - camYaw) * (1 - Math.exp(-dt * (lock.hard ? Math.min(5.5, r * 0.9) : 2.2)));
+  if (camHands <= 0 && !dragging && (!cine || on) && !soft && r > 2.2 && (on || (!shiftLock && fighting()))) {
+    const turn = wrap(Math.atan2(dx, dz) + (shiftLock ? 0.1 : 0.24) - camYaw) * (1 - Math.exp(-dt * (on ? Math.min(6, r * 0.9) : 2.2))), most = 5.5 * dt; camYaw += Math.max(-most, Math.min(most, turn));      // never whips round
+  }
 }
 // Hitting someone only keeps you turned to them while you stay on them. Run off and you run normally.
 // Pressing C (hard) always keeps you facing them.
-const fighting = () => lock && (lock.hard || me.attack || (lock.t > LOCK.time - 0.9 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < 9 && (lock.d.pos.x - me.pos.x) * dir.x + (lock.d.pos.z - me.pos.z) * dir.z >= -0.5));
+const fighting = () => lock && (lock.hard || me.attack || (lock.cam && camHands <= 0 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < LOCK.near) || (lock.t > LOCK.time - 0.9 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < 9 && (lock.d.pos.x - me.pos.x) * dir.x + (lock.d.pos.z - me.pos.z) * dir.z >= -0.5));
 const faceLock = () => lock && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) > 0.4 ? Math.atan2(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) : null;
 let clash = null;
 // ---------- sound ----------
@@ -484,12 +494,12 @@ function stepPlayer(dt) {
   }
   // G while Galaxy is unlocked: the scene, and he comes out of it made of the night sky
   if (awakeBuf > 0 && e.galReady > 0 && isG(e) && !e.gal && !e.attack && e.dashT <= 0 && e.grounded) {
-    awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null; const from = e.galFrom || null; e.galReady = 0; e.galFrom = null;
+    awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard && !lock.cam) lock = null; const from = e.galFrom || null; e.galReady = 0; e.galFrom = null;
     mfx.flames(null); e.move = startMove('galaxy', e, null, true, camYaw, { from }); return;
   }
   // G: awaken once the bar is full
   if (awakeBuf > 0 && e.aw >= AWAKEN.max && e.awT <= 0 && !e.attack && e.dashT <= 0 && e.grounded) {
-    awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null;
+    awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard && !lock.cam) lock = null;
     e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove(isG(e) ? 'turn' : isGale(e) ? 'focus' : isEmber(e) ? 'ignite' : isRift(e) ? 'unbind' : isWater(e) ? 'floodgate' : isStone(e) ? 'overgrow' : isHook(e) ? 'deephaul' : 'awaken', e, null, false, camYaw); return;
   }
   // moves 1 to 4. While awakened each one is swapped for its stronger version
@@ -547,7 +557,7 @@ function stepPlayer(dt) {
     clickBuf = 0;
     // aim help: swing at whoever is right in front of you
     const face = moving && !shiftLock ? dir : fwd;
-    const T = aimAt(e, face, moving || shiftLock); if (T) { if (!lock || lock.d !== T) lockOn(T); } else if (lock && !lock.hard && moving && lock.d.pos.distanceTo(e.pos) > 4.5 && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
+    const T = aimAt(e, face, moving || shiftLock); if (T) { if (!lock || lock.d !== T) lockOn(T); } else if (lock && !lock.hard && !lock.cam && moving && lock.d.pos.distanceTo(e.pos) > 4.5 && (lock.d.pos.x - e.pos.x) * dir.x + (lock.d.pos.z - e.pos.z) * dir.z < -0.5) lock = null;      // turned away from them on purpose
     e.yaw = T && T.pos.distanceTo(e.pos) > 0.4 ? Math.atan2(T.pos.x - e.pos.x, T.pos.z - e.pos.z) : T ? e.yaw : Math.atan2(face.x, face.z);
     const air = e.combo === 3 && (!e.grounded || keys.has(' ') || jumpBuf > 0);
     if (air && camPitch >= LOOK_UP) {
@@ -794,7 +804,7 @@ function startFinish(d, v, more) {
 // own = this punch was meant for them. Someone caught next to them doesn't take the lock
 function hitDummy(d, P, finisher, own = true) {
   if (lying(d)) { d.brace = undefined; d.tumble = 0; d.down = 0; d.lie = 0; d.spinX = 0; d.vel.y = 14; d.grounded = false; d.pos.y += 0.1; if (d.f.rag) d.f.rag.stop(); }      // picked up off the floor by the hit
-  if (own) lockOn(d); d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
+  if (own) { lockOn(d); landedOn(d); } d.lastHitBy = me; save.add('hits'); if (P === PUNCH[4]) save.add('uppercuts'); if (P === PUNCH[5]) save.add('dashHits');
   const dmg = Math.round(P.dmg * (me.awT > 0 ? AWAKEN.punch : 1)), inString = d.strT > 0 ? d.str : 0;
   const which = me.attack ? me.attack.kind : PUNCH.indexOf(P);
   if (dmg >= d.hp && dmg <= FIN_DMG && mayFinish(which) && !(d.remote && d.block && !finisher && facing(d))) { startFinish(d, which); return; }
@@ -827,7 +837,7 @@ const moveCtx = {
   // redraw your own picture. Nothing flashes for people who asked for less motion
   grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1 || q[0] > 3) brt.back(...q); }, get brt() { return brt; },
   awake: () => { me.awT = AWAKEN.time; me.f.wild = true; me.chain = null; if (++me.wakes === 3 && me.f.who === 'dragon') ui.toast('Dragon Extract unlocked', 'Press 5 while you are awakened'); me.cds[1].fill(0); me.hp = Math.min(100, me.hp + 25); save.add('awakens'); mfx.flames(me.f.spin, me.f); document.body.classList.add('awake'); },
-  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6 || me.move.v === 26)) save.add('slams'); } damage(d, dmg, big); },
+  hit: (d, dmg, big, by) => { if (d === me && me.ko > 0) return; if (by) d.lastHitBy = by; if (by === me && !clash) { landedOn(d); save.add('hits'); if (big && me.move && (me.move.kind === 'slam' || me.move.v === 6 || me.move.v === 26)) save.add('slams'); } damage(d, dmg, big); },
   shake: v => { shake = Math.max(shake, v); },
   hitstop: v => { hitstop = Math.max(hitstop, v); },
   flash: v => { flashV = Math.max(flashV, v); },
