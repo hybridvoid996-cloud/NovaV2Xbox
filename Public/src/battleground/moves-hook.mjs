@@ -14,7 +14,7 @@ import { HOOK_AWAKE_STEP } from './moves-hook-awake.mjs?v=1';
 export { stepHookFinish };
 export const HOOK_MOVES = [
   { kind: 'castoff', name: 'Cast Off', cd: 8, miss: 6, range: 34, free: true, full: true },
-  { kind: 'reelspin', name: 'Reel Spin', cd: 10, miss: 8, range: 14, free: true, full: true },
+  { kind: 'reelspin', name: 'Reel Spin', cd: 10, miss: 8, range: 14, chase: 30, free: true, full: true },
   { kind: 'anchordrop', name: 'Anchor Drop', cd: 11, miss: 9, range: 40, free: true, full: true },
   { kind: 'bigcatch', name: 'Big Catch', cd: 12, miss: 8, range: 30, free: true, full: true },
 ];
@@ -50,18 +50,31 @@ function stepCastoff(m, a, dt, ctx, once) {
 }
 
 // ================= 2: Reel Spin =================
-// He lets the chain out and swings the hook round him twice, low over the floor. Everyone it passes gets hooked and
-// dragged round with it, and on the last turn he lets them all fly.
+// The hook goes straight out at whoever he's facing first, even if they're still flying back from a punch, and hooks them.
+// Then he swings it round him twice, low over the floor. Everyone it passes gets hooked and dragged round with it, and on
+// the last turn he lets them all fly. Nobody there, or too far: he just swings it.
+const REEL = { out: 36, speed: 190, spin: 1.07 };
 function stepReelspin(m, a, dt, ctx, once) {
-  const t = m.t, A = a.pos, f = m.f, T0 = 0.18, TS = 1.25, TE = TS + 0.35, R = 10.5, h = hand(a);
-  A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.f.hookHot = 1; a.f.hookOut = t > T0 && t < TS;
-  if (t < T0) { a.override = blend(REST, twirl(0), ease(seg(t, 0, T0))); if (once('in')) ctx.say('clank', 0.8, 1.1); return false; }
+  const t = m.t, A = a.pos, T0 = 0.14, R = 10.5, g = m.aim;
+  A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.f.hookHot = 1; a.f.hookOut = t > T0 && !(m.sp && t >= m.sp + REEL.spin);
+  const take = (d) => { m.slip = m.slip || new Map(); m.slip.set(d, { at: d.pos.clone(), t }); grab(m, a, [d]); ctx.hit(d, 3, false, a); };
+  if (t < T0) { a.override = blend(REST, windup(0.8), ease(seg(t, 0, T0))); if (once('in')) ctx.say('clank', 0.8, 1.1); return false; }
+  if (!m.sp) {
+    const h = hand(a), c = g && can(g, a) ? chest(g, 2.6) : null, gap = c ? c.distanceTo(h) : 1e9; m.d = (m.d || 0) + REEL.speed * dt;
+    if (gap < REEL.out && m.d < gap - 1.5) { const dir = c.sub(h).divideScalar(gap), p = h.clone().addScaledVector(dir, m.d); m.yaw = a.yaw = Math.atan2(dir.x, dir.z); a.override = throwOut(1); line(ctx, a, 0, p, dir, 0.5, { sag: 0.1 }); trail(ctx, m, p, 0.03); if (once('out')) ctx.say('swingBig', 1, 0.9); return false; }
+    m.sp = t; m.w0 = m.w = m.yaw; m.r0 = 2;
+    if (gap < REEL.out) { m.w0 = m.w = Math.atan2(g.pos.x - A.x, g.pos.z - A.z); m.r0 = Math.max(3, Math.hypot(g.pos.x - A.x, g.pos.z - A.z)); take(g); smack(ctx, chest(g), away(A, g.pos), 1.2); }
+  }
+  const TS = m.sp + REEL.spin, TE = TS + 0.35;
   if (t < TS) {
-    const u = seg(t, T0, TS), w = m.yaw + TAU * 2.1 * ease(u), r = lerp(2, R, out(c01(u * 4))) * (u > 0.9 ? lerp(1, 0.75, seg(u, 0.9, 1)) : 1), p = V(A.x + Math.sin(w) * r, A.y + 2.2 + 0.6 * Math.sin(w * 2), A.z + Math.cos(w) * r), dir = V(Math.cos(w), -0.4, -Math.sin(w));
+    const u = seg(t, m.sp, TS), w = m.w0 + TAU * 2.1 * ease(u), r = lerp(m.r0, R, out(c01(u * 6))) * (u > 0.9 ? lerp(1, 0.75, seg(u, 0.9, 1)) : 1), p = V(A.x + Math.sin(w) * r, A.y + 2.2 + 0.6 * Math.sin(w * 2), A.z + Math.cos(w) * r), dir = V(Math.cos(w), -0.4, -Math.sin(w));
     a.override = twirl(w); line(ctx, a, 0, p, dir, 0.5, { sag: 0.3 }); trail(ctx, m, p, 0.03); if (tk(m, 'sw', 0.32)) ctx.say('swingBig', 0.8, 0.9 + 0.05 * (m._sw % 3));
     if (tk(m, 'wv', ctx.awk.low ? 0.08 : 0.04)) ctx.wfx.splat(V(p.x, A.y + 0.4, p.z), 1.6, 0.25, 8);
-    const sx = Math.sin(w), sz = Math.cos(w); for (const d of near(ctx, a, A, R + 3)) { const vx = d.pos.x - A.x, vz = d.pos.z - A.z, along = vx * sx + vz * sz, across = Math.abs(vx * sz - vz * sx); if (Math.hypot(vx, vz) > 4.5 && (along < -1 || along > r + 2.5 || across > 3.2)) continue; if (caught(m).includes(d)) continue; grab(m, a, [d]); ctx.hit(d, 3, false, a); smack(ctx, chest(d), V(Math.cos(w), 0, -Math.sin(w)), 1.1); }
-    let j = 0; for (const d of caught(m)) { const q = w - 0.25 - 0.3 * j++; d.pos.set(A.x + Math.sin(q) * (r - 0.6), A.y + 0.8 + 0.6 * Math.abs(Math.sin(t * 9 + j)), A.z + Math.cos(q) * (r - 0.6)); ctx.collide(d.pos); d.override = hung(t); }
+    // everyone the chain went over since the last frame, so a slow computer doesn't skip past anybody
+    const went = w - m.w; m.w = w;
+    for (const d of near(ctx, a, A, Math.max(r, R) + 3.5)) { const vx = d.pos.x - A.x, vz = d.pos.z - A.z, n = Math.hypot(vx, vz), slack = 3.4 / Math.max(n, 1), past = (((w - Math.atan2(vx, vz)) % TAU) + TAU) % TAU; if (n > 4.5 && (n > r + 3.5 || (past > went + slack && past < TAU - slack))) continue; take(d); smack(ctx, chest(d), V(Math.cos(w), 0, -Math.sin(w)), 1.1); }
+    // they swing in from where they were caught, instead of jumping onto the end of the chain
+    let j = 0; for (const d of caught(m)) { const q = w - (0.25 + 0.3 * j) * c01(u * 8), s = m.slip && m.slip.get(d), k = s ? ease(c01((t - s.t) / 0.14)) : 1; j++; d.pos.set(A.x + Math.sin(q) * (r - 0.6), A.y + 0.8 + 0.6 * Math.abs(Math.sin(t * 9 + j)), A.z + Math.cos(q) * (r - 0.6)); if (k < 1) d.pos.lerp(s.at, 1 - k); ctx.collide(d.pos); d.override = hung(t); }
     if (u > 0.5 && once('half')) for (const d of caught(m)) { ctx.hit(d, 2, false, a); }
     return false;
   }

@@ -9,7 +9,7 @@ import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=60';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=156';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=159';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -37,13 +37,13 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=14';
-import { createUI } from './ui.mjs?v=159';
+import { createUI } from './ui.mjs?v=162';
 import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=160';
+import { Online } from './online.mjs?v=163';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=34';
 
@@ -463,7 +463,7 @@ function stepPlayer(dt) {
   if (moving) dir.normalize();
   wish = moving ? Math.atan2(dir.x, dir.z) : null;
   // timers
-  if (!(e.attack && e.attack.kind === 5 && clickBuf > 0)) clickBuf -= dt; jumpBuf -= dt; abilityBuf -= dt; awakeBuf -= dt;      // a click during the dash hit waits for it, so the combo always comes out after
+  if (!(e.attack && e.attack.kind === 5 && clickBuf > 0)) clickBuf -= dt; jumpBuf -= dt; if (!(e.attack && (e.attack.kind === 3 || e.attack.kind === 4) && abilityBuf > 0)) abilityBuf -= dt; awakeBuf -= dt;      // a click during the dash hit waits for it, so the combo always comes out after. A move pressed during the punch that knocks them away waits for it too
   if (!(e.attack && e.dashCd <= 0)) dashBuf -= dt;                 // pressed mid-punch: it waits for the punch instead of being lost
   e.cd -= dt; e.dashCd -= dt; e.comboT -= dt; e.stanceT -= dt; for (const c of e.cds) for (let i = 0; i < c.length; i++) c[i] -= dt; if (e.again && (e.again.t -= dt) <= 0) e.again = null; if (e.chain && !e.move && (e.chain.t -= dt) <= 0) { e.chain = null; e.cds[0][0] = e.cdMax[0][0] = moveCd(kitOf(e)[0].cd); } e.hurtT -= dt; e.stamWait -= dt; e.fightT = (e.fightT || 0) - dt; stepCombo(dt);
   if (e.stamWait <= 0) e.stam = Math.min(STAM.max, e.stam + STAM.regen * dt);
@@ -533,13 +533,14 @@ function stepPlayer(dt) {
     if (again || ((e.grounded || (M.air && !aw)) && e.cds[aw][i] <= 0)) {
       abilityBuf = 0;
       // moves go where you're looking or walking. Someone you fought earlier only counts if they're on that side of you
-      const want = moving && !shiftLock ? Math.atan2(dir.x, dir.z) : camYaw + Math.PI, near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < M.range + 2, fl = near ? faceLock() : null;
+      const want = moving && !shiftLock ? Math.atan2(dir.x, dir.z) : camYaw + Math.PI, near = lock && Math.hypot(lock.d.pos.x - e.pos.x, lock.d.pos.z - e.pos.z) < (M.chase || M.range) + 2, fl = near ? faceLock() : null;
       e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
       let T = findTarget(e, foes(), M.range, lock && lock.d, M.floor); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
       if (T && (gk || isRift(e) || isWater(e) || isStone(e) || isHook(e)) && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, gk && M.air && !e.grounded ? 12 : 7 + i); return; }
       const low = T && gk ? (M.floor && floored(T) ? { low: true } : null) : T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
       if (T && !gk && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
+      if (!T && M.chase) { T = findTarget(e, foes(), M.chase, lock && lock.d, 4); if (T && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null; }      // knocked back, or lying there
       e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low, ...(M.air && !e.grounded ? { air: true } : null) }); e.again = null; e.combo = 0;
       e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.full || (T && !M.free) ? M.cd : M.miss);
       // three in a row before it has to recharge

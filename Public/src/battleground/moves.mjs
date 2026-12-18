@@ -16,9 +16,10 @@ import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-e
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=14';
 import { WATER_MOVES, WATER_AWAKE, WATER_STEP, stepWaterFinish } from './moves-water.mjs?v=5';
 import { STONE_MOVES, STONE_AWAKE, STONE_STEP, stepStoneFinish } from './moves-stone.mjs?v=4';
-import { HOOK_MOVES, HOOK_AWAKE, HOOK_STEP, stepHookFinish } from './moves-hook.mjs?v=2';
+import { HOOK_MOVES, HOOK_AWAKE, HOOK_STEP, stepHookFinish } from './moves-hook.mjs?v=3';
 export { DOWN, FIN_DMG };
 
+// chase = how far it goes after someone who's knocked down or still flying back (only moves that don't need them standing).
 // cd = seconds to recharge, miss = recharge when it hits nobody, range = how far it looks for someone
 // floor = also works on someone lying on the ground
 // wakes = how many times he has to have awakened before he can use it. Using it starts the count again
@@ -46,9 +47,9 @@ export const floored = (t) => t.down > 0 && t.lie > 0.5 && t.grounded && !(t.ko 
 export function findTarget(a, list, range, locked, floor = false) {
   let best = null, bd = 1e9; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
   for (const t of list) {
-    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor === 2 ? !(t.ko > 0) : floor === 3 ? t.down > 0 && !(t.ko > 0) && t.pos.y - a.pos.y < 4 : floor && floored(t)) : t.guard > 0)) continue;      // floor 2 = anyone knocked down, still flying or not. 3 = the same, but only low down
+    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor === 2 || floor === 4 ? !(t.ko > 0) : floor === 3 ? t.down > 0 && !(t.ko > 0) && t.pos.y - a.pos.y < 4 : floor && floored(t)) : t.guard > 0)) continue;      // floor 2 = anyone knocked down, still flying or not. 4 = the same, and high up too. 3 = the same, but only low down
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-    if (d > range || Math.abs(t.pos.y - a.pos.y) > 6 || (d > 3 && (dx * fx + dz * fz) / d < 0.25)) continue;
+    if (d > range || Math.abs(t.pos.y - a.pos.y) > (floor === 4 ? 14 : 6) || (d > 3 && (dx * fx + dz * fz) / d < 0.25)) continue;
     const s = d - (t === locked ? 100 : 0); if (s < bd) { bd = s; best = t; }
   }
   return best;
