@@ -1,86 +1,102 @@
-/* Main menu over the live arena. Left side darkens so the menu reads; the right side is the arena and your fighter. */
-.lobby{position:fixed;inset:0;z-index:4;color:#fff;font-family:"Nova Inter",system-ui,"Segoe UI",sans-serif;user-select:none;overflow:hidden}
+/* Main menu over the live arena. A slanted black slab on the left holds the menu; the rest is the arena and your fighter.
+   --c is your fighter's colour (set in lobby.mjs), --k is each button's own colour. */
+.lobby{--c:#9b6bff;--deep:color-mix(in srgb,var(--c) 45%,#000);--lite:color-mix(in srgb,var(--c) 45%,#fff);--slab:max(440px,39vw);position:fixed;inset:0;z-index:4;color:#fff;font-family:"Nova Inter",system-ui,"Segoe UI",sans-serif;user-select:none;overflow:hidden}
 .lobby[hidden]{display:none}
 .lobby i{position:absolute;display:block;pointer-events:none}
-.lobby .lb-shade{inset:0;background:linear-gradient(90deg,rgba(9,6,22,.94) 0,rgba(9,6,22,.82) 24%,rgba(9,6,22,.35) 46%,transparent 64%),linear-gradient(0deg,rgba(5,3,12,.75),transparent 26%),linear-gradient(180deg,rgba(5,3,12,.55),transparent 18%)}
-.lobby .lb-floor{left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#7a4dff,#c48bff 40%,transparent 75%)}
-.lobby .lb-grain{left:0;top:0;bottom:0;width:48%;opacity:.07;background:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 7px);-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent)}
+.lobby .lb-shade{inset:0;background:linear-gradient(0deg,rgba(8,7,10,.78),transparent 30%),linear-gradient(90deg,rgba(8,7,10,.45),transparent 62%)}
+.lobby .lb-slab,.lobby .lb-edge{left:0;top:0;bottom:0;width:calc(var(--slab) + 10vh);clip-path:polygon(0 0,100% 0,calc(100% - 20vh) 100%,0 100%)}
+.lobby .lb-slab{background:linear-gradient(200deg,color-mix(in srgb,var(--c) 26%,#100f13) 0,#100f13 46%,#0c0b0e);opacity:.95}
+.lobby .lb-edge{width:calc(var(--slab) + 10vh + 26px);background:linear-gradient(90deg,var(--c) calc(100% - 20vh - 22px),var(--c));transition:background .3s}
+.lobby .lb-edge::after{content:"";position:absolute;inset:0;background:#fff;clip-path:polygon(calc(100% - 6px) 0,100% 0,calc(100% - 20vh) 100%,calc(100% - 20vh - 6px) 100%)}
+.lobby .lb-dots{left:0;bottom:0;width:calc(var(--slab) - 6vh);height:46vh;opacity:.5;background:radial-gradient(circle,var(--c) 0 2px,transparent 2.4px) 0 0/13px 13px;-webkit-mask:linear-gradient(35deg,#000,transparent 56%);mask:linear-gradient(35deg,#000,transparent 56%)}
 
 /* the name */
 /* left column: logo, menu, leave. Centred top to bottom; lobby.mjs shrinks it (scale) when the screen is too short */
-.lb-side{position:absolute;left:6vw;top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:flex-start;transform-origin:left center}
+.lb-side{position:absolute;left:4.4vw;top:50%;translate:0 -50%;display:flex;flex-direction:column;align-items:flex-start;transform-origin:left center}
 .lb-logo{position:static}
-.lb-logo h1{margin:0;font-style:italic;font-weight:900;text-transform:uppercase;line-height:.84;letter-spacing:-.035em;font-size:clamp(40px,min(7.4vw,11vh),96px)}
-.lb-logo small{display:block;margin:0 0 .16em .08em;font-size:.26em;letter-spacing:.32em;color:#b99cff}
-.lb-logo span{display:block;text-shadow:.05em .05em 0 #3a1a8c,.09em .09em 0 #0b0518}
-.lb-logo .w2{color:transparent;-webkit-text-stroke:2px #fff;text-shadow:none;margin-left:.42em}
+.lb-logo h1{margin:0;font-style:italic;font-weight:900;text-transform:uppercase;line-height:.86;letter-spacing:-.035em;font-size:clamp(40px,min(6.2vw,11vh),92px)}
+.lb-logo small{display:inline-block;margin:0 0 .5em .1em;padding:.28em .6em .28em .8em;font-size:.2em;line-height:1;letter-spacing:.3em;background:#fff;color:#111;clip-path:polygon(.5em 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+.lb-logo span{display:block;text-shadow:.05em .05em 0 var(--deep),.09em .09em 0 #000}
+.lb-logo .w2{margin-left:.36em;color:var(--lite);text-shadow:.05em .05em 0 var(--deep),.09em .09em 0 #000;transition:color .3s}
 
-/* the buttons */
-.lb-menu{margin-top:clamp(14px,4.5vh,36px);display:grid;gap:4px;width:min(430px,42vw)}
-.lb-btn{position:relative;display:block;width:100%;padding:9px 18px 9px 24px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;font:inherit;transition:transform .16s ease-out}
-.lb-btn::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.1);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .18s ease-out}
-.lb-btn::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;background:#9b7bff;transform:scaleY(0);transition:transform .16s ease-out}
-.lb-btn b{position:relative;display:block;font-style:italic;font-weight:900;font-size:25px;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
-.lb-btn span{position:relative;display:block;margin-top:2px;font-size:13px;font-weight:500;color:#b9b3cc}
-.lb-btn:hover,.lb-btn:focus-visible{outline:none;transform:translateX(8px)}
-.lb-btn:hover::before,.lb-btn:focus-visible::before,.lb-btn:hover::after,.lb-btn:focus-visible::after{transform:none}
+/* the menu */
+.lb-menu{margin-top:clamp(14px,4vh,34px);display:grid;gap:6px;width:min(400px,33vw)}
+.lb-btn{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:54px;padding:5px 18px 5px 4px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;font:inherit;transition:transform .16s ease-out}
+.lb-btn::before{content:"";position:absolute;inset:0;background:var(--k,var(--c));clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);transform:scaleX(0);transform-origin:left;transition:transform .18s ease-out}
+.lb-btn .ic{position:relative;flex:none;display:grid;place-items:center;width:54px;height:44px;background:var(--k);clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);transition:background .16s,color .16s}
+.lb-btn svg{width:22px;height:22px;display:block}
+.lb-btn .tx{position:relative;display:block;min-width:0}
+.lb-btn b{display:block;font-style:italic;font-weight:900;font-size:25px;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.lb-btn .tx span{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#c3bfc9}
+.lb-btn:hover,.lb-btn:focus-visible{outline:none;transform:translateX(10px)}
+.lb-btn:hover::before,.lb-btn:focus-visible::before{transform:none}
+.lb-btn:not(.lb-play):hover .ic,.lb-btn:not(.lb-play):focus-visible .ic{background:#fff;color:var(--k)}
+.lb-btn:hover .tx span,.lb-btn:focus-visible .tx span{color:#fff}
 
-/* Play stands out */
-.lb-play{margin-bottom:10px;padding:14px 64px 14px 26px}
-.lb-play::before{transform:none;background:linear-gradient(90deg,#6a3cf0,#8d5cff);box-shadow:0 0 0 0 transparent}
-.lb-play::after{display:none}
-.lb-play b{font-size:40px;text-shadow:.05em .05em 0 #2a0f78}
-.lb-play span{color:#ece5ff}
-.lb-play:hover::before,.lb-play:focus-visible::before{background:linear-gradient(90deg,#7a4dff,#a77dff)}
-.lb-play:focus-visible{box-shadow:0 0 0 0 transparent}
-.lb-play:focus-visible::before{outline:none}
-.lb-go{right:28px;top:50%;width:16px;height:16px;margin-top:-8px;border:solid #fff;border-width:5px 5px 0 0;transform:rotate(45deg);animation:lbNudge 1.1s ease-in-out infinite}
+/* Play is the one that's always filled in, in your fighter's colour */
+.lb-play{margin-bottom:8px;padding:13px 64px 14px 26px}
+.lb-play::before{transform:none;clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 78%,#000),var(--c) 60%,color-mix(in srgb,var(--c) 72%,#fff));transition:filter .16s}
+.lb-play b{font-size:42px;text-shadow:.05em .05em 0 rgba(0,0,0,.5)}
+.lb-play .tx span{color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.lb-play:hover::before,.lb-play:focus-visible::before{filter:brightness(1.14)}
+.lb-go{right:34px;top:50%;width:16px;height:16px;margin-top:-8px;border:solid #fff;border-width:5px 5px 0 0;transform:rotate(45deg);animation:lbNudge 1.1s ease-in-out infinite}
 
-.lb-leave{margin-top:clamp(10px,3.5vh,30px);color:#b9b3cc;font-size:14px;font-weight:600;text-decoration:none}
+.lb-leave{margin-top:clamp(10px,3vh,26px);color:#c3bfc9;font-size:14px;font-weight:600;text-decoration:none}
 .lb-leave:hover,.lb-leave:focus-visible{color:#fff;text-decoration:underline;outline:none}
 
-/* fighter and server, bottom right */
-.lb-card{position:absolute;right:4vw;bottom:6vh;display:grid;justify-items:end;gap:6px;text-align:right}
-.lb-card small{font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#c9b4ff}
-.lb-name{font-style:italic;font-weight:900;font-size:36px;line-height:1;text-transform:uppercase;text-shadow:.05em .05em 0 #3a1a8c,.09em .09em 0 #0b0518}
-.lb-change{padding:7px 14px;border:2px solid rgba(255,255,255,.75);background:rgba(10,6,24,.5);color:#fff;font:700 13px/1 "Nova Inter",system-ui,sans-serif;cursor:pointer}
-.lb-change:hover,.lb-change:focus-visible{background:#fff;color:#170c2c;outline:none}
-.lb-server{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 10px;background:rgba(10,6,24,.7);font-size:13px;font-weight:700}
-.lb-server .dot{position:static;width:8px;height:8px;border-radius:50%;background:#84e296;box-shadow:0 0 0 0 rgba(132,226,150,.6);animation:lbPing 1.6s ease-out infinite}
-.lb-count{font-size:13px;font-weight:700;color:#d9d2ee;text-shadow:0 1px 3px #000}
+/* your fighter and the server */
+.lb-card{position:absolute;right:3.4vw;bottom:5vh;display:grid;justify-items:end;gap:7px;text-align:right}
+.lb-card small{padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;background:#fff;color:#111;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.lb-name{font-style:italic;font-weight:900;font-size:44px;line-height:1;text-transform:uppercase;text-shadow:.05em .05em 0 var(--deep),.09em .09em 0 #000}
+.lb-name.fresh{animation:lbPop .28s cubic-bezier(.2,.8,.2,1)}
+.lb-strip{display:flex;gap:2px}
+.lb-strip button{position:relative;width:58px;height:54px;padding:0;border:0;cursor:pointer;background:#19171c;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);transition:transform .14s ease-out,background .14s}
+.lb-strip button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--k)}
+.lb-strip img{width:100%;height:100%;padding:4px 10px 7px;box-sizing:border-box;object-fit:contain;display:block;opacity:.8}
+.lb-strip button:hover,.lb-strip button:focus-visible{outline:none;transform:translateY(-4px);background:color-mix(in srgb,var(--k) 55%,#141216)}
+.lb-strip button.on{background:var(--k)}.lb-strip button.on::after{background:#fff}
+.lb-strip button.on img,.lb-strip button:hover img,.lb-strip button:focus-visible img{opacity:1}
+.lb-server{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 14px;background:rgba(12,11,14,.82);font-size:13px;font-weight:700}
+.lb-server .dot{position:static;width:8px;height:8px;border-radius:50%;background:#4fe07a;box-shadow:0 0 0 0 rgba(79,224,122,.6);animation:lbPing 1.6s ease-out infinite}
+.lb-count{font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+.lb-server em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;background:#4fe07a;color:#06210f}
 .lb-server.full .dot{background:#ff7a6a;animation:none}.lb-server.full em{background:#ff7a6a;color:#2a0d08}
-.lb-server em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;background:#84e296;color:#0d2414}
 
-.lb-hint{position:absolute;left:50%;bottom:2.4vh;margin:0;transform:translateX(-50%);font-size:13px;color:#cfc9e0;text-shadow:0 1px 3px #000}
-.lb-hint kbd{padding:1px 6px;margin-right:6px;background:#fff;color:#170c2c;font:700 12px/1.4 "Nova Inter",system-ui,sans-serif}
+.lb-hint{position:absolute;left:50%;bottom:2.4vh;margin:0;transform:translateX(-50%);font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
+.lb-hint kbd{padding:1px 6px;margin-right:6px;background:#fff;color:#111;font:700 12px/1.4 "Nova Inter",system-ui,sans-serif}
 
 /* coming in and going out */
-.lobby.in .lb-logo{animation:lbIn .55s .05s cubic-bezier(.2,.8,.2,1) both}
-.lobby.in .lb-btn{animation:lbIn .5s calc(var(--i) * 55ms + .18s) cubic-bezier(.2,.8,.2,1) both}
-.lobby.in .lb-card,.lobby.in .lb-leave,.lobby.in .lb-hint{animation:lbFade .6s .45s both}
+.lobby.in .lb-slab,.lobby.in .lb-edge{animation:lbSlab .5s cubic-bezier(.2,.8,.2,1) both}
+.lobby.in .lb-logo{animation:lbIn .55s .12s cubic-bezier(.2,.8,.2,1) both}
+.lobby.in .lb-btn{animation:lbIn .5s calc(var(--i) * 55ms + .22s) cubic-bezier(.2,.8,.2,1) backwards}
+.lobby.in .lb-card,.lobby.in .lb-leave,.lobby.in .lb-hint,.lobby.in .lb-dots{animation:lbFade .6s .45s backwards}
 .lobby.in .lb-shade{animation:lbFade .5s both}
 .lobby.out{pointer-events:none}
-.lobby.out .lb-logo,.lobby.out .lb-menu,.lobby.out .lb-leave{transition:transform .36s cubic-bezier(.6,0,.9,.5),opacity .3s;transform:translateX(-40px);opacity:0}
-.lobby.out .lb-card,.lobby.out .lb-hint,.lobby.out .lb-shade,.lobby.out .lb-grain,.lobby.out .lb-floor{transition:opacity .34s;opacity:0}
+.lobby.out .lb-slab,.lobby.out .lb-edge,.lobby.out .lb-dots{transition:transform .38s cubic-bezier(.6,0,.9,.5);transform:translateX(-110%);animation:none}
+.lobby.out .lb-logo,.lobby.out .lb-menu,.lobby.out .lb-leave{transition:transform .3s cubic-bezier(.6,0,.9,.5),opacity .26s;transform:translateX(-60px);opacity:0;animation:none}
+.lobby.out .lb-card,.lobby.out .lb-hint,.lobby.out .lb-shade{transition:opacity .34s;opacity:0;animation:none}
+@keyframes lbSlab{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes lbIn{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
-@keyframes lbFade{from{opacity:0}to{opacity:1}}
+@keyframes lbFade{from{opacity:0}}
+@keyframes lbPop{from{opacity:0;transform:translateX(24px)}}
 @keyframes lbNudge{0%,100%{translate:0 0}50%{translate:5px 0}}
-@keyframes lbPing{0%{box-shadow:0 0 0 0 rgba(132,226,150,.6)}100%{box-shadow:0 0 0 9px rgba(132,226,150,0)}}
+@keyframes lbPing{0%{box-shadow:0 0 0 0 rgba(79,224,122,.6)}100%{box-shadow:0 0 0 9px rgba(79,224,122,0)}}
 
 /* the game's HUD stays out of the way while the menu is up */
-body.lobby .bar,body.lobby #vital,body.lobby .topbar,body.lobby .people,body.lobby #cross,body.lobby #reticle,body.lobby #aim,body.lobby .credit,body.lobby #prac{opacity:0!important;pointer-events:none!important}
+body.lobby .htitle,body.lobby .bar,body.lobby #vital,body.lobby .topbar,body.lobby .people,body.lobby #cross,body.lobby #reticle,body.lobby #aim,body.lobby .credit,body.lobby #prac{opacity:0!important;pointer-events:none!important}
 
 /* laptops and short windows: everything a bit tighter */
 @media (max-height:760px){
-  .lb-play{margin-bottom:6px;padding:11px 58px 11px 22px}.lb-play b{font-size:34px}
-  .lb-btn{padding:6px 16px 6px 22px}.lb-btn b{font-size:22px}.lb-btn span{font-size:12px}
-  .lb-name{font-size:30px}.lb-card{bottom:5vh;gap:5px}
+  .lb-play{margin-bottom:4px;padding:10px 58px 11px 24px}.lb-play b{font-size:34px}
+  .lb-btn{min-height:46px}.lb-btn .ic{width:48px;height:38px}.lb-btn b{font-size:22px}.lb-btn .tx span{font-size:12px}
+  .lb-name{font-size:34px}.lb-card{bottom:4.5vh;gap:5px}.lb-strip button{width:48px;height:45px}
 }
-@media (max-height:560px){ .lb-btn:not(.lb-play) span{display:none} .lb-hint{display:none} }
-@media (max-width:760px){
-  .lb-menu{width:min(420px,86vw)}
-  .lb-card{left:6vw;right:auto;justify-items:start;text-align:left;bottom:13vh}
-  .lb-shade{background:linear-gradient(90deg,rgba(9,6,22,.94),rgba(9,6,22,.7))}
+@media (max-height:560px){ .lb-btn:not(.lb-play) .tx span{display:none} .lb-hint,.lb-strip{display:none} }
+@media (max-width:980px){ .lobby{--slab:max(330px,44vw)} .lb-side{left:3vw} .lb-menu{width:min(330px,40vw)} .lb-strip button{width:42px;height:40px} .lb-strip img{padding:3px 7px 6px} .lb-name{font-size:30px} .lb-hint{display:none} }
+@media (max-width:700px){
+  .lobby{--slab:100vw} .lobby .lb-slab{opacity:.82} .lobby .lb-edge{display:none}
+  .lb-side{left:6vw;top:40%} .lb-menu{width:86vw}
+  .lb-card{left:6vw;right:auto;justify-items:start;text-align:left;bottom:3vh}
 }
 @media (prefers-reduced-motion:reduce){.lobby *{animation:none!important;transition:none!important}}
 

@@ -33,12 +33,12 @@ import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=1
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=7';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=14';
-import { buildSeason } from './season.mjs?v=4';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
+import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=13';
 import { createUI } from './ui.mjs?v=151';
-import { createLobby } from './lobby.mjs?v=3';
+import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
@@ -625,7 +625,7 @@ function stepPlayer(dt) {
       // Garoku's punches: claw marks, a black and red heel, both hands torn down through the air
       if (isG(e)) { const q = v3.set(e.pos.x + tmp.x * 2.6, e.pos.y + 3.2, e.pos.z + tmp.z * 2.6).clone(), n = at.kind; if (n === 2) mfx.spin.wave(q, tmp, 0.6, 4.6, 0.24, 0xff1e2c, { thick: 0.3 }); else awk.claws(q, [1.15, 0.12, 0, 1.45, 1.5, 0.3][n] * (Math.sin(e.yaw - view.yaw) > 0 ? -1 : 1), n === 3 ? 11 : 7, n === 3 ? 0.6 : 0.36, 0.2, n === 3 ? 5 : 3, n === 3 ? 0.95 : 0.8, n % 2 ? 0xffc2bd : 0xff1e2c); if (n === 3) { mfx.spin.wave(q, tmp, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.cracks(v3.set(e.pos.x + tmp.x * 3, e.pos.y, e.pos.z + tmp.z * 3), 0.9); fx.debris(v3, 7, 0.7); } if (n === 4) mfx.spin.wave(q, UPV, 0.8, 6, 0.3, 0xff1e2c, { thick: 0.26 }); }
       // Water Spirit's punches: a crescent of water behind every fist and a burst off the end of it
-      if (isWater(e)) waterPunch(e, at.kind);
+      if (isWater(e)) waterPunch(e, at.kind); if (at.kind >= 3) map.bash(e.pos, e.yaw, 0.5);
       if (isStone(e)) stonePunch(e, at.kind); if (isHook(e)) hookPunch(e, at.kind);
       if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32, isG(e) ? 0xff2a36 : isWater(e) ? 0x1ec8ff : isStone(e) ? 0x6fe03a : isHook(e) ? 0x2ee6c0 : undefined); fx.ring(e.pos, 6, 0.3, paleC(e)); }
     }
@@ -902,7 +902,7 @@ function swingR(r, kind) { const limb = r.f.style.limb[kind]; r.attack = { kind,
 function attackR(r, dt) {
   const at = r.attack, P = PUNCH[at.kind]; if (!(r.hold > 0)) at.t += dt;
   if (!at.trail && at.t > P.dur * P.at * 0.3) { at.trail = true; trailR.start(r.f, at.limb, r.f.style.glow, at.kind >= 3 && at.kind < 5 ? 1.7 : 1); } if (at.trail && at.t > P.dur * P.at + 0.09) trailR.stop();
-  if (!r.wp && at.t >= P.dur * P.at) { r.wp = true; if (isWater(r)) waterPunch(r, at.kind); if (isStone(r)) stonePunch(r, at.kind); if (isHook(r)) hookPunch(r, at.kind); }
+  if (!r.wp && at.t >= P.dur * P.at) { r.wp = true; if (at.kind >= 3) map.bash(r.pos, r.yaw, 0.5); if (isWater(r)) waterPunch(r, at.kind); if (isStone(r)) stonePunch(r, at.kind); if (isHook(r)) hookPunch(r, at.kind); }
   if (at.t >= P.dur) r.attack = null;
 }
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
@@ -1169,15 +1169,23 @@ let paused = false, playT = 0;
 // ---------- main menu ----------
 function openLobby() {
   if (ui && ui.open) ui.close(); if (shiftLock) setShiftLock(false); keys.clear(); clickBuf = 0; lobbyT = 0; document.body.classList.add('lobby'); lobby.show();
+  // first time in: your fighter waits in front of the Christmas tree, with the sun going down. From a fight (Esc) you stay where you were
+  if (!played && !me.move) { stage = true; me.pos.set(24, 0, -46); me.pos.y = map.groundY(24, -46); me.vel.set(0, 0, 0); me.yaw = 0.5; season.stage = true; }
 }
 function leaveLobby(play) {
+  if (stage) { stage = false; season.stage = false; me.pos.set(map.spawn[0], map.groundY(map.spawn[0], map.spawn[1]), map.spawn[1]); me.yaw = Math.PI; view.yaw = 0; } played = true;
   document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = set.zoom;
   if (play) { joined = true; online.start(); }
   else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
   if (set.autoLock && set.shiftLock && !shiftLock) setShiftLock(true);      // the mouse turns the camera right away (best on laptops with a touchpad). Shift or Esc gives the cursor back
 }
 // the camera slowly circles your fighter, who stands off to the right so the menu has the left side
+let stage = false, played = false;
 function lobbyCam(dt) {
+  if (stage) {                  // in front of the tree it only sways a little, so the tree stays between the menu and your fighter
+    lobbyT += dt; const a = 0.1 * Math.sin(lobbyT * 0.23), r = 13.4 + 0.7 * Math.sin(lobbyT * 0.31), P = me.pos; camera.position.set(P.x + Math.sin(a) * r, P.y + 3.1 + 0.4 * Math.sin(lobbyT * 0.19), P.z + Math.cos(a) * r); me.yaw = 0.45;
+    const wide = Math.min(1, camera.aspect / 1.7); camera.lookAt(P.x - Math.cos(a) * 5.4 * wide, P.y + 5.9, P.z + Math.sin(a) * 5.4 * wide); view.yaw = a; if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); } return;
+  }
   lobbyT += dt; const a = 0.6 + lobbyT * 0.09, r = 12.5 + 2.5 * Math.sin(lobbyT * 0.21), P = me.pos;
   camera.position.set(P.x + Math.sin(a) * r, P.y + 4.4 + 1.2 * Math.sin(lobbyT * 0.17), P.z + Math.cos(a) * r); map.clampCamera(camera.position);
   const rx = Math.cos(a), rz = -Math.sin(a); camera.lookAt(P.x - rx * 3.6, P.y + 3.6, P.z - rz * 3.6); view.yaw = a;
@@ -1349,6 +1357,7 @@ loadParts().then(async parts => {
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;
   clashFx = new ClashFX(scene, low);
+  map.onSound = (n, v, r, p) => say(n, v, r, p);
   map.onShake = (x, z, v) => { const d = Math.hypot(x - me.pos.x, z - me.pos.z); if (d < 60) shake = Math.max(shake, v * (1 - d / 60)); };
   const hero = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon);
   dressFighter(hero, save.who);
@@ -1379,7 +1388,7 @@ loadParts().then(async parts => {
   online.spare[0] && (online.spare[0].f.root.visible = false);
   if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=5')).useFirebase(window.__fire);      // testing only
   // the main menu: nothing joins a server until they press Play
-  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who].name, count: countServer, max: MAX });
+  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who], fighters: () => Object.values(FIGHTERS).filter(F => !F.admin || admin), pick: id => id !== save.who && pickFighter(id), count: countServer, max: MAX });
   online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();
   // a tab nobody is looking at leaves the server after a while and comes back by itself
   let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else if (joined) online.start(); });

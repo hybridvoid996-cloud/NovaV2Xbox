@@ -1,11 +1,12 @@
 // Winter and weather for Nova Square.
 //   snow      settles on everything flat: the lawns and treetops go white, the stone gets patches. Rain makes it all look wet
-//   lights    Christmas lights strung between the lamp posts round the plaza, and a big decorated tree with a star on top
+//   lights    Christmas lights strung between the lamp posts round the plaza, and a big decorated tree with a star on top (xmas-tree.mjs)
 //   day/night the sky goes from day to sunset to a starry night and back every 10 minutes. The lamps and the lights come on at night
 //   weather   snow and rain showers come and go
 // The time of day and the weather are worked out from the clock, so everybody on a server sees the same sky without sending anything.
 // Cheap on purpose: snow and rain are moved on the graphics card, every light is one flat glow, the snow is a few lines in the ground shader.
 import * as THREE from '/vendor/three/three.module.min.js';
+import { xmasTree } from './xmas-tree.mjs?v=3';
 
 export const DAY = 600, SLOT = 150;              // seconds in a whole day; seconds each spell of weather lasts
 const TAU = Math.PI * 2, c01 = (v) => Math.max(0, Math.min(1, v)), sstep = (a, b, v) => { const t = c01((v - a) / (b - a)); return t * t * (3 - 2 * t); }, bump = (p, c, w) => Math.max(0, 1 - Math.abs(p - c) / w);
@@ -43,11 +44,11 @@ function snowify(m, k = 1) {
 // ph < -1.5: always lit (the star). -1.5 < ph < 0: only at night (the lamps). ph >= 0: Christmas bulbs, twinkling
 function glowMaterial(time, glow) {
   const m = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uGlow: { value: 0 } }]), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec3 at; attribute vec3 col; attribute float ph, sz; uniform float uT, uGlow; varying vec3 vC; varying vec2 vQ; varying float vA;
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 1 } }]), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 at; attribute vec3 col; attribute float ph, sz; uniform float uT, uGlow, uOn; varying vec3 vC; varying vec2 vQ; varying float vA;
 #include <fog_pars_vertex>
 void main() {
-	float s = ph < -1.5 ? sz * (0.75 + 0.35 * uGlow) : ph < 0.0 ? sz * uGlow : sz * (0.5 + 1.1 * uGlow);
+	float s = ph < -1.5 ? sz * (0.75 + 0.35 * uGlow) : ph < 0.0 ? sz * uGlow : sz * (0.5 + 1.1 * uGlow); s *= uOn;
 	vA = ph < 0.0 ? 0.9 + 0.1 * sin(uT * 2.0 + at.x) : 0.5 + 0.5 * sin(uT * (1.3 + fract(ph * 3.7) * 2.2) + ph * 40.0); vC = col; vQ = position.xy;
 	vec4 mvPosition = modelViewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * s; gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
@@ -99,32 +100,6 @@ function rainfall(n, time) {
   const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = 6; return o;
 }
 
-// ---------- the big tree ----------
-function bigTree(map, x, z, bulbs) {
-  const g = new THREE.Group(), y0 = map.baseY(x, z), L = (c, o) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
-  g.position.set(x, y0, z);
-  const needle = L(0x1f7040), needle2 = L(0x195a33), add = (geo, m, p, rot) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); if (rot) o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  add(new THREE.CylinderGeometry(2.2, 3, 8, 8), L(0x5a3a24), [0, 4, 0]); add(new THREE.CylinderGeometry(6.5, 7.5, 1.6, 8), L(0x7a2030), [0, 0.8, 0]);
-  const LAY = [[17, 15, 6], [14.5, 14, 14], [12, 13, 22], [9.5, 12, 30], [7, 11, 38], [4.6, 10, 45]], rAt = (y) => { for (const [r, h, b] of LAY) if (y < b + h * 0.62) return r * (1 - (y - b) / h); return 1; };
-  LAY.forEach(([r, h, b], i) => { add(new THREE.ConeGeometry(r, h, 11), i % 2 ? needle2 : needle, [0, b + h / 2, 0], [0, i * 0.3, 0]); });
-  snowify(needle, 0.22); snowify(needle2, 0.22);
-  // a star on top
-  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? 1.35 : 3.2; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35); add(sg, new THREE.MeshBasicMaterial({ color: 0xffd25a }), [0, 58.5, 0]); add(sg, new THREE.MeshBasicMaterial({ color: 0xffd25a }), [0, 58.5, 0], [0, Math.PI / 2, 0]);
-  bulbs.push({ p: [x, y0 + 58.5, z], c: 0xffd98a, ph: -2, s: 9 });
-  // baubles
-  const BC = [0xd8283a, 0x2a6cff, 0xe6b42e, 0xd8dce8, 0x9a3cff, 0x26b860], bm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85, 1), new THREE.MeshLambertMaterial({ emissive: 0x222222 }), 70), M = new THREE.Matrix4(), C = new THREE.Color();
-  for (let i = 0; i < 70; i++) { const y = 8 + ((i * 37) % 64) / 64 * 42, a = i * 2.39996, r = rAt(y) + 0.35; M.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r); bm.setMatrixAt(i, M); bm.setColorAt(i, C.set(BC[i % BC.length])); }
-  bm.castShadow = true; g.add(bm);
-  // a garland of lights wound round it
-  for (let i = 0; i < 150; i++) { const t = i / 150, y = 7 + t * 46, a = t * TAU * 6.5, r = rAt(y) + 0.5; bulbs.push({ p: [x + Math.cos(a) * r, y0 + y, z + Math.sin(a) * r], c: [0xff3048, 0x3aff7a, 0x4a8cff, 0xffc84a, 0xfff2d8][i % 5], ph: i * 0.137 % 1, s: 0.9 }); }
-  // presents round the bottom
-  for (const [px, pz, w, h, c, rc] of [[9, 3, 4, 3, 0xd8283a, 0xf2e6c8], [7, -7, 3.2, 2.4, 0x2a6cff, 0xffd25a], [-8, 6, 3.6, 3.6, 0x26b860, 0xd8283a], [-9, -4, 4.4, 2.6, 0xe8e6f0, 0xd8283a], [2, 10, 3, 2.2, 0x9a3cff, 0xf2e6c8], [-2, -10, 3.4, 3, 0xd8283a, 0x26b860], [11, -2, 2.6, 2, 0xffd25a, 0x2a6cff]]) {
-    const ry = px * 0.3; add(new THREE.BoxGeometry(w, h, w), L(c), [px, h / 2, pz], [0, ry, 0]); const rb = L(rc); add(new THREE.BoxGeometry(w + 0.08, h + 0.06, 0.5), rb, [px, h / 2, pz], [0, ry, 0]); add(new THREE.BoxGeometry(0.5, h + 0.06, w + 0.08), rb, [px, h / 2, pz], [0, ry, 0]); }
-  g.userData.solid = map.addSolid(x, z, 9.5);
-  return g;
-}
-
 // ---------- everything together ----------
 export function buildSeason(scene, map, { low }) {
   const time = { value: 0 }, glow = { value: 0 }, bulbs = [], group = new THREE.Group(); scene.add(group);
@@ -141,7 +116,7 @@ export function buildSeason(scene, map, { low }) {
     strands.push({ a, b, from, to: bulbs.length, w0, w1: wire.length / 3 });
   }
   const winterBits = new THREE.Group(); group.add(winterBits);
-  const treeFrom = bulbs.length, tree = bigTree(map, 0, -140, bulbs), treeTo = bulbs.length; winterBits.add(tree);
+  const tree = xmasTree(map, 0, -140, { low, glows: (list) => glows(list, time, glow) }); group.add(tree.group);
   const lights = glows(bulbs, time, glow); group.add(lights);
   const wg = new THREE.BufferGeometry(), won = new Float32Array(wire.length / 3).fill(1); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); wg.setAttribute('on', new THREE.BufferAttribute(won, 1));
   const wires = new THREE.LineSegments(wg, new THREE.ShaderMaterial({ uniforms: THREE.UniformsLib.fog, fog: true, vertexShader: 'attribute float on; varying float vOn;\n#include <fog_pars_vertex>\nvoid main() { vOn = on; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}', fragmentShader: 'varying float vOn;\n#include <fog_pars_fragment>\nvoid main() { if (vOn < 0.5) discard; gl_FragColor = vec4(0.09, 0.1, 0.12, 1.0);\n#include <fog_fragment>\n}' }));
@@ -155,7 +130,7 @@ export function buildSeason(scene, map, { low }) {
   // snow and rain
   const many = low ? 0.5 : 1, snow = snowfall(Math.round(2600 * many), time), rain = rainfall(Math.round(2200 * many), time); group.add(snow, rain);
 
-  let winter = true, cycle = true, weather = true, potato = false, first = true;
+  let stage = false, winter = true, cycle = true, weather = true, potato = false, first = true;
   const st = { night: 0, dusk: 0, cast: 0, snow: 0, rain: 0, winter: 1 }, up = lamps.map(() => true), sizes = lights.geometry.getAttribute('sz'), base = lights.userData.size, Z = new THREE.Matrix4().makeScale(0, 0, 0), dbs = new THREE.Vector2();
 
   // a lamp that has been knocked over loses its glow, its pool and the lights strung to it. With winter off only the lamps light up
@@ -163,23 +138,23 @@ export function buildSeason(scene, map, { low }) {
   function refresh() {
     const ar = sizes.array; ar.fill(0); lamps.forEach((l, i) => { if (up[i]) ar[l._glow[0]] = base[l._glow[0]]; pools.setMatrixAt(i, up[i] ? PM.makeTranslation(l.x, l.y + 0.12, l.z) : Z); });
     for (const s of strands) { const lit = winter && up[lamps.indexOf(s.a)] && up[lamps.indexOf(s.b)]; if (lit) for (let k = s.from; k < s.to; k++) ar[k] = base[k]; for (let k = s.w0; k < s.w1; k++) won[k] = lit ? 1 : 0; }
-    if (winter) for (let k = treeFrom; k < treeTo; k++) ar[k] = base[k];
     sizes.needsUpdate = true; pools.instanceMatrix.needsUpdate = true; wg.getAttribute('on').needsUpdate = true; dirty = false;
   }
   function lampsCheck() { lamps.forEach((l, i) => { const on = l.st === 'up'; if (on !== up[i]) { up[i] = on; dirty = true; } }); if (dirty) refresh(); }
 
   return {
     state: st,
-    set(s) { winter = !!s.winter; cycle = !!s.daynight; weather = !!s.weather; potato = !!s.potato; winterBits.visible = winter; tree.userData.solid.r = winter ? 9.5 : 0; dirty = true; },
+    set stage(v) { if (stage !== v) { stage = v; first = true; } },      // the main menu: always sunset with a little snow
+    set(s) { winter = !!s.winter; cycle = !!s.daynight; weather = !!s.weather; potato = !!s.potato; winterBits.visible = winter; tree.set(winter); dirty = true; },
     update(dt, camera, renderer) {
-      time.value += dt; const now = Date.now() / 1000, d = cycle ? dayAt(now) : { night: 0, dusk: 0 }, w = weather ? weatherAt(now, winter) : 0, k = first ? 1 : 1 - Math.exp(-dt * 0.25);
+      time.value += dt; const now = Date.now() / 1000, d = stage ? { night: 0.34, dusk: 1 } : cycle ? dayAt(now) : { night: 0, dusk: 0 }, w = stage ? (winter && weather ? 1 : 0) : weather ? weatherAt(now, winter) : 0, k = first ? 1 : 1 - Math.exp(-dt * 0.25);
       st.night = d.night; st.dusk = d.dusk; st.snow += ((w === 1 ? 1 : 0) - st.snow) * k; st.rain += ((w === 2 ? 1 : 0) - st.rain) * k; st.winter += ((winter ? 1 : 0) - st.winter) * (first ? 1 : 1 - Math.exp(-dt * 3)); first = false;
-      st.cast = Math.max(st.snow * 0.65, st.rain);
+      st.cast = stage ? 0.12 : Math.max(st.snow * 0.65, st.rain);
       SN.uSnow.value = st.winter; SN.uWet.value = st.rain;
       glow.value = Math.max(st.night, st.dusk * 0.6, st.cast * 0.35);
       poolM.opacity = 0.55 * Math.max(st.night, st.dusk * 0.4); pools.visible = poolM.opacity > 0.01;
       lights.visible = winter || glow.value > 0.01;
-      lampsCheck();
+      lampsCheck(); tree.update(dt, time.value);
       const amt = potato ? 0.4 : 1; renderer.getDrawingBufferSize(dbs); const px = dbs.y * 0.5 / Math.tan(camera.fov * Math.PI / 360);
       for (const [o, a] of [[snow, st.snow], [rain, st.rain]]) { const u = o.material.uniforms; o.visible = a > 0.01; u.uAmt.value = a * amt; u.uPx.value = px; u.uC.value.copy(camera.position); u.uNight.value = st.night; }
     },

@@ -466,6 +466,7 @@ export function buildMap(scene, low) {
   function wobble(it, a) { if (it.st === 'up') { it.wob = 1; it.wobA = a; active.add(it); } }
   function knock(it, dir, power) {
     if (it.st !== 'up' || it.fixed) return;
+    if (it.P.o.big) { hitBig(it, dir, power); return; }
     if (it.P.o.kind === 'shatter') {
       it.st = 'gone'; it.t = 0; it.k = 0; it.P.write(it);
       throwRocks(it.x, 0.5, it.z, 8 + it.s * 1.6, 20 + power * 8, it.s * 0.5, Math.sin(dir) * 0.5, Math.cos(dir) * 0.5);
@@ -477,9 +478,26 @@ export function buildMap(scene, low) {
     active.add(it);
   }
   const _v = new THREE.Vector3();
-  let fx = null, shakeCb = null;
+  let fx = null, shakeCb = null, soundCb = null;
+  // something huge (the Christmas tree) takes one really big hit, or two or three smaller ones close together. It falls slowly and looks after its own pieces
+  function hitBig(it, dir, power) {
+    const o = it.P.o, t = time.value; if (t - it.hurtAt < 0.25) return; if (t - it.hurtAt > 14) it.hurt = 0;
+    it.hurtAt = t; it.hurt += power; it.dir = dir; active.add(it);
+    if (it.hurt >= 1) { it.st = 'fall'; it.t = 0; it.ang = 0.02; it.av = 0.12; it.wob = 0; it.hit = false; it.hurt = 0; o.fell(it); } else { it.wob = 1; it.wobA = 0.06 + 0.12 * power; o.shook(it, power); }
+  }
+  function stepBig(it, dt) {
+    const o = it.P.o; it.t += dt; if (it.wob > 0) { it.wob -= dt * 0.7; if (it.wob <= 0) { it.wob = 0; if (it.st === 'up') active.delete(it); } }
+    if (it.st === 'fall') {
+      it.av += Math.sin(it.ang + 0.12) * 2.1 * dt; it.ang += it.av * dt;
+      if (it.ang > o.end) { it.ang = o.end; if (!it.hit) { it.hit = true; o.landed(it); } if (it.av > 0.5) it.av *= -0.16; else { it.st = 'down'; it.t = 0; } }
+    } else if (it.st === 'down') { if (it.t > REPAIR) { if (it.k === 1) o.going(it); it.k = Math.max(0, it.k - dt * 1.4); if (it.k === 0) { it.st = 'gone'; it.t = 0; it.ang = 0; it.av = 0; } } }
+    else if (it.st === 'gone') { if (it.t > 1.2) { it.st = 'grow'; it.t = 0; o.back(it); } }
+    else if (it.st === 'grow') { const u = Math.min(1, it.t / 1.3); it.k = Math.max(0, outBack(u)); if (u === 1) { it.k = 1; it.st = 'up'; active.delete(it); } }
+    o.write(it);
+  }
 
   function stepProp(it, dt) {
+    if (it.P.o.big) { stepBig(it, dt); return; }
     const o = it.P.o; it.t += dt;
     if (it.wob > 0) { it.wob -= dt * 0.9; if (it.wob <= 0) { it.wob = 0; if (it.st === 'up') active.delete(it); } }
     if (it.st === 'fall') {
@@ -513,6 +531,7 @@ export function buildMap(scene, low) {
     throwRocks(x, baseY(x, z) + 0.5, z, 14, 24 * power, r * 0.2);
     for (const P of props) for (const it of P.items) {
       const dx = it.x - x, dz = it.z - z, d = Math.hypot(dx, dz) - it.s * (P.o.kind === 'shatter' ? 0.9 : 0);
+      if (P.o.big) { if (d - P.o.r < r * 1.9 * power) knock(it, Math.atan2(dx, dz), Math.min(1.2, r * power / 4.5)); continue; }
       if (d < r * 1.9 * power) knock(it, Math.atan2(dx, dz), 1 - d / (r * 2.4));
       else if (d < r * 8 && P.o.kind === 'fall') { wobble(it, 0.16 * (1 - d / (r * 8))); if (P.o.leaves && d < r * 4.5) leafBurst(it.x, 12 * it.s, it.z, 7, 5); }
     }
@@ -530,18 +549,25 @@ export function buildMap(scene, low) {
       throwRocks(p.x - nx * 2, p.y, p.z - nz * 2, 16, 17, 1.7, -nx * 0.7, -nz * 0.7);
       if (fx) { fx.big.dust(_v.set(p.x - nx * 3, 0, p.z - nz * 3), 10, 4, 10, 5); fx.burst(_v.copy(p), 18, 18, 0xe8e4f5); }
     } else if (hit.it) {
-      knock(hit.it, a, 1);
+      knock(hit.it, a, hit.it.P && hit.it.P.o.big ? speed / 42 : 1);
       if (fx) fx.burst(_v.set(hit.x, y, hit.z), 14, 16, 0xe8e4f5);
     } else return null;
     return hit;
   }
 
   return {
-    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { const c = { x, z, r }; solid.push(c); return c; }, get lamps() { return lampList; }, seasonSky(n, d, c) { sky.season(n, d, c); },
+    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { const c = { x, z, r }; solid.push(c); return c; },
+    // one big thing that can be knocked over. o: x, z, r (how wide it is to walk into), top (how high that goes), end (how far it tips), write(it), and shook / fell / landed / going / back to dress it up
+    addBig(o) { const it = { x: o.x, z: o.z, s: 1, st: 'up', t: 0, ang: 0, av: 0, wob: 0, wobA: 0, k: 1, dir: 0, hurt: 0, hurtAt: -99 }; it.P = { o: { kind: 'fall', big: true, ...o }, items: [it], write: o.write }; it.c = { x: o.x, z: o.z, r: o.r, it, top: o.top }; solid.push(it.c); props.push(it.P); return it; },
+    // it lands on things: everything near these points breaks
+    crush(pts, r, not) { for (const P of props) for (const it of P.items) if (it !== not && !P.o.big) for (const p of pts) if (Math.hypot(it.x - p.x, it.z - p.z) < r + it.s) { knock(it, Math.atan2(it.x - p.x, it.z - p.z), 0.8); break; } },
+    // a heavy punch into something big
+    bash(p, yaw, power) { for (const P of props) if (P.o.big) for (const it of P.items) { const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz); if (d - P.o.r < 5 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d > 0.5) knock(it, yaw, power); } },
+    leafBurst, throwRocks, get fx() { return fx; }, shake(x, z, v) { if (shakeCb) shakeCb(x, z, v); }, sound(n, v, r, p) { if (soundCb) soundCb(n, v, r, p); }, set onSound(f) { soundCb = f; }, get lamps() { return lampList; }, seasonSky(n, d, c) { sky.season(n, d, c); },
     set dim(v) { sky.dim = v; }, riftSky(v, pull) { sky.rift(v, pull); }, seaSky(v) { sky.sea(v); }, forestSky(v) { sky.forest(v); }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit
-    rattle(pos, r) { for (const P of props) if (P.o.kind === 'fall') for (const it of P.items) { const d = Math.hypot(it.x - pos.x, it.z - pos.z); if (d < r) wobble(it, 0.07 * (1 - d / r)); } },
+    rattle(pos, r) { for (const P of props) if (P.o.kind === 'fall') for (const it of P.items) { const d = Math.hypot(it.x - pos.x, it.z - pos.z) - (P.o.big ? P.o.r : 0); if (d < r) wobble(it, 0.07 * (1 - d / r)); } },
     // the closest thing you could put somebody's back against, within r. tree = only trees
     near(p, r, tree) {
       let best = null, bd = r; for (const c of solid) { if (c.low || (c.it && c.it.st !== 'up') || (tree && !c.tree)) continue; const d = Math.hypot(c.x - p.x, c.z - p.z) - c.r; if (d < bd) { bd = d; best = c; } }
@@ -551,7 +577,7 @@ export function buildMap(scene, low) {
     collide(p, rad = 1) {
       let hit = null;
       for (const c of solid) {
-        if (c.it && c.it.st !== 'up') continue;
+        if ((c.it && c.it.st !== 'up') || (c.top && p.y > c.top)) continue;
         const dx = p.x - c.x, dz = p.z - c.z, rr = c.r + rad, d2 = dx * dx + dz * dz;
         if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), k = (rr - d) / d; p.x += dx * k; p.z += dz * k; hit = c; }
       }
