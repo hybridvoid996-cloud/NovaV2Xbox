@@ -1,15 +1,19 @@
 // Emote finishers: knock somebody out, press X next to them, and one of these plays on them, on everybody's screen.
 // Your own half of it is a pose in emotes.mjs. This is the other half: the one on the floor, and whatever lands on them.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PROPS } from './props.mjs?v=5';
+import { PROPS } from './props.mjs?v=6';
 import { PARTY } from './fx-show.mjs?v=2';
-import { dump } from './emote-fx.mjs?v=5';
+import { sign } from './shade-film.mjs?v=1';
+import { dump } from './emote-fx.mjs?v=6';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
 const ICE = [0xffffff, 0x9fe4ff, 0x5cc4ff], PET = [0xff8fb6, 0xffb7d0, 0xffe3ec], pop = (t) => Math.max(0.01, 1 - Math.exp(-t * 10) * Math.cos(t * 17));
 // standing up limp, for the ones where they get picked up
 const LIMP = (P, t) => { P.armL.z = 0.5; P.armR.z = -0.5; P.armL.b = P.armR.b = 0.4; P.head.x = 0.45; P.head.z = 0.3; P.legL.z = 0.12; P.legR.z = -0.12; };
 
+// sat up on their knees with nobody home
+const SLUMP = (P, t) => { P.bob = -1.55; P.legL.x = P.legR.x = 0.1; P.legL.b = P.legR.b = 1.65; P.legL.py = P.legR.py = 0.11; P.legL.z = 0.12; P.legR.z = -0.12; const up = ez((t - 1.25) / 0.2); P.torso.x = 0.42 - 0.2 * up + S(t * 2) * 0.02; P.head.x = 0.62 - 0.7 * up; P.head.z = 0.12; P.armL.x = 0.12; P.armR.x = 0.16; P.armL.z = 0.12; P.armR.z = -0.1; P.armL.b = P.armR.b = 0.2; };
+const DEEP = [0x05060f, 0x0a0d24, 0x141238], GLOW = [0x2436ff, 0x5a3cff, 0x8f7cff];
 // t = seconds in. x.off = moves the body, x.lie = 1 flat / 0 upright, x.hide = the body is gone. dur = when it's over, near = how far away you stand
 const ACT = {
   f_tomb: { dur: 3, go(x, c, t) {
@@ -69,6 +73,19 @@ const ACT = {
     if (!x.g) x.g = x.put('hole'); const cl = ez((t - 2.1) / 0.16), s = 6.4 * pop((t - 0.2) * 0.8) * (1 - cl); x.g.position.copy(x.p); x.g.scale.set(Math.max(0.01, t > 0.2 ? s : 0), 1, Math.max(0.01, t > 0.2 ? s : 0)); const u = c01((t - 0.75) / 1.15), q = u * u * 11; x.off.set(Math.cos(q) * 2.4 * S(Math.PI * u), 0.7 * S(Math.PI * c01(u * 2)) - 5 * u ** 3, S(q) * 2.4 * S(Math.PI * u)); x.yawAdd = q * 1.4; x.size = 1 - 0.75 * u * u; if (u >= 1) x.hide = true;
     if (x.once('o', 0.2)) { c.say('charge', 0.8, 0.6, x.p); c.mfx.shock(x.p, 11, 0.6, 0xb45cff); } if (t > 0.35 && t < 2.05 && x.every('i', 0.02)) { const a = Math.random() * TAU, r = 9; c.show.emit(Math.random() < 0.5 ? 'star' : 'dot', x.at(Math.cos(a) * r, 0.3 + Math.random() * 2, S(a) * r), { s: 0.5, box: 0, life: 0.6, grow: 0.2, c: [0xb45cff, 0xffffff, 0x7a5cff], dir: { x: -Math.cos(a) * 13 + S(a) * 7, y: -1, z: -S(a) * 13 - Math.cos(a) * 7 } }); } if (t > 0.5 && t < 2 && x.every('r', 0.4)) c.mfx.spin.wave(x.up(0.4), UP, 9, 2, 0.5, 0xb45cff, { thick: 0.1 });
     if (x.once('c', 2.24)) { c.show.emit('star', x.up(0.6), { n: 30, s: 1, v: 18, up: 8, drag: 2, life: 0.9, c: [0xb45cff, 0xffffff, 0x24e0c4] }); c.awk.column(x.p, 1.4, 40, 0.35, 0xb45cff); c.mfx.spin.wave(x.up(0.5), UP, 0.5, 14, 0.5, 0xffffff, { thick: 0.16 }); c.fx.cracks(x.p, 0.9); c.say('slam', 0.9, 1.3, x.p); c.shake(0.45, x.p); } } },
+  // Shadow Oath: wave the sign in, push it, and call their shadow up out of them. shade.mjs looks after it from there
+  f_shade: { dur: 5.2, near: 6.4, go(x, c, t) {
+    if (!x.g) { x.spec = c.shades.specOf(x.d); x.a.oathAt = performance.now(); for (const s of c.shades.crew(x.a)) s.die(true); x.g = sign(x.spec.name); x.root.add(x.g); x.ds.push(x.g); x.g.rotation.y = x.yaw + Math.PI; c.shades.warm(); } x.stand = (P) => SLUMP(P, t); x.lie = 1 - ez((t - 0.05) / 0.4);
+    const u = ez((t - 0.28) / 0.26), q = c01((t - 0.86) / 0.12); x.g.visible = t > 0.28 && q < 1; x.g.position.copy(x.at(-3.4 * (1 - u) + 0.15, 3.5 + 0.05 * S(t * 5), -3.3)); x.g.scale.set((0.3 + 0.7 * u) * (1 + 0.3 * q), Math.max(0.01, 1 - q), 1); x.g.material.opacity = u * (t < 0.6 ? 0.65 + 0.35 * S(t * 90) : 1);
+    if (x.once('s', 0.28)) { c.say('rise', 0.6, 1.7, x.p); c.say('swing', 0.5, 1.3, x.p); } if (x.once('k', 0.84)) { c.say('clank', 0.6, 1.8, x.p); const p = x.at(0.15, 3.5, -3.3); c.show.emit('star', p, { n: 8, s: 0.6, box: 1.4, v: 7, life: 0.35, c: [0xffffff, 0x7fd8ff] }); c.mfx.spin.wave(p, x.f, 0.6, 4.5, 0.25, 0x7fd8ff, { thick: 0.16 }); }
+    if (t > 0.95 && t < 4.6) {      // it comes up out of them, slowly and then all at once
+      const v = c01((t - 0.95) / 3.4); if (x.every('b', 0.11)) c.show.emit('bolt', x.up(1.2), { n: 2, s: 0.9, box: 1.5, life: 0.16, c: [0x9fe4ff, 0xffffff, 0x6f8cff] }); if (x.every('f', 0.028)) { const a = t * 9, r = 3.6 - 1.2 * v; for (const k of [0, Math.PI]) c.show.emit('puff', x.at(Math.cos(a + k) * r, 0.3 + (t * 2.1 + k) % 1.6, S(a + k) * r), { s: 2 + v, add: 0.8, up: 5 + 6 * v, life: 0.6, grow: 0.5, a: 0.55, c: GLOW }); }
+      if (x.every('p', 0.06)) { const a = -t * 5; c.show.emit('puff', x.at(Math.cos(a) * 2.6, 0.5, S(a) * 2.6), { s: 2.2 + 1.4 * v, up: 5 + 4 * v, sway: 2, life: 0.9, grow: 1.6, a: 0.75, c: DEEP }); } if (x.every('w', 0.34)) c.mfx.spin.wave(x.up(0.5 + 4 * v), UP, 4.6, 1.4, 0.4, x.n.w % 2 ? 0x3a4cff : 0x8f7cff, { thick: 0.2 });
+      if (t > 2.4 && x.every('y', 0.07)) { const a = Math.random() * TAU; c.awk.streak(x.at(Math.cos(a) * 3, 1 + Math.random() * 4, S(a) * 3), V(S(a), 0.5, Math.cos(a)), 8, 0.3, 0.22, Math.random() < 0.5 ? 0xdfeaff : 0x4a5cff); }
+    }
+    if (x.once('r', 1)) c.say('rumble', 0.8, 0.9, x.p); if (x.once('r2', 2.4)) { c.say('rumble', 1, 0.7, x.p); c.say('rise', 1, 0.5, x.p); c.mfx.shock(x.p, 18, 0.6, 0x3a4cff); c.shake(0.35, x.p); } if (x.once('r3', 3.5)) { c.say('charge', 0.9, 0.7, x.p); c.shake(0.25, x.p); } if (t > 2.4 && t < 4.6 && x.every('sh', 0.2)) c.shake(0.1 + 0.1 * (t - 2.4), x.p);
+    if (x.once('up', 4.64)) { x.hide = true; if (!(x.a.ko > 0)) c.shades.raise(x.a, x.spec, x.p, x.yaw + Math.PI, { demo: c.demo(x.d) }); c.mfx.shock(x.p, 26, 0.7, 0x5a6cff); c.mfx.shock(x.p, 14, 0.5, 0xffffff); c.awk.column(x.p, 3, 46, 0.5, 0x6a7cff); c.bolt(x.p, 50, 5); c.fx.cracks(x.p, 1.4); c.fx.big.dust(x.p, 14, 2.6, 18, 4); c.show.emit('puff', x.up(1.5), { n: 16, s: 3.4, box: 1.4, v: 7, up: 4, life: 1.2, a: 0.85, drag: 1.5, c: DEEP }); c.show.emit('puff', x.up(1.5), { n: 22, add: 0.8, a: 0.7, s: 2.2, box: 1.6, v: 6, up: 8, life: 0.8, c: GLOW }); c.say('slam', 1, 0.75, x.p); c.say('crack', 1, 0.7, x.p); c.shake(0.8, x.p); }
+    c.shades.film.step(x, t); } },
   f_dance: { dur: 5.4, near: 6, tune: 'dj', go(x, c, t) {
     if (!x.g) { x.g = x.put('floor'); x.g.rotation.y = x.yaw; } const b = t * 128 / 60, en = ez((t - 5) / 0.35); x.g.position.copy(x.p).addScaledVector(x.f, -3); x.g.position.y += -0.3 * (1 - ez(t / 0.25)) - 0.4 * en; x.g.scale.set(pop(t), 1, pop(t));
     x.stand = true; x.lie = 1 - ez((t - 0.3) / 0.4); x.off.y = 0.25 + (t > 0.7 ? 0.45 * Math.abs(S(b * Math.PI)) : 0); x.bz = t > 0.7 ? S(b * Math.PI / 2) * 0.3 : 0; x.yawAdd = t > 0.7 ? S(b * Math.PI / 4) * 0.8 : 0;
@@ -94,7 +111,7 @@ class Fin {
   every(k, s) { const i = Math.floor(this.t / s); if (this.n[k] === i) return false; this.n[k] = i; return true; }
   once(k, at) { if (this.n[k] || this.t < at) return false; this.n[k] = 1; return true; }
   step(dt) {
-    const c = this.st.c; this.t += dt; this.D.go(this, c, this.t); const d = this.d; d.lie = this.lie; d.override = this.stand ? LIMP : null; d.vel.set(0, 0, 0);
+    const c = this.st.c; this.t += dt; this.D.go(this, c, this.t); const d = this.d; d.lie = this.lie; d.override = this.stand === true ? LIMP : this.stand || null; d.vel.set(0, 0, 0);
     for (const o of this.ds) if (o.userData.tick) o.userData.tick(this.t, 0); if (this.beat) c.beats.near(this.beat, this.p, c.ear());
   }
   // called after the body has been posed for this frame

@@ -8,7 +8,7 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=63';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=64';
 import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=161';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
@@ -36,24 +36,25 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=17';
-import { createUI } from './ui.mjs?v=179';
+import { Save } from './save.mjs?v=18';
+import { createUI } from './ui.mjs?v=180';
 import { createLobby } from './lobby.mjs?v=6';
-import { POSES } from './emotes.mjs?v=3';
-import { Wear } from './wear.mjs?v=8';
-import { byId } from './items.mjs?v=4';
+import { POSES } from './emotes.mjs?v=4';
+import { Wear } from './wear.mjs?v=9';
+import { byId } from './items.mjs?v=5';
 import { Show, Beats } from './fx-show.mjs?v=2';
-import { Stage } from './emote-fx.mjs?v=5';
-import { Finishers } from './emote-fin.mjs?v=5';
-import { Flair, trailOf } from './flair.mjs?v=7';
+import { Stage } from './emote-fx.mjs?v=6';
+import { Finishers } from './emote-fin.mjs?v=6';
+import { Shades, ShadeBar, OATH } from './shade.mjs?v=2';
+import { Flair, trailOf } from './flair.mjs?v=8';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=172';
-import { OwnerPowers } from './owner.mjs?v=2';
-import { ownerPlate } from './owner-menu.mjs?v=2';
+import { Online } from './online.mjs?v=173';
+import { OwnerPowers } from './owner.mjs?v=3';
+import { ownerPlate } from './owner-menu.mjs?v=3';
 import { createTrust } from './owner-trust.mjs?v=1';
 import { OWNER_CMDS } from './owner-cmds.mjs?v=1';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=37';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=38';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -120,6 +121,7 @@ addEventListener('keydown', e => {
     if (k === 'shift' && set.shiftLock && !(ui && ui.open)) setShiftLock(!shiftLock);
     if (k === 'c') toggleLock();
     if (k === 'x') startShow();
+    if (k === 'z' && !flying() || k === 'h' || k === 'n') { if (!(ui && ui.open) && shades) shades.command(SHADE_KEYS[k]); }
     if (k === 'w' || k === 'arrowup') { const n = performance.now(); sprint = n - lastW < 300; lastW = n; }
     if (k === ' ') jumpBuf = 0.15;
     if (k === 'q') dashBuf = 0.15;
@@ -184,12 +186,15 @@ const camOn = () => !!lock && !steering() && (lock.hard || (lock.cam && set.hitC
 function landedOn(d) { if (!set.hitCam || freeT > 0 || d === me || d.ko > 0) return; if (!lock || lock.d.ko) lockOn(d); if (lock && lock.d === d) { lock.cam = true; lock.t = LOCK.time; lock.away = 0; } }
 // a target picked with C is only let go of with C (or when they're out or far away), never because somebody else got hit
 function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard), cam: !!(lock && lock.d === d && lock.cam), far: 0, away: 0 }; }
+// whoever is closest to where you're looking
+function lookedAt(range) {
+  let best = null, bd = 1e9; const lx = -Math.sin(camYaw), lz = -Math.cos(camYaw);
+  for (const d of dummies) { const dx = d.pos.x - me.pos.x, dz = d.pos.z - me.pos.z, r = Math.hypot(dx, dz) || 1, s = r * (1.6 - (dx * lx + dz * lz) / r); if (!d.ko && r < range && s < bd) { bd = s; best = d; } } return best;
+}
 function toggleLock() {
   if (camOn()) { lock = null; freeT = 3; return; }
   if (lock && !lock.d.ko) { lockOn(lock.d, true); return; }      // already fighting someone: stay on them
-  let best = null, bd = 1e9; const lx = -Math.sin(camYaw), lz = -Math.cos(camYaw);
-  for (const d of dummies) { const dx = d.pos.x - me.pos.x, dz = d.pos.z - me.pos.z, r = Math.hypot(dx, dz) || 1, s = r * (1.6 - (dx * lx + dz * lz) / r); if (!d.ko && r < LOCK.range && s < bd) { bd = s; best = d; } }      // closest to where you're looking
-  if (best) lockOn(best, true);
+  const best = lookedAt(LOCK.range); if (best) lockOn(best, true);
 }
 function stepLock(dt) {
   camHands -= dt; freeT -= dt;
@@ -327,12 +332,26 @@ function stopEmote(e) { if (!e.emote) return; if (e.override === e.emote.pose) e
 
 // ---------- emote finishers ----------
 // Knock somebody out, walk up and press X: the finisher you picked plays on them, on everyone's screen. Once per knockout
+let shades = null, shadeBar = null, byShade = false, foeNow = null; const SHADE_KEYS = { z: 'go', h: 'hurl', n: 'call' };
 let show = null, beats = null, stage3 = null, fins = null, flair = null, finAt = null, finT = 0, tryOn = null, mann = null, room = null;
 const SHOWS = { range: 26 }, wearing = () => tryOn && tryOn.gear ? tryOn.gear : save.gear, auraNow = () => tryOn && tryOn.aura ? tryOn.aura : save.aura;
 // the body X would be used on
 function bodyNear() {
   if (!fins || !me || me.ko > 0 || me.down > 0 || me.locked || me.move || me.attack || clash || !me.grounded || me.emote && me.emote.id[0] === 'f') return null; let best = null, bd = SHOWS.range;
   for (const d of dummies) { const r = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z); if (r < bd && d.grounded && Math.abs(d.pos.y - me.pos.y) < 4 && fins.ok(d)) { bd = r; best = d; } } return best;
+}
+// ---------- Shadow Oath (shade.mjs): what the shadows need from the game ----------
+// who you're in a fight with: whoever you're locked onto, or the last one who hit you or got hit by you
+const fightingWith = () => lock && !(lock.d.ko > 0) && (lock.hard || lock.cam || me.fightT > 0) ? lock.d : me.fightT > 2 && foeNow && !(foeNow.ko > 0) && dummies.includes(foeNow) ? foeNow : null;
+// your shadow hit somebody. A dummy takes it here. A real player's own game decides, so this only shows it
+function shadeHit(d, dmg, x, z, big) {
+  d.lastHitBy = me; if (!d.remote) { d.hurtT = d.hurtMax = big ? 0.35 : 0.22; d.vel.x += x * (big ? 16 : 3); d.vel.z += z * (big ? 16 : 3); d.yaw = Math.atan2(-x, -z); }
+  fx.big.spark(v3.copy(d.pos).setY(d.pos.y + H * 0.62), big ? 4 : 2.4, 0x46dcff); say('hit', big ? 0.9 : 0.6, big ? 0.9 : 1.15, d.pos); byShade = true; try { damage(d, dmg, big); } finally { byShade = false; }
+}
+function dressShade(b, s) {
+  const gear = {}; for (const k in s.gear) { const i = byId[s.gear[k]]; if (i && i.slot === k && k !== 'pet' && k !== 'trail') gear[k] = i.id; }
+  const real = Object.hasOwn(FIGHTERS, s.who); setFighter(b.f, real ? s.who : 'dragon'); if (!real) { b.f.who = 'plain'; b.f.style = STYLES.brawler; }      // a dummy has no outfit
+  if (s.col) b.f.mats.forEach((m, i) => m.color.setHex(s.col[i] & 0xffffff)); try { b.wear.set(gear); } catch { /* unknown item: skip it */ }
 }
 function pose(e, id) { const p = POSES[id], em = e.emote = { id, t: 0, dur: p.dur || 0, pose: null }; em.pose = P => p.f(P, em.t); e.override = em.pose; return em; }
 function startShow() {
@@ -547,7 +566,7 @@ function stepPlayer(dt) {
   // rocked by a hit from another player: no swinging or running until it passes
   if (e.stun > 0) { e.stun -= dt; dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; }
   // the rift orb: while it falls everyone watches and nobody can be hit. Holding on to it, you can't do anything else
-  const still = !!orb && (orb.filming || orb.holding); if (still) { dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; e.dashT = 0; if (orb.filming) e.guard = Math.max(e.guard, 0.4); }
+  const still = !!orb && (orb.filming || orb.holding) || shades.film.on; if (still) { dir.set(0, 0, 0); clickBuf = jumpBuf = dashBuf = abilityBuf = awakeBuf = 0; e.dashT = 0; if (shades.film.on || orb.filming) e.guard = Math.max(e.guard, 0.4); }
   if (e.down > 0) e.guard = lying(e) ? 0 : STRING.guard; else e.guard -= dt;
   const moving = dir.lengthSq() > 0;
   if (moving) dir.normalize();
@@ -568,7 +587,7 @@ function stepPlayer(dt) {
   if (e.ko > 0 && !e.locked) { e.ko -= dt; e.down = Math.max(e.down, 0.4); if (e.ko <= 0) { e.ko = 0; e.f.rag.stop(); e.hp = 100; e.down = e.lie = 0; e.stam = STAM.max; e.tumble = e.spinX = e.stun = 0; e.vel.set(0, 0, 0); spot(e); e.guard = online.on ? 2.5 : 0; e.scars.clear(); if (borrow && e === me) giveBack('You were knocked out'); } }
   if (e.emote) {
     const em = e.emote; em.t += dt;
-    if (moving || jumpBuf > 0 || dashBuf > 0 || clickBuf > 0 || abilityBuf > 0 || awakeBuf > 0 || keys.has('f') || e.hurtT > 0 || e.down > 0 || e.locked || (em.dur && em.t >= em.dur)) stopEmote(e);
+    if (moving || jumpBuf > 0 || dashBuf > 0 || clickBuf > 0 || abilityBuf > 0 || awakeBuf > 0 || (keys.has('f') && !shades.film.on) || e.hurtT > 0 || e.down > 0 || e.locked || (em.dur && em.t >= em.dur)) stopEmote(e);
     else { e.vel.x *= Math.exp(-dt * 14); e.vel.z *= Math.exp(-dt * 14); e.block = false; e.stanceT = 0; physics(e, dt); return; }
   }
 
@@ -812,9 +831,9 @@ function damage(d, dmg, big) {
   fx.burst(v3.copy(d.pos).setY(d.pos.y + H * 0.6), big ? 14 : 7, big ? 16 : 11, (w => isG(w) ? (big ? 0xff1e2c : 0xffc2bd) : isGale(w) ? (big ? 0x5fd8ff : 0xe6fbff) : isEmber(w) ? (big ? 0xff7a1c : 0xffc14a) : isRift(w) ? (big ? 0x9b4dff : 0xa8dcff) : big ? PURPLE : PALE)(d === me || d.remote ? d.lastHitBy : me));
   // blood flies away from whoever hit them, and marks show up on the side that got hit
   const by = d === me || d.remote ? d.lastHitBy : me;
-  if (by === me && d !== me) comboHit(d);
-  if ((by === me && d !== me) || d === me) me.fightT = FIGHT_TAG;
-  if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
+  if (by === me && d !== me && !byShade) { comboHit(d); if (shades) shades.last = null; }
+  if ((by === me && d !== me && !byShade) || d === me) { me.fightT = FIGHT_TAG; foeNow = d === me ? by : d; }
+  if (by === me && d !== me && real > 0 && !byShade) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
   if (by) {
     const dx = d.pos.x - by.pos.x, dz = d.pos.z - by.pos.z, r = Math.hypot(dx, dz) || 1, a = wrap(Math.atan2(-dx, -dz) - d.yaw);
     blood.spray(v3.copy(d.pos).setY(d.pos.y + H * (d.lie > 0.5 ? 0.2 : 0.7)), bloodDir.set(dx / r, 0, dz / r), d.hp <= 0 ? 1 : big ? 0.7 : 0.15);
@@ -822,7 +841,7 @@ function damage(d, dmg, big) {
   }
   if (d.hp <= 0 && !d.ko) {
     if (flair && !d.remote) flair.ko(gearOf(by), d.pos);
-    if (by === me && d !== me) { if (!practicing()) save.add('kos'); } else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
+    if (by === me && d !== me) { if (!practicing() && !byShade) save.add('kos'); } else if (d === me) { save.s.streak = 0; if (by) by.kos = (by.kos || 0) + 1; }
     if (d === me && by && by.remote) online.koed(by);
     d.shown = false; if (ui) ui.drawPeople();
     if (!(by && by.move && by.move.kind === 'fin')) spiritOut(d.pos, by);
@@ -1001,19 +1020,20 @@ function ctxFor(r) {
 }
 const flames = (r, on) => { r.f.wild = on; if (!on) r.f.gal = false; if (on) { mfx.wild.add(r.f); say('charge', 0.7, 0.8, r.pos); } else mfx.wild.delete(r.f); };
 // somebody's punch landed on you
-function hurtMe(by, h) {
-  const n = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), big = !!h.b, gap = Math.hypot(me.pos.x - by.pos.x, me.pos.z - by.pos.z);
+// from = where it came from, when it wasn't their own fist: their shadow. Those sting, but they don't stop what you're doing
+function hurtMe(by, h, from = null) {
+  const n = (v, a, b) => Math.min(b, Math.max(a, +v || 0)), big = !!h.b, src = from || by.pos, gap = Math.hypot(me.pos.x - src.x, me.pos.z - src.z);
   if (me.ko > 0 || (me.down > 0 && !lying(me)) || me.guard > 0 || me.locked || me.move || gap > 17) return;
   if (lying(me)) { me.brace = undefined; me.tumble = 0; me.down = 0; me.lie = 0; me.spinX = 0; me.vel.y = 14; me.grounded = false; me.pos.y += 0.1; if (me.f.rag) me.f.rag.stop(); }
   let x = n(h.x, -1, 1), z = n(h.z, -1, 1); const l = Math.hypot(x, z) || 1; x /= l; z /= l; let dmg = Math.round(n(h.d, 0, 13));
   // both swung at once: the punch that landed first wins on both screens, and the other one never happened.
   // (If yours landed first, they were already stunned when they swung.) Same moment exactly: the lower id wins, like grabs do
   const mine = me.landed && me.landed.get(by), at = +h.at || 0, id = online && online.net ? online.net.id : '';
-  if (mine && at && at - mine >= 0 && at - mine <= STUN.light * 1000 && (at > mine || String(id) < String(by.id))) { fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2, 0xffffff); return; }
+  if (!from && mine && at && at - mine >= 0 && at - mine <= STUN.light * 1000 && (at > mine || String(id) < String(by.id))) { fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2, 0xffffff); return; }
   if (me.emote) stopEmote(me); me.lastHitBy = by; me.stanceT = 1.4;
   if (me.block && !big && Math.cos(Math.atan2(-x, -z) - me.yaw) > 0.1) { me.vel.x += x * 4; me.vel.z += z * 4; say('hit', 0.45, 0.7); popup('Blocked', v3.copy(me.pos).setY(me.pos.y + 5.4), false); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), 2.4, 0xffffff); return; }
-  if (me.attack) { trail.stop(); me.attack = null; } me.combo = 0; me.dashT = 0; me.hold = big ? 0 : 0.055;
-  const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : 0.35; me.stun = big ? STUN.big : STUN.light;
+  if (!from) { if (me.attack) { trail.stop(); me.attack = null; } me.combo = 0; me.dashT = 0; me.hold = big ? 0 : 0.055; }
+  const p = n(h.p, 0, 40), up = n(h.l, 0, 50), w = n(h.w, 0, 2); me.vel.x += x * p; me.vel.z += z * p; me.hurtMax = me.hurtT = big ? 0.7 : from ? 0.2 : 0.35; if (!from) me.stun = big ? STUN.big : STUN.light;
   if (up) { me.vel.y = up; me.grounded = false; me.pos.y += 0.1; } if (w) { me.down = w; me.tumble = 1; me.brace = undefined; fx.ring(me.pos, 9, 0.35, PALE); fx.debris(me.pos, 8, 0.7); }
   say(big ? 'heavy' : 'hit', big ? 1 : 0.8); fx.big.spark(v3.copy(me.pos).setY(me.pos.y + H * 0.62), big ? 6 : 3.2); damage(me, dmg, big); shake = Math.max(shake, big ? 0.5 : 0.14);
 }
@@ -1046,7 +1066,8 @@ function makeTag(d, name) { const t = document.createElement('div'), b = documen
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
     vouch, owned, guards, guarded: guardHit, softCd,
-    info: () => ({ ...(proof.tok && save.title === 't_owner' && online.net && proof.id === online.net.id ? { w: proof.tok } : {}), c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: () => { bringDummies(); resetDummies(); }, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    shade: (r, e, T) => shades.hear(r, e, T), shadeInfo: (r, h) => shades.claim(r, h), shadeGone: r => shades.gone(r),
+    info: () => ({ h: shades.info(), ...(proof.tok && save.title === 't_owner' && online.net && proof.id === online.net.id ? { w: proof.tok } : {}), c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: () => { bringDummies(); resetDummies(); }, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
     body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
     makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
     orbHere: p => !!orb && orb.ok(p), orbTaken: () => { if (orb && orb.ev) { orb.ev.tookAt = orb.ev.tookAt || orb.g.now(); orb.taken(orb.ev.id); } }, orbGot: id => { if (orb) orb.taken(id); }, orbLost: name => { me.got = 0; ui.toast('Too slow', name + ' got the rift orb first'); }, claim: () => orb ? Math.round(orb.p / ORB.hold * 100) : 0,
@@ -1056,7 +1077,7 @@ function makeOnline(parts) {
     endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && (a.f.who === 'rift' || m.kind === 'riftborn')) { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } if (a.f.who === 'water') { for (const k of ['o1', 'o2']) if (m[k]) { wfx.drop(m[k], 0.15); m[k] = null; } if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } if (a.f.who === 'stone') { dropStone(m); if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
     show: (a, d, id, yaw) => playShow(a, d, id, yaw),
     swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); if (isStone(r)) stoneDash(r, r.rush); if (isHook(r)) hookDash(r, r.rush); }, dashing: (r, dt) => { if (isStone(r)) stoneTrail(r, dt); if (isHook(r)) hookTrail(r, dt); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
-    koFx(r, by) { r.ko = r.ko || 1; if (flair) flair.ko(gearOf(by), r.pos); r.shown = false; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos', 1, true); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
+    koFx(r, by) { r.ko = r.ko || 1; if (flair) flair.ko(gearOf(by), r.pos); r.shown = false; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos', 1, true); if (lock && lock.d === r) lock = null; if (shades.gotKo(r)) { save.earn(OATH.bonus, ''); ui.toast('Your shadow knocked out ' + r.name, '+' + OATH.bonus + ' coins on top'); } else ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }
 const RED = 0xff4a3d;
@@ -1308,7 +1329,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, get hfx() { return hfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, startShow, preview, openRoom, get show() { return show; }, get fins() { return fins; }, get flair() { return flair; }, get stage3() { return stage3; }, get room() { return room; }, get mann() { return mann; }, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get rfx() { return rfx; }, get orb() { return orb; }, get borrow() { return borrow; }, get me2() { return me; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, get hfx() { return hfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, startShow, preview, openRoom, get show() { return show; }, get fins() { return fins; }, get shades() { return shades; }, get flair() { return flair; }, get stage3() { return stage3; }, get room() { return room; }, get mann() { return mann; }, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get rfx() { return rfx; }, get orb() { return orb; }, get borrow() { return borrow; }, get me2() { return me; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 // ---------- main menu ----------
 function openLobby() {
@@ -1343,11 +1364,12 @@ function openRoom(on) {
 }
 // show something before you own it. Only on your own screen. o = { gear, aura } to wear, { emote }, { fin }, { trail }, { ko }, or null for back to normal
 function preview(o) {
-  if (!me || !fins) return; const K = o || {}; for (const x of [...fins.on]) if (x.d === mann) { x.drop(); fins.on.splice(fins.on.indexOf(x), 1); } if (mann) { mann.on = false; mann.f.root.visible = false; mann.show = null; mann.locked = false; }
+  if (!me || !fins) return; shades.endDemo(); const K = o || {}; for (const x of [...fins.on]) if (x.d === mann) { x.drop(); fins.on.splice(fins.on.indexOf(x), 1); } if (mann) { mann.on = false; mann.f.root.visible = false; mann.show = null; mann.locked = false; }
   if (room) { room.trail = null; room.wide = false; } if (me.emote && me.emote.pre) stopEmote(me);
   if (room) room.face = K.slot === 'back' || /^g_(ctail|sash)$/.test(K.id || '') ? 2.55 : 0; const was = tryOn; tryOn = K.gear || K.aura ? { gear: K.gear || null, aura: K.aura || null } : null; if (tryOn || was) dress(); if (!room) return; me.yaw = room.yaw;
   if (K.trail) room.trail = K.trail; if (K.ko) flair.ko({ kofx: K.ko }, v3.set(me.pos.x + Math.sin(room.a) * 1.5, me.pos.y, me.pos.z + Math.cos(room.a) * 1.5).clone()); if (K.emote && me.grounded) pose(me, K.emote).pre = true;
   if (K.fin) {
+    if (K.fin === OATH.id && !shades.film.dome) { shades.ready(); renderer.compileAsync(scene, camera).catch(() => {}); }
     if (!mann) { mann = makeEntity(new Fighter(PARTS, { skin: 0xb9bec6, shirt: 0x7a3434, pants: 0x3a3d45 }, STYLES.brawler), 0, 0); } const yaw = Math.atan2(Math.cos(room.a), -Math.sin(room.a)), r = fins.near(K.fin);
     mann.pos.set(me.pos.x + Math.sin(yaw) * r, 0, me.pos.z + Math.cos(yaw) * r); mann.pos.y = map.groundY(mann.pos.x, mann.pos.z); mann.on = true; mann.ko = 1; mann.lie = 1; mann.shown = false; mann.locked = false; mann.f.root.visible = true; mann.f.rag.stop(); room.wide = true;
     if (playShow(me, mann, K.fin, yaw)) pose(me, K.fin).pre = true;
@@ -1414,6 +1436,7 @@ function frame() {
   keepGoing(() => syncFighter(me, dt), me);
   for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
+  keepGoing(() => shades.step(dt)); shadeBar.update(!!room || !!(ui && ui.open) || !!(lobby && lobby.on));
   keepGoing(() => stepFlair(dt)); keepGoing(() => powers.update(dt)); prove(real);
   fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); wfx.update(dt, camera); spirit.update(dt); sfxS.update(dt, camera); giant.update(dt); hfx.update(dt); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos); season.update(real, camera, renderer);
@@ -1546,6 +1569,9 @@ loadParts().then(async parts => {
   clashFx = new ClashFX(scene, low);
   show = new Show(scene, low); beats = new Beats(sfx);
   { const c = { scene, camera, show, beats, fx, mfx, awk, low, say: (n, v, r, p) => say(n, v, r, p), ear: () => me.pos, shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 50) shake = Math.max(shake, v * (1 - r / 50)); }, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), here: d => d === me || d === mann || dummies.includes(d) };
+    Object.defineProperty(c, 'me', { get: () => me }); shades = new Shades(Object.assign(c, { demo: d => d === mann, collide: p => map.collide(p), gear: d => gearOf(d), makeBody() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); return { f, wear: new Wear(f) }; }, dress: dressShade,
+      busy: d => !!d.locked || !!d.move || safe(d) || d.down > 0 || d.lie > 0.5, hit: shadeHit, hurt: hurtMe, send: m => { if (online && online.net) online.net.send(m); }, changed: () => { if (online && online.net) online.net.info(); }, mark: fightingWith, look: lookedAt, away: () => !!(lobby && lobby.on), toast: (a, b) => ui.toast(a, b),
+      room: () => !!room, calm: () => calm, hud: on => document.body.classList.toggle('shot', !on), flash: v => { flashV = Math.max(flashV, v); }, grade: (...q) => brt.grade(...q), cine: v => { cine = v; }, turn: yaw => { camYaw = yaw; camPitch = 0.28; } })); c.shades = shades; shadeBar = new ShadeBar(shades, k => shades.command(k));
     stage3 = new Stage(c); fins = new Finishers(c); flair = new Flair(c); }
   map.onSound = (n, v, r, p) => say(n, v, r, p);
   map.onShake = (x, z, v) => { const d = Math.hypot(x - me.pos.x, z - me.pos.z); if (d < 60) shake = Math.max(shake, v * (1 - d / 60)); };
@@ -1569,6 +1595,7 @@ loadParts().then(async parts => {
   ui = createUI({ save, renderer, parts, hooks }); dress(); makeOrb(); save.check();
   renderer.initTexture(ink.tex); renderer.initTexture(card.map2);
   for (const x of awk.dragon.textures) renderer.initTexture(x);
+  if (save.has(OATH.id)) shades.ready();
   renderer.compile(scene, camera);      // get every effect ready now, so the first move doesn't stutter
   await step(95, 'Stepping into the square');
   // the dragon is in that first frame too, or it would freeze for a moment the first time it's called

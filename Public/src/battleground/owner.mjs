@@ -3,10 +3,10 @@
 //   run(c)      c = { cmd, arg, by, n } and the fighters it's for
 //   update(dt)  everything that's still going on: sizes, ice, meteors, drops, the dance floor
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PROPS, heartPts, starPts } from './props.mjs?v=5';
+import { PROPS, heartPts, starPts } from './props.mjs?v=6';
 import { PARTY } from './fx-show.mjs?v=2';
-import { POSES } from './emotes.mjs?v=3';
-import { byId } from './items.mjs?v=4';
+import { POSES } from './emotes.mjs?v=4';
+import { byId } from './items.mjs?v=5';
 
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), RED = 0xff2346, TEAL = 0x24e0c4, PINK = 0xff5c9a, VIO = 0xb45cff, ICE = 0x9fe4ff, HOT = 0xff6a2a;
 const SIZE = { giant: 1.9, tiny: 0.5 }, SIZE_T = 45, ICE_T = 4;

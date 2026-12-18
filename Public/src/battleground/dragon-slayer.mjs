@@ -9,7 +9,7 @@
 //   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
 import { STYLES } from './anims.mjs?v=17';
-import { byId } from './items.mjs?v=4';
+import { byId } from './items.mjs?v=5';
 import { waterOutfit } from './water-body.mjs?v=6';
 import { stoneOutfit } from './stone-body.mjs?v=4';
 import { hookOutfit } from './hook-body.mjs?v=1';

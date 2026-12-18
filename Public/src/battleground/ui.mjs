@@ -1,10 +1,10 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, stats, gifts and the player list. Shop, battle pass and locker are in store.mjs.
-import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=4';
-import { createStore, needs as need } from './store.mjs?v=10';
-import { DEFAULTS } from './save.mjs?v=17';
-import { createOwnerMenu, glyph } from './owner-menu.mjs?v=2';
-import { Thumbs } from './thumbs.mjs?v=19';
-import { FIGHTERS } from './dragon-slayer.mjs?v=63';
+import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=5';
+import { createStore, needs as need } from './store.mjs?v=11';
+import { DEFAULTS } from './save.mjs?v=18';
+import { createOwnerMenu, glyph } from './owner-menu.mjs?v=3';
+import { Thumbs } from './thumbs.mjs?v=20';
+import { FIGHTERS } from './dragon-slayer.mjs?v=64';
 import { KITS } from './moves.mjs?v=161';
 
 // names typed by players only ever go in as plain text, never as HTML
@@ -32,7 +32,7 @@ const ICON = {
 };
 const icon = (n) => ICON[n].cloneNode(true);
 
-const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go (hitting someone locks on by itself)'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['X', 'Emote finisher, next to somebody you knocked out'], ['V', 'Shop'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
+const CONTROLS = [['W A S D', 'Move'], ['W W', 'Sprint (uses stamina)'], ['Space', 'Jump'], ['Q', 'Dash (uses stamina)'], ['Click', 'Punch, 4-hit combo'], ['Space + Click', 'After hit 3: look up to uppercut, look down to slam'], ['F', 'Hold to block'], ['G', 'Awaken, when the bar under your name is full'], ['E', 'Clash, when it shows up'], ['C', 'Lock on / let go (hitting someone locks on by itself)'], ['Shift', 'Shift lock'], ['Right drag', 'Turn camera'], ['Wheel', 'Zoom'], ['B', 'Emotes'], ['X', 'Emote finisher, next to somebody you knocked out'], ['Z', 'Shadow Oath: send your shadow after somebody, or call it back'], ['H', 'Shadow Oath: it throws its sword'], ['N', 'Shadow Oath: it calls three more'], ['V', 'Shop'], ['Tab', 'Player list'], ['M', 'Sound on / off'], ['R', 'Reset dummies'], ['P', 'Finisher practice (press again for the next one)']];
 // [group, [key, label] = on/off, [key, label, min, max, step] = number, [!tool, label] = button]
 // Settings, one tab each. A row is [key, label, what it does, kind]
 //   kind: undefined = on/off, [min, max, step, unit] = slider, {choices} = buttons, 'tool' = a Training switch
@@ -91,7 +91,8 @@ const SETTINGS = [
   ]],
   ['Updates', 'What changed lately', 'log'],
 ];
-const LOG = [['Blood Lash can be blocked', 'Hold F and face Monster Garoku and the cloth bounces off. With 20 health or less it goes straight through your block.'],
+const LOG = [['Shadow Oath, 30 days only', 'A new finisher in the Shop for 50,000 coins, until January 17. Press X on somebody you knocked out and their shadow gets up with a crystal blade and fights for you until you are knocked out. Send it after somebody with Z, throw its sword with H, and call three more with N. Its KOs are yours, with 10 extra coins.'],
+  ['Blood Lash can be blocked', 'Hold F and face Monster Garoku and the cloth bounces off. With 20 health or less it goes straight through your block.'],
   ['Owner menu', 'Nova\'s owner has everything unlocked, a crown plate over their head and a menu to hand out coins and items, drop things out of the sky and mess with people. Nobody can fake it, every command is signed by Nova.'],
   ['Six new emotes', 'Hold This L drops a giant L over somebody you knocked out. Ribbon Rush, Hot Feet, Bass Drop, Glitched Out and Pocket Change all have their own music and big effects. They are in the Shop under Emotes.'],
   ['Shop, battle pass and loads of cosmetics', 'Battle Coins are here. You get them from KOs, challenges, the battle pass and once a day for free, and you spend them in the new Shop. Everything in there can be tried on before you buy it, and five things are cheaper every day. The battle pass now goes to level 1010 and it is free for everyone. There are over 200 things to unlock: 65 emotes with their own music, props and effects, hats, masks, wings, pets that follow you, trails, KO effects, auras that change colour and titles.'],

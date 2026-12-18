@@ -1,7 +1,7 @@
 // The three big screens: Shop, Battle Pass and Locker. They take the left side while your fighter stands on the right,
 // and anything you click goes on your fighter straight away, so you always see it before you buy it.
-import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN } from './items.mjs?v=4';
-import { dailySet, today } from './save.mjs?v=17';
+import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN, onSale, daysLeft } from './items.mjs?v=5';
+import { dailySet, today } from './save.mjs?v=18';
 
 const KINDS = [['Emote', 'Emotes'], ['Finisher', 'Finishers'], ['Accessory', 'Outfits'], ['Pet', 'Pets'], ['Trail', 'Trails'], ['KO Effect', 'KO effects'], ['Aura', 'Auras'], ['Title', 'Titles']];
 const SLOTS = { head: 'Head', face: 'Face', neck: 'Neck', back: 'Back', waist: 'Waist', hands: 'Hands', pet: 'Pet', trail: 'Trail', kofx: 'KO effect' }, PER = 12;
@@ -66,10 +66,12 @@ export function createStore(u) {
     if (t === 'deals') {
       const can = save.canClaim, g = el('div', 'deals'); body.append(el('div', 'daily' + (can ? '' : ' done'), coin(), el('div', '', el('b', '', can ? 'Free coins today' : 'Claimed for today'), el('span', '', can ? EARN.daily + ' coins, once a day. Missing a day costs you nothing' : 'More tomorrow')), can ? btn('cta', 'Claim', () => { save.claim(); redraw(); u.chips(); }, '+' + EARN.daily) : null));
       for (const [n, i] of deals.entries()) { const c = card(i, 'shop', { cls: n ? '' : 'wide', foot: cash(i) }); if (!save.has(i.id)) c.append(el('em', 'off', '-30%')); g.append(c); } body.append(el('h3', 'st-h', el('span', '', 'Cheaper today'), el('em', '', 'New ones in ' + left())), g);
-      const top = el('div', 'items'); for (const i of ALL.filter((x) => x.cost >= 2000 && !deals.includes(x)).sort((a, b) => save.has(a.id) - save.has(b.id) || b.cost - a.cost).slice(0, 8)) top.append(card(i, 'shop', { foot: cash(i) })); body.append(el('h3', 'st-h', el('span', '', 'The best stuff')), top);
+      // only here for a while: the big one at the top
+      for (const i of ALL.filter((x) => x.until && onSale(x))) { const n = daysLeft(i), c = card(i, 'shop', { cls: 'limited', foot: cash(i) }); c.append(el('span', 'lim', 'Leaves in ' + n + (n === 1 ? ' day' : ' days')), el('span', 'limsay', 'Keep the shadow of somebody you knocked out. It fights for you')); body.prepend(c); }
+      const top = el('div', 'items'); for (const i of ALL.filter((x) => x.cost >= 2000 && !x.until && !deals.includes(x)).sort((a, b) => save.has(a.id) - save.has(b.id) || b.cost - a.cost).slice(0, 8)) top.append(card(i, 'shop', { foot: cash(i) })); body.append(el('h3', 'st-h', el('span', '', 'The best stuff')), top);
       body.append(el('h3', 'st-h', el('span', '', 'How you get coins')), el('ul', 'earn', ...[['Knock out a player', EARN.ko], ['Knock out a dummy', EARN.dummy], ['Emote finisher on a player', EARN.show], ['Daily challenge', EARN.challenge], ['Season challenge', EARN.challenge * 3], ['Battle pass levels', '40 to 10,000']].map(([a, b]) => el('li', '', el('span', '', a), el('span', 'price', coin(), el('b', '', typeof b === 'number' ? '+' + b : b))))), el('p', 'fine', 'Coins only come from playing. They can\'t be bought.'));
     } else {
-      const g = el('div', 'items'), L = ALL.filter((i) => i.kind === t && i.cost).sort((a, b) => save.has(a.id) - save.has(b.id) || a.cost - b.cost); for (const i of L) g.append(card(i, 'shop', { foot: cash(i) })); body.append(g);
+      const g = el('div', 'items'), L = ALL.filter((i) => i.kind === t && i.cost && (onSale(i) || save.has(i.id))).sort((a, b) => save.has(a.id) - save.has(b.id) || a.cost - b.cost); for (const i of L) { const c = card(i, 'shop', { foot: cash(i) }); if (i.until && !save.has(i.id)) c.append(el('em', 'off lim', daysLeft(i) + 'd left')); g.append(c); } body.append(g);
     }
     return frame('shop', 'Shop', [['deals', 'Today'], ...KINDS], t, (k) => { st.shop = k; st.pick.shop = null; hooks.preview(null); u.top(); show('shop'); }, body, dock('shop'));
   }

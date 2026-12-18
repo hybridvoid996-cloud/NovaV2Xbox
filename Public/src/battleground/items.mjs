@@ -4,6 +4,7 @@
 //   own = only Nova's owner has it. cost = Battle Coins in the shop. stat = [stat name, amount], for titles.
 // r = how rare it looks: 1 common, 2 rare, 3 epic, 4 legendary, 5 mythic. Battle Coins only come from playing. There's
 // nothing here to buy with real money, and you always see what you're getting before you buy it.
+// until = it leaves the shop then (and was never cheaper). Whoever bought it keeps it.
 export const RARITY = [null, ['Common', '#8fa0b8'], ['Rare', '#3d9bff'], ['Epic', '#b45cff'], ['Legendary', '#ff5a3c'], ['Mythic', '#24e0c4']];
 export const EMOTES = [
   { id: 'e_wave', name: 'Wave', r: 1, free: 1 },
@@ -91,6 +92,7 @@ export const FINISHERS = [
   { id: 'f_snow', name: 'Snowed In', r: 3, lv: 38, about: 'A snowball bigger than they are' },
   { id: 'f_hole', name: 'Swallowed', r: 5, cost: 3800, about: 'Open a hole in space under them and close it again' },
   { id: 'f_dance', name: 'Last Dance', r: 5, lv: 100, about: 'The floor lights up and you dance them out' },
+  { id: 'f_shade', name: 'Shadow Oath', r: 5, cost: 50000, until: Date.UTC(2027, 0, 18), about: 'Keep their shadow. It gets up with a crystal blade and fights for you until you are knocked out. Z sends it after somebody or calls it back, H throws its sword, N calls three more' },
 ];
 export const GEAR = [
   // head
@@ -275,11 +277,13 @@ export const MILESTONES = Object.keys(atLevel).map(Number).filter((n) => n >= 10
 
 // ---------- Battle Coins ----------
 export const EARN = { ko: 20, dummy: 5, show: 10, daily: 100, challenge: 50 };
-// five things a day for 30% off, the same five for everyone. Nothing ever leaves the shop, they're only cheaper that day
+export const onSale = (i, now = Date.now()) => !i.until || now < i.until;
+export const daysLeft = (i, now = Date.now()) => Math.max(1, Math.floor((i.until - now) / 864e5));
+// five things a day for 30% off, the same five for everyone. They don't leave the shop, they're only cheaper that day
 const mix = (h) => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
 export function dealsFor(day) {
   let h = 7; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0; const out = [];
-  for (const want of [['Emote'], ['Accessory'], ['Finisher', 'KO Effect'], ['Pet', 'Trail'], ['Aura', 'Accessory', 'Emote']]) { const p = ALL.filter((i) => i.cost >= 300 && want.includes(i.kind) && !out.includes(i)); h = mix(h); out.push(p[h % p.length]); }
+  for (const want of [['Emote'], ['Accessory'], ['Finisher', 'KO Effect'], ['Pet', 'Trail'], ['Aura', 'Accessory', 'Emote']]) { const p = ALL.filter((i) => i.cost >= 300 && !i.until && want.includes(i.kind) && !out.includes(i)); h = mix(h); out.push(p[h % p.length]); }
   return out.map((i) => i.id);
 }
 export const priceOf = (i, day) => day && dealsFor(day).includes(i.id) ? Math.round(i.cost * 0.7 / 10) * 10 : i.cost;

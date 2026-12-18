@@ -1,5 +1,5 @@
 // Your progress, your Battle Coins and your settings. Saved in this browser.
-import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf } from './items.mjs?v=4';
+import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf, onSale } from './items.mjs?v=5';
 const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'];
 export const DEFAULTS = {
   autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,
@@ -63,7 +63,7 @@ export class Save {
   price(i) { return priceOf(i, today()); }
   // '' = bought it, otherwise why not
   buy(id) {
-    const i = byId[id]; if (!i || !i.cost) return 'That is not for sale'; if (this.has(id)) return 'You already have it';
+    const i = byId[id]; if (!i || !i.cost) return 'That is not for sale'; if (this.has(id)) return 'You already have it'; if (!onSale(i)) return 'It left the shop';
     const p = this.price(i); if (this.coins < p) return 'You need ' + (p - this.coins).toLocaleString() + ' more coins';
     this.coins -= p; this.give(id, ''); this.fresh.delete(id); this.write(); return '';
   }
