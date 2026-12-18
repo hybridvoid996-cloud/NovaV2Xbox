@@ -214,8 +214,10 @@ export function emberOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) {
 // ================= Riftbound's legs =================
 // armour down his legs to match the rest of him: dark plates, a blue line down one and a red one down the other
 export function riftLegs(f, put, side) {
-  const { box, cone, leg } = kit(f, put, 'rift'), C1 = L(0x1a1f3a), C2 = L(0x0b0d1b), C3 = L(0x2a2f55), rb = B(0x2f86ff), rr = B(0xff2238);
-  for (const k of ['L', 'R']) { const g = leg(k), j = 'leg' + k, m = (k === 'L') === (side > 0) ? rb : rr;
-    box(j, [g.w * 1.14, g.h * 0.42, g.d * 1.16], [g.x, g.y0 + g.h * 0.22, g.z], C2); box(j, [g.w * 0.92, g.h * 0.16, 0.12], [g.x, g.y0 + g.h * 0.55, g.z + g.d * 0.56], C1); cone(j, 0.1, 0.36, [g.x, g.y0 + g.h * 0.55, g.z + g.d * 0.66], C3, [1.4, 0, 0], 4);
-    box(j, [0.06, g.h * 0.4, 0.04], [g.x, g.y0 + g.h * 0.24, g.z + g.d * 0.6], m); box(j, [g.w * 1.2, g.h * 0.05, g.d * 1.32], [g.x, g.y0 + 0.02, g.z + g.d * 0.06], C1); }
+  // plain dark trousers and black shoes; the coat does the talking
+  const { box, leg } = kit(f, put, 'rift'), P = L(0x10121d), PF = L(0x1d2136), SH = L(0x07070b), SO = L(0x2a2c38);
+  for (const k of ['L', 'R']) { const g = leg(k), j = 'leg' + k;
+    box(j, [g.w * 1.08, g.h * 0.86, g.d * 1.08], [g.x, g.y0 + g.h * 0.55, g.z], P); box(j, [0.035, g.h * 0.7, 0.03], [g.x, g.y0 + g.h * 0.52, g.z + g.d * 0.56], PF);
+    box(j, [g.w * 1.14, g.h * 0.16, g.d * 1.36], [g.x, g.y0 + g.h * 0.08, g.z + g.d * 0.12], SH); box(j, [g.w * 1.18, 0.06, g.d * 1.4], [g.x, g.y0 + 0.02, g.z + g.d * 0.12], SO); }
 }
+

@@ -13,7 +13,7 @@ import { byId } from './items.mjs?v=1';
 import { waterOutfit } from './water-body.mjs?v=3';
 import { stoneOutfit } from './stone-body.mjs?v=1';
 import { hookOutfit } from './hook-body.mjs?v=1';
-import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=3';
+import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=4';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
@@ -125,22 +125,30 @@ function outfit(f) {
     // the coat's tall collar, zipped right up over his mouth
     { const yc = hy - hh * 0.33, H = hh * 0.5; bx('head', hw * 1.14, H, 0.14, [hx, yc, Hd.max.z + 0.09], C2, [-0.06, 0, 0]); bx('head', hw * 1.14, H, 0.14, [hx, yc, Hd.min.z - 0.12], C2); for (const q of [-1, 1]) bx('head', 0.14, H, hd * 1.22, [hx + q * hw * 0.6, yc, hz], C2);
       bx('head', hw * 1.2, 0.06, hd * 1.3, [hx, yc + H / 2, hz], C1); bx('head', 0.05, H * 0.95, 0.04, [hx, yc, Hd.max.z + 0.17], rw); }
-    // chest: plates with the split between them
-    for (const q of [-1, 1]) { bx('torso', tw * 0.46, th * 0.42, 0.14, [tx + q * tw * 0.26, cy + th * 0.2, zf + 0.04], C1, [0.04, q * 0.1, q * 0.07]); bx('torso', tw * 0.4, th * 0.26, 0.1, [tx + q * tw * 0.24, cy - th * 0.16, zf + 0.03], C3, [0, q * 0.08, q * -0.06]); bx('torso', tw * 0.44, 1.35, 0.1, [tx + q * tw * 0.29, T.min.y - 0.5, zf + 0.02], C1, [-0.07, 0, q * 0.07]); bx('torso', 0.06, 1.35, 0.12, [tx + q * tw * 0.08, T.min.y - 0.5, zf + 0.05], q === L1 ? rb : rr, [-0.07, 0, q * 0.07]); }
-    [[0.05, 0.36, 0.5], [-0.06, 0.2, -0.45], [0.04, 0.04, 0.5], [-0.04, -0.12, -0.4], [0.03, -0.27, 0.45]].forEach(([x, y, r], i) => bx('torso', 0.08, th * 0.2, 0.08, [tx + x * tw, cy + y * th, zf + 0.12], [rp, rb, rw, rr, rp][i], [0, 0, r]));
-    const gem = put('rift', 'torso', new THREE.OctahedronGeometry(0.2, 0).scale(0.8, 1.3, 0.6), [tx, cy + th * 0.1, zf + 0.2], rw); gem.castShadow = false;
-    bx('torso', tw * 1.08, 0.24, td * 1.16, [tx, waist, tz], C2); bx('torso', 0.34, 0.2, 0.06, [tx, waist, zf + td * 0.08], rp, [0, 0, 0.78]);
-    // collar, shoulders, forearms
-    for (const q of [-1, 1]) bx('torso', 0.14, 0.62, td * 0.95, [tx + q * tw * 0.4, T.max.y + 0.12, tz - 0.08], C2, [0, 0, q * -0.22]); bx('torso', tw * 0.9, 0.62, 0.14, [tx, T.max.y + 0.12, T.min.z - 0.04], C2, [-0.2, 0, 0]);
-    for (const k of ['L', 'R']) { const A = arm(k), q = k === 'L' ? L1 : -L1, m = k === 'L' ? rb : rr; bx('arm' + k, A.w * 1.36, 0.26, A.d * 1.3, [A.x + q * 0.05, A.y1 + 0.02, A.z], C1, [0, 0, q * -0.16]); bx('arm' + k, A.w * 1.22, 0.24, A.d * 1.2, [A.x + q * 0.07, A.y1 - 0.24, A.z], C2, [0, 0, q * -0.1]); bx('arm' + k, A.w * 1.4, 0.05, A.d * 1.34, [A.x + q * 0.05, A.y1 - 0.11, A.z], m, [0, 0, q * -0.16]);
-      bx('arm' + k, A.w * 1.08, A.y1 - A.y0 - 0.55, A.d * 1.08, [A.x, (A.y1 + A.y0 + 0.55) / 2, A.z], C2); bx('arm' + k, A.w * 1.16, 0.62, A.d * 1.16, [A.x, A.y0 + 0.84, A.z], C2); for (const y of [0.62, 1.06]) bx('arm' + k, A.w * 1.2, 0.07, A.d * 1.2, [A.x, A.y0 + y, A.z], m); put('rift', 'arm' + k, new THREE.ConeGeometry(0.13, 0.62, 4), [A.x + q * A.w * 0.62, A.y0 + 1.02, A.z], C3, [0, 0, q * -0.45]); }
-    // the cape: it blows about by itself, and it's made of sky
-    const cu = f.riftU = { t: { value: 0 }, k: { value: 0 } }, cg = new THREE.PlaneGeometry(tw * 1.5, 4.1, 10, 12).translate(0, -2.05, 0);
-    const cape = put('rift', 'torso', cg, [tx, T.max.y + 0.2, T.min.z - 0.12], new THREE.ShaderMaterial({ uniforms: cu, side: THREE.DoubleSide, fog: false, vertexShader: `varying vec2 q;varying float s;uniform float t,k;void main(){q=uv;vec3 p=position;float d=1.-uv.y;p.x*=.62+.5*d;float w=sin(p.x*2.1+t*3.1-d*3.4)*.5+sin(p.x*4.3-t*4.4+d*5.)*.22;p.z+=d*(.42+.9*k)+w*d*(.26+.2*k)-.06*abs(p.x)*d;p.y+=d*d*k*1.1;p.x+=sin(t*1.7+d*3.)*.12*d;s=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `varying vec2 q;varying float s;uniform float t,k;${SPACE.replace(/uT/g, 't')}void main(){float d=1.-q.y,tear=nbgN(vec3(q.x*9.,1.,3.))*.5+nbgN(vec3(q.x*23.,2.,3.))*.22;if(d>.72+tear*.55||abs(q.x-.5)<.012*smoothstep(.3,.5,d)*9.*d)discard;float e=smoothstep(.62+tear*.5,.72+tear*.55,d);vec3 tint=mix(vec3(.12,.46,1.),vec3(1.,.09,.2),smoothstep(.25,.75,${L1 > 0 ? '1.-q.x' : 'q.x'}));vec3 o;
-        if(gl_FrontFacing){vec2 p=q*vec2(1.2,3.2);float a=nbgF(vec3(p*1.6,t*.07)),b=nbgF(vec3(p*3.4+4.,t*.1));o=vec3(.006,.005,.03)+tint*tint*smoothstep(.46,.8,a)*.55+vec3(.16,.03,.5)*smoothstep(.5,.8,b)*.6+vec3(1.)*(nbgStar(vec3(p*7.,1.))*1.2+nbgStar(vec3(p*13.,4.)));}
-        else o=vec3(.03,.035,.075)*(1.+s*.8);o=mix(o,mix(tint*tint,vec3(1.),.12),e*(.8+.2*k));gl_FragColor=vec4(o,1.);#include <colorspace_fragment>
-        }` })); cape.material.fragmentShader = cape.material.fragmentShader.replace(';#include', ';\n#include'); cape.frustumCulled = false; cape.rotation.y = Math.PI; cape.castShadow = false; f.riftCape = cape;
+    // ---- a long dark coat: zipped up the front, thin red and blue light down its edges (blue on his left, red on his right),
+    // full sleeves with lit cuffs, and tails down past his knees that swing out behind him when he runs ----
+    { const CO = L(0x141726), CF = L(0x222842), ZP = L(0xc9cde0), SK = new THREE.MeshLambertMaterial({ color: 0xffe6d8, emissive: 0x8a7064 }), zb = T.min.z, sx = tw * 0.53;
+      bx('torso', tw * 1.06, th * 1.02, 0.1, [tx, cy, zf + 0.03], CO); bx('torso', tw * 1.06, th * 1.02, 0.1, [tx, cy, zb - 0.03], CO); for (const q of [-1, 1]) bx('torso', 0.1, th * 1.02, td * 1.08, [tx + q * sx, cy, tz], CO);
+      bx('torso', tw * 1.12, 0.16, td * 1.16, [tx, T.max.y - 0.04, tz], CO);
+      bx('torso', 0.05, th * 1.02, 0.04, [tx, cy, zf + 0.1], ZP); bx('torso', 0.1, 0.14, 0.05, [tx, T.max.y - th * 0.12, zf + 0.12], ZP);
+      for (const q of [-1, 1]) { bx('torso', 0.04, th * 0.8, 0.03, [tx + q * tw * 0.22, cy - th * 0.06, zf + 0.09], CF, [0, 0, q * 0.04]); bx('torso', tw * 0.3, 0.05, 0.03, [tx + q * tw * 0.27, cy - th * 0.18, zf + 0.09], CF);
+        bx('torso', 0.035, th * 1.0, 0.035, [tx + q * (sx + 0.055), cy, zf + 0.02], q === L1 ? rb : rr); bx('torso', 0.035, th * 1.0, 0.035, [tx + q * (sx + 0.055), cy, zb - 0.02], q === L1 ? rb : rr); }
+      // the tails: hung from the waist so they can swing
+      const tail = (w, l, x, z, d, side) => { const o = put('rift', 'torso', new THREE.BoxGeometry(w, l, d).translate(0, -l / 2, 0), [x, waist + 0.1, z], CO); o.userData.side = side; return o; };
+      f.riftTails = [tail(tw * 0.5, 1.75, tx - tw * 0.27, zf + 0.05, 0.08, 1), tail(tw * 0.5, 1.75, tx + tw * 0.27, zf + 0.05, 0.08, 1), tail(tw * 1.06, 2.05, tx, zb - 0.06, 0.08, -1)];
+      for (const q of [-1, 1]) f.riftTails.push(tail(0.08, 1.85, tx + q * (sx + 0.02), tz, td, 0));
+      // lining you can see where the coat splits at the front, and the light running down the edges of the split
+      for (const q of [-1, 1]) { const o = put('rift', 'torso', new THREE.BoxGeometry(0.06, 1.6, 0.04).translate(0, -0.8, 0), [tx + q * 0.03, waist + 0.08, zf + 0.1], q === L1 ? rb : rr); f.riftTails.push(Object.assign(o, { userData: { side: 1, edge: true } })); }
+      bx('torso', tw * 1.1, 0.12, td * 1.14, [tx, waist + 0.05, tz], CF);
+      // sleeves: plain and dark, a lit band round each cuff
+      for (const k of ['L', 'R']) { const A = arm(k), q = k === 'L' ? L1 : -L1, m = k === 'L' ? rb : rr;
+        bx('arm' + k, A.w * 1.14, 0.36, A.d * 1.14, [A.x + q * 0.02, A.y1 - 0.12, A.z], CO); bx('arm' + k, A.w * 1.08, A.y1 - A.y0 - 0.5, A.d * 1.08, [A.x, (A.y1 + A.y0 + 0.5) / 2, A.z], CO);
+        bx('arm' + k, A.w * 1.18, 0.2, A.d * 1.18, [A.x, A.y0 + 0.46, A.z], CF); bx('arm' + k, A.w * 1.2, 0.045, A.d * 1.2, [A.x, A.y0 + 0.38, A.z], m); bx('arm' + k, 0.04, (A.y1 - A.y0) * 0.6, 0.04, [A.x + q * A.w * 0.56, (A.y1 + A.y0) / 2 + 0.1, A.z], m); bx('arm' + k, A.w * 1.03, 0.4, A.d * 1.03, [A.x, A.y0 + 0.18, A.z], SK); } }
+    // a purple orb floating over his right hand, lightning rings spinning round it
+    { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), rp), hot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), rw), halo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), new THREE.MeshBasicMaterial({ color: 0xa35cff, transparent: true, opacity: 0.22, depthWrite: false }));
+      g.add(core, hot, halo); const rings = [0.5, 0.62, 0.42].map((r, i) => { const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 4, 40), new THREE.MeshBasicMaterial({ color: [0xc9a0ff, 0x6fb0ff, 0xff6a8a][i] })); o.rotation.set(1.2 + i * 0.7, i * 1.3, 0); g.add(o); return o; });
+      for (const o of [core, hot, halo, ...rings]) o.castShadow = false; g.position.set(0, -0.15, 0.55); g.visible = false; f.hand.R.add(g); f.riftHeld = { g, rings, halo }; }
+    f.riftU = { t: { value: 0 }, k: { value: 0 } };
     // what floats round him
     const arc = (r, w, from, len, m) => { const o = put('rift', 'head', new THREE.TorusGeometry(r, w, 5, 34, len), [hx, hy + 0.12, Hd.min.z - 0.62], m); o.castShadow = false; o.userData.z = from; return o; };
     f.riftRings = [arc(1.22, 0.055, 0.4, 2.3, rb), arc(1.22, 0.055, 3.3, 2.2, rr), arc(1.62, 0.04, 0, 1.5, rp), arc(1.62, 0.04, 2.1, 1.5, rp), arc(1.62, 0.04, 4.2, 1.5, rp)];
@@ -152,8 +160,11 @@ function outfit(f) {
   f.extras.push((dt, fi, st) => {
     { const own = fi.who === 'water' || fi.who === 'garoku' || fi.who === 'rift'; for (const e of fi.eyes || []) if (e.visible === own) e.visible = !own; }
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
+    if (f.riftHeld && f.riftHeld.g.visible !== (fi.who === 'rift')) f.riftHeld.g.visible = fi.who === 'rift';
     if (f.riftOrbs) { const on = fi.who === 'rift', T = performance.now() / 1000, big = fi.wild ? 1.6 : 1; f.riftOrbs.forEach((o, i) => { if (o.visible !== on) o.visible = on; if (on) { const w = T * (fi.wild ? 6 : 3) + i * Math.PI; o.position.set(Math.cos(w) * 0.75, -0.2 + Math.sin(w * 1.7) * 0.2, Math.sin(w) * 0.75); o.scale.setScalar(big * (0.9 + 0.1 * Math.sin(T * 9 + i))); } }); if (on) {
         const k = f.riftK += ((fi.wild ? 1 : 0) - f.riftK) * (1 - Math.exp(-dt * 4)), P = f.riftAt, go = Math.min(1, (st && st.speed || 0) / 30); f.riftU.t.value += dt * (1 + go * 1.4 + k); f.riftU.k.value += (Math.max(go * 0.8, k * 0.45) - f.riftU.k.value) * (1 - Math.exp(-dt * 6));
+        if (f.riftHeld) { const H = f.riftHeld, b = 1 + 0.5 * k; H.g.scale.setScalar(b * (1 + 0.05 * Math.sin(T * 7))); H.rings.forEach((r, i) => { r.rotation.x += dt * (2.2 + i * 0.9) * (1 + k); r.rotation.y += dt * (1.4 - i * 0.6); }); H.halo.material.opacity = 0.18 + 0.1 * Math.sin(T * 5) + 0.15 * k; }
+        if (f.riftTails) for (const o of f.riftTails) { const sd = o.userData.side, sw = 0.04 * Math.sin(T * 2.3 + (sd + 1) * 1.3); o.rotation.x = sd > 0 ? -(0.06 + 0.35 * go + 0.2 * k) + sw : sd < 0 ? 0.1 + 0.85 * go + 0.35 * k + sw : 0; if (!sd) o.rotation.z = (o.position.x > P.x ? -1 : 1) * (0.05 + 0.25 * go + 0.15 * k); }
         f.riftRings.forEach((r, i) => { r.rotation.z = r.userData.z + T * (i < 2 ? 0.7 : -0.45) * (1 + k * 2.2); r.scale.setScalar((1 + 0.55 * k) * (1 + 0.03 * Math.sin(T * 3 + i))); });
         for (const o of f.riftShards) { const { q, i } = o.userData, w = T * 1.5 + i * 2.1; if (k < 0.02) { o.position.set(P.x + q * (P.w * 0.66 + i * 0.34), P.y + 0.3 - i * 0.28 + Math.sin(w) * 0.13, P.z - i * 0.12); o.rotation.set(0, w, q * -(0.35 + i * 0.22)); o.scale.setScalar(1 - i * 0.12); } else { const a = T * 2.2 + i * 2.094 + (q > 0 ? Math.PI : 0), R = P.w * 0.66 + i * 0.34 + k * 0.7; o.position.set(P.x + q * (P.w * 0.66 + i * 0.34) * (1 - k) + Math.cos(a) * R * k, P.y + 0.3 - i * 0.28 + Math.sin(w * 1.6) * 0.3 * (1 + k), P.z * (1 - k) + Math.sin(a) * R * k); o.rotation.set(0, w, q * -0.3 * (1 - k)); o.scale.setScalar((1 - i * 0.12) * (1 + 0.7 * k)); } }
       } }
