@@ -13,7 +13,7 @@ import { byId } from './items.mjs?v=1';
 import { waterOutfit } from './water-body.mjs?v=3';
 import { stoneOutfit } from './stone-body.mjs?v=1';
 import { hookOutfit } from './hook-body.mjs?v=1';
-import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=4';
+import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=7';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
@@ -248,7 +248,7 @@ export function addAura(f, color, eye, rest) {
 		nbgS = mix(nbgS, vec3(0.04, 0.0, 0.01), smoothstep(0.07, 0.0, nbgB) * 0.85); float nbgG = max(smoothstep(0.28, 0.46, nbgC), smoothstep(0.03, 0.0, nbgB) * 0.65) * (0.75 + 0.25 * sin(uT * 3.0 + nbgP.y * 5.0));
 		nbgS = mix(nbgS, mix(vec3(0.95, 0.12, 0.04), vec3(1.0, 0.62, 0.28), smoothstep(0.5, 0.85, nbgC) * (0.2 + 0.8 * (uMonster - 1.0))), nbgG * (0.6 + 0.4 * (uMonster - 1.0))); nbgS += vec3(1.0, 0.15, 0.05) * pow(nbgRim, 3.0) * 0.45;
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), min(1.0, uMonster)); totalEmissiveRadiance = mix(totalEmissiveRadiance, pow(nbgS, vec3(2.2)), min(1.0, uMonster)); }
-	if (uGal > 0.002) { vec2 nbgS = gl_FragCoord.xy / 430.0; float nbgA = nbgF(vec3(nbgS * 3.0, uT * 0.04)), nbgB = nbgF(vec3(nbgS * 6.5 + 4.0, uT * 0.06)); vec3 nbgC = vec3(0.006, 0.01, 0.035) + vec3(0.03, 0.06, 0.24) * smoothstep(0.45, 0.8, nbgA) + vec3(0.02, 0.2, 0.24) * smoothstep(0.62, 0.85, nbgB) * smoothstep(0.4, 0.7, nbgA) + vec3(0.22, 0.04, 0.26) * smoothstep(0.7, 0.9, nbgB); nbgC += vec3(0.85, 0.9, 1.0) * (nbgStar(vec3(nbgS * 70.0, 1.0)) * 0.9 + nbgStar(vec3(nbgS * 150.0, 4.0)) * 0.5); nbgC += nbgFlare(nbgS * 7.0 + vec2(0.0, uT * 0.02)) * 1.4 + nbgFlare(nbgS * 13.0 + vec2(5.0, uT * 0.03)) * 0.8; float nbgEdge = pow(nbgRim, 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.006, 0.02), uGal); totalEmissiveRadiance = mix(totalEmissiveRadiance, nbgC + vec3(0.3, 0.4, 1.0) * pow(nbgRim, 3.5) * 0.45 + vec3(0.6, 0.25, 1.0) * pow(nbgRim, 7.0) * 0.6, uGal); }`);
+	if (uGal > 0.002) { vec2 nbgS = gl_FragCoord.xy / 430.0; float nbgA = nbgF(vec3(nbgS * 3.0, uT * 0.04)), nbgB = nbgF(vec3(nbgS * 6.5 + 4.0, uT * 0.06)); vec3 nbgC = vec3(0.006, 0.01, 0.035) + vec3(0.06, 0.1, 0.42) * smoothstep(0.4, 0.78, nbgA) + vec3(0.03, 0.3, 0.42) * smoothstep(0.6, 0.85, nbgB) * smoothstep(0.4, 0.7, nbgA) + vec3(0.5, 0.05, 0.42) * smoothstep(0.64, 0.88, nbgB); nbgC += vec3(0.85, 0.9, 1.0) * (nbgStar(vec3(nbgS * 70.0, 1.0)) * 0.9 + nbgStar(vec3(nbgS * 150.0, 4.0)) * 0.5); nbgC += nbgFlare(nbgS * 7.0 + vec2(0.0, uT * 0.02)) * 1.4 + nbgFlare(nbgS * 13.0 + vec2(5.0, uT * 0.03)) * 0.8; float nbgEdge = pow(nbgRim, 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.006, 0.02), uGal); totalEmissiveRadiance = mix(totalEmissiveRadiance, nbgC + vec3(0.3, 0.4, 1.0) * pow(nbgRim, 3.5) * 0.45 + vec3(0.6, 0.25, 1.0) * pow(nbgRim, 7.0) * 0.6, uGal); }`);
     };
     m.customProgramCacheKey = () => 'nbg-aura';
     m.needsUpdate = true;

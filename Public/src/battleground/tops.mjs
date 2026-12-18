@@ -8,7 +8,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { fire } from './net.mjs?v=5';
 import { Fighter } from './rig.mjs?v=28';
-import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=54';
+import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=57';
 import { STYLES } from './anims.mjs?v=17';
 import { POSES } from './emotes.mjs?v=1';
 

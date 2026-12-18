@@ -33,6 +33,29 @@ function horn(pts, w) {
 function rod(a, b, r, m, mesh) { const d = V().subVectors(b, a), o = mesh(new THREE.CylinderGeometry(r * 0.7, r, d.length(), 5), m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(UPY, d.normalize()); return o; }
 // a line of pieces each hung off the one before, for tails, scarves and ribbons. Gives back the groups so they can be swung
 function chain(n, make) { const L0 = []; let p = null; for (let i = 0; i < n; i++) { const g = new THREE.Group(); make(g, i); if (p) { p.add(g); g.position.z = -p.userData.len; } L0.push(g); p = g; } return L0; }
+// Galaxy Garoku's armour turns into the same window onto space as his skin (the maths matches SPACE in dragon-slayer.mjs,
+// so where the two meet you can't see the join), with pale blue light along every edge so you can still read his shape
+const GAL_GLSL = `
+float gH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float gN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gH(i),gH(i+vec3(1,0,0)),f.x),mix(gH(i+vec3(0,1,0)),gH(i+vec3(1,1,0)),f.x),f.y),mix(mix(gH(i+vec3(0,0,1)),gH(i+vec3(1,0,1)),f.x),mix(gH(i+vec3(0,1,1)),gH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float gF(vec3 p){return gN(p)*.56+gN(p*2.1+3.7)*.29+gN(p*4.4+9.1)*.15;}
+float gStar(vec3 p){vec3 i=floor(p),f=fract(p)-.5;float h=gH(i*1.7+.3);vec3 o=(vec3(gH(i+1.3),gH(i+7.1),gH(i+3.7))-.5)*.6;return smoothstep(.12,.0,length(f-o))*smoothstep(.86,1.,h)*(.65+.35*sin(uGT*(2.+h*6.)+h*40.));}
+vec3 gFlare(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=gH(vec3(i,7.3));if(h<.8)return vec3(0.);vec2 o=(vec2(gH(vec3(i,1.1)),gH(vec3(i,2.9)))-.5)*.5,d=f-o;float tw=.7+.3*sin(uGT*(1.5+h*4.)+h*60.);float k=(exp(-abs(d.y)*90.)*exp(-abs(d.x)*7.)+exp(-abs(d.x)*90.)*exp(-abs(d.y)*7.))*.9+exp(-dot(d,d)*900.)*1.6+exp(-dot(d,d)*120.)*.35;float c=gH(vec3(i,4.4));vec3 col=c<.4?vec3(.45,.95,1.):c<.62?vec3(1.,.5,.9):c<.8?vec3(1.):vec3(.6,.5,1.);return col*k*tw;}
+`;
+function cosmic(m, U, edge = 1) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGal = U.uGal; sh.uniforms.uGT = U.uGT;
+    sh.fragmentShader = 'uniform float uGal, uGT;\n' + GAL_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      if (uGal > 0.002) { vec2 q = gl_FragCoord.xy / 430.0; float a = gF(vec3(q * 3.0, uGT * 0.04)), b = gF(vec3(q * 6.5 + 4.0, uGT * 0.06));
+        vec3 c = vec3(0.006, 0.01, 0.035) + vec3(0.06, 0.1, 0.42) * smoothstep(0.4, 0.78, a) + vec3(0.03, 0.3, 0.42) * smoothstep(0.6, 0.85, b) * smoothstep(0.4, 0.7, a) + vec3(0.5, 0.05, 0.42) * smoothstep(0.64, 0.88, b);
+        c += vec3(0.85, 0.9, 1.0) * (gStar(vec3(q * 70.0, 1.0)) * 0.9 + gStar(vec3(q * 150.0, 4.0)) * 0.5) + gFlare(q * 7.0 + vec2(0.0, uGT * 0.02)) * 1.4;
+        float r = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+        c += (vec3(0.25, 0.4, 1.0) * pow(r, 4.0) * 0.28 + vec3(0.7, 0.45, 1.0) * pow(r, 9.0) * 0.7) * ${edge.toFixed(2)};
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, c, uGal); }`);
+  };
+  m.customProgramCacheKey = () => 'gal-armour' + edge;
+  return m;
+}
 const ease = (k, to, dt, s) => k + (to - k) * (1 - Math.exp(-dt * s));
 const speedOf = (st) => Math.min(1, (st && st.speed || 0) / 30);
 
@@ -97,6 +120,7 @@ const lerpN = (a, b, u) => a + (b - a) * u;
 export function garokuOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) {
   const { box, cone, raw, mesh, leg } = kit(f, put, 'garoku');
   const C1 = L(0x2a070b), C2 = L(0x4a0e14), C3 = L(0x16040a), K = L(0x0d090b), RAG = L(0x1c1214, { side: THREE.DoubleSide }), TE = L(0xe8d8c8), RG = B(0xff2a1a), EY = B(0xffe6b0);
+  const GU = { uGal: { value: 0 }, uGT: { value: 0 } }; for (const m of [C1, C2, C3, K, RAG]) cosmic(m, GU);
   const hw = Hd.max.x - Hd.min.x, hh = Hd.max.y - Hd.min.y, hd = Hd.max.z - Hd.min.z, hx = (Hd.max.x + Hd.min.x) / 2, hy = (Hd.max.y + Hd.min.y) / 2, hz = (Hd.max.z + Hd.min.z) / 2, top = Hd.max.y, fz = Hd.max.z;
   // a blade: a flat four-sided spike, its base at p, pointing along rot
   const blade = (j, w, h, p, m, rot, flat = 0.32) => put('garoku', j, new THREE.ConeGeometry(w, h, 4).scale(1, 1, flat).translate(0, h / 2, 0), p, m, rot);
@@ -111,6 +135,14 @@ export function garokuOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) 
     const e = new THREE.Shape(); e.moveTo(0, 0); e.lineTo(hw * 0.27, hh * 0.09); e.lineTo(hw * 0.2, -hh * 0.05); e.lineTo(hw * 0.02, -hh * 0.06); e.closePath();
     const o = put('garoku', 'head', new THREE.ShapeGeometry(e), [hx + s * hw * 0.08, hy + hh * 0.06, fz + 0.05], RG); o.scale.x = s; o.castShadow = false;
     const c = put('garoku', 'head', new THREE.ShapeGeometry(e).scale(0.6, 0.55, 1), [hx + s * hw * 0.12, hy + hh * 0.06, fz + 0.06], EY); c.scale.x = s; c.castShadow = false; }
+  // ---- Galaxy only: a great crest, two tall swept blades rising off the sides of his head with jagged backs,
+  // edged in starlight, and a spike between his eyes. They grow out when he turns and sink back when it ends ----
+  const GX = cosmic(L(0x0b0a1c, { side: THREE.DoubleSide }), GU, 1.6), GLINE = new THREE.LineBasicMaterial({ color: 0xb9d4ff, transparent: true, opacity: 0.85 }), galBits = [];
+  const crest = new THREE.Shape(); crest.moveTo(0, 0); crest.lineTo(0.55, 0.15); crest.lineTo(0.42, 0.62); crest.lineTo(0.74, 0.86); crest.lineTo(0.5, 1.28); crest.lineTo(0.86, 1.6); crest.lineTo(0.48, 2.1); crest.lineTo(0.66, 2.62); crest.lineTo(0.18, 3.5); crest.lineTo(0.06, 2.4); crest.lineTo(-0.16, 1.2); crest.closePath();
+  const cg = new THREE.ExtrudeGeometry(crest, { depth: 0.1, bevelEnabled: false }).translate(0, 0, -0.05);
+  for (const s of [-1, 1]) { const g = cg.clone().scale(s * hw * 0.42, hh * 0.92, 1), o = raw('head', mesh(g, GX, false)); o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), GLINE)); o.position.set(hx + s * hw * 0.36, top - hh * 0.32, hz - hd * 0.05); o.rotation.set(-0.42, s * 0.5, -s * 0.34); o.castShadow = false; galBits.push(o); }
+  { const g = new THREE.ConeGeometry(hw * 0.09, hh * 0.9, 4).scale(1, 1, 0.4).translate(0, hh * 0.45, 0), o = raw('head', mesh(g, GX, false)); o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), GLINE)); o.position.set(hx, hy + hh * 0.32, fz - 0.02); o.rotation.set(-0.5, 0, 0); galBits.push(o); }
+  for (const o of galBits) { o.visible = false; o.scale.setScalar(0.001); o.userData.s = o.scale.x; }
   box('head', [hw * 0.62, hh * 0.1, 0.06], [hx, hy - hh * 0.28, fz + 0.03], C3);
   for (let i = 0; i < 6; i++) cone('head', 0.04, 0.14, [hx + (i - 2.5) * hw * 0.1, hy - hh * (i % 2 ? 0.24 : 0.32), fz + 0.07], TE, [i % 2 ? Math.PI : 0, 0, 0], 4);
   box('head', [0.06, hh * 0.28, 0.04], [hx, hy + hh * 0.3, fz + 0.06], RG);
@@ -137,7 +169,8 @@ export function garokuOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) 
     blade(j, 0.12, 0.6, [g.x, g.y0 + g.h * 0.55, g.z + g.d * 0.55], C2, [1.1, 0, 0]); blade(j, 0.09, 0.5, [g.x + s * g.w * 0.55, g.y0 + g.h * 0.32, g.z], C2, [0, 0, -s * 0.5]);
     for (let i = 0; i < 3; i++) cone(j, 0.06, 0.32, [g.x + (i - 1) * g.w * 0.32, g.y0 + 0.06, g.z + g.d * 0.6], C3, [Math.PI / 2 + 0.25, 0, 0], 4); }
   // ---- every glowing line and his eyes burn brighter when he's awake; in his galaxy form they turn to starlight ----
-  let k = 0, t = 0; f.extras.push((dt, fi) => { if (fi.who !== 'garoku') return; k = ease(k, fi.wild ? 1 : 0, dt, 4); t += dt; const p = 0.6 + 0.2 * Math.sin(t * 3) + 0.4 * k * (0.75 + 0.25 * Math.sin(t * 9));
+  let k = 0, t = 0, kg = 0; f.extras.push((dt, fi) => { if (fi.who !== 'garoku') return; k = ease(k, fi.wild ? 1 : 0, dt, 4); t += dt;
+    kg = ease(kg, fi.gal ? 1 : 0, dt, fi.galFast || 3); GU.uGal.value = kg; GU.uGT.value = t; for (const o of galBits) { o.visible = kg > 0.02; if (o.visible) o.scale.set(Math.max(0.001, kg) * (o.position.x < hx ? 1 : 1), Math.max(0.001, kg), Math.max(0.001, kg)); } const p = 0.6 + 0.2 * Math.sin(t * 3) + 0.4 * k * (0.75 + 0.25 * Math.sin(t * 9));
     if (fi.gal) { RG.color.setRGB(0.5 * p, 0.4 * p, 1); EY.color.setRGB(0.85, 0.95, 1); } else { RG.color.setRGB(Math.min(1, p * 1.2), 0.08 * p + 0.25 * k * p, 0.04 * p); EY.color.setRGB(1, 0.85 + 0.15 * k, 0.6 + 0.4 * k); } });
 }
 
