@@ -119,7 +119,7 @@ addEventListener('keydown', e => {
     if (k === 'e') { eBuf = 0.2; humanMash(); }
     if (k === 't' && !online.on) { slow = !slow; }
     if (k === 'm') { set.sound = !set.sound; save.soon(); setting('sound'); if (ui) { ui.redraw(); ui.toast(set.sound ? 'Sound on' : 'Sound off'); } }
-    if (k === 'r' && !online.on) resetDummies();
+    if (k === 'r' && !online.on) { bringDummies(); resetDummies(); }
     if (k === 'p') nextPractice();
   }
   keys.add(k);
@@ -422,7 +422,27 @@ function giverFor(T) {
 }
 
 // back to the middle of the square, not always on the exact same spot
-function spot(e) { e.pos.set(map.spawn[0] + (Math.random() - 0.5) * 34, 0, map.spawn[1] + (Math.random() - 0.5) * 14); map.collide(e.pos); e.pos.y = map.groundY(e.pos.x, e.pos.z); }
+// Somewhere random on the map every time: on open ground, not on top of anybody, but not so far off that you can't find them.
+// You start out facing whoever is closest. With only the dummies around, they come along and stand in front of you
+const SPAWN = { in: 35, out: 330, gap: 55, far: 260 };
+function spot(e) {
+  const P = e.pos, them = dummies.filter(d => d !== e && d.remote && !(d.ko > 0)), gap = (x, z) => them.reduce((m, d) => Math.min(m, Math.hypot(d.pos.x - x, d.pos.z - z)), 1e9); let ok = false;
+  for (let i = 0; i < 60 && !ok; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(SPAWN.in ** 2 + Math.random() * (SPAWN.out ** 2 - SPAWN.in ** 2)), x = Math.sin(a) * r, z = Math.cos(a) * r, n = gap(x, z);
+    if (them.length && (n < SPAWN.gap || (n > SPAWN.far && i < 45))) continue;
+    P.set(x, map.groundY(x, z), z); ok = !map.collide(P, 4);
+  }
+  if (!ok) { P.set(map.spawn[0] + (Math.random() - 0.5) * 34, 0, map.spawn[1]); map.collide(P); } P.y = map.groundY(P.x, P.z);
+  const T = them.sort((p, q) => p.pos.distanceTo(P) - q.pos.distanceTo(P))[0]; e.yaw = T ? Math.atan2(T.pos.x - P.x, T.pos.z - P.z) : Math.atan2(-P.x, -P.z);
+  if (e !== me) return; camYaw = view.yaw = e.yaw + Math.PI; camPitch = 0.3; camT.set(P.x, P.y + 4.2, P.z);
+  bringDummies();
+}
+// the practice dummies' places, a little way in front of you
+function bringDummies() {
+  const bots = online ? online.bots : dummies; if (!bots.length || practicing()) return; const s = Math.sin(me.yaw), c = Math.cos(me.yaw);
+  bots.forEach((d, i) => { const q = i % 2 ? 15 : -15; d.home.set(me.pos.x + s * 34 + c * q, 0, me.pos.z + c * 34 - s * q); map.collide(d.home, 2); d.home.y = map.groundY(d.home.x, d.home.z); });
+  if (!online || !online.on) resetDummies();
+}
 // everyone you could grab. Nobody can be pulled out of a move they're in the middle of
 const foes = () => online && online.on ? dummies.filter(d => !d.move) : dummies;
 
@@ -925,7 +945,7 @@ function attackR(r, dt) {
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
-    info: () => ({ c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: resetDummies, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    info: () => ({ c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: () => { bringDummies(); resetDummies(); }, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
     body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
     makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
     orbHere: p => !!orb && orb.ok(p), orbTaken: () => { if (orb && orb.ev) { orb.ev.tookAt = orb.ev.tookAt || orb.g.now(); orb.taken(orb.ev.id); } }, orbGot: id => { if (orb) orb.taken(id); }, orbLost: name => { me.got = 0; ui.toast('Too slow', name + ' got the rift orb first'); }, claim: () => orb ? Math.round(orb.p / ORB.hold * 100) : 0,
@@ -1190,7 +1210,7 @@ function openLobby() {
   if (!played && !me.move) { stage = true; me.pos.set(24, 0, -46); me.pos.y = map.groundY(24, -46); me.vel.set(0, 0, 0); me.yaw = 0.5; season.stage = true; }
 }
 function leaveLobby(play) {
-  if (stage) { stage = false; season.stage = false; me.pos.set(map.spawn[0], map.groundY(map.spawn[0], map.spawn[1]), map.spawn[1]); me.yaw = Math.PI; view.yaw = 0; } played = true;
+  if (stage) { stage = false; season.stage = false; spot(me); } played = true;
   document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = set.zoom;
   if (play) { joined = true; online.start(); }
   else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
@@ -1323,7 +1343,7 @@ function tool(name, peek) {
   if (name === 'style') { if (peek) return me.f.style.name; if (me.f.style.punch === STYLES.brawler.punch) dress(); else me.f.style = { ...STYLES.brawler, glow: me.f.style.glow }; }
   if (peek) return undefined;
   if (name === 'orb') { if (!admin) return undefined; if (online.net) { ui.toast('Practice only', 'Go back to the menu and pick Practice first'); return undefined; } if (me.move || clash) return undefined; if (orb.summon()) ui.close(); else ui.toast('There is one already', 'Follow the marker'); return undefined; }
-  if (name === 'reset') { resetDummies(); ui.toast('Dummies reset'); }
+  if (name === 'reset') { bringDummies(); resetDummies(); ui.toast('Dummies reset'); }
   if (name === 'galaxy') { if (!isG(me)) { ui.toast('That one is Monster Garoku\'s', 'Switch fighters at the top first'); return; } me.galReady = GALAXY_WINDOW * 4; me.galFrom = dummies[0] || null; ui.toast('Galaxy Garoku ready', 'Press G'); }
   if (name === 'awaken') { if (me.awT <= 0) me.aw = AWAKEN.max; ui.toast('Awakening ready', 'Press G'); }
   if (name === 'extract') { if (me.f.who !== 'dragon') { ui.toast('That one is Dragon Slayer\'s', 'Switch fighters at the top first'); return; } me.wakes = AWAKE_MOVES[4].wakes; ui.toast('Dragon Extract unlocked', 'Awaken, then press 5'); }
@@ -1379,7 +1399,7 @@ loadParts().then(async parts => {
   const hero = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon);
   dressFighter(hero, save.who);
   me = makeEntity(hero, map.spawn[0], map.spawn[1]);
-  spot(me); me.yaw = Math.PI;
+  spot(me);
   for (const [x, z] of map.dummySpots.slice(0, 2)) {
     const d = makeEntity(new Fighter(parts, { skin: 0xb9bec6, shirt: 0x7a3434, pants: 0x3a3d45 }, STYLES.brawler), x, z);
     addAura(d.f, RED, 0xffb3a6, 0);
