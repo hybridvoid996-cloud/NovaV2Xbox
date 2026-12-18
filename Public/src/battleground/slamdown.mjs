@@ -3,7 +3,8 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PURPLE, PALE } from './fx.mjs?v=15';
 
-export const SLAM = { dmg: 8, splash: 3, splashR: 6, down: 2.2, reach: 7.5 };
+// grab = from here on Monster Garoku can go straight into Grave Toss, while they're still bouncing
+export const SLAM = { dmg: 8, splash: 3, splashR: 6, down: 2.2, reach: 7.5, grab: 0.64 };
 const T_FLIP = 0.07, T_DIVE = 0.36, T_HIT = 0.43, T_RISE = 0.62, T_END = 0.86;
 const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 const ease = (v) => v * v * (3 - 2 * v);

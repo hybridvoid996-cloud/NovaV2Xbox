@@ -3,8 +3,8 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=150';
-import { startSlam, stepSlam } from './slamdown.mjs?v=11';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=151';
+import { startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
@@ -113,15 +113,17 @@ export class Online {
     }
     if (e.m === 'fin' && e.s === 11) { this.feast(r, e); return; }
     const fin = e.m === 'fin'; let T = e.T === mine && mine ? me : this.all.get(e.T) || null; if (fin && (!T || !((e.s >= 0 && e.s <= 10) || (e.s >= 20 && e.s <= 32) || (e.s >= 40 && e.s <= 52) || (e.s >= 60 && e.s <= 72) || (e.s >= 80 && e.s <= 92) || (e.s >= 100 && e.s <= 112) || (e.s >= 120 && e.s <= 132) || (e.s >= 140 && e.s <= 152)))) return;
+    // Monster Garoku: out of his slam down straight into Grave Toss, with the same person
+    const chain = T && r.move && r.move.kind === 'slam' && r.move.target === T && ((e.m === 'grave' && e.s === 2) || (fin && e.s === 28));
     if (T === me) {
-      const low = (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && !e.w && e.s === 3, onFloor = (fin && (e.s === 27 || e.s === 28)) || (e.m === 'grave' && e.s === 2), inIt = fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
+      const low = (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && !e.w && e.s === 3, onFloor = (fin && (e.s === 27 || e.s === 28)) || (e.m === 'grave' && e.s === 2), inIt = chain || (fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(me)),      // low = picked up off the ground. inIt = that pick-up turning into its finisher
         justUp = (low || (e.m === 'grave' && e.s === 2)) && me.guard > 0.45 && me.guard <= 0.8, floorOk = low || onFloor || (!fin && e.s === 1) || (e.m === 'lash' && !e.w), far = Math.hypot(me.pos.x - e.p[0], me.pos.z - e.p[2]) > (fin && (e.s >= 87 && e.s <= 90) || (e.s >= 107 && e.s <= 110) || (e.s >= 127 && e.s <= 130) || (e.s >= 147 && e.s <= 150) ? 74 : fin && e.s === 30 ? 44 : REACH[e.m] || 24);
       // both grabbed each other at the same moment: the same one wins on both screens
       const clashOfMoves = me.move && (me.move.T || me.move.target) === r && me.move.t < 0.6 && mine > r.id; if (clashOfMoves) { const n = me.move.nid; this.cancel(me); this.net.send({ k: 'no', to: mine, n }); }
       if (me.ko > 0 || (fin && me.hp > FIN_DMG) || (me.locked && !inIt) || me.move || far || (me.down > 0 ? !floorOk : me.guard > 0 && !justUp && !inIt)) { this.net.send({ k: 'no', to: r.id, n: e.n }); return; }
       g.grabbed();
-    } else if (T && (T.move || T.locked) && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
-    if (r.move) this.cancel(r);
+    } else if (T && (T.move || T.locked) && !chain && !(fin && e.s === 10 && r.move && r.move.low && held(r.move).includes(T))) { if (fin) return; T = null; }
+    if (r.move) this.cancel(r); if (chain) T.lie = 1;
     r.attack = null; r.dashT = 0; r.sim = 0; r.tumble = 0; r.emoteId = null; r.override = null; r.off.set(0, 0, 0); r.pos.set(+e.p[0] || 0, +e.p[1] || 0, +e.p[2] || 0); r.yaw = r.vyaw = +e.y || 0; r.vel.set(0, 0, 0); r.lie = r.down = 0; if (T && T !== me) T.sim = 0;
     const others = this.around(r); r.move = e.m === 'slam' ? startSlam(r, T, others, g.map.groundY) : startMove(e.m, r, T, !!e.w, +e.c || 0, fin ? { v: e.s | 0 } : e.s === 1 ? { second: true } : e.s === 2 ? { hit: true } : (e.m === 'drop' || e.m === 'skull' || e.m === 'lash') && e.s === 3 ? { low: true } : e.m === 'heel' && e.s === 4 ? { air: true } : undefined); r.move.aim = e.A === mine ? me : this.all.get(e.A) || null; r.move.nid = e.n; r.move.sentAt = e.at; r.cue = {}; r.ctx.begin(r.move);
   }

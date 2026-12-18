@@ -9,7 +9,7 @@ import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=57';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=150';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=151';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -30,20 +30,20 @@ const brush = new BrushCard();
 import { NamePlate } from './nameplate.mjs?v=14';
 import { GalaxyFX } from './fx-galaxy.mjs?v=6';
 import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=14';
-import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=11';
+import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=14';
 import { buildSeason } from './season.mjs?v=4';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=13';
-import { createUI } from './ui.mjs?v=150';
+import { createUI } from './ui.mjs?v=151';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=154';
+import { Online } from './online.mjs?v=155';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=31';
 
@@ -466,6 +466,12 @@ function stepPlayer(dt) {
   if (e.move) {
     const m = e.move;
     if (abilityBuf > 0 && m.re === false && m.slot === abilityKey && e === me) { m.re = true; abilityBuf = 0; if (online) online.again(m); }      // pressed again mid-move (Skull Dive: come down now)
+    // 2 during Monster Garoku's slam down: he has them again while they're still bouncing off the floor
+    if (m.kind === 'slam' && e === me && m.target && isG(e) && !(e.awT > 0) && abilityBuf > 0 && abilityKey === 1 && e.cds[0][1] <= 0) { m.grab = true; abilityBuf = 0; }
+    if (m.grab && m.t >= SLAM.grab && !(m.target.ko > 0)) {
+      const T = m.target; T.lie = 1; e.cds[0][1] = e.cdMax[0][1] = moveCd(kitOf(e, 0)[1].cd); e.spinX = 0; e.combo = 0; lockOn(T);
+      if (lastHit(8, T, SPLIT.grave)) { save.add('moves'); startFinish(T, 8); } else e.move = startMove('grave', e, T, false, camYaw, { hit: true, slot: 1, set: 0 }); return;
+    }
     if ((m.kind === 'slam' ? stepSlam : stepMove)(m, e, dt, moveCtx)) {
       // the run reached somebody: straight into the kick
       if (m.next) { const T = m.next, v = m.fin || 8; if (m.kind === 'grave') { if (lastHit(8, T, SPLIT.grave)) { save.add('moves'); startFinish(T, 8); return; } e.move = startMove('grave', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.kind === 'claws' || m.kind === 'breath') { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(AWAKE_MOVES[m.slot].cd); e.move = startMove(m.kind, e, T, true, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; } if (m.fin || lastHit(8, T, 10)) { e.cds[m.set][m.slot] = e.cdMax[m.set][m.slot] = moveCd(MOVES[m.slot].cd); startFinish(T, v, m.more); return; } e.move = startMove('ghost', e, T, false, camYaw, { hit: true, slot: m.slot, set: m.set }); lockOn(T); return; }

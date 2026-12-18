@@ -8,9 +8,9 @@ import { stepWall, stepClaws, stepMaw, stepAwaken } from './moves-awake.mjs?v=14
 import { stepGhost, stepSling } from './moves-spin.mjs?v=6';
 import { stepBreath, stepExtract } from './moves-breath.mjs?v=5';
 import { stepFinish, FIN_DMG } from './moves-finish.mjs?v=6';
-import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=34';
+import { GAROKU_MOVES, GAROKU_AWAKE, GAROKU_STEP } from './moves-garoku.mjs?v=35';
 import { GALAXY_STEP } from './moves-galaxy.mjs?v=14';
-import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=4';
+import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=5';
 import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=30';
 import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-ember.mjs?v=29';
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=14';
@@ -46,7 +46,7 @@ export const floored = (t) => t.down > 0 && t.lie > 0.5 && t.grounded && !(t.ko 
 export function findTarget(a, list, range, locked, floor = false) {
   let best = null, bd = 1e9; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
   for (const t of list) {
-    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor === 2 ? !(t.ko > 0) : floor && floored(t)) : t.guard > 0)) continue;      // floor 2 = anyone knocked down, still flying or not
+    if (t.ko || t.locked || ((t.down > 0 || t.lie > 0.5) ? !(floor === 2 ? !(t.ko > 0) : floor === 3 ? t.down > 0 && !(t.ko > 0) && t.pos.y - a.pos.y < 4 : floor && floored(t)) : t.guard > 0)) continue;      // floor 2 = anyone knocked down, still flying or not. 3 = the same, but only low down
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d > range || Math.abs(t.pos.y - a.pos.y) > 6 || (d > 3 && (dx * fx + dz * fz) / d < 0.25)) continue;
     const s = d - (t === locked ? 100 : 0); if (s < bd) { bd = s; best = t; }
@@ -60,8 +60,9 @@ export function startMove(kind, a, T, aw, camYaw, extra) {
   const m = base(a, kind, T, aw); a.vel.set(0, 0, 0); m.camYaw = camYaw; Object.assign(m, extra);
   m.side = Math.sin(camYaw - a.yaw) >= 0 ? 1 : -1;
   if (T && extra && extra.low) m.y0 = T.yaw;
-  if (T) m.lay = T.lie > 0.5;      // they were on the floor when he got to them (hold stands them up)
+  if (T) { m.lay = T.lie > 0.5 || T.down > 0; m.l0 = T.lie; }      // they were down when he got to them (hold stands them up)
   if (T && !(extra && extra.second)) hold(T, a.yaw + Math.PI); else if (T) { T.locked = true; T.tumble = T.spinX = 0; T.vel.set(0, 0, 0); }
+  if (m.lay && (kind === 'grave' || (kind === 'fin' && m.v === 28))) T.lie = m.l0;      // Grave Toss takes them as they lie
   if (T) m.p0 = T.pos.clone(); if (m.more) for (const o of m.more) hold(o, a.yaw + Math.PI);
   return m;
 }
