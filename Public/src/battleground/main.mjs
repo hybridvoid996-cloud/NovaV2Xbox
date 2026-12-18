@@ -1,15 +1,15 @@
 // Nova BattleGround: the game itself. Menus live in ui.mjs, progress in save.mjs.
 import * as THREE from '/vendor/three/three.module.min.js';
 import {fighterStartupError} from './startup-error.mjs';
-import { loadParts, Fighter } from './rig.mjs?v=27';
+import { loadParts, Fighter } from './rig.mjs?v=28';
 import { Ragdoll } from './ragdoll.mjs?v=1';
 import { Blood } from './blood.mjs?v=1';
 import { Scars } from './scars.mjs?v=2';
-import { STYLES } from './anims.mjs?v=16';
+import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=41';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=137';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=42';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=138';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -19,6 +19,7 @@ import { WaterFX } from './fx-water.mjs?v=1';
 import { SeaSpirit } from './sea-spirit.mjs?v=1';
 import { StoneFX } from './fx-stone.mjs?v=1';
 import { OldGrove } from './stone-giant.mjs?v=1';
+import { HookFX } from './fx-hook.mjs?v=1';
 import { RiftOrb, ORB } from './rift-orb.mjs?v=4';
 import { InkFX } from './fx-ink.mjs?v=1';
 import { AwakeFX } from './fx-awake.mjs?v=10';
@@ -26,24 +27,24 @@ import { BreathFX } from './fx-breath.mjs?v=12';
 import { ArtCard } from './fx-art.mjs?v=5';
 import { BrushCard } from './fx-brush.mjs?v=2';
 const brush = new BrushCard();
-import { NamePlate } from './nameplate.mjs?v=13';
+import { NamePlate } from './nameplate.mjs?v=14';
 import { GalaxyFX } from './fx-galaxy.mjs?v=6';
 import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=10';
-import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=10';
+import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=11';
 import { Trail } from './trail.mjs?v=5';
-import { Sound } from './sound.mjs?v=6';
+import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=13';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=11';
-import { createUI } from './ui.mjs?v=118';
+import { Save } from './save.mjs?v=12';
+import { createUI } from './ui.mjs?v=119';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=125';
+import { Online } from './online.mjs?v=126';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=15';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=16';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -280,10 +281,10 @@ function makeEntity(f, x, z) {
 let me = null;
 const dummies = [];
 // what a fighter has on 1 to 4, what colour his hits are, and which way he awakens
-const isG = e => !!e && e.f.who === 'garoku', isGale = e => !!e && e.f.who === 'gale', isEmber = e => !!e && e.f.who === 'ember', isRift = e => !!e && e.f.who === 'rift', isWater = e => !!e && e.f.who === 'water', isStone = e => !!e && e.f.who === 'stone', kitOf = (e, aw) => aw && e.gal ? GALAXY_MOVES : (KITS[e.f.who] || KITS.dragon)[aw ? 1 : 0], mainC = e => !e || e.f.who === undefined ? RED : isG(e) ? 0xff1e2c : isGale(e) ? 0x5fd8ff : isEmber(e) ? 0xff7a1c : isRift(e) ? 0x7f6bff : isWater(e) ? 0x1ec8ff : isStone(e) ? 0x6fe03a : PURPLE, paleC = e => isG(e) ? 0xffc2bd : isGale(e) ? 0xe6fbff : isEmber(e) ? 0xffe2b0 : isRift(e) ? 0xe2dcff : isWater(e) ? 0xd6fbff : isStone(e) ? 0xe6ffc8 : PALE, waking = m => !!m && (m.kind === 'unbind' || m.kind === 'floodgate' || m.kind === 'overgrow' || m.kind === 'riftborn' || m.kind === 'awaken' || m.kind === 'turn' || m.kind === 'focus' || m.kind === 'ignite' || m.kind === 'galaxy');
-const SPLIT = { skull: 9, grave: 19, heel: 24, lash: 18, undertow: 18, rebound: 16, blink: 16, erase: 24, riptide: 18, cascade: 18, bubble: 18, deeprise: 18, faultline: 18, vineslam: 18, boulder: 16, rockjaws: 18 };      // what his moves do to someone's health, so the last one becomes a finisher
+const isG = e => !!e && e.f.who === 'garoku', isGale = e => !!e && e.f.who === 'gale', isEmber = e => !!e && e.f.who === 'ember', isRift = e => !!e && e.f.who === 'rift', isWater = e => !!e && e.f.who === 'water', isStone = e => !!e && e.f.who === 'stone', isHook = e => !!e && e.f.who === 'rusty', kitOf = (e, aw) => aw && e.gal ? GALAXY_MOVES : (KITS[e.f.who] || KITS.dragon)[aw ? 1 : 0], mainC = e => !e || e.f.who === undefined ? RED : isG(e) ? 0xff1e2c : isGale(e) ? 0x5fd8ff : isEmber(e) ? 0xff7a1c : isRift(e) ? 0x7f6bff : isWater(e) ? 0x1ec8ff : isStone(e) ? 0x6fe03a : isHook(e) ? 0x2ee6c0 : PURPLE, paleC = e => isG(e) ? 0xffc2bd : isGale(e) ? 0xe6fbff : isEmber(e) ? 0xffe2b0 : isRift(e) ? 0xe2dcff : isWater(e) ? 0xd6fbff : isStone(e) ? 0xe6ffc8 : isHook(e) ? 0xd8fff4 : PALE, waking = m => !!m && (m.kind === 'unbind' || m.kind === 'floodgate' || m.kind === 'overgrow' || m.kind === 'deephaul' || m.kind === 'riftborn' || m.kind === 'awaken' || m.kind === 'turn' || m.kind === 'focus' || m.kind === 'ignite' || m.kind === 'galaxy');
+const SPLIT = { skull: 9, grave: 19, heel: 24, lash: 18, undertow: 18, rebound: 16, blink: 16, erase: 24, riptide: 18, cascade: 18, bubble: 18, deeprise: 18, faultline: 18, vineslam: 18, boulder: 16, rockjaws: 18, castoff: 12, reelspin: 13, anchordrop: 16, bigcatch: 14 };      // what his moves do to someone's health, so the last one becomes a finisher
 const clashC = (d, a) => [d, a].map((e, i, l) => e.f.who === undefined ? (isG(l[1 - i]) ? 0xe8e4f5 : RED) : mainC(e));
-let rfx = null, wfx = null, spirit = null, sfxS = null, giant = null, orb = null, gfx = null, hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, ink = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
+let rfx = null, wfx = null, spirit = null, sfxS = null, hfx = null, giant = null, orb = null, gfx = null, hitstop = 0, shake = 0, kick = 0, shakeT = 0, H = 5, fx = null, mfx = null, awk = null, brt = null, ink = null, card = null, trail = null, trail2 = null, trailR = null, trailR2 = null, online = null, plate = null, blood = null;
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
@@ -319,7 +320,7 @@ function makeOrb() {
 }
 
 function dress() {
-  wear.set(save.gear); setFighter(me.f, whoNow(), save.aura); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me)); document.body.classList.toggle('gale', isGale(me)); document.body.classList.toggle('ember', isEmber(me)); document.body.classList.toggle('rift', isRift(me)); document.body.classList.toggle('water', isWater(me)); document.body.classList.toggle('stone', isStone(me));
+  wear.set(save.gear); setFighter(me.f, whoNow(), save.aura); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me)); document.body.classList.toggle('gale', isGale(me)); document.body.classList.toggle('ember', isEmber(me)); document.body.classList.toggle('rift', isRift(me)); document.body.classList.toggle('water', isWater(me)); document.body.classList.toggle('stone', isStone(me)); document.body.classList.toggle('rusty', isHook(me));
   if (!plate || plate.who !== whoNow()) { const w = whoNow(); plate = new NamePlate($('plate'), FIGHTERS[w].name, w); plate.who = w; }
   titleEl.textContent = byId[save.title].name; if (ui) ui.drawPeople(); if (online && online.net) online.net.info();
 }
@@ -480,7 +481,7 @@ function stepPlayer(dt) {
   // G: awaken once the bar is full
   if (awakeBuf > 0 && e.aw >= AWAKEN.max && e.awT <= 0 && !e.attack && e.dashT <= 0 && e.grounded) {
     awakeBuf = 0; abilityBuf = 0; if (lock && !lock.hard) lock = null;
-    e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove(isG(e) ? 'turn' : isGale(e) ? 'focus' : isEmber(e) ? 'ignite' : isRift(e) ? 'unbind' : isWater(e) ? 'floodgate' : isStone(e) ? 'overgrow' : 'awaken', e, null, false, camYaw); return;
+    e.yaw = shiftLock ? camYaw + Math.PI : e.yaw; e.move = startMove(isG(e) ? 'turn' : isGale(e) ? 'focus' : isEmber(e) ? 'ignite' : isRift(e) ? 'unbind' : isWater(e) ? 'floodgate' : isStone(e) ? 'overgrow' : isHook(e) ? 'deephaul' : 'awaken', e, null, false, camYaw); return;
   }
   // moves 1 to 4. While awakened each one is swapped for its stronger version
   if (abilityBuf > 0 && (e.awT <= 0 || (isG(e) && !e.gal)) && abilityKey > 3) abilityBuf = 0;      // 5 only exists while he's awakened
@@ -494,7 +495,7 @@ function stepPlayer(dt) {
       e.yaw = fl !== null && (lock.hard || Math.cos(fl - want) > 0.2) ? fl : want;
       if (again) { e.again = null; e.move = startMove('ghost', e, ag.T, false, camYaw, { second: true }); lockOn(ag.T); return; }
       let T = findTarget(e, foes(), M.range, lock && lock.d, M.floor); if (T && M.free && (T.pos.x - e.pos.x) * Math.sin(e.yaw) + (T.pos.z - e.pos.z) * Math.cos(e.yaw) < 0) T = null;
-      if (T && (gk || isRift(e) || isWater(e) || isStone(e)) && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, gk && M.air && !e.grounded ? 12 : 7 + i); return; }
+      if (T && (gk || isRift(e) || isWater(e) || isStone(e) || isHook(e)) && !aw && lastHit(7 + i, T, SPLIT[M.kind])) { e.cds[0][i] = e.cdMax[0][i] = moveCd(M.cd); e.chain = null; save.add('moves'); startFinish(T, gk && M.air && !e.grounded ? 12 : 7 + i); return; }
       const low = T && gk ? (M.floor && floored(T) ? { low: true } : null) : T && M.floor && floored(T) ? { low: true, fin: lastHit(10, T, 28) ? 10 : 0 } : null;      // on the ground: pick them up first
       if (T && !gk && !low && !aw && !M.free && lastHit(i ? 10 : 7, T, i ? 28 : 20)) { e.cds[aw][i] = e.cdMax[aw][i] = moveCd(M.cd); save.add('moves'); startFinish(T, i ? 10 : 7); return; }
       e.move = startMove(M.kind, e, M.free ? null : T, !!aw, camYaw, M.free ? { slot: i, set: aw, aim: T } : { slot: i, set: aw, ...low, ...(M.air && !e.grounded ? { air: true } : null) }); e.again = null; e.combo = 0;
@@ -525,7 +526,7 @@ function stepPlayer(dt) {
     e.dashCd = woke ? 0.18 : e.rush ? MOVE.rushCd : MOVE.dashCd; e.dashT = e.rush ? MOVE.rushT : MOVE.dashT; e.trailT = 0; e.wokeT = 0;
     if (woke) { const c = mainC(e), q = v3.set(e.pos.x, e.pos.y + 2.6, e.pos.z); mfx.spin.ghost(e.f, 0.45, c, 0.9); mfx.spin.wave(q.clone(), e.dashDir, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.ring(e.pos, 7, 0.3, c); fx.burst(q.clone(), 10, 18, c, 4); say('swingBig', 0.5, 1.4); }
     if (e.rush) { const y = Math.atan2(e.dashDir.x, e.dashDir.z); v3.set(e.pos.x, e.pos.y + 2.8, e.pos.z); trail.gate(v3.addScaledVector(e.dashDir, -0.8), y); }
-    if (isStone(e)) stoneDash(e, e.rush, e.dashDir);
+    if (isStone(e)) stoneDash(e, e.rush, e.dashDir); if (isHook(e)) hookDash(e, e.rush, e.dashDir);
     if (!(lock && lock.hard) && !shiftLock) e.yaw = Math.atan2(e.dashDir.x, e.dashDir.z);
   }
 
@@ -580,7 +581,7 @@ function stepPlayer(dt) {
       e.wokeT = 0.045; const c = mainC(e), b = v3.set(e.pos.x, e.pos.y + 2.4, e.pos.z); mfx.spin.ghost(e.f, 0.32, (e.wokeN = (e.wokeN || 0) + 1) % 2 ? c : paleC(e), 0.7);
       for (const w of [-0.9, 0.9]) awk.streak(b.clone().add(tmp.set(e.dashDir.z * w, w * 0.4, -e.dashDir.x * w)), tmp.copy(e.dashDir).negate(), 9, 0.25, 0.3, w > 0 ? c : 0xffffff);
     }
-    if (e.dashT > 0 && isStone(e)) stoneTrail(e, dt, e.dashDir);
+    if (e.dashT > 0 && isStone(e)) stoneTrail(e, dt, e.dashDir); if (e.dashT > 0 && isHook(e)) hookTrail(e, dt, e.dashDir);
     if (e.dashT > 0) { const v = e.dashK * (e.rush ? MOVE.rush : MOVE.dash) * (0.38 + 0.62 * Math.sin(Math.min(1, e.dashT / (e.rush ? MOVE.rushT : MOVE.dashT) * 1.35) * Math.PI / 2));          // fast out of the gate, slides to a stop
     e.vel.x = e.dashDir.x * v; e.vel.z = e.dashDir.z * v; }
   } else {
@@ -616,8 +617,8 @@ function stepPlayer(dt) {
       if (isG(e)) { const q = v3.set(e.pos.x + tmp.x * 2.6, e.pos.y + 3.2, e.pos.z + tmp.z * 2.6).clone(), n = at.kind; if (n === 2) mfx.spin.wave(q, tmp, 0.6, 4.6, 0.24, 0xff1e2c, { thick: 0.3 }); else awk.claws(q, [1.15, 0.12, 0, 1.45, 1.5, 0.3][n] * (Math.sin(e.yaw - view.yaw) > 0 ? -1 : 1), n === 3 ? 11 : 7, n === 3 ? 0.6 : 0.36, 0.2, n === 3 ? 5 : 3, n === 3 ? 0.95 : 0.8, n % 2 ? 0xffc2bd : 0xff1e2c); if (n === 3) { mfx.spin.wave(q, tmp, 1, 7, 0.3, 0xffffff, { thick: 0.22 }); fx.cracks(v3.set(e.pos.x + tmp.x * 3, e.pos.y, e.pos.z + tmp.z * 3), 0.9); fx.debris(v3, 7, 0.7); } if (n === 4) mfx.spin.wave(q, UPV, 0.8, 6, 0.3, 0xff1e2c, { thick: 0.26 }); }
       // Water Spirit's punches: a crescent of water behind every fist and a burst off the end of it
       if (isWater(e)) waterPunch(e, at.kind);
-      if (isStone(e)) stonePunch(e, at.kind);
-      if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32, isG(e) ? 0xff2a36 : isWater(e) ? 0x1ec8ff : isStone(e) ? 0x6fe03a : undefined); fx.ring(e.pos, 6, 0.3, paleC(e)); }
+      if (isStone(e)) stonePunch(e, at.kind); if (isHook(e)) hookPunch(e, at.kind);
+      if (at.kind === 4) { fx.big.whirl(e.pos, 7, 0.32, isG(e) ? 0xff2a36 : isWater(e) ? 0x1ec8ff : isStone(e) ? 0x6fe03a : isHook(e) ? 0x2ee6c0 : undefined); fx.ring(e.pos, 6, 0.3, paleC(e)); }
     }
     // it can connect for a few frames, not just one, so a step back or a slow frame doesn't make it whiff. Who it's for goes first
     if (at.hit && at.t <= P.dur * P.at + AIM.window + dt) {
@@ -707,8 +708,9 @@ const PRACTICE_E = { 7: ['Ember Rush', 'Get close and press 1'], 8: ['Flare Pill
 // and Riftbound's
 const PRACTICE_R = { 7: ['Undertow', 'Look at a dummy and press 1'], 8: ['Rebound', 'Look at a dummy and press 2'], 9: ['Blink', 'Look at a dummy and press 3'], 10: ['Erasure', 'Look at a dummy and press 4'] };
 const PRACTICE_W = { 7: ['Riptide', 'Look at a dummy and press 1'], 8: ['Cascade', 'Look at a dummy and press 2'], 9: ['Bubble Prison', 'Look at a dummy and press 3'], 10: ['Deep Rise', 'Look at a dummy and press 4'] };
+const PRACTICE_H = { 7: ['Cast Off', 'Look at a dummy and press 1'], 8: ['Reel Spin', 'Stand next to a dummy and press 2'], 9: ['Anchor Drop', 'Look at a dummy and press 3'], 10: ['Big Catch', 'Look at a dummy and press 4'] };
 const PRACTICE_S = { 7: ['Fault Line', 'Look at a dummy and press 1'], 8: ['Vine Lash', 'Look at a dummy and press 2'], 9: ['Boulder Toss', 'Look at a dummy and press 3'], 10: ['Stone Jaws', 'Look at a dummy and press 4'] };
-const prac = n => isStone(me) && PRACTICE_S[PRACTICE[n][2]] || isWater(me) && PRACTICE_W[PRACTICE[n][2]] || isG(me) && PRACTICE_G[PRACTICE[n][2]] || isGale(me) && PRACTICE_F[PRACTICE[n][2]] || isEmber(me) && PRACTICE_E[PRACTICE[n][2]] || isRift(me) && PRACTICE_R[PRACTICE[n][2]] || PRACTICE[n];
+const prac = n => isHook(me) && PRACTICE_H[PRACTICE[n][2]] || isStone(me) && PRACTICE_S[PRACTICE[n][2]] || isWater(me) && PRACTICE_W[PRACTICE[n][2]] || isG(me) && PRACTICE_G[PRACTICE[n][2]] || isGale(me) && PRACTICE_F[PRACTICE[n][2]] || isEmber(me) && PRACTICE_E[PRACTICE[n][2]] || isRift(me) && PRACTICE_R[PRACTICE[n][2]] || PRACTICE[n];
 let practice = -1, pracEl = null;
 const practicing = () => practice >= 0 && !online.on, wallPractice = () => practicing() && isG(me) && PRACTICE[practice][2] === 11, mayFinish = v => !practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === v || (wallPractice() && v < 6);
 function setPractice(n) {
@@ -731,6 +733,24 @@ function waterPunch(e, n) {
   const p = new THREE.Vector3(e.pos.x + D.x * 3, map.groundY(e.pos.x + D.x * 3, e.pos.z + D.z * 3), e.pos.z + D.z * 3);
   if (n < 3) wfx.splat(q.clone().addScaledVector(D, 1.4), 2.6 + 0.5 * n, 0.2, 9);
   if (n === 2) mfx.spin.wave(q, D, 0.6, 4.4, 0.24, 0x1ee6ff, { thick: 0.22 }); if (n === 3) { wfx.cut(q, 5, 0.34, 1.2, e.yaw, 0.6, D.clone().multiplyScalar(20)); wfx.splat(q, 5.5, 0.26, 12); wfx.crown(p, 5, 4.2, 0.55, 15); wfx.pool(p, 4.5, 1); mfx.spin.wave(q, D, 1, 8, 0.3, 0xd6fbff, { thick: 0.18 }); } if (n === 4) { wfx.geyser(p, 1.5, 13, 0.6); wfx.crown(p, 4.6, 4, 0.5, 13); } if (n === 5) { mfx.spin.wave(q, D, 0.6, 6, 0.28, 0x1ee6ff, { thick: 0.2 }); wfx.splat(q, 4, 0.22, 10); }
+}
+// Rusty Hook's punches: the hook and his other fist throw sea spray and rust. M3 sends a splash along the floor, the
+// uppercut brings a spout of water up under them
+function hookPunch(e, n) {
+  if (!wfx) return; const D = new THREE.Vector3(Math.sin(e.yaw), 0, Math.cos(e.yaw)), q = new THREE.Vector3(e.pos.x + D.x * 2.4, e.pos.y + 3, e.pos.z + D.z * 2.4), [tilt, turn, r, life] = [[0.15, 0.35, 4.2, 0.26], [0.15, 2.8, 4.2, 0.26], [1.35, 1.5, 5, 0.3], [0.1, 0.1, 6, 0.34], [1.5, -1.5, 5.2, 0.34], [0, 0, 4.4, 0.28]][n] || [0, 0, 4, 0.26];
+  e.f.hookHot = n >= 3 ? 1 : 0.6; wfx.cut(q, r, life, tilt, e.yaw, turn, D.clone().multiplyScalar(n === 3 ? 22 : 10)); brt.spark(q.clone().addScaledVector(D, 1.2), n >= 3 ? 1.8 : 1.1, 0.12, [0x3a1406, 0xc2602e, 0xffe2cc]); wfx.drops(q, n >= 3 ? 14 : 5, n >= 3 ? 20 : 13, 0.15, { dir: n === 4 ? UPV : D, wide: 0.7 }); say('clank', n >= 3 ? 0.5 : 0.28, 1.15 + 0.05 * n, e.pos);
+  const p = new THREE.Vector3(e.pos.x + D.x * 3.4, 0, e.pos.z + D.z * 3.4); p.y = map.groundY(p.x, p.z);
+  if (n === 2) mfx.spin.wave(q, D, 0.6, 4.2, 0.24, 0x2ee6c0, { thick: 0.22 }); if (n === 3) { wfx.crown(p, 3.4, 2.6, 0.5, 13); wfx.pool(p, 3.4, 1); mfx.spin.wave(q, D, 1, 7.5, 0.3, 0xd8fff4, { thick: 0.18 }); say('splash', 0.5, 1.3, e.pos); }
+  if (n === 4) wfx.geyser(p, 1.2, 7, 0.5); if (n === 5) { mfx.spin.wave(q, D, 0.6, 5.6, 0.26, 0x2ee6c0, { thick: 0.2 }); wfx.splat(q, 3, 0.22, 10); }
+}
+// Rusty Hook's dash: a wake of sea water behind him, spray, and a teal ghost
+function hookDash(e, rush, D0) {
+  if (!wfx) return; const D = dashWay(e, D0), back = new THREE.Vector3(-D.x, 0, -D.z), p = e.pos.clone(), q = new THREE.Vector3(p.x, p.y + 1.2, p.z);
+  e.f.hookHot = 1; e.hkT = 0; wfx.pool(p, rush ? 3.4 : 2.6, 0.8); wfx.splat(q, rush ? 3.6 : 2.6, 0.24, 10); wfx.drops(q, rush ? 16 : 9, 15, 0.18, { dir: back, wide: 0.8 }); mfx.shock(p, rush ? 7 : 5, 0.3, 0x2ee6c0); mfx.spin.ghost(e.f, 0.4, 0x2ee6c0, 0.85); mfx.spin.wave(new THREE.Vector3(p.x, p.y + 2.4, p.z), D, 0.7, rush ? 6 : 4.5, 0.26, 0xd8fff4, { thick: 0.2 }); say('splash', 0.35, 1.4, e.pos);
+}
+function hookTrail(e, dt, D0) {
+  if (!wfx || (e.hkT = (e.hkT || 0) - dt) > 0) return; const low = wfx.low; e.hkT = low ? 0.09 : 0.05; const D = dashWay(e, D0), p = e.pos, b = new THREE.Vector3(p.x - D.x * 0.8, p.y + 0.4, p.z - D.z * 0.8);
+  wfx.drops(b, low ? 1 : 3, 6, 0.14, { dir: UPV, wide: 0.6 }); if (!low) awk.streak(new THREE.Vector3(p.x, p.y + 2.4, p.z), new THREE.Vector3(-D.x, 0, -D.z), 6, 0.2, 0.22, 0x2ee6c0);
 }
 // Wildstone's punches: stone chipping off every fist. M3 brings a spike up under them, M4 breaks the floor in front of him
 function stonePunch(e, n) {
@@ -756,6 +776,7 @@ function startFinish(d, v, more) {
   // and Water Spirit
   if (isWater(me)) { v = 100 + Math.min(v, 12); more = null; }
   // and Wildstone
+  if (isHook(me)) { v = 140 + Math.min(v, 12); more = null; }
   if (isStone(me)) { v = 120 + Math.min(v, 12); more = null; }
   // Monster Garoku has his own. Something to nail them to close by? Then a punch turns into that one
   if (isG(me)) { if (v < 6 && (!practicing() || PRACTICE[practice][2] < 0 || PRACTICE[practice][2] === 11) && map.near(d.pos, 14)) v = 11; v += 20; more = null; }
@@ -785,7 +806,7 @@ function hitDummy(d, P, finisher, own = true) {
   if (finisher) { shake = 0.5; map.rattle(d.pos, 26); }
 }
 const moveCtx = {
-  get rfx() { return rfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, become: () => become(),
+  get rfx() { return rfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, get hfx() { return hfx; }, become: () => become(),
   // Wildstone's sky: green and stormy, like the inside of a forest. Call it every frame
   forest: v => { const n = performance.now(); if (n - forAt > 12 || v >= forT) forT = v; forAt = n; },
   // Water Spirit's storm: the same dark sky, but the colour of the sea. Call it every frame
@@ -872,7 +893,7 @@ function swingR(r, kind) { const limb = r.f.style.limb[kind]; r.attack = { kind,
 function attackR(r, dt) {
   const at = r.attack, P = PUNCH[at.kind]; if (!(r.hold > 0)) at.t += dt;
   if (!at.trail && at.t > P.dur * P.at * 0.3) { at.trail = true; trailR.start(r.f, at.limb, r.f.style.glow, at.kind >= 3 && at.kind < 5 ? 1.7 : 1); } if (at.trail && at.t > P.dur * P.at + 0.09) trailR.stop();
-  if (!r.wp && at.t >= P.dur * P.at) { r.wp = true; if (isWater(r)) waterPunch(r, at.kind); if (isStone(r)) stonePunch(r, at.kind); }
+  if (!r.wp && at.t >= P.dur * P.at) { r.wp = true; if (isWater(r)) waterPunch(r, at.kind); if (isStone(r)) stonePunch(r, at.kind); if (isHook(r)) hookPunch(r, at.kind); }
   if (at.t >= P.dur) r.attack = null;
 }
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
@@ -886,14 +907,14 @@ function makeOnline(parts) {
     grabbed() { stopEmote(me); me.attack = null; trail.stop(); me.dashT = 0; me.stun = 0; me.tumble = 0; if (shiftLock === false) camHands = 0; },
     cues(r, m) { const C = CUES[m.kind] || {}; for (const k in m.done) if (!r.cue[k]) { r.cue[k] = true; const q = C[k]; if (q) say(q[0], q[1], q[2], r.pos); } },
     endShot(a, m) { const on = holding(m).includes(me); if (a === me || on) { cine = null; document.body.classList.remove('shot'); } if (a === me) { trail.stop(); trail2.stop(); } else { trailR.stop(); trailR2.stop(); } if ((m.kind === 'maw' || m.kind === 'awaken' || m.kind === 'breath' || m.kind === 'extract') && a.cancelled) { awk.dragon.hide(); if (m.kind === 'breath' || m.kind === 'extract') { brt.stop(); a.f.root.visible = true; if (m.T) m.T.f.root.visible = true; if (a === me && m.kind === 'extract' && m.T) { me.wakes = Math.max(me.wakes, AWAKE_MOVES[4].wakes); me.cds[1][4] = me.cdMax[1][4] = AWAKE_MOVES[4].miss; } } } if (a.cancelled && a.f.who === 'garoku') { ink.stop(); if (m.kind === 'fin' || kitOf(a, 1).some(q => q.kind === m.kind) || m.kind === 'turn') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } } if (m.kind === 'fin' && (a === me || on)) card.stop(); if (a.cancelled && (a.f.who === 'rift' || m.kind === 'riftborn')) { dropRift(m); brt.grade(0, 0, 60, { snap: true }); } if (a.f.who === 'water') { for (const k of ['o1', 'o2']) if (m[k]) { wfx.drop(m[k], 0.15); m[k] = null; } if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } if (a.f.who === 'stone') { dropStone(m); if (a.cancelled) brt.grade(0, 0, 60, { snap: true }); for (const T of [m.T, ...(m.more || [])]) if (T) T.f.root.visible = true; } dropSlab(m); if (m.kind === 'focus' && a === me) brush.hide(); if (a.cancelled && a.f.who === 'gale') { brt.grade(0, 0, 60, { snap: true }); } dropEmber(m, a); if (a.cancelled && a.f.who === 'ember') { brt.stop(); brt.grade(0, 0, 60, { snap: true }); } if (m.v === 11 && a.cancelled) awk.dragon.hide(); },
-    swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); if (isStone(r)) stoneDash(r, r.rush); }, dashing: (r, dt) => { if (isStone(r)) stoneTrail(r, dt); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
+    swing: swingR, attack: attackR, dust: r => { if (r.rush) fx.glow(r.f.hand.R, MOVE.rushT + 0.1, 3); fx.big.dust(r.pos, 5, 1.5, 7, 2.6); say('dash', 0.6, 1, r.pos); if (isStone(r)) stoneDash(r, r.rush); if (isHook(r)) hookDash(r, r.rush); }, dashing: (r, dt) => { if (isStone(r)) stoneTrail(r, dt); if (isHook(r)) hookTrail(r, dt); }, spark: r => { fx.big.spark(v3.copy(r.pos).setY(r.pos.y + H * 0.62), 3); say('hit', 0.7, 1, r.pos); },
     koFx(r) { r.ko = r.ko || 1; say('ko', 0.9, 1, r.pos); popup('KO', v3.copy(r.pos).setY(r.pos.y + 6.4), true); }, gotKo(r,event) { if(online?.net?.id&&event?.i)void import('./coin-reward.mjs').then(m=>m.claimKOReward({killer:online.net.id,victim:r.id,event:event.i,notify:text=>ui.toast(text)}));save.add('kos'); if (lock && lock.d === r) lock = null; ui.toast('Knocked out ' + r.name); online.net.info(); },
   });
 }
 const RED = 0xff4a3d;
 let calm = !!set.calm;      // Settings > Effects > Calmer Effects. Used to follow the computer's "reduce motion", which a lot of school laptops have on, so they never saw the ink and black-sky shots
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
-const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f), fogRift = new THREE.Color(0x4a2a9c), RIFT_DIM = new Set(['well', 'recoil', 'riftstorm', 'voidline', 'twinfists', 'tidalwave', 'maelstrom', 'abyss', 'rootstorm', 'grovefist', 'thornwood', 'mountain']);
+const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f), fogRift = new THREE.Color(0x4a2a9c), RIFT_DIM = new Set(['well', 'recoil', 'riftstorm', 'voidline', 'twinfists', 'tidalwave', 'maelstrom', 'abyss', 'rootstorm', 'grovefist', 'thornwood', 'mountain', 'chainstorm', 'anchorfall', 'whirlpool', 'lasthaul']);
 let forT = 0, forV = 0, forAt = 0; const fogFor = new THREE.Color(0x1e4a20);
 let seaT = 0, seaV = 0, seaAt = 0; const fogSea = new THREE.Color(0x0c4a72), fogMix = new THREE.Color();
 let skyT = 0, skyV = 0, skyP = 0, skyQ = 0, skyAt = 0;
@@ -1128,7 +1149,7 @@ const camT = new THREE.Vector3(0, 4.2, 0), lockV = new THREE.Vector3(), lockS = 
 let shoulder = 0, roll = 0, lastCut = 0;
 const view = { yaw: 0, pitch: 0.3, dist: 17 };
 const TIMER_LOOP = new URLSearchParams(location.search).has("timer"); // testing only: for previews that pause animation frames
-if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get rfx() { return rfx; }, get orb() { return orb; }, get borrow() { return borrow; }, get me2() { return me; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
+if (TIMER_LOOP) window.__nbg = { map, renderer, scene, camera, get gfx() { return gfx; }, get wfx() { return wfx; }, get spirit() { return spirit; }, get sfs() { return sfxS; }, get giant() { return giant; }, get hfx() { return hfx; }, get lock() { return lock; }, get trail() { return trail; }, get blood() { return blood; }, sfx, get view() { return view; }, get shiftLock() { return shiftLock; }, get cine() { return cine; }, get clashFx() { return clashFx; }, get ui() { return ui; }, get online() { return online; }, keys, click() { clickBuf = 0.32; }, save, get wear() { return wear; }, startEmote, look: dress, get mfx() { return mfx; }, get awk() { return awk; }, get brt() { return brt; }, get rfx() { return rfx; }, get orb() { return orb; }, get borrow() { return borrow; }, get me2() { return me; }, get ink() { return ink; }, pick: pickFighter, get card() { return card; }, finish(v, d = dummies[0], more) { startFinish(d, v, more); }, use(i) { abilityKey = i; abilityBuf = 0.25; }, awaken() { me.aw = AWAKEN.max; awakeBuf = 0.25; }, MOVES, AWAKE_MOVES, hurt: damage, get me() { return me; }, get dummies() { return dummies; }, cam(y, p, d) { camYaw = y; camPitch = p; camD = d; }, pause(v) { paused = v; }, get clash() { return clash; }, get fx() { return fx; }, downDummy(i) { const d = dummies[i]; d.down = DOWN; d.hp = 20; d.lastHitBy = me; }, CLASH };
 let paused = false, playT = 0;
 // ---------- main menu ----------
 function openLobby() {
@@ -1152,8 +1173,10 @@ let lastF = 0, oopsN = 0, oopsT = 0;
 // doesn't expect). Before, that stopped the whole frame before it was drawn, every frame, so the screen froze.
 // Now that fighter's move is called off, everything else carries on, and the frame still gets drawn.
 // anything of Wildstone's a move was carrying about
+// Rusty Hook's anchors, and his hook back on his arm
+function dropHook(m, a) { if (m && hfx) for (const k of ['o1', 'o2', 'o3', 'o4', 's0', 's1', 's2', 's3', 's4']) if (hfx.owns(m[k])) { hfx.drop(m[k]); m[k] = null; } if (a && a.f) a.f.hookOut = false; }
 function dropStone(m) { if (m && sfxS) for (const k of ['o1', 'o2', 'o3', 'o4']) if (sfxS.owns(m[k])) { sfxS.drop(m[k]); m[k] = null; } }
-function letGo(m, a) { dropSlab(m); dropStone(m); dropEmber(m, a); dropRift(m); if (m && m.kind === 'focus') brush.hide(); try { for (const T of holding(m)) { T.locked = false; T.override = null; T.spinX = 0; T.f.root.visible = true; } } catch { /* nothing held */ } }
+function letGo(m, a) { dropSlab(m); dropStone(m); dropHook(m, a); dropEmber(m, a); dropRift(m); if (m && m.kind === 'focus') brush.hide(); try { for (const T of holding(m)) { T.locked = false; T.override = null; T.spinX = 0; T.f.root.visible = true; } } catch { /* nothing held */ } }
 function keepGoing(fn, who) {
   try { fn(); } catch (err) {
     if (performance.now() - oopsT > 5000) { oopsT = performance.now(); console.error('BattleGround kept going after an error', err); }
@@ -1187,7 +1210,7 @@ function frame() {
   keepGoing(() => syncFighter(me, dt), me);
   for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
-  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); wfx.update(dt, camera); spirit.update(dt); sfxS.update(dt, camera); giant.update(dt); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
+  fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); wfx.update(dt, camera); spirit.update(dt); sfxS.update(dt, camera); giant.update(dt); hfx.update(dt); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos);
   clashFx.update(dt, camera);
   if (orb) keepGoing(() => orb.update(real));
@@ -1305,7 +1328,7 @@ loadParts().then(async parts => {
   PARTS = parts;
   await step(80, 'Getting the effects ready');
   H = parts.dims.H;
-  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); rfx = new RiftFX(scene, fx, low); wfx = new WaterFX(scene, fx, low); spirit = new SeaSpirit(scene, low); sfxS = new StoneFX(scene, fx, low); giant = new OldGrove(scene, low); ink = new InkFX(scene, fx, low); gfx = new GalaxyFX(scene, fx, low, ink.tex); card = new ArtCard(scene);
+  fx = new FX(scene, low); trail = new Trail(scene); trail2 = new Trail(scene); trailR = new Trail(scene); trailR2 = new Trail(scene); mfx = new MoveFX(scene, fx, low); mfx.camera = camera; awk = new AwakeFX(scene, fx, low); awk.camera = camera; brt = new BreathFX(scene, fx, low); brt.warm(renderer); rfx = new RiftFX(scene, fx, low); wfx = new WaterFX(scene, fx, low); spirit = new SeaSpirit(scene, low); sfxS = new StoneFX(scene, fx, low); giant = new OldGrove(scene, low); hfx = new HookFX(scene, fx, low); ink = new InkFX(scene, fx, low); gfx = new GalaxyFX(scene, fx, low, ink.tex); card = new ArtCard(scene);
   blood = new Blood(scene, map.groundY); blood.low = low;
   fx.ground = map.baseY; fx.dent = map.groundY;
   map.fx = fx;

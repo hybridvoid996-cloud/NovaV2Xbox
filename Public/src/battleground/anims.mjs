@@ -287,4 +287,6 @@ const STONE_UP = track([[0, { bob: -0.16, t: [0.12, 0.1], aL: [-1.45, 0, -0.35],
   [0.8, { bob: 0.5, sz: 0.55, by: 0.45, t: [-0.44, 0.66, -0.06], h: [-0.55, -0.7], aL: [0.8, 0, 0.62], aR: [-3.2, 0, 0.1, 0, 0.5, 0.2], lL: [-0.25], lR: [0.78] }, 'out'],
   [1, { bob: -0.45, t: [0.3, 0.1], aL: [-1.45, 0, -0.35], aR: [-1.3, 0, 0.45], lL: [-0.45], lR: [0.45] }]]);
 const stone = { ...brawler, name: 'Wildstone', glow: 0x6fe03a, punch: [...brawler.punch.slice(0, 4), STONE_UP, DASH_HIT] };
-export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water, stone };
+// Rusty Hook: an old man, but every swing of that hook arm is a big one
+const rusty = { ...brawler, name: 'Rusty Hook', glow: 0x2ee6c0 };
+export const STYLES = { dragon, garoku, brawler, gale, ember, rift, water, stone, rusty };

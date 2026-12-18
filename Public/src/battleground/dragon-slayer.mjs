@@ -4,13 +4,15 @@
 //   Gale Fist        white and sky blue, a boxer whose punches turn into wind. His moves are in moves-gale.mjs
 //   Riftbound        admin only. Blue, red and purple: he bends space. His moves are in moves-rift.mjs
 //   Wildstone        his whole body is rock with moss on it. What he wears is in stone-body.mjs, his moves in moves-stone.mjs
+//   Rusty Hook       an old fisherman with a big rusty fishing hook for a hand. What he wears is in hook-body.mjs, his moves in moves-hook.mjs
 //   Water Spirit     his whole body is running water. What he wears is in water-body.mjs, his moves in moves-water.mjs
 //   Ember Core       orange and gold fire, a furnace in his chest and two vents on his back. His moves are in moves-ember.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { STYLES } from './anims.mjs?v=16';
+import { STYLES } from './anims.mjs?v=17';
 import { byId } from './items.mjs?v=1';
 import { waterOutfit } from './water-body.mjs?v=1';
 import { stoneOutfit } from './stone-body.mjs?v=1';
+import { hookOutfit } from './hook-body.mjs?v=1';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
@@ -19,6 +21,7 @@ export const FIGHTERS = {
   ember: { id: 'ember', name: 'Ember Core', img: '/Img/battleground/ember-core.png', style: STYLES.ember, main: 0xff7a1c, pale: 0xffe2b0, wear: [0x2b211d, 0x3a2217], aura: { c: 0xff7414, eye: 0xffd27a, fist: 0xff7a1c, core: 0xfff1c8 } },
   water: { id: 'water', name: 'Water Spirit', img: '/Img/battleground/water-spirit.svg', style: STYLES.water, main: 0x1ec8ff, pale: 0xd6fbff, wear: [0x0a6ae0, 0x0a3ad0], aura: { c: 0x1ee6ff, eye: 0xe8ffff, fist: 0x0a9bff, core: 0xd6fbff } },
   stone: { id: 'stone', name: 'Wildstone', img: '/Img/battleground/wildstone.svg', style: STYLES.stone, main: 0x6fe03a, pale: 0xe6ffc8, wear: [0x5a6468, 0x3b3a34], aura: { c: 0x6fe03a, eye: 0xf0ffd8, fist: 0x5fd02c, core: 0xe6ffc8 } },
+  rusty: { id: 'rusty', name: 'Rusty Hook', img: '/Img/battleground/rusty-hook.svg', style: STYLES.rusty, main: 0x2ee6c0, pale: 0xd8fff4, wear: [0x2e4560, 0x3d3529], aura: { c: 0x2ee6c0, eye: 0xe0fff8, fist: 0x2ee6c0, core: 0xd8fff4 } },
   rift: { id: 'rift', name: 'Riftbound', admin: true, img: '/Img/battleground/riftbound.svg', style: STYLES.rift, main: 0x7f6bff, pale: 0xe2dcff, wear: [0x12162a, 0x0a0c18], aura: { c: 0x6a4dff, eye: 0xbfe6ff, fist: 0x8a5cff, core: 0xf0e8ff } },
   garoku: { id: 'garoku', name: 'Monster Garoku', img: '/Img/battleground/monster-garoku.png', style: STYLES.garoku, main: 0xff1e2c, pale: 0xffc2bd, wear: [0x161013, 0x3a0a10], aura: { c: 0xff1424, eye: 0xff5a50, fist: 0xff1a28, core: 0xffd9d2 } },
 };
@@ -180,7 +183,7 @@ function outfit(f) {
     const cr = new THREE.OctahedronGeometry(1, 0).scale(0.13, 0.42, 0.13); f.riftShards = []; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = put('rift', 'torso', cr, [0, 0, 0], q === L1 ? rb : rr); o.castShadow = false; o.userData = { q, i }; f.riftShards.push(o); }
     const ball = (m, k) => { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m), c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6), rw), h = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, depthWrite: false })); c.position.z = 0.1; g.add(o, c, h); g.visible = false; f.hand[k].add(g); return g; };
     f.riftOrbs = [ball(rb, 'L'), ball(rr, 'R')]; f.riftK = 0; f.riftAt = { x: tx, y: T.max.y + 0.75, z: T.min.z - 0.35, w: tw }; }
-  waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); stoneOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist });
+  waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); stoneOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); hookOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist });
   f.extras.push((dt, fi, st) => {
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
     if (f.riftOrbs) { const on = fi.who === 'rift', T = performance.now() / 1000, big = fi.wild ? 1.6 : 1; f.riftOrbs.forEach((o, i) => { if (o.visible !== on) o.visible = on; if (on) { const w = T * (fi.wild ? 6 : 3) + i * Math.PI; o.position.set(Math.cos(w) * 0.75, -0.2 + Math.sin(w * 1.7) * 0.2, Math.sin(w) * 0.75); o.scale.setScalar(big * (0.9 + 0.1 * Math.sin(T * 9 + i))); } }); if (on) {
@@ -204,7 +207,7 @@ void main() { vec2 q = vUv - vec2(0.5, 0.36); float up = max(q.y, 0.0);
 	q.x += (n(vec2(q.x * 5.0, q.y * 5.0 - uT * 4.0)) - 0.5) * 0.45 * up * 2.0; float r = length(q * vec2(1.0 + up * 2.2, q.y > 0.0 ? 0.62 : 1.25));
 	float f = smoothstep(0.34, 0.06, r + (n(q * 9.0 - vec2(0.0, uT * 6.0)) - 0.5) * 0.2);
 	gl_FragColor = vec4((uC * f + uW * pow(f, 4.0) * 0.8) * min(1.0, 0.1 + uK * 1.2) * (0.35 + 0.65 * uK), 1.0); }` }));
-  m.frustumCulled = false; f.hand.R.add(m); f.fist = u; f.extras.push((dt, fi) => { const on = fi.who !== 'water' && fi.who !== 'stone'; if (m.visible !== on) m.visible = on; });      // Water Spirit's fists carry water instead, and Wildstone's are stone
+  m.frustumCulled = false; f.hand.R.add(m); f.fist = u; f.extras.push((dt, fi) => { const on = fi.who !== 'water' && fi.who !== 'stone' && fi.who !== 'rusty'; if (m.visible !== on) m.visible = on; });      // Water Spirit's fists carry water instead, and Wildstone's are stone
   f.extras.push((dt, fi, s) => { u.uT.value += dt; const to = s.emote ? 0 : s.attack || s.override ? 1 : s.stance ? 0.7 : 0.42; u.uK.value += (to - u.uK.value) * (1 - Math.exp(-dt * 14));
     if (fi.gal && u.g === undefined) { u.g = u.uC.value.getHex(); u.uC.value.setHex(0x6a52ff); } else if (!fi.gal && u.g !== undefined) { u.uC.value.setHex(u.g); u.g = undefined; } });      // Galaxy: the fist burns violet
 }

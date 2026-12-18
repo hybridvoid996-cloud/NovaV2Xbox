@@ -17,10 +17,10 @@ const P = (d) => new Path2D(d), HEAD = {
 
 export class NamePlate {
   constructor(canvas, name, who = 'dragon') {
-    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; this.water = who === 'water'; this.stone = who === 'stone'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
+    this.red = who === 'garoku'; this.blue = who === 'gale'; this.fire = who === 'ember'; this.rift = who === 'rift'; this.water = who === 'water'; this.stone = who === 'stone'; this.hook = who === 'rusty'; canvas.setAttribute('aria-label', name); this.c = canvas; this.g = canvas.getContext('2d'); this.name = name.toUpperCase(); this.t = 0; this.ph = 0.4; this.acc = 1; this.hot = 0; this.ready = false;
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.k = Math.min(2, Math.max(1, devicePixelRatio || 1)); canvas.width = W * this.k; canvas.height = H * this.k;
-    this.heads = this.red || this.blue || this.fire || this.rift || this.water || this.stone ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
+    this.heads = this.red || this.blue || this.fire || this.rift || this.water || this.stone || this.hook ? [] : [false, true].map((hot) => this.drawHead(hot)); this.rip = -2;
     const go = () => { this.letters(); this.ready = true; this.acc = 1; };
     (document.fonts && document.fonts.load ? document.fonts.load(FONT, this.name) : Promise.resolve()).then(go, go);
   }
@@ -31,11 +31,11 @@ export class NamePlate {
       const w = g.measureText(ch).width, o = { ch, x, w };
       if (ch !== ' ') {
         const draw = (fill) => { const c = document.createElement('canvas'); c.width = (w + 20) * k; c.height = 54 * k; const q = c.getContext('2d'); q.scale(k, k); q.font = FONT; q.lineJoin = 'round'; q.textBaseline = 'alphabetic'; fill(q); return c; };
-        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.stone ? '#0c1408' : this.water ? '#021028' : this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.stone ? '#2f6a1a' : this.water ? '#0a4fc0' : this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
+        const face = (a, b, c, d) => (q) => { const r = q.createLinearGradient(0, 14, 0, 41); r.addColorStop(0, a); r.addColorStop(0.42, b); r.addColorStop(0.55, c); r.addColorStop(1, d); q.strokeStyle = this.hook ? '#06161a' : this.stone ? '#0c1408' : this.water ? '#021028' : this.rift ? '#07041a' : this.gal ? '#04051a' : this.red ? '#0a0203' : this.blue ? '#03121c' : this.fire ? '#140602' : '#120626'; q.lineWidth = 7; q.strokeText(ch, 8, 39); q.strokeStyle = this.hook ? '#7a3412' : this.stone ? '#2f6a1a' : this.water ? '#0a4fc0' : this.rift ? '#4a1fb0' : this.gal ? '#2b2c9e' : this.red ? '#5c0710' : this.blue ? '#0d4a6e' : this.fire ? '#7a2004' : '#3b1380'; q.lineWidth = 2.6; q.strokeText(ch, 8, 39); q.fillStyle = r; q.fillText(ch, 8, 39); };
         const hue = i / this.name.length;
         // slivers torn out of every letter, all along the same slant
         const torn = (f) => (q) => { f(q); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; for (let n = 0; n < 3; n++) { const y = 17 + ((i * 13 + n * 9) % 22), x = ((i * 7 + n * 11) % 16) - 2; q.lineWidth = 0.7 + ((i + n) % 3) * 0.45; q.beginPath(); q.moveTo(x, y + 4); q.lineTo(x + w * 0.75, y - 4); q.stroke(); } };
-        if (this.stone) { o.a = draw(face('#f4ffe6', '#c9d2c0', '#7f8a78', '#3c4436')); o.b = draw(face('#ffffff', '#f0ffd8', '#a8f070', '#4fc21c')); } else if (this.water) { o.a = draw(face('#ffffff', '#a8f6ff', '#1ec8ff', '#0a55e0')); o.b = draw(face('#ffffff', '#ffffff', '#b8fbff', '#3fdcff')); } else if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
+        if (this.hook) { o.a = draw(face('#f0fffb', '#9ff3e0', '#2ec8b0', '#0f6f7a')); o.b = draw(face('#ffffff', '#ffffff', '#ffd8c0', '#e07a40')); } else if (this.stone) { o.a = draw(face('#f4ffe6', '#c9d2c0', '#7f8a78', '#3c4436')); o.b = draw(face('#ffffff', '#f0ffd8', '#a8f070', '#4fc21c')); } else if (this.water) { o.a = draw(face('#ffffff', '#a8f6ff', '#1ec8ff', '#0a55e0')); o.b = draw(face('#ffffff', '#ffffff', '#b8fbff', '#3fdcff')); } else if (this.rift) { o.a = draw(face('#ffffff', mix('#bfe2ff', '#ffc4cc', hue), mix('#8a6bff', '#b25cff', hue), mix('#2f5cff', '#d8204a', hue))); o.b = draw(face('#ffffff', '#ffffff', '#e8dcff', '#b98cff')); } else if (this.gal) { o.a = draw(face('#ffffff', '#e6eeff', '#8ea2ff', '#3a2fc9')); o.b = draw(face('#ffffff', '#ffffff', '#ffc6f2', '#8fe6ff')); } else if (this.blue) { o.a = draw(face('#ffffff', '#cdf6ff', '#5fd8ff', '#1680b8')); o.b = draw(face('#ffffff', '#ffffff', '#bff1ff', '#5fd8ff')); } else if (this.fire) { o.a = draw(face('#fff6e0', '#ffc14a', '#ff7a1c', '#b8300a')); o.b = draw(face('#ffffff', '#fff6e0', '#ffd27a', '#ff7a1c')); } else if (this.red) { o.a = draw(torn(face('#ffe3df', '#ff5a55', '#e8101e', '#7d000c'))); o.b = draw(torn(face('#ffffff', '#fff0ee', '#ff9a92', '#ff1e2c'))); } else {
         o.a = draw(face('#f3e6ff', mix('#c08cff', '#a98bff', hue), mix('#8d3dff', '#6d45ff', hue), mix('#5a14d6', '#3b22c9', hue)));
         o.b = draw(face('#ffffff', '#fdf3ff', '#e7c4ff', '#b865ff')); }
       }
@@ -47,7 +47,7 @@ export class NamePlate {
     if (!this.ready) return;
     this.acc += dt; if (this.acc < (this.still ? 1e9 : slow ? 1 / 18 : 1 / 32) && !(this.still && this.acc >= 1 && !this.drawn)) return;
     const d = Math.min(this.acc, 0.1); this.acc = 0; this.drawn = true; this.t += d; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, d * 5); this.ph += d * (1.15 + this.hot * 1.5);
-    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else if (this.water) this.drawWater(); else if (this.stone) this.drawStone(); else this.draw(slow);
+    if (this.gal) this.drawGal(); else if (this.red) this.drawRed(); else if (this.blue) this.drawGale(); else if (this.fire) this.drawEmber(); else if (this.rift) this.drawRift(); else if (this.water) this.drawWater(); else if (this.stone) this.drawStone(); else if (this.hook) this.drawHook(); else this.draw(slow);
   }
   // Galaxy Garoku: the name in starlight, on a patch of night sky, with stars that twinkle and lines that join them
   galaxy(on) {
@@ -94,6 +94,26 @@ export class NamePlate {
       g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x + Math.sin(t * 31 + i * 3) * j, cy + Math.sin(t * 27 + i * 5) * j); g.rotate(((i * 7) % 5 - 2) * 0.012); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
     }
     g.setTransform(this.k, 0, 0, this.k, 0, 0); vine(1); vine(-1);
+  }
+  // Rusty Hook: the name on a rocking sea. Waves run under the letters, a rusty chain hangs under them, and at the end
+  // of it a fishing hook swings. Choppier when he's fighting
+  drawHook() {
+    const g = this.g, t = this.t, hot = this.hot, x0 = (W - this.len) / 2, cy = H / 2 + 3, L0 = x0 - 22, L1 = W - L0, sea = cy + 14;
+    g.setTransform(this.k, 0, 0, this.k, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round'; g.lineJoin = 'round';
+    const wave = (y, a, f, sp, c, w) => { g.beginPath(); for (let x = L0 - 10; x <= L1 + 10; x += 4) { const v = y + Math.sin(x * f + t * sp) * a + Math.sin(x * f * 2.3 - t * sp * 0.7) * a * 0.35; x === L0 - 10 ? g.moveTo(x, v) : g.lineTo(x, v); } g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+    const ch = 1 + hot * 1.4; wave(sea + 6, 1.6 * ch, 0.05, 2.2, 'rgba(15,111,122,.75)', 3); wave(sea + 2, 2 * ch, 0.06, -2.8, 'rgba(46,230,192,' + (0.45 + 0.4 * hot) + ')', 2.2); wave(sea - 1, 1.4 * ch, 0.08, 3.4, 'rgba(216,255,244,' + (0.35 + 0.35 * hot) + ')', 1.3);
+    // the chain: links along a sag under the name, rocking with the sea
+    const sw = Math.sin(t * 1.6) * (0.18 + 0.2 * hot), ex = L1 - 6, ey = sea + 3, P = (u) => [lerpN(L0 + 4, ex, u), cy - 16 + (ey - cy + 16) * u + Math.sin(Math.PI * u) * 5];
+    for (let i = 0; i < 26; i++) { const u = i / 26, [x, y] = P(u), [x2, y2] = P(u + 0.02), a = Math.atan2(y2 - y, x2 - x); g.save(); g.translate(x, y); g.rotate(a + (i % 2 ? Math.PI / 2 * 0.0 : 0)); g.beginPath(); g.ellipse(0, 0, 4.2, i % 2 ? 1.2 : 2.4, 0, 0, TAU); g.strokeStyle = '#2a0e04'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = i % 3 ? '#c2602e' : '#e07a40'; g.lineWidth = 1.6; g.stroke(); g.restore(); }
+    // the hook hanging off the end of it
+    g.save(); g.translate(ex, ey); g.rotate(sw); const hk = () => { g.beginPath(); g.moveTo(0, -2); g.lineTo(0, 14); g.arc(-7, 14, 7, 0, Math.PI, false); g.lineTo(-14, 7); g.moveTo(-14, 7); g.lineTo(-10.5, 10.5); }; hk(); g.strokeStyle = '#2a0e04'; g.lineWidth = 6; g.stroke(); hk(); g.strokeStyle = '#c2602e'; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.arc(0, -4, 3, 0, TAU); g.strokeStyle = '#e07a40'; g.lineWidth = 1.8; g.stroke(); g.fillStyle = 'rgba(46,230,192,' + (0.5 + 0.5 * hot * (0.6 + 0.4 * Math.sin(t * 7))) + ')'; g.beginPath(); g.arc(-14, 6.5, 2.2, 0, TAU); g.fill(); g.restore();
+    // spray drops jumping out of the waves
+    for (let i = 0; i < 6; i++) { const u = (t * (0.5 + 0.1 * (i % 3)) * (1 + hot) + i * 0.17) % 1, x = L0 + 20 + ((i * 71) % Math.max(1, L1 - L0 - 40)), y = sea - Math.sin(Math.PI * u) * (10 + 6 * hot); g.globalAlpha = Math.sin(Math.PI * u) * 0.9; g.fillStyle = i % 2 ? '#d8fff4' : '#2ee6c0'; g.beginPath(); g.arc(x + u * 6, y, 1.4, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    for (const [i, l] of this.L.entries()) {
+      if (!l.a) continue; const x = x0 + l.x + l.w / 2, lit = Math.min(1, 0.1 + hot * (0.4 + 0.4 * Math.sin(t * 5 - i * 0.7))), b = Math.sin(t * 1.8 - i * 0.45) * (1.4 + hot);
+      g.setTransform(this.k, 0, 0, this.k, 0, 0); g.translate(x, cy + b); g.rotate(Math.sin(t * 1.8 - i * 0.45 + 1) * 0.04); const off = [-l.w / 2 - 8, -28, l.w + 20, 54]; g.drawImage(l.a, ...off); if (lit > 0.03) { g.globalAlpha = lit; g.drawImage(l.b, ...off); g.globalAlpha = 1; }
+    }
   }
   // Riftbound: a thin purple ring behind the word that turns slowly, and a blue orb and a red orb chasing each other
   // round the name, passing behind it at the top and in front of it at the bottom. Faster and brighter when he's fighting
