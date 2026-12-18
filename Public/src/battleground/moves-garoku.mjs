@@ -148,6 +148,12 @@ function stepHeel(m, a, dt, ctx, once) {
 // ---------- 4: Blood Lash ----------
 // The black cloth shoots out and wraps them. Yanked in, then swung up over his head into the floor behind him, and back over into the floor in front
 function stepLash(m, a, dt, ctx, once) {
+  if (!m.T && m.guarded && m.aim) {            // they had their guard up: the cloth smacks into it and whips back
+    const t = m.t, h = a.f.hand.R.getWorldPosition(V()), G = m.aim.pos, q = V(G.x - m.f.x * 1.1, G.y + 3, G.z - m.f.z * 1.1), k = out(seg(t, 0.1, 0.2)) * (1 - ease(seg(t, 0.24, 0.46)));
+    a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.4, 0.65))); if (k > 0.03) { const e = h.clone().lerp(q, k); if (t > 0.22) e.y += 2.6 * Math.sin(Math.PI * seg(t, 0.22, 0.46)); ctx.ink.ribbon(0, h, e, 0.6, t > 0.22 ? 2.2 : 0.8); }
+    if (once('go')) ctx.say('swingBig', 0.9, 1.2); if (t > 0.2 && once('guard')) { ctx.mfx.spin.wave(q, m.f, 0.8, 5, 0.26, WHITE); ctx.brt.spark(q, 3, 0.18, STAR); ctx.guarded(m.aim, a); }
+    if (t < 0.65) return false; finish(a, m); return true;
+  }
   if (!m.T) {                                  // nothing there to catch: the cloth cracks in the air
     const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 14 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 14 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
   }

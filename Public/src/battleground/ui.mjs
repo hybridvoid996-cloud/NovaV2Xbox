@@ -5,7 +5,7 @@ import { DEFAULTS } from './save.mjs?v=17';
 import { createOwnerMenu, glyph } from './owner-menu.mjs?v=2';
 import { Thumbs } from './thumbs.mjs?v=19';
 import { FIGHTERS } from './dragon-slayer.mjs?v=63';
-import { KITS } from './moves.mjs?v=160';
+import { KITS } from './moves.mjs?v=161';
 
 // names typed by players only ever go in as plain text, never as HTML
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; for (const k of kids) if (k != null) n.append(k); return n; };
@@ -91,7 +91,8 @@ const SETTINGS = [
   ]],
   ['Updates', 'What changed lately', 'log'],
 ];
-const LOG = [['Owner menu', 'Nova\'s owner has everything unlocked, a crown plate over their head and a menu to hand out coins and items, drop things out of the sky and mess with people. Nobody can fake it, every command is signed by Nova.'],
+const LOG = [['Blood Lash can be blocked', 'Hold F and face Monster Garoku and the cloth bounces off. With 20 health or less it goes straight through your block.'],
+  ['Owner menu', 'Nova\'s owner has everything unlocked, a crown plate over their head and a menu to hand out coins and items, drop things out of the sky and mess with people. Nobody can fake it, every command is signed by Nova.'],
   ['Six new emotes', 'Hold This L drops a giant L over somebody you knocked out. Ribbon Rush, Hot Feet, Bass Drop, Glitched Out and Pocket Change all have their own music and big effects. They are in the Shop under Emotes.'],
   ['Shop, battle pass and loads of cosmetics', 'Battle Coins are here. You get them from KOs, challenges, the battle pass and once a day for free, and you spend them in the new Shop. Everything in there can be tried on before you buy it, and five things are cheaper every day. The battle pass now goes to level 1010 and it is free for everyone. There are over 200 things to unlock: 65 emotes with their own music, props and effects, hats, masks, wings, pets that follow you, trails, KO effects, auras that change colour and titles.'],
   ['Emote finishers', 'Knock somebody out, walk up to them and press X. Drop a piano on them, send them up on a rocket, get them beamed up, hit them for a hole in one or dance them out. Everyone on the server sees it. Pick yours in the Locker.'],
