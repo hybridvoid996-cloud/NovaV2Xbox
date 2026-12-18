@@ -1,6 +1,6 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, cosmetics, stats, gifts, season and the player list.
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
-import { DEFAULTS, dailySet } from './save.mjs?v=12';
+import { DEFAULTS, dailySet } from './save.mjs?v=13';
 import { Thumbs } from './thumbs.mjs?v=11';
 import { FIGHTERS } from './dragon-slayer.mjs?v=54';
 import { KITS } from './moves.mjs?v=142';
@@ -45,6 +45,9 @@ const SETTINGS = [
     ['far', 'View Distance', 'How far you can see before the fog. Nearer is faster', { Near: 0.45, Medium: 0.7, Far: 1 }],
     ['leaves', 'Falling Leaves', 'Leaves blowing across the square'],
     ['clouds', 'Moving Clouds', 'Clouds drift and change shape. Off keeps the sky still'],
+    ['winter', 'Christmas Snow', 'Snow on the ground, roofs and trees, Christmas lights between the lamp posts and a big tree in the square'],
+    ['daynight', 'Day and Night', 'Day turns to sunset and a starry night and back every 10 minutes, the same for everyone on the server'],
+    ['weather', 'Snow and Rain', 'Snow and rain showers come and go'],
   ]],
   ['Effects', 'Hits, blood and everything that flies around', [
     ['vfx', 'Effects Amount', 'How many sparks, dust and debris each move makes', [0.2, 1, 0.2, '%']],

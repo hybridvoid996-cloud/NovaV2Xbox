@@ -10,7 +10,7 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
 import { makeTextures, crackDecal, shadowSpot, HORIZON } from './textures.mjs?v=3';
-import { buildSky } from './sky.mjs?v=6';
+import { buildSky } from './sky.mjs?v=7';
 
 const FLOOR = 580;                                   // how far out the walls stand
 const PLAZA = 215, RING = 255, STREET = 17, WALK = 13, CURB = 0.6, TILE = 16;
@@ -114,7 +114,7 @@ export function buildMap(scene, low) {
   const add = (geo, mat, y = 0, cast = false, recv = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = cast; m.receiveShadow = recv; group.add(m); return m; };
 
   const sky = buildSky(SUN_DIR, low); group.add(sky.mesh);
-  let leafPts = null, cloudsOn = true, cloudT = 0;      // settings: falling leaves, moving clouds
+  let leafPts = null, cloudsOn = true, cloudT = 0; const lampList = [];      // settings: falling leaves, moving clouds
 
   // ---------- craters cut real holes through every ground layer ----------
   const holes = { value: Array.from({ length: HOLES }, () => new THREE.Vector4(0, 0, 0, 0)) };
@@ -359,7 +359,7 @@ export function buildMap(scene, low) {
     props.push(new Props(group, wood, lam({ map: T.bark, color: 0xffe2c0 }), fence, { kind: 'fall', tall: 4, shadow: true, receive: true, light: true }));
 
     const free = (x, z, r) => !solid.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + r) ** 2);
-    const lamps = [], benches = [];
+    const lamps = lampList, benches = [];
     for (let i = 0; i < 32; i++) {
       const a = (i + 0.5) / 32 * TAU, k = (PLAZA - 3.4) / oct(Math.sin(a), Math.cos(a)), x = Math.sin(a) * k, z = Math.cos(a) * k;
       if (!free(x, z, 3)) continue;
@@ -537,7 +537,7 @@ export function buildMap(scene, low) {
   }
 
   return {
-    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { solid.push({ x, z, r }); },
+    group, spawn: [0, 60], dummySpots: [[-15, 26], [15, 26]], size: FLOOR, boards, statueAt: { x: 0, y: TER.h, z: TER.z - 24 }, addSolid(x, z, r) { const c = { x, z, r }; solid.push(c); return c; }, get lamps() { return lampList; }, seasonSky(n, d, c) { sky.season(n, d, c); },
     set dim(v) { sky.dim = v; }, riftSky(v, pull) { sky.rift(v, pull); }, seaSky(v) { sky.sea(v); }, forestSky(v) { sky.forest(v); }, set leaves(v) { if (leafPts) leafPts.visible = v; }, set clouds(v) { cloudsOn = v; }, set fx(v) { fx = v; }, set onShake(f) { shakeCb = f; },
     baseY, groundY: (x, z) => baseY(x, z) + dentY(x, z), slam, smash,
     // nudge everything near a hard hit

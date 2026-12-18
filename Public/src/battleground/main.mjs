@@ -33,10 +33,11 @@ import { GALAXY_MOVES, GALAXY_TIME, GALAXY_WINDOW } from './moves-galaxy.mjs?v=1
 import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=11';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=7';
-import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=13';
+import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=14';
+import { buildSeason } from './season.mjs?v=4';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=12';
-import { createUI } from './ui.mjs?v=136';
+import { Save } from './save.mjs?v=13';
+import { createUI } from './ui.mjs?v=137';
 import { createLobby } from './lobby.mjs?v=3';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -77,10 +78,12 @@ scene.add(sun, sun.target);
 // The arena
 await step(52, 'Building the arena');
 const map = buildMap(scene, low);
+const season = buildSeason(scene, map, { low }); season.set(set);
+let fogNear0 = 170, fogFar0 = 1450;
 
 function applyQuality() {
   renderer.setPixelRatio((set.potato ? 0.42 : low ? 0.6 : Math.min(devicePixelRatio, 1.5)) * set.res);
-  camera.far = (set.potato ? 800 : 1800) * set.far; scene.fog.far = (set.potato ? 760 : 1450) * set.far; scene.fog.near = 170 * Math.min(1, set.far + 0.2);
+  camera.far = (set.potato ? 800 : 1800) * set.far; scene.fog.far = (set.potato ? 760 : 1450) * set.far; scene.fog.near = 170 * Math.min(1, set.far + 0.2); fogNear0 = scene.fog.near; fogFar0 = scene.fog.far;
   sun.castShadow = !low && set.shadows > 0;
   const sz = set.shadows > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   map.leaves = set.leaves && !low; map.clouds = set.clouds;
@@ -914,6 +917,7 @@ function makeOnline(parts) {
 const RED = 0xff4a3d;
 let calm = !!set.calm;      // Settings > Effects > Calmer Effects. Used to follow the computer's "reduce motion", which a lot of school laptops have on, so they never saw the ink and black-sky shots
 let clashFx = null, dimT = 0, dimV = 0, impactT = 0;
+const fogDusk = new THREE.Color(0xd8907a), fogCast = new THREE.Color(0xa4abb6), fogNight = new THREE.Color(0x141c33), sunDusk = new THREE.Color(0xff9a5a), sunMoon = new THREE.Color(0x8fa8ff), hemiNight = new THREE.Color(0x34406e), snowGround = new THREE.Color(0xc4c8d6);
 const fogDay = new THREE.Color(HORIZON), fogStorm = new THREE.Color(0x24163f), fogRift = new THREE.Color(0x4a2a9c), RIFT_DIM = new Set(['well', 'recoil', 'riftstorm', 'voidline', 'twinfists', 'tidalwave', 'maelstrom', 'abyss', 'rootstorm', 'grovefist', 'thornwood', 'mountain', 'chainstorm', 'anchorfall', 'whirlpool', 'lasthaul']);
 let forT = 0, forV = 0, forAt = 0; const fogFor = new THREE.Color(0x1e4a20);
 let seaT = 0, seaV = 0, seaAt = 0; const fogSea = new THREE.Color(0x0c4a72), fogMix = new THREE.Color();
@@ -923,9 +927,14 @@ function stepMood(real) {
   const sw = performance.now() - skyAt < 300 ? skyT : 0, skyMoved = Math.abs(sw - skyV) > 0.001; if (skyMoved) { skyV += (sw - skyV) * (1 - Math.exp(-real * 6)); if (Math.abs(sw - skyV) < 0.004) skyV = sw; } skyQ += (skyP - skyQ) * (1 - Math.exp(-real * 5)); if (skyMoved || skyV > 0) map.riftSky(skyV, skyQ);
   const seaTo = performance.now() - seaAt < 300 ? seaT : 0, seaMoved = Math.abs(seaTo - seaV) > 0.001; if (seaMoved) { seaV = dimV < 0.01 && seaTo > 0 ? seaTo : seaV + (seaTo - seaV) * (1 - Math.exp(-real * 8)); if (Math.abs(seaTo - seaV) < 0.004) seaV = seaTo; map.seaSky(seaV); }
   const forTo = performance.now() - forAt < 300 ? forT : 0, forMoved = Math.abs(forTo - forV) > 0.001; if (forMoved) { forV = dimV < 0.01 && forTo > 0 ? forTo : forV + (forTo - forV) * (1 - Math.exp(-real * 8)); if (Math.abs(forTo - forV) < 0.004) forV = forTo; map.forestSky(forV); }
-  if (Math.abs(dimT - dimV) > 0.001 || skyMoved || seaMoved || forMoved) {
+  {
     dimV += (dimT - dimV) * (1 - Math.exp(-real * 9)); if (Math.abs(dimT - dimV) < 0.004) dimV = dimT;
-    sun.intensity = 2.7 * (1 - 0.74 * dimV); hemi.intensity = 1.3 * (1 - 0.6 * dimV);
+    // the time of day and the weather: darker and bluer at night, orange at sunset, grey and closer fog when it snows or rains
+    const Z = season.state, cast = Z.cast; map.seasonSky(Z.night, Z.dusk, cast);
+    fogDay.set(HORIZON).lerp(fogDusk, Z.dusk * 0.45).lerp(fogCast, cast * 0.7).lerp(fogNight, Z.night * 0.92);
+    sun.color.set(0xfff3e2).lerp(sunDusk, Z.dusk * 0.8).lerp(sunMoon, Z.night); hemi.color.set(0xc3d2ea).lerp(hemiNight, Z.night); hemi.groundColor.set(0x6c6872).lerp(snowGround, Z.winter * 0.6).lerp(hemiNight, Z.night * 0.7);
+    scene.fog.near = fogNear0 * (1 - 0.55 * cast); scene.fog.far = fogFar0 * (1 - 0.5 * cast);
+    sun.intensity = 2.7 * (1 - 0.74 * dimV) * (1 - 0.8 * Z.night) * (1 - 0.45 * cast); hemi.intensity = 1.3 * (1 - 0.6 * dimV) * (1 - 0.5 * Z.night) * (1 - 0.12 * cast);
     scene.fog.color.lerpColors(fogDay, fogMix.copy(fogStorm).lerp(fogSea, seaV).lerp(fogFor, forV), dimV).lerp(fogRift, skyV * 0.75); map.dim = dimV;
     fx.big.shade = 1 - 0.8 * dimV;     // smoke goes dark with the sky
   }
@@ -1211,7 +1220,7 @@ function frame() {
   for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
   fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); wfx.update(dt, camera); spirit.update(dt); sfxS.update(dt, camera); giant.update(dt); hfx.update(dt); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
-  map.update(dt, me.pos);
+  map.update(dt, me.pos); season.update(real, camera, renderer);
   clashFx.update(dt, camera);
   if (orb) keepGoing(() => orb.update(real));
   stepMood(real);
@@ -1265,6 +1274,7 @@ function setting(k) {
   if (k === 'sound' || k === 'vol') { sfx.set(set.vol, !set.sound); if (k === 'vol' && me) say('hit', 0.8); }
   if (k === 'zoom') camD = set.zoom;
   if (k === 'calm') calm = !!set.calm;
+  if (k === 'winter' || k === 'daynight' || k === 'weather' || k === 'potato') season.set(set);
   if (k === 'fast' || k === 'potato' || k === 'vfx' || k === 'res' || k === 'shadows' || k === 'far' || k === 'leaves' || k === 'clouds') { low = set.fast || set.potato; applyQuality(); }
   if (k === 'blood') { blood.set(set.blood); if (!set.blood) for (const f of [me, ...dummies]) f.scars.noBlood(); }
   if (k === 'marks' && !set.marks) for (const f of [me, ...dummies]) f.scars.clear();

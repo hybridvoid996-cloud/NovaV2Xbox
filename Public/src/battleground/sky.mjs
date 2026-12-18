@@ -24,12 +24,12 @@ function cloudNoise(size) {
 }
 
 export function buildSky(sunDir, low) {
-  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 }, uRift: { value: 0 }, uPull: { value: 0 }, uSea: { value: 0 }, uForest: { value: 0 } };
+  const u = { uN: { value: cloudNoise(low ? 256 : 512) }, uT: { value: 0 }, uSun: { value: sunDir }, uDim: { value: 0 }, uRift: { value: 0 }, uPull: { value: 0 }, uSea: { value: 0 }, uForest: { value: 0 }, uNight: { value: 0 }, uDusk: { value: 0 }, uCast: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(1400, 40, 20), new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, defines: low ? { LOW: 1 } : {},
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-uniform sampler2D uN; uniform float uT, uDim, uRift, uPull, uSea, uForest; uniform vec3 uSun; varying vec3 vD;
+uniform sampler2D uN; uniform float uT, uDim, uRift, uPull, uSea, uForest, uNight, uDusk, uCast; uniform vec3 uSun; varying vec3 vD;
 float dens(vec2 p) {
 	float a = texture2D(uN, p * 0.040 + vec2(uT * 0.0011, uT * 0.0004)).g;
 	float b = texture2D(uN, p * 0.115 + vec2(uT * 0.0019, -uT * 0.0006)).r;
@@ -46,6 +46,15 @@ void main() {
 	col = mix(col, vec3(0.10, 0.29, 0.66), smoothstep(0.18, 0.92, y));
 	col += vec3(1.0, 0.66, 0.40) * pow(s, 5.0) * 0.20;                       // warm side of the sky
 	float storm = uDim;
+	// sunset, night and grey weather
+	col += vec3(1.0, 0.42, 0.22) * uDusk * (1.0 - smoothstep(0.0, 0.42, y)) * (0.55 + 0.6 * pow(s, 2.0));
+	col = mix(col, mix(vec3(0.28, 0.2, 0.42), vec3(0.16, 0.18, 0.4), smoothstep(0.0, 0.5, y)), uDusk * 0.35 * smoothstep(0.1, 0.6, y));
+	{ vec3 nc = mix(vec3(0.07, 0.09, 0.19), vec3(0.008, 0.014, 0.05), smoothstep(0.0, 0.55, y));
+	  vec2 g = floor(d.xz / (y + 0.3) * 150.0); float h = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+	  nc += step(0.9955, h) * (0.55 + 0.45 * sin(uT * 2.0 + h * 700.0)) * smoothstep(0.05, 0.3, y) * (1.0 - uCast) * vec3(0.9, 0.95, 1.0);
+	  col = mix(col, nc, uNight); }
+	col = mix(col, mix(vec3(0.6, 0.64, 0.7), vec3(0.06, 0.07, 0.11), uNight), uCast * 0.8);
+	float sunOn = (1.0 - uNight) * (1.0 - uCast * 0.85);
 
 	// night side for a clash: deep purple with stars
 	if (storm > 0.01) {
@@ -57,8 +66,9 @@ void main() {
 		col = mix(col, nc + col * 0.12, storm);
 	}
 
-	col += vec3(1.0, 0.90, 0.72) * (pow(s, 48.0) * 0.32 + pow(s, 420.0) * 0.6) * (1.0 - storm);
-	col = mix(col, vec3(1.0, 0.99, 0.94), smoothstep(0.9988, 0.9993, s) * (1.0 - storm));
+	col += vec3(1.0, 0.90, 0.72) * (pow(s, 48.0) * 0.32 + pow(s, 420.0) * 0.6) * (1.0 - storm) * sunOn;
+	col = mix(col, vec3(1.0, 0.99, 0.94), smoothstep(0.9988, 0.9993, s) * (1.0 - storm) * sunOn);
+	col += vec3(0.6, 0.7, 1.0) * pow(s, 60.0) * 0.25 * uNight * (1.0 - uCast) * (1.0 - storm); col = mix(col, vec3(0.86, 0.9, 1.0), smoothstep(0.9990, 0.9994, s) * uNight * (1.0 - uCast) * (1.0 - storm));      // the moon
 
 	if (d.y > 0.01) {
 		vec2 p = d.xz / (y + 0.12) * 2.4;
@@ -67,13 +77,14 @@ void main() {
 		float w = texture2D(uN, vec2(p.x * 0.018 + p.y * 0.006, p.y * 0.075) + uT * 0.0007).g;
 		col = mix(col, mix(vec3(0.97, 0.98, 1.0), vec3(0.36, 0.24, 0.62), storm), smoothstep(0.5, 0.78, w) * 0.22 * smoothstep(0.08, 0.4, y));
 #endif
-		float n = dens(p), cov = smoothstep(0.475 - storm * 0.05, 0.545, n) * smoothstep(0.015, 0.13, y);
+		float n = dens(p), cov = smoothstep(0.475 - storm * 0.05 - uCast * 0.22, 0.545 - uCast * 0.12, n) * smoothstep(0.015, 0.13, y);
 		if (cov > 0.002) {
 			vec2 sd = normalize(uSun.xz);
 			float lit = clamp(0.56 + (n - dens(p + sd * 0.42)) * 4.2 - (n - 0.53) * 2.2, 0.0, 1.0);
 			vec3 cc = mix(vec3(0.56, 0.60, 0.70), vec3(0.99, 0.975, 0.945), smoothstep(0.1, 0.8, lit));
 			cc += vec3(1.0, 0.80, 0.55) * pow(s, 16.0) * (1.0 - cov * 0.75) * 0.4;         // bright rims near the sun
 			cc = mix(cc, hor, (1.0 - smoothstep(0.03, 0.30, y)) * 0.55);
+			cc = mix(cc, cc * vec3(0.62, 0.64, 0.7), uCast); cc += vec3(1.0, 0.45, 0.3) * uDusk * 0.35 * lit; cc = mix(cc, vec3(0.06, 0.08, 0.15) + vec3(0.1, 0.12, 0.2) * lit, uNight);
 			vec3 sc = mix(vec3(0.07, 0.04, 0.15), vec3(0.42, 0.26, 0.72), lit) + vec3(0.5, 0.35, 0.9) * pow(max(0.0, sin(uT * 7.0 + n * 9.0) * sin(uT * 2.3)), 14.0) * 0.5;
 			sc = mix(sc, mix(vec3(0.0, 0.07, 0.20), vec3(0.10, 0.50, 0.72), lit) + vec3(0.5, 0.95, 1.0) * pow(max(0.0, sin(uT * 7.0 + n * 9.0) * sin(uT * 2.3)), 14.0) * 0.8, uSea);      // Water Spirit's storm is the colour of the sea
 			sc = mix(sc, mix(vec3(0.04, 0.1, 0.04), vec3(0.36, 0.62, 0.26), lit) + vec3(0.75, 1.0, 0.5) * pow(max(0.0, sin(uT * 5.0 + n * 9.0) * sin(uT * 1.9)), 14.0) * 0.6, uForest);      // and Wildstone's is green, like being under trees
@@ -96,5 +107,5 @@ void main() {
 	gl_FragColor = vec4(col, 1.0);
 }` }));
   m.renderOrder = -10; m.frustumCulled = false;
-  return { mesh: m, set dim(v) { u.uDim.value = v; }, rift(v, pull = 0) { u.uRift.value = v; u.uPull.value = pull; }, sea(v) { u.uSea.value = v; }, forest(v) { u.uForest.value = v; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
+  return { mesh: m, set dim(v) { u.uDim.value = v; }, rift(v, pull = 0) { u.uRift.value = v; u.uPull.value = pull; }, sea(v) { u.uSea.value = v; }, season(n, d, c) { u.uNight.value = n; u.uDusk.value = d; u.uCast.value = c; }, forest(v) { u.uForest.value = v; }, update(t, focus) { u.uT.value = t; if (focus) m.position.set(focus.x, 0, focus.z); } };
 }
