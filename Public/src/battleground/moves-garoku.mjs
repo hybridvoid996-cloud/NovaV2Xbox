@@ -9,7 +9,7 @@ export const GAROKU_MOVES = [
   { kind: 'skull', name: 'Skull Dive', cd: 11, miss: 3, range: 13, floor: true, charges: 3, window: 0.8 },
   { kind: 'grave', name: 'Grave Toss', cd: 12, miss: 3, range: 7, free: true, full: true },
   { kind: 'heel', name: 'Heel Drop', cd: 14, miss: 3, range: 9, air: true },
-  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 24, floor: 2 },
+  { kind: 'lash', name: 'Blood Lash', cd: 13, miss: 4, range: 14, floor: 2 },
 ];
 export const GAROKU_AWAKE = [
   { kind: 'mark', name: 'Death Mark', cd: 12, miss: 3, range: 20 },
@@ -148,7 +148,7 @@ function stepHeel(m, a, dt, ctx, once) {
 // The black cloth shoots out and wraps them. Yanked in, then swung up over his head into the floor behind him, and back over into the floor in front
 function stepLash(m, a, dt, ctx, once) {
   if (!m.T) {                                  // nothing there to catch: the cloth cracks in the air
-    const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 18 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 18 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
+    const t = m.t, k = out(seg(t, 0.05, 0.2)) * (1 - ease(seg(t, 0.26, 0.5))), h = a.f.hand.R.getWorldPosition(V()); a.override = blend(cast(c01(t / 0.16)), REST, ease(seg(t, 0.35, 0.55))); if (k > 0.03) ctx.ink.ribbon(0, h, V(a.pos.x + m.f.x * (2 + 11 * k), a.pos.y + 3, a.pos.z + m.f.z * (2 + 11 * k)), 0.5, 1.6); if (once('go')) ctx.say('swingBig', 0.8, 1.3); if (t > 0.2 && once('snap')) { const p = V(a.pos.x + m.f.x * 26, a.pos.y + 3, a.pos.z + m.f.z * 26); ctx.brt.spark(p, 2.6, 0.18, STAR); ctx.say('hit', 0.6, 1.4); } if (t < 0.55) return false; finish(a, m); return true;
   }
   const { T, f, g, d0, at, put, tick, chest: ch } = K(m, a, ctx), { fx, mfx, awk, brt, ink } = ctx, t = m.t, A = a.pos, W = mfx.spin, B = -Math.min(d0, 30), T1 = 0.13, T2 = 0.25, T3 = 0.33, T4 = 0.52, TA = 0.94, TB = 1.06, TC = 1.46, TE = 1.95, h = a.f.hand.R.getWorldPosition(V()), R = 8.5;
   eye(m, V(lerp(A.x, T.pos.x, 0.5), (A.y + T.pos.y) / 2, lerp(A.z, T.pos.z, 0.5)), 20, ctx); put(a, B);
