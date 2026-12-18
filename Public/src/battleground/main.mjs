@@ -8,7 +8,7 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=64';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=65';
 import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=161';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
@@ -36,25 +36,25 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=18';
-import { createUI } from './ui.mjs?v=180';
+import { Save } from './save.mjs?v=19';
+import { createUI } from './ui.mjs?v=182';
 import { createLobby } from './lobby.mjs?v=6';
-import { POSES } from './emotes.mjs?v=4';
-import { Wear } from './wear.mjs?v=9';
-import { byId } from './items.mjs?v=5';
+import { POSES } from './emotes.mjs?v=5';
+import { Wear } from './wear.mjs?v=10';
+import { byId } from './items.mjs?v=6';
 import { Show, Beats } from './fx-show.mjs?v=2';
 import { Stage } from './emote-fx.mjs?v=6';
-import { Finishers } from './emote-fin.mjs?v=6';
-import { Shades, ShadeBar, OATH } from './shade.mjs?v=2';
-import { Flair, trailOf } from './flair.mjs?v=8';
+import { Finishers } from './emote-fin.mjs?v=7';
+import { Shades, ShadeBar, OATH } from './shade.mjs?v=3';
+import { Flair, trailOf } from './flair.mjs?v=10';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=173';
-import { OwnerPowers } from './owner.mjs?v=3';
-import { ownerPlate } from './owner-menu.mjs?v=3';
+import { Online } from './online.mjs?v=175';
+import { OwnerPowers } from './owner.mjs?v=5';
+import { ownerPlate } from './owner-menu.mjs?v=4';
 import { createTrust } from './owner-trust.mjs?v=1';
 import { OWNER_CMDS } from './owner-cmds.mjs?v=1';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=38';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=40';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -1568,7 +1568,7 @@ loadParts().then(async parts => {
   map.fx = fx;
   clashFx = new ClashFX(scene, low);
   show = new Show(scene, low); beats = new Beats(sfx);
-  { const c = { scene, camera, show, beats, fx, mfx, awk, low, say: (n, v, r, p) => say(n, v, r, p), ear: () => me.pos, shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 50) shake = Math.max(shake, v * (1 - r / 50)); }, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), here: d => d === me || d === mann || dummies.includes(d) };
+  { const c = { scene, camera, show, beats, fx, mfx, awk, gfx, low, prep: () => renderer.compileAsync(scene, camera).catch(() => {}), say: (n, v, r, p) => say(n, v, r, p), ear: () => me.pos, shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 50) shake = Math.max(shake, v * (1 - r / 50)); }, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), here: d => d === me || d === mann || dummies.includes(d) };
     Object.defineProperty(c, 'me', { get: () => me }); shades = new Shades(Object.assign(c, { demo: d => d === mann, collide: p => map.collide(p), gear: d => gearOf(d), makeBody() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); return { f, wear: new Wear(f) }; }, dress: dressShade,
       busy: d => !!d.locked || !!d.move || safe(d) || d.down > 0 || d.lie > 0.5, hit: shadeHit, hurt: hurtMe, send: m => { if (online && online.net) online.net.send(m); }, changed: () => { if (online && online.net) online.net.info(); }, mark: fightingWith, look: lookedAt, away: () => !!(lobby && lobby.on), toast: (a, b) => ui.toast(a, b),
       room: () => !!room, calm: () => calm, hud: on => document.body.classList.toggle('shot', !on), flash: v => { flashV = Math.max(flashV, v); }, grade: (...q) => brt.grade(...q), cine: v => { cine = v; }, turn: yaw => { camYaw = yaw; camPitch = 0.28; } })); c.shades = shades; shadeBar = new ShadeBar(shades, k => shades.command(k));

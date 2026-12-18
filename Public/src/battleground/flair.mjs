@@ -4,8 +4,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { Kit, starPts, glowMat, wings } from './props.mjs?v=6';
 import { PARTY } from './fx-show.mjs?v=2';
 import { dump } from './emote-fx.mjs?v=6';
-import { fireworks } from './emote-fin.mjs?v=6';
-import { byId } from './items.mjs?v=5';
+import { fireworks } from './emote-fin.mjs?v=7';
+import { byId } from './items.mjs?v=6';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), S = Math.sin, TAU = Math.PI * 2, wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const ICE = [0xffffff, 0x9fe4ff, 0x5cc4ff], PET = [0xff8fb6, 0xffb7d0, 0xffe3ec], FIRE = [0xff3a10, 0xff6a1a, 0xff9a4a];

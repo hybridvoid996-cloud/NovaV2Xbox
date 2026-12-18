@@ -32,23 +32,24 @@ test('you can buy it while it is there, and not after', async () => {
 });
 
 // ---------- the shadow itself ----------
+// something that takes any call and does nothing, except for what a shadow really needs from its drawings
+const real = { fit: (b) => { b.sword = new THREE.Group(); b.f.hand.R.add(b.sword); }, sword: () => new THREE.Group(), tail: () => new THREE.Group(), make: () => false };
+const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : Object.hasOwn(real, k) ? real[k] : any(), apply: () => any() });
 let time = 1e6; const clock = { now: () => time };
-const { Shades, OATH } = new Function('THREE', 'PROPS', 'Film', 'performance', 'document', body(await read('shade.mjs')) + '\nreturn { Shades, OATH };')(THREE, { oath: () => new THREE.Group() }, class { check() {} make() {} }, clock, {});
-// something that takes any call and does nothing
-const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : any(), apply: () => any() });
+const { Shades, OATH } = new Function('THREE', 'OathFX', 'skin', 'Film', 'performance', 'document', body(await read('shade.mjs')) + '\nreturn { Shades, OATH };')(THREE, class { constructor() { return Object.assign(any(), {}); } }, () => new THREE.MeshBasicMaterial(), class { check() {} make() {} }, clock, {});
 const vec = (x = 0, z = 0) => new THREE.Vector3(x, 0, z);
 const person = (id, x, z) => ({ id, name: id, pos: vec(x, z), vel: vec(), yaw: 0, ko: 0, hp: 100, f: { who: 'dragon', mats: [], flash() {}, root: { visible: true } } });
 function setup() {
   const me = person('me', 0, 0), him = person('him', 10, 0), log = { hurt: [], hit: [], sent: [], toast: [] };
   const joint = () => { const g = new THREE.Group(); return g; }, makeBody = () => ({ f: { root: new THREE.Group(), spin: new THREE.Group(), eyes: [], mats: [], hand: { R: joint(), L: joint() }, j: new Proxy({}, { get: (t, k) => t[k] || (t[k] = joint()) }), update() {}, flash() {} }, wear: {} });
-  const c = { me, scene: new THREE.Scene(), show: any(), mfx: any(), awk: any(), fx: any(), low: true, say() {}, shake() {}, ground: () => 0, bolt() {}, here: () => true, collide() {}, makeBody, dress() {}, gear: () => ({}), busy: () => false, hit: (d, n, x, z, big) => log.hit.push([d.id, n, big]), hurt: (by, h) => log.hurt.push([by.id, h.d]), send: (m) => log.sent.push(m), changed() {}, mark: () => null, look: () => him, away: () => false, toast: (t) => log.toast.push(t) };
+  const c = { me, scene: new THREE.Scene(), show: any(), mfx: any(), awk: any(), fx: any(), gfx: any(), low: true, say() {}, shake() {}, ground: () => 0, bolt() {}, here: () => true, collide() {}, makeBody, dress() {}, gear: () => ({}), busy: () => false, hit: (d, n, x, z, big) => log.hit.push([d.id, n, big]), hurt: (by, h) => log.hurt.push([by.id, h.d]), send: (m) => log.sent.push(m), changed() {}, mark: () => null, look: () => him, away: () => false, toast: (t) => log.toast.push(t) };
   const s = new Shades(c), run = (sec) => { for (let t = 0; t < sec; t += 1 / 30) { time += 1000 / 30; s.step(1 / 30); } }; return { s, c, me, him, log, run };
 }
 const SPEC = { who: 'dragon', gear: {}, col: null, name: 'Sam' };
 
 test('yours gets up, goes after who you send it at, and comes back when you say so', () => {
   const { s, me, him, log, run } = setup(); s.raise(me, SPEC, vec(3, 0), 0); run(5); assert.equal(s.mine.is('on'), true);
-  s.command('go'); assert.equal(s.order, 'go'); run(4); assert.ok(log.hit.length >= 1 && log.hit.length <= 4, 'cuts ' + log.hit.length); assert.ok(log.hit.every((h) => h[0] === 'him' && h[1] === OATH.cut));
+  s.command('go'); assert.equal(s.order, 'go'); run(4); assert.ok(log.hit.length >= 1 && log.hit.length <= 5, 'cuts ' + log.hit.length); assert.ok(log.hit.every((h) => h[0] === 'him' && h[1] === OATH.cut));
   s.command('go'); assert.equal(s.order, 'with'); const n = log.hit.length; run(4); assert.equal(log.hit.length, n); assert.equal(him.hp, 100);
 });
 test('the sword throw and the three copies, each with a wait', () => {

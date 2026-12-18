@@ -8,9 +8,9 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { fire } from './net.mjs?v=5';
 import { Fighter } from './rig.mjs?v=29';
-import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=64';
+import { FIGHTERS, dressFighter } from './dragon-slayer.mjs?v=65';
 import { STYLES } from './anims.mjs?v=17';
-import { POSES } from './emotes.mjs?v=4';
+import { POSES } from './emotes.mjs?v=5';
 
 const ROOM = 'novaHoops/rooms/BGTOP/players', SLOT = 'topslot';
 export const monthKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
