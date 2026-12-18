@@ -150,51 +150,50 @@ export function createUI({ save, renderer, parts, hooks }) {
     settings: settingsView, emotes: wheelView, wear: wearView, stats: statsView, gifts: giftView, season: seasonView,
   };
 
-  // ---------- settings: the drop-down list under the Settings button. Groups fold open and shut with [+] and [-],
-  // red and green squares for on and off, - and + for numbers and choices. Hover a row to see what it does ----------
+  // ---------- settings: a drop-down card under the Settings button. A search box at the top, sections that fold open,
+  // switches for on and off, arrows for numbers and choices, and Reset and What's New along the bottom. Hover a row to see what it does ----------
   function settingsView() {
-    const s = el('div', 'scroll'); s.style.maxHeight = S.menu * 34 + 'px';
-    const q = el('input', 'search'); q.type = 'text'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
+    const s = el('div', 'scroll sp-list'); s.style.maxHeight = S.menu * 40 + 'px';
+    const q = el('input', 'sp-find'); q.type = 'text'; q.placeholder = 'Search settings'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
     q.addEventListener('input', () => { find = q.value; fill(); });
     const mine = (i) => i[0] !== '!orb' || (hooks.admin && hooks.admin());
+    const news = btn('', folded.log ? 'Hide what\'s new' : 'What\'s new', () => { folded.log = !folded.log; news.textContent = folded.log ? 'Hide what\'s new' : 'What\'s new'; fill(); if (folded.log) s.scrollTop = 0; });
+    const foot = el('div', 'sp-foot', btn('bad', 'Reset settings', () => { const keep = S.menu; Object.assign(S, DEFAULTS); S.menu = keep; save.soon(); for (const k in DEFAULTS) hooks.setting(k); redraw(); toast('Settings reset'); }), news);
     function fill() {
       const rows = [], f = find.trim().toLowerCase(), y = s.scrollTop;
-      if (!f) {
-        rows.push(btn('row act bad', 'Reset Settings', () => { const keep = S.menu; Object.assign(S, DEFAULTS); S.menu = keep; save.soon(); for (const k in DEFAULTS) hooks.setting(k); redraw(); toast('Settings reset'); }));
-        rows.push(btn('row act', folded.log ? 'Hide Update Log' : 'Update Log', () => { folded.log = !folded.log; fill(); }));
-        if (folded.log) for (const [a, b] of LOG) rows.push(el('div', 'row log', el('b', '', a), el('span', '', b)));
-      }
+      if (!f && folded.log) { rows.push(el('div', 'sp-group static', el('span', '', 'What\'s new'))); for (const [a, b] of LOG) rows.push(el('div', 'sp-log', el('b', '', a), el('span', '', b))); }
       for (const [g, , items] of SETTINGS) {
         if (!Array.isArray(items)) continue;
         const hit = items.filter((i) => mine(i) && (!f || (i[1] + ' ' + (i[2] || '') + ' ' + g).toLowerCase().includes(f))); if (!hit.length) continue;
         const shut = f ? false : folded[g] !== undefined ? folded[g] : g !== 'Graphics' && g !== 'Gameplay' && g !== 'Training';
-        const h = btn('row group', g, () => { folded[g] = !shut; fill(); }, el('span', '', (shut ? '[+] ' : '[-] ') + g)); h.setAttribute('aria-expanded', String(!shut)); rows.push(h);
+        const h = btn('sp-group', g, () => { folded[g] = !shut; fill(); }, el('i'), el('span', '', g), el('em', '', String(hit.length))); h.setAttribute('aria-expanded', String(!shut)); rows.push(h);
         if (!shut) for (const i of hit) rows.push(setRow(i, fill));
       }
-      if (!rows.length) rows.push(el('div', 'row', 'Nothing matches'));
+      if (!rows.length) rows.push(el('div', 'sp-none', 'Nothing matches'));
       s.replaceChildren(...rows); s.scrollTop = y;
     }
-    fill(); return el('div', 'drop set', q, s);
+    fill(); return el('div', 'drop set sp', el('div', 'sp-head', el('b', '', 'Settings'), q), s, foot);
   }
   function setRow([k, label, about, kind], fill) {
-    const tip = (r) => { if (about) r.title = about; return r; };
+    const tip = (r) => { if (about) r.title = about; return r; }, sw = () => el('i', 'sp-sw');
+    const flip = (on, fn) => { const b = btn('sp-row', label, fn, el('span', '', label), sw()); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!on)); return tip(b); };
+    const step = (text, go) => tip(el('div', 'sp-row', el('span', '', label), el('div', 'sp-step', btn('', 'Lower ' + label, () => go(-1), '\u2039'), el('output', '', text), btn('', 'Raise ' + label, () => go(1), '\u203a'))));
     if (kind === 'tool') {
-      const tool = k.slice(1), st = hooks.tool(tool, true), b = btn('row act', label, () => { hooks.tool(tool); fill(); }, el('i', st === true ? 'sq on' : st === false ? 'sq' : 'sq none'), el('span', '', typeof st === 'string' ? label + ': ' + st : label));
-      if (typeof st === 'boolean') { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(st)); } return tip(b);
+      const tool = k.slice(1), st = hooks.tool(tool, true);
+      if (typeof st === 'boolean') return flip(st, () => { hooks.tool(tool); fill(); });
+      return tip(el('div', 'sp-row', el('span', '', label), btn('sp-go', label, () => { hooks.tool(tool); fill(); }, typeof st === 'string' ? st : 'Go')));
     }
     const put = (v) => { S[k] = v; save.soon(); hooks.setting(k); if (k === 'menu') redraw(); else fill(); };
-    const pm = (text, go) => el('div', 'row num', el('i', 'sq none'), el('span', '', text), btn('pm', 'Lower ' + label, () => go(-1), '-'), btn('pm', 'Raise ' + label, () => go(1), '+'));
     if (Array.isArray(kind)) {
-      const [min, max, step, unit] = kind, v = S[k], go = (d) => put(Math.round(Math.max(min, Math.min(max, v + d * step)) * 100) / 100);
-      const show = unit === '%' ? Math.round(v * (max <= 1 ? 100 : 1)) + '%' : unit === 'x' ? v.toFixed(1) + 'x' : step < 1 ? v.toFixed(1) : String(v);
-      return tip(pm(label + ': ' + show, go));
+      const [min, max, stp, unit] = kind, v = S[k], go = (d) => put(Math.round(Math.max(min, Math.min(max, v + d * stp)) * 100) / 100);
+      return step(unit === '%' ? Math.round(v * (max <= 1 ? 100 : 1)) + '%' : unit === 'x' ? v.toFixed(1) + 'x' : stp < 1 ? v.toFixed(1) : String(v), go);
     }
     if (kind && typeof kind === 'object') {
       const names = Object.keys(kind), vals = Object.values(kind), now = k === '@quality' ? (S.potato ? 'potato' : S.fast ? 'low' : 'high') : S[k], at = Math.max(0, vals.indexOf(now));
-      const go = (d) => { const v = vals[Math.max(0, Math.min(vals.length - 1, at + d))]; if (k === '@quality') { S.fast = v !== 'high'; S.potato = v === 'potato'; save.soon(); hooks.setting('fast'); fill(); } else put(v); };
-      return tip(pm(label + ': ' + names[at], go));
+      const go = (d) => { const v = vals[(at + d + vals.length) % vals.length]; if (k === '@quality') { S.fast = v !== 'high'; S.potato = v === 'potato'; save.soon(); hooks.setting('fast'); fill(); } else put(v); };
+      return step(names[at], go);
     }
-    const b = btn('row act', label, () => put(!S[k]), el('i', S[k] ? 'sq on' : 'sq'), el('span', '', label)); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[k])); return tip(b);
+    return flip(S[k], () => put(!S[k]));
   }
 
   // ---------- emote wheel ----------
