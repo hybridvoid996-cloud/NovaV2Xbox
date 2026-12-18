@@ -96,7 +96,7 @@ const wardrobe=await locker(renderer,loader);
 let doll=await wardrobe.choose();
 resize();
 const game=wardrobe.lounge;
-const {arena,match}=await import('./arena.mjs?v=74');
+const {arena,match}=await import('./arena.mjs?v=75');
 const {video,defaultsVideo}=await import('./lounge.mjs?v=74');
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
@@ -318,6 +318,7 @@ const repeating = () =>
   prefs.turbo && builds.active && !builds.editing && placing;
 const buildPitch = () => pitch - slopeLook;
 function place() {
+  if(online.dead)return;
   builds.place(yaw, buildPitch(), shoulder(), jump);
 }
 let swingSequence=0;
@@ -520,6 +521,7 @@ function editAction(){
     }
 }
 function keyDown(e) {
+  if(online.dead)return;
   if (picker.open || menu.open || e.metaKey) return;
   document.body.classList.remove("padLook");
   if(e.ctrlKey){
@@ -624,6 +626,7 @@ function captureDrag(e) {
   }
 }
 canvas.onpointerdown = (e) => {
+  if(online.dead)return;
   if (sideButton(e)) return;
   if(e.pointerType==="mouse" && e.button===0 && !locked() && prefs.autoLock){usingPad=false;captureMouse(true)}
   if (gear.held && e.button === 2) gear.focused = true;
@@ -865,6 +868,13 @@ function frame(ms) {
   if (picker.open || menu.open || document.hidden) {
     requestAnimationFrame(frame);
     return;
+  }
+  if(online.dead){
+    gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
+    doll.actor.visible=false;
+    const spawnYaw=online.deathView(dt,camera);
+    if(spawnYaw!==null){yaw=spawnYaw;doll.actor.visible=true;doll.actor.position.copy(runner.pos);updateCamera(0,runner.pos)}
+    online.tick(dt,yaw,false,camera,null,swingSequence);renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
   const pad=video.pad!=="Off" && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
   usingPad=true;

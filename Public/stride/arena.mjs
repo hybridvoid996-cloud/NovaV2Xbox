@@ -9,8 +9,9 @@ import {propGeometry} from './props.mjs';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
- const pit=mode==='pit',limit=pit?24:mode==='duel'?32:64;
+ const pit=mode==='pit',limit=pit?52:mode==='duel'?32:64;
  if(mode==='grass')return {constrain(){},spawn:i=>[i?4:0,0,-6,0]};
+ const inner=limit-8,ring=limit-4,rampLength=12,rampWidth=8,ledgeHeight=6.1;
  const cube=new T.BoxGeometry(),solids=[];
  function box(x,y,z,w,h,d,material){
  const mesh=new T.Mesh(cube,material);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);scene.add(mesh);mesh.receiveShadow=true;return mesh
@@ -34,16 +35,22 @@ export function arena(scene,mode,builds){
  const deck=grid(...(pit?['#ffac18','#2871ff','#173692']:['#444271','#3a3968','#7276ac']),limit/4,limit/4);
  panel(0,.008,0,limit*2,limit*2,deck).rotation.x=-Math.PI/2;
  if(pit){
- builds.anchor=p=>Math.abs(p.y-6.1)<.01&&Math.max(Math.abs(p.x),Math.abs(p.z))>=16;
+ builds.anchor=p=>Math.abs(p.y-6.1)<.01&&Math.max(Math.abs(p.x),Math.abs(p.z))>=inner;
  const top=grid('#ffac18','#2871ff','#183285',6,1),side=grid('#ff9215','#ffab1b','#6e311c',4,1);
+ const compassStripe=new T.MeshBasicMaterial({color:0x88dbff});
+ const centerRing=new T.Mesh(new T.RingGeometry(6.6,6.78,48),compassStripe);centerRing.rotation.x=-Math.PI/2;centerRing.position.y=.024;scene.add(centerRing);
  const high=grid('#28bdff','#2987fc','#1b62ae',6,2);
  for(let i=0;i<4;i++){
  const a=i*Math.PI/2,s=Math.sin(a),c=Math.cos(a);
- const ledge=panel(20*s,6.1,20*c,i%2?32:48,8,top,a);ledge.rotateX(-Math.PI/2);
- panel(16*s,3.05,16*c,32,6.1,side,a+Math.PI);
- panel(24*s,14.1,24*c,48,16,high,a+Math.PI);
- const edge=box(16*s,6.11,16*c,32,.07,.08,neon);edge.rotation.y=a;
- solids.push(new T.Box3().setFromCenterAndSize(new V(20*s,3.05,20*c),new V(i%2?8:48,6.1,i%2?48:8)))
+ const laneStripe=box(s*24,.024,c*24,.12,.025,30,compassStripe);laneStripe.rotation.y=a;
+ const ledge=panel(ring*s,6.1,ring*c,i%2?inner*2:limit*2,8,top,a);ledge.rotateX(-Math.PI/2);
+ panel(inner*s,3.05,inner*c,inner*2,6.1,side,a+Math.PI);
+ panel(limit*s,14.1,limit*c,limit*2,16,high,a+Math.PI);
+ const ramp=panel((inner-rampLength/2)*s,ledgeHeight/2,(inner-rampLength/2)*c,rampWidth,Math.hypot(rampLength,ledgeHeight),top,a);
+ ramp.rotateX(Math.atan2(rampLength,ledgeHeight));ramp.material.side=T.DoubleSide;
+ solids.push(ramp);
+ const edge=box(inner*s,6.11,inner*c,inner*2,.07,.08,neon);edge.rotation.y=a;
+ solids.push(new T.Box3().setFromCenterAndSize(new V(ring*s,3.05,ring*c),new V(i%2?8:limit*2,6.1,i%2?limit*2:8)))
  }
  }else{
  builds.anchor=p=>Math.abs(p.y-3.05)<.01&&Math.abs(p.x)<=4&&Math.abs(p.z)<=4;
@@ -66,8 +73,10 @@ export function arena(scene,mode,builds){
  const p=r.pos;
  if(pit){
  const depth=Math.max(Math.abs(p.x),Math.abs(p.z));
- if(depth>16&&before.y<6.095){p.x=T.MathUtils.clamp(p.x,-16,16);p.z=T.MathUtils.clamp(p.z,-16,16)}
- return depth>=16&&before.y>=6.095?6.1:0
+ const lane=Math.min(Math.abs(p.x),Math.abs(p.z))<rampWidth/2;
+ if(lane&&depth>=inner-rampLength&&depth<=inner+.25)return ledgeHeight*T.MathUtils.clamp((depth-inner+rampLength)/rampLength,0,1);
+ if(depth>inner&&before.y<6.095){p.x=T.MathUtils.clamp(p.x,-inner,inner);p.z=T.MathUtils.clamp(p.z,-inner,inner)}
+ return depth>=inner&&before.y>=6.095?ledgeHeight:0
  }
  if(Math.abs(p.x)>4||Math.abs(p.z)>4)return 0;
  const y=Math.abs(p.z)*3.05/4;
@@ -80,7 +89,7 @@ export function arena(scene,mode,builds){
  const minY=Math.abs(pos.z)*3.05/4+.25;
  if(pos.y<minY){pos.y=minY;camera.lookAt(aim)}
  }
- },spawn:i=>pit?[(i%2?27:20)*Math.sin(i*Math.PI/4),6.1,(i%2?27:20)*Math.cos(i*Math.PI/4),i*Math.PI/4+Math.PI]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
+ },spawn:i=>pit?[(i%2?ring*Math.SQRT2:ring)*Math.sin(i*Math.PI/4),6.1,(i%2?ring*Math.SQRT2:ring)*Math.cos(i*Math.PI/4),i*Math.PI/4+Math.PI]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
  constrain(r){for(const k of ['x','z'])r.pos[k]=T.MathUtils.clamp(r.pos[k],.25-limit,limit-.25)}};
 }
 function badge(id){
@@ -91,6 +100,13 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const count=badge('royalePlayerCount');count.textContent='1 player';
  if(!room)return {fps,yaw:0,tick(){}};
  const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
+ const health=badge('royaleHealth'),marker=badge('royaleHit'),spectate=badge('royaleKillCam');
+ health.innerHTML='<span>HEALTH</span><b>200 / 200</b><progress max="200" value="200" aria-label="Health"></progress>';
+ const meter=health.querySelector('progress'),value=health.querySelector('b');
+ function healthChanged(){meter.value=hp;value.textContent=hp+' / 200';health.classList.toggle('low',hp<=50)}
+ marker.hidden=spectate.hidden=true;
+ let death=null,markerUntil=0;
+ const focus=new V(),cameraGoal=new V(),screen=new V();
  const base=path+'/rounds/'+session;
  const write=(p,v)=>db.set(base+'/'+p,v).catch(()=>feed.textContent='Connection interrupted');
  let previousPacket="",published=0;
@@ -192,11 +208,14 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  if(!e||e.at<db.now()-6000||seen.has(key))return;seen.add(key);if(seen.size>256)seen.delete(seen.values().next().value);
  if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
  if(e.ko){kills++;game.record('kills');message('Elimination   +50 V-Bucks   +100 XP');return}
- if(e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
- hp-=e.amount;
+ if(death||e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
+ hp=Math.max(0,hp-e.amount);healthChanged();
  if(hp<=0){
- deaths++;game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});message('Eliminated • respawned');
- hp=200;life=crypto.randomUUID();spawn()
+ deaths++;game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});const killer=String(e.from);
+ death={killer,until:performance.now()+2800};spectate.hidden=false;
+ spectate.textContent='Eliminated by '+(roster[killer]?.name||'opponent');
+ feed.textContent='';previousPacket='';
+
  }
  },error);
  function send(event){
@@ -214,17 +233,35 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  if(hit&&hit.distanceToSquared(start)<end.distanceToSquared(start))end.copy(hit)
  }
  for(const [id,p] of remote){
+ if(p.hp<=0)continue;
  const pos=p.body.pos;
  if(ray.intersectBox(new T.Box3(new V(pos.x-.36,pos.y,pos.z-.36),new V(pos.x+.36,pos.y+1.58-p.body.duck*.4,pos.z+.36)),point)&&point.distanceToSquared(start)<end.distanceToSquared(start)){
  end.copy(point);victim={id,p}
  }
  }
  const result=original(start,end,amount,build);if(result||!victim)return result;
+ marker.hidden=false;marker.textContent='×';markerUntil=performance.now()+170;
  send({to:room.public?victim.id:+victim.id,life:victim.p.life,amount});
  return {point:end.clone(),damage:amount,left:Math.max(0,victim.p.hp-amount)}
  }
  }
- return {fps,yaw,tick(dt,heading,building,camera,gear,swingSequence){
+ return {fps,yaw,get dead(){return !!death},
+ deathView(dt,camera){
+   if(!death)return null;
+   if(performance.now()>=death.until){
+     death=null;spectate.hidden=true;feed.textContent='';hp=200;healthChanged();life=crypto.randomUUID();previousPacket='';
+     return spawn();
+   }
+   const killer=remote.get(death.killer);
+   focus.copy(killer?.body.pos||runner.pos);focus.y+=1.25;
+   const facing=killer?.body.yaw??0;
+   cameraGoal.copy(focus);cameraGoal.x-=Math.sin(facing)*3.4;cameraGoal.z-=Math.cos(facing)*3.4;cameraGoal.y+=1.15;
+   camera.position.lerp(cameraGoal,1-Math.exp(-dt*6));camera.lookAt(focus);
+   const countdown='Respawning in '+Math.ceil((death.until-performance.now())/1000);if(feed.textContent!==countdown)feed.textContent=countdown;
+   return null;
+ },
+ tick(dt,heading,building,camera,gear,swingSequence){
+ if(!marker.hidden&&performance.now()>markerUntil)marker.hidden=true;
  if(performance.now()-last>80){
  last=performance.now();
  const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool,wardrobe.pack,
@@ -250,7 +287,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
    p.fire=null;
  }
  p.effects?.update(firing?0:dt,muzzle||undefined);
- const screen=r.pos.clone();screen.y+=1.95;screen.project(camera);p.tag.hidden=screen.z>1||screen.z<0;
+ p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);p.tag.hidden=p.hp<=0||screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
  const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');
