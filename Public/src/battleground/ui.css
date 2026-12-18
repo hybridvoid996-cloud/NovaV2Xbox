@@ -221,7 +221,7 @@
 body:has(#prac:not([hidden])) .toasts{top:134px}
 
 /* ---------- settings panel ---------- */
-#menus .layer.is-settings{background:rgba(6,4,14,.55);pointer-events:auto}
+
 #menus .setp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:190px 1fr;width:min(860px,calc(100vw - 24px));height:min(600px,calc(100vh - 90px));background:#121019;border:1px solid #2c2740;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:setIn .18s ease-out}
 #menus .setp-tabs{display:flex;flex-direction:column;gap:2px;padding:14px 10px;background:#0b0a11;border-right:1px solid #221e33}
 #menus .setp-tab{position:relative;padding:10px 14px;text-align:left;font-weight:700;font-size:14px;color:#b4afc6;background:none}

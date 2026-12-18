@@ -73,6 +73,7 @@ const SETTINGS = [
     ['cooldowns', 'Cooldown Numbers', 'Seconds left on each move'],
     ['names', 'Title Over Your Head', 'Show your title above your fighter'],
     ['players', 'Player List', 'The list of players in the top right'],
+    ['menu', 'Menu Size', 'How tall this list is', [5, 12, 1, '']],
   ]],
   ['Audio', 'Sound and volume', [
     ['sound', 'Sound', 'All game sounds'],
@@ -113,7 +114,6 @@ export function createUI({ save, renderer, parts, hooks }) {
   const layer = el('div', 'layer'), toasts = el('div', 'toasts'), people = el('section', 'people'), fps = el('div', 'fps');
   toasts.setAttribute('role', 'status'); people.setAttribute('aria-label', 'Players'); root.append(bar, layer, people, toasts, fps);
 
-  layer.addEventListener('mousedown', (e) => { if (e.target === layer && open === 'settings') close(); });      // clicking around the settings panel closes it
   function toggle(id) { if (open === id) close(); else show(id); }
   function close() {
     if (!open) return;
@@ -147,60 +147,51 @@ export function createUI({ save, renderer, parts, hooks }) {
     settings: settingsView, emotes: wheelView, wear: wearView, stats: statsView, gifts: giftView, season: seasonView,
   };
 
-  // ---------- settings: a panel with tabs down the side ----------
-  let setTab = 'Graphics';
+  // ---------- settings: the drop-down list under the Settings button. Groups fold open and shut with [+] and [-],
+  // red and green squares for on and off, - and + for numbers and choices. Hover a row to see what it does ----------
   function settingsView() {
-    const panel = el('div', 'setp'), side = el('nav', 'setp-tabs'), body = el('div', 'setp-body'), list = el('div', 'setp-list scroll');
-    const head = el('header', 'setp-head'), title = el('h2', '', 'Settings'), q = el('input', 'setp-find'); q.type = 'text'; q.placeholder = 'Search settings'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
+    const s = el('div', 'scroll'); s.style.maxHeight = S.menu * 34 + 'px';
+    const q = el('input', 'search'); q.type = 'text'; q.placeholder = 'Search'; q.setAttribute('aria-label', 'Search settings'); q.value = find; q.spellcheck = false;
     q.addEventListener('input', () => { find = q.value; fill(); });
-    head.append(title, q, btn('setp-x', 'Close settings', () => close(), '\u2715'));
-    side.setAttribute('aria-label', 'Settings sections');
-    for (const [name] of SETTINGS) { const b = btn('setp-tab' + (name === setTab ? ' on' : ''), name, () => { setTab = name; find = ''; q.value = ''; for (const t of side.children) t.classList.toggle('on', t === b); fill(); }); side.append(b); }
-    const reset = btn('setp-reset', 'Reset all settings', () => { const keep = S.menu; Object.assign(S, DEFAULTS); S.menu = keep; save.soon(); for (const k in DEFAULTS) hooks.setting(k); fill(); toast('Settings reset'); });
-    side.append(reset);
-    const sub = el('p', 'setp-sub');
+    const mine = (i) => i[0] !== '!orb' || (hooks.admin && hooks.admin());
     function fill() {
-      const f = find.trim().toLowerCase(), y = list.scrollTop, rows = [];
-      if (f) {
-        title.textContent = 'Search'; sub.textContent = '';
-        for (const [, , items] of SETTINGS) if (Array.isArray(items)) for (const i of items) if ((i[1] + ' ' + (i[2] || '')).toLowerCase().includes(f) && (i[0] !== '!orb' || (hooks.admin && hooks.admin()))) rows.push(row(i));
-        if (!rows.length) rows.push(el('p', 'setp-none', 'Nothing matches'));
-      } else {
-        const [name, about, items] = SETTINGS.find((t) => t[0] === setTab); title.textContent = name; sub.textContent = about;
-        if (items === 'log') for (const [a, b] of LOG) rows.push(el('div', 'setp-row log', el('b', '', a), el('small', '', b)));
-        else for (const i of items) if (i[0] !== '!orb' || (hooks.admin && hooks.admin())) rows.push(row(i));
+      const rows = [], f = find.trim().toLowerCase(), y = s.scrollTop;
+      if (!f) {
+        rows.push(btn('row act bad', 'Reset Settings', () => { const keep = S.menu; Object.assign(S, DEFAULTS); S.menu = keep; save.soon(); for (const k in DEFAULTS) hooks.setting(k); redraw(); toast('Settings reset'); }));
+        rows.push(btn('row act', folded.log ? 'Hide Update Log' : 'Update Log', () => { folded.log = !folded.log; fill(); }));
+        if (folded.log) for (const [a, b] of LOG) rows.push(el('div', 'row log', el('b', '', a), el('span', '', b)));
       }
-      list.replaceChildren(...rows); list.scrollTop = f ? 0 : y;
+      for (const [g, , items] of SETTINGS) {
+        if (!Array.isArray(items)) continue;
+        const hit = items.filter((i) => mine(i) && (!f || (i[1] + ' ' + (i[2] || '') + ' ' + g).toLowerCase().includes(f))); if (!hit.length) continue;
+        const shut = f ? false : folded[g] !== undefined ? folded[g] : g !== 'Graphics' && g !== 'Gameplay' && g !== 'Training';
+        const h = btn('row group', g, () => { folded[g] = !shut; fill(); }, el('span', '', (shut ? '[+] ' : '[-] ') + g)); h.setAttribute('aria-expanded', String(!shut)); rows.push(h);
+        if (!shut) for (const i of hit) rows.push(setRow(i, fill));
+      }
+      if (!rows.length) rows.push(el('div', 'row', 'Nothing matches'));
+      s.replaceChildren(...rows); s.scrollTop = y;
     }
-    function row([k, label, about, kind]) {
-      const r = el('div', 'setp-row'), txt = el('div', 'setp-txt', el('b', '', label)); if (about) txt.append(el('small', '', about)); r.append(txt);
-      const put = (v) => { S[k] = v; save.soon(); hooks.setting(k); };
-      if (kind === 'tool') {
-        const tool = k.slice(1), st = hooks.tool(tool, true);
-        if (typeof st === 'boolean') r.append(sw(st, () => { hooks.tool(tool); fill(); }, label));
-        else { const b = btn('setp-act', label, () => { hooks.tool(tool); fill(); }, typeof st === 'string' ? st : 'Go'); r.append(b); }
-      } else if (k === '@quality') {
-        const now = S.potato ? 'potato' : S.fast ? 'low' : 'high';
-        r.append(seg(kind, now, (v) => { S.fast = v !== 'high'; S.potato = v === 'potato'; save.soon(); hooks.setting('fast'); fill(); }, label));
-      } else if (Array.isArray(kind)) {
-        const [min, max, step, unit] = kind, show = (v) => unit === '%' ? Math.round(v * (max <= 1 ? 100 : 1)) + '%' : unit === 'x' ? v.toFixed(1) + 'x' : (step < 1 ? v.toFixed(1) : String(v));
-        const out = el('output', 'setp-val', show(S[k])), sl = el('input', 'setp-slide'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = S[k]; sl.setAttribute('aria-label', label);
-        const paint = () => sl.style.setProperty('--p', ((sl.value - min) / (max - min) * 100) + '%'); paint();
-        sl.addEventListener('input', () => { const v = Math.round(+sl.value * 100) / 100; out.textContent = show(v); paint(); if (k !== 'res' && k !== 'vfx') put(v); });
-        sl.addEventListener('change', () => { put(Math.round(+sl.value * 100) / 100); if (k === 'vol') sl.blur(); });
-        r.append(el('div', 'setp-slider', sl, out));
-      } else if (kind && typeof kind === 'object') {
-        r.append(seg(kind, S[k], (v) => { put(v); fill(); }, label));
-      } else r.append(sw(S[k], () => { put(!S[k]); fill(); }, label));
-      return r;
+    fill(); return el('div', 'drop set', q, s);
+  }
+  function setRow([k, label, about, kind], fill) {
+    const tip = (r) => { if (about) r.title = about; return r; };
+    if (kind === 'tool') {
+      const tool = k.slice(1), st = hooks.tool(tool, true), b = btn('row act', label, () => { hooks.tool(tool); fill(); }, el('i', st === true ? 'sq on' : st === false ? 'sq' : 'sq none'), el('span', '', typeof st === 'string' ? label + ': ' + st : label));
+      if (typeof st === 'boolean') { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(st)); } return tip(b);
     }
-    function sw(on, fn, label) { const b = btn('setp-sw' + (on ? ' on' : ''), label, fn, el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!on)); return b; }
-    function seg(choices, now, fn, label) {
-      const g = el('div', 'setp-seg'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label);
-      for (const [name, v] of Object.entries(choices)) { const b = btn(v === now ? 'on' : '', name, () => fn(v), name); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === now)); g.append(b); }
-      return g;
+    const put = (v) => { S[k] = v; save.soon(); hooks.setting(k); if (k === 'menu') redraw(); else fill(); };
+    const pm = (text, go) => el('div', 'row num', el('i', 'sq none'), el('span', '', text), btn('pm', 'Lower ' + label, () => go(-1), '-'), btn('pm', 'Raise ' + label, () => go(1), '+'));
+    if (Array.isArray(kind)) {
+      const [min, max, step, unit] = kind, v = S[k], go = (d) => put(Math.round(Math.max(min, Math.min(max, v + d * step)) * 100) / 100);
+      const show = unit === '%' ? Math.round(v * (max <= 1 ? 100 : 1)) + '%' : unit === 'x' ? v.toFixed(1) + 'x' : step < 1 ? v.toFixed(1) : String(v);
+      return tip(pm(label + ': ' + show, go));
     }
-    body.append(head, sub, list); panel.append(side, body); fill(); return panel;
+    if (kind && typeof kind === 'object') {
+      const names = Object.keys(kind), vals = Object.values(kind), now = k === '@quality' ? (S.potato ? 'potato' : S.fast ? 'low' : 'high') : S[k], at = Math.max(0, vals.indexOf(now));
+      const go = (d) => { const v = vals[Math.max(0, Math.min(vals.length - 1, at + d))]; if (k === '@quality') { S.fast = v !== 'high'; S.potato = v === 'potato'; save.soon(); hooks.setting('fast'); fill(); } else put(v); };
+      return tip(pm(label + ': ' + names[at], go));
+    }
+    const b = btn('row act', label, () => put(!S[k]), el('i', S[k] ? 'sq on' : 'sq'), el('span', '', label)); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(S[k])); return tip(b);
   }
 
   // ---------- emote wheel ----------
