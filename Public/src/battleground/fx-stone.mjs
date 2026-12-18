@@ -7,7 +7,7 @@
 //   chips    loose bits of rock flying about                                     leaves  loose leaves, blowing
 // Fixed pools, reused. Nothing here costs anything while it isn't showing.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Shape, rockFaces, dice, rockMat, ROCK, WOOD, LEAF, GLOW, PETAL, DARK } from './stone-shapes.mjs?v=1';
+import { Shape, rockFaces, dice, rockMat, ROCK, WOOD, LEAF, GLOW, PETAL, DARK } from './stone-shapes.mjs?v=4';
 
 const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, out = (v) => 1 - (1 - v) ** 3, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 export const GREY = 0x8d989c, MOSS = 0x3fae2a, LEAFY = 0x6fe03a, PALE = 0xe6ffc8;

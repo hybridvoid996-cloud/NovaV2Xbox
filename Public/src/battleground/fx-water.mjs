@@ -5,7 +5,7 @@
 //   geyser   a column bursting out of the floor       crown   the ring of spikes a splash throws up
 //   splat    a flat splash drawing that faces you     cut     a crescent of water following a punch
 //   pool     water lying on the floor                 whirl   a whirlpool        flood   the whole arena under water
-//   drops    loose water flying about                 rain
+//   drops    loose water flying about                 rain                        mist   soft spray hanging in the air
 // Fixed pools, reused. Nothing here costs anything while it isn't showing.
 import * as THREE from '/vendor/three/three.module.min.js';
 
@@ -20,7 +20,9 @@ float web(vec3 p){float a=1.-abs(n3(p)*2.-1.),b=1.-abs(n3(p*1.9+5.)*2.-1.);retur
 vec3 sea(float k){vec3 o=mix(vec3(.01,.06,.36),vec3(.0,.26,.86),smoothstep(.1,.24,k));o=mix(o,vec3(.0,.56,1.),smoothstep(.34,.44,k));o=mix(o,vec3(.1,.88,1.),smoothstep(.56,.66,k));return mix(o,vec3(.93,1.,1.),smoothstep(.8,.88,k));}
 `;
 const VERT = 'varying vec2 vUv;varying vec3 vP,vN,vE;void main(){vUv=uv;vP=position;vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}';
-const mat = (fs, o = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: o.side === undefined ? THREE.DoubleSide : o.side, uniforms: { t: { value: 0 }, a: { value: 0 }, u: { value: 0 }, sd: { value: 0 }, k: { value: 0 }, ...o.u }, vertexShader: o.vs ? 'varying vec2 vUv;varying vec3 vP,vN,vE;uniform float t,u,sd,k;' + WATER + o.vs : VERT, fragmentShader: 'varying vec2 vUv;varying vec3 vP,vN,vE;uniform float t,a,u,sd,k;\n' + WATER + fs });
+// lit(p) = how much light a bit of the surface catches (-1..1), glint(p) = the hard white sparkle on it. Worked out from the shape itself
+const LIT = 'vec3 fn(vec3 p){vec3 n=normalize(cross(dFdx(p),dFdy(p)));return dot(n,p)>0.?-n:n;}float lit(vec3 p){return dot(fn(p),normalize(vec3(-.35,.75,.5)));}float glint(vec3 p,float w){vec3 h=normalize(normalize(vec3(-.35,.75,.5))-normalize(p));return smoothstep(.972,.992,dot(fn(p),h))*smoothstep(.52,.62,w);}\n';
+const mat = (fs, o = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: o.side === undefined ? THREE.DoubleSide : o.side, uniforms: { t: { value: 0 }, a: { value: 0 }, u: { value: 0 }, sd: { value: 0 }, k: { value: 0 }, ...o.u }, vertexShader: o.vs ? 'varying vec2 vUv;varying vec3 vP,vN,vE;uniform float t,u,sd,k;' + WATER + o.vs : VERT, fragmentShader: 'varying vec2 vUv;varying vec3 vP,vN,vE;uniform float t,a,u,sd,k;\n' + WATER + LIT + fs });
 
 export class WaterFX {
   constructor(scene, fx, low) {
@@ -35,24 +37,26 @@ export class WaterFX {
       o=mix(o,vec3(1.),hl);al=max(al,hl);gl_FragColor=vec4(o*al,al)*a;}`, { side: THREE.FrontSide, vs: 'uniform float wob;void main(){vUv=uv;vP=position;float d=(n3(position*1.7+vec3(sd,t*2.6,0.))-.5)*wob+(n3(position*4.+vec3(0.,-t*4.,sd))-.5)*wob*.4;vec3 p0=position*(1.+d);vN=normalMatrix*normalize(position);vec4 p=modelViewMatrix*vec4(p0,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}', u: { wob: { value: 0.3 } } }), 5)), r: 1, live: false, on: false, fade: 0.2 })); this.oi = 0;
 
     // ---- a breaking wave. u = how far the lip has come over ----
-    this.waves = many(3, () => item(add(new THREE.PlaneGeometry(2, 1, N, low ? 14 : 24), mat(`void main(){float s=vUv.y,x=vP.x;float st=fb(vec3(x*k*1.1,s*2.2-t*2.4,sd)),fi=n3(vec3(x*k*3.6,s*5.-t*5.,sd+3.));float lip=smoothstep(.72,.97,s+(st-.5)*.5),ft=smoothstep(.16,.0,s+(fi-.5)*.14);
-      float q=.16+.5*s+(st-.5)*.75+(fi-.5)*.34;q=max(q,lip*.98);q=max(q,ft*.95);float ed=smoothstep(1.,.86,abs(x)+(st-.5)*.3)*smoothstep(1.04,.97,s+(fi-.5)*.12);if(ed<.04)discard;float al=ed*(.93+.07*lip);gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
+    this.waves = many(3, () => item(add(new THREE.PlaneGeometry(2, 1, N, low ? 14 : 24), mat(`void main(){float s=vUv.y,x=vP.x;float st=fb(vec3(x*k*1.1,s*2.2-t*2.4,sd)),fi=n3(vec3(x*k*3.6,s*5.-t*5.,sd+3.));float lip=smoothstep(.78,.98,s+(st-.5)*.5),ft=smoothstep(.15,.0,s+(fi-.5)*.14);float L=lit(vE);
+      float lace=web(vec3(x*k*.62+st*.7,s*2.6-t*2.1,sd+6.)),ln=pow(1.-abs(n3(vec3(x*k*2.3+st*1.2,s*1.1-t*1.6,sd+9.))*2.-1.),7.);
+      float q=.07+.3*s+.2*L+(st-.5)*.5+(fi-.5)*.16;q=max(q,lace*(.42+.55*s)+(st-.5)*.2);q=max(q,ln*(.3+.6*s));q=max(q,lip*.98);q=max(q,ft*.95);float ed=smoothstep(1.,.9,abs(x)+(st-.5)*.22)*smoothstep(1.04,.97,s+(fi-.5)*.12);if(ed<.04)discard;
+      vec3 o=sea(clamp(q,0.,1.));float thin=smoothstep(.42,.8,s)*(1.-lip);o=mix(o,vec3(.05,.9,.92),thin*.42);o=mix(o,vec3(.85,1.,1.),glint(vE,fi)*.7);float al=ed*(.95+.05*lip);gl_FragColor=vec4(o*al,al)*a;}`,
       { vs: `void main(){vUv=uv;float s=uv.y,x=position.x,w=n3(vec3(x*2.6+sd,t*1.1,1.))-.5;float A0=.75,z,y;if(s<.55){float v=s/.55;z=-1.15*(1.-v);y=.72*pow(v,1.5);}else{float v=(s-.55)/.45,A=A0-v*(1.+2.9*u),R=.36;z=R*(sin(A0)-sin(A));y=.72+R*(cos(A)-cos(A0));}
-        float sh=1.-.5*pow(abs(x),3.);y*=sh*(1.+.3*w);z=z*sh+w*.35-.25*x*x;vec3 q=vec3(x,y,z);q.y+=(n3(vec3(x*9.,s*6.-t*4.,sd))-.5)*.07;vP=q;vN=vec3(0.,1.,0.);vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}` }), 4)));
+        float sh=1.-.85*pow(abs(x),4.5);y*=sh*(1.+.3*w);z=z*sh+w*.35-.62*x*x;vec3 q=vec3(x,y,z);q.y+=(n3(vec3(x*9.,s*6.-t*4.,sd))-.5)*.07;vP=q;vN=vec3(0.,1.,0.);vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}` }), 4)));
 
     // ---- a stream. Lies along z, from 0 to 1 ----
     const tube = new THREE.CylinderGeometry(1, 1, 1, low ? 14 : 22, low ? 14 : 26, true).rotateX(Math.PI / 2);
-    this.jets = many(low ? 5 : 8, () => item(add(tube, mat(`void main(){vec3 n=normalize(vN),e=normalize(-vE);float f=abs(dot(n,e)),y=vP.z+.5,th=atan(vP.y,vP.x);vec2 c=vec2(cos(th),sin(th));float st=fb(vec3(c*2.1,y*k-t*7.+sd)),fi=n3(vec3(c*5.,y*k*2.2-t*13.));float q=.2+.42*f+(st-.5)*.85+(fi-.5)*.3;q=max(q,smoothstep(.84,1.,y+(st-.5)*.3));float en=smoothstep(0.,.05,y)*step(y+(fi-.5)*.1,1.);float al=en*smoothstep(.08,.3,f+st*.45);if(al<.04)discard;gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
+    this.jets = many(low ? 5 : 8, () => item(add(tube, mat(`void main(){vec3 n=normalize(vN),e=normalize(-vE);float f=abs(dot(n,e)),y=vP.z+.5,th=atan(vP.y,vP.x);vec2 c=vec2(cos(th),sin(th));float tw=th+y*k*.9-t*5.;vec2 c2=vec2(cos(tw),sin(tw));float st=fb(vec3(c*2.1,y*k-t*7.+sd)),fi=n3(vec3(c*5.,y*k*2.2-t*13.)),rp=pow(1.-abs(n3(vec3(c2*2.6,y*k*.5-t*4.+sd))*2.-1.),6.);float q=.14+.36*f+.2*lit(vE)+(st-.5)*.8+(fi-.5)*.26;q=max(q,rp*.95);q=max(q,smoothstep(.62,.95,f+(st-.5)*1.1)*.86);q=max(q,smoothstep(.45,.2,f+(st-.5)*.5)*.95);q=max(q,smoothstep(.84,1.,y+(st-.5)*.3));float en=smoothstep(0.,.05,y)*step(y+(fi-.5)*.1,1.);float al=en*smoothstep(.08,.3,f+st*.45);if(al<.04)discard;gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
       { vs: 'void main(){vUv=uv;vP=position;float th=atan(position.y,position.x),y=position.z+.5;float w=n3(vec3(cos(th)*1.6,sin(th)*1.6,y*k*.8-t*7.+sd));vec3 q=position;q.xy*=.72+.62*w;q.xy+=vec2(sin(y*k*.5-t*6.+sd),cos(y*k*.42-t*5.))*.16*sin(3.1416*y);vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}' }), 5)));
 
     // ---- a column out of the floor. k = 1 comes down from above instead ----
     const col = new THREE.CylinderGeometry(1, 1, 1, low ? 18 : 30, low ? 12 : 22, true).translate(0, 0.5, 0);
-    this.geysers = many(low ? 4 : 7, () => item(add(col, mat(`void main(){vec3 n=normalize(vN),e=normalize(-vE);float f=abs(dot(n,e)),y=vUv.y,th=atan(vP.z,vP.x),dr=k>.5?1.:-1.;vec2 c=vec2(cos(th),sin(th));float st=fb(vec3(c*2.6,y*5.+dr*t*6.+sd)),fi=n3(vec3(c*7.,y*9.+dr*t*12.));float q=.16+.42*f+(st-.5)*.95+(fi-.5)*.35;float tp=k>.5?1.-y:y;q=max(q,smoothstep(.62,1.,tp+(st-.5)*.6)*.97);q=max(q,smoothstep(.14,.0,tp+(fi-.5)*.1)*.95);
+    this.geysers = many(low ? 4 : 7, () => item(add(col, mat(`void main(){vec3 n=normalize(vN),e=normalize(-vE);float f=abs(dot(n,e)),y=vUv.y,th=atan(vP.z,vP.x),dr=k>.5?1.:-1.;vec2 c=vec2(cos(th),sin(th));float st=fb(vec3(c*2.6,y*5.+dr*t*6.+sd)),fi=n3(vec3(c*7.,y*9.+dr*t*12.));float rp=pow(1.-abs(n3(vec3(c*4.2,y*3.+dr*t*8.+sd))*2.-1.),7.);float q=.08+.34*f+.18*lit(vE)+(st-.5)*.8+(fi-.5)*.3;q=max(q,rp*.92);float tp=k>.5?1.-y:y;q=max(q,smoothstep(.62,1.,tp+(st-.5)*.6)*.97);q=max(q,smoothstep(.14,.0,tp+(fi-.5)*.1)*.95);
       float al=smoothstep(1.,.82,tp+(st-.5)*.45)*step(u*1.5-.5,st+.04)*smoothstep(.04,.24,f+st*.4);if(al<.04)discard;gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
       { vs: 'void main(){vUv=uv;vP=position;float th=atan(position.z,position.x),y=position.y,dr=k>.5?1.:-1.;float w=n3(vec3(cos(th)*1.8,sin(th)*1.8,y*5.+dr*t*6.+sd)),tp=k>.5?1.-y:y;vec3 q=position;q.xz*=(.7+.6*w)*(1.+.9*pow(tp,5.)+.8*pow(1.-tp,9.));vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}' }), 4)));
 
     // ---- the crown a splash throws up ----
-    this.crowns = many(low ? 4 : 7, () => item(add(new THREE.CylinderGeometry(1, 1, 1, low ? 40 : 72, low ? 5 : 8, true).translate(0, 0.5, 0), mat(`void main(){float y=vUv.y,th=atan(vP.z,vP.x);vec2 c=vec2(cos(th),sin(th));float st=fb(vec3(c*3.4,y*2.4-t*2.+sd)),fi=n3(vec3(c*9.,y*5.-t*5.+sd));float q=.22+.55*y+(st-.5)*.75+(fi-.5)*.3;q=max(q,smoothstep(.74,.98,y+(fi-.5)*.3));float al=smoothstep(u*1.35-.42,u*1.35-.3,st*.8+(1.-y)*.25);if(al<.04)discard;gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
+    this.crowns = many(low ? 4 : 7, () => item(add(new THREE.CylinderGeometry(1, 1, 1, low ? 40 : 72, low ? 5 : 8, true).translate(0, 0.5, 0), mat(`void main(){float y=vUv.y,th=atan(vP.z,vP.x);vec2 c=vec2(cos(th),sin(th));float st=fb(vec3(c*3.4,y*2.4-t*2.+sd)),fi=n3(vec3(c*9.,y*5.-t*5.+sd));float q=.12+.46*y+.2*lit(vE)+(st-.5)*.65+(fi-.5)*.26;q=max(q,pow(1.-abs(n3(vec3(c*7.,y*1.4-t*2.4+sd))*2.-1.),7.)*.9);q=max(q,smoothstep(.74,.98,y+(fi-.5)*.3));float al=smoothstep(u*1.35-.42,u*1.35-.3,st*.8+(1.-y)*.25);if(al<.04)discard;gl_FragColor=vec4(sea(clamp(q,0.,1.))*al,al)*a;}`,
       { vs: 'void main(){vUv=uv;vP=position;float th=atan(position.z,position.x),y=position.y;float i=th/6.28318*k+sd,w=pow(abs(sin(i*3.14159)),.55),r0=n3(vec3(floor(i)*3.1,sd,2.));float pk=1.-.62*w*(.6+.4*r0)-.25*r0;vec3 q=position;float fl=.62+.5*y*y+.12*(1.-w)*y;q.xz*=fl;q.y=y*pk*(1.-.25*y*u);vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}' }), 4)));
 
     // ---- flat splash, always facing you ----
@@ -69,10 +73,13 @@ export class WaterFX {
     // ---- water on the floor ----
     const flat = { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }, disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), lay = (m) => Object.assign(m, flat);
     this.pools = many(low ? 3 : 4, () => item(add(disc, lay(mat(`void main(){vec2 q=vUv*2.-1.;float r=length(q),th=atan(q.y,q.x);float e=.82+.17*(fb(vec3(cos(th)*2.2,sin(th)*2.2,sd))-.5)*2.;if(r>e)discard;float c=web(vec3(q*k,t*.8)),rp=sin(r*k*2.2-t*6.+n3(vec3(q*3.,sd))*3.);float v=.2+.18*c*2.+.1*rp*(1.-r)+.22*r;v=max(v,smoothstep(e-.09,e-.02,r+(n3(vec3(q*12.,t*2.))-.5)*.06)*.95);float al=.9*step(u*1.2-.2,n3(vec3(q*4.,sd))*.8+.2*(1.-r));gl_FragColor=vec4(sea(clamp(v,0.,1.))*al,al)*a;}`)), 1)));
-    this.whirls = many(2, () => item(add(new THREE.RingGeometry(0.03, 1, low ? 40 : 72, low ? 6 : 12).rotateX(-Math.PI / 2), mat(`void main(){vec2 q=vP.xz;float r=length(q),th=atan(q.y,q.x);float s=th+3.4*log(r+.06)+t*(2.6+1.2/(r+.25));vec2 c=vec2(cos(s),sin(s));float st=fb(vec3(c*2.2,r*3.+t*.8)),fi=n3(vec3(c*6.,r*9.));float q2=.04+.56*smoothstep(.04,.95,r)+(st-.5)*.85+(fi-.5)*.3;q2=max(q2,smoothstep(.86,.98,r+(fi-.5)*.14)*.97);q2*=smoothstep(.02,.3,r+.06);float al=smoothstep(1.,.95,r+(st-.5)*.12);gl_FragColor=vec4(sea(clamp(q2,0.,1.))*al,al)*a;}`,
+    this.whirls = many(2, () => item(add(new THREE.RingGeometry(0.03, 1, low ? 40 : 72, low ? 6 : 12).rotateX(-Math.PI / 2), mat(`void main(){vec2 q=vP.xz;float r=length(q),th=atan(q.y,q.x);float s=th+3.4*log(r+.06)+t*(2.6+1.2/(r+.25));vec2 c=vec2(cos(s),sin(s));float st=fb(vec3(c*2.2,r*3.+t*.8)),fi=n3(vec3(c*6.,r*9.));float arm=pow(1.-abs(sin(s*3.+(st-.5)*3.)),5.),ln=pow(1.-abs(n3(vec3(c*5.,r*16.-t*2.))*2.-1.),6.);float q2=.04+.44*smoothstep(.04,.95,r)+(st-.5)*.7+(fi-.5)*.24+.14*lit(vE);q2=max(q2,arm*(.5+.45*r)*step(.18,r));q2=max(q2,ln*.8*smoothstep(.15,.5,r));q2=max(q2,smoothstep(.86,.98,r+(fi-.5)*.14)*.97);q2*=smoothstep(.02,.3,r+.06);float al=smoothstep(1.,.95,r+(st-.5)*.12);gl_FragColor=vec4(sea(clamp(q2,0.,1.))*al,al)*a;}`,
       { vs: 'void main(){vUv=uv;vP=position;float r=length(position.xz),th=atan(position.z,position.x);float s=th+3.4*log(r+.06)+t*3.;vec3 q=position;q.y=(.02+.2*smoothstep(.25,.9,r)*smoothstep(1.02,.88,r))*(1.+.8*(n3(vec3(cos(s)*2.,sin(s)*2.,r*4.))-.5));vN=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}' }), 2)));
-    this.sheet = item(add(new THREE.PlaneGeometry(2, 2, low ? 24 : 48, low ? 24 : 48).rotateX(-Math.PI / 2), mat(`void main(){vec2 q=vP.xz;float r=length(q);if(r>1.)discard;vec2 w=q*k;float c=web(vec3(w*.16,t*.5)),c2=web(vec3(w*.36+7.,t*.8)),s=fb(vec3(w*.07,t*.25));float v=.2+.3*s+.5*c+.28*c2+vE.z*.0;v=max(v,smoothstep(.72,.86,s+c*.22)*.9);v=max(v,smoothstep(.9,.99,r+(n3(vec3(q*30.,t))-.5)*.05));float al=.88*smoothstep(1.,.97,r);gl_FragColor=vec4(sea(clamp(v,0.,1.))*al,al)*a;}`,
+    this.sheet = item(add(new THREE.PlaneGeometry(2, 2, low ? 24 : 48, low ? 24 : 48).rotateX(-Math.PI / 2), mat(`void main(){vec2 q=vP.xz;float r=length(q);if(r>1.)discard;vec2 w=q*k;float c=web(vec3(w*.16,t*.5)),c2=web(vec3(w*.36+7.,t*.8)),s=fb(vec3(w*.07,t*.25));float s2=n3(vec3(w*.028+3.,t*.12));float v=.08+.22*s+.22*s2+.14*lit(vE)+.36*c*c2*3.+.16*c;float lace=web(vec3(w*.11+s*1.4,t*.22+4.));v=max(v,lace*smoothstep(.45,.75,s2+s*.2)*1.1);v=max(v,smoothstep(.9,.99,r+(n3(vec3(q*30.,t))-.5)*.05));vec3 o=sea(clamp(v,0.,1.));o=mix(o,vec3(.75,1.,1.),smoothstep(.8,.93,n3(vec3(w*1.7,t*1.9)))*smoothstep(.45,.7,s)*.8);float al=(.8+.12*s)*smoothstep(1.,.97,r);gl_FragColor=vec4(o*al,al)*a;}`,
       { vs: 'void main(){vUv=uv;vP=position;vec3 q=position;vec2 w=position.xz*k;q.y+=(n3(vec3(w*.1,t*.9))-.5)*1.5+(n3(vec3(w*.28,t*1.6))-.5)*.5;vN=normal;vec4 p=modelViewMatrix*vec4(q,1.);vE=p.xyz;gl_Position=projectionMatrix*p;}' }), 1));
+
+    // ---- mist: soft spray hanging in the air after something big ----
+    this.mists = many(low ? 8 : 20, () => item(add(quad, mat(`void main(){vec2 q=vUv*2.-1.;float r=length(q);if(r>1.)discard;float n=fb(vec3(q*1.5+vec2(0.,-t*.3),sd+t*.25));float al=smoothstep(1.,.1,r+(n-.5)*1.2)*.62*(1.-u)*smoothstep(0.,.12,u);if(al<.01)discard;vec3 o=mix(vec3(.35,.82,1.),vec3(.95,1.,1.),smoothstep(.35,.7,n));gl_FragColor=vec4(o*al,al)*a;}`), 6)));
 
     // ---- rain, on a drum round the camera ----
     this.wet = item(add(new THREE.CylinderGeometry(16, 16, 44, 24, 1, true), mat(`void main(){float al=0.;for(int i=0;i<${low ? 2 : 3};i++){float f=float(i);vec2 q=vec2(vUv.x*(70.+50.*f),vUv.y*(2.2+f)+t*(3.4+f*.9)+f*3.);float h=h3(vec3(floor(q.x),f,1.));q.y+=h*9.;float l=step(.45,h3(vec3(floor(q),f+2.)))*smoothstep(.06+.03*f,.0,abs(fract(q.x)-.5))*smoothstep(0.,.5,fract(q.y))*step(fract(q.y),.62);al=max(al,l*(.55-.12*f));}al*=a*smoothstep(0.,.2,vUv.y)*smoothstep(1.,.8,vUv.y);gl_FragColor=vec4(vec3(.72,.95,1.)*al,al);}`), 8));
@@ -99,6 +106,8 @@ export class WaterFX {
   splat(p, s, dur = 0.32, fingers = 11) { return this._on(this._idle(this.splats), p, s, dur, fingers); }
   // rx, ry, rz as in fx-breath arcs. go = which way it flies
   cut(p, r, dur, rx, ry, rz, go = null) { const o = this._on(this._idle(this.cuts), p, r, dur); o.m.rotation.set(rx, ry, rz, 'YXZ'); o.go = go; return o; }
+  // n puffs of spray round p, r across, drifting off along v
+  mist(p, r, dur = 0.8, n = 1, v = null) { for (let i = 0; i < (this.low ? Math.ceil(n / 2) : n); i++) { const o = this._on(this._idle(this.mists), p, r * rnd(0.7, 1.2), dur * rnd(0.8, 1.3)); if (n > 1) o.m.position.add(this.X.set(rnd(-0.8, 0.8) * r, rnd(-0.1, 0.6) * r, rnd(-0.8, 0.8) * r)); o.vx = (v ? v.x : 0) + rnd(-2, 2); o.vy = (v ? v.y : 0) + rnd(1, 5); o.vz = (v ? v.z : 0) + rnd(-2, 2); } }
   pool(p, r, dur = 2) { const o = this._on(this._idle(this.pools), p, r, dur, Math.max(3, r * 0.55)); o.m.position.y = this._g(p) + 0.12; return o; }
   whirl(i, p, r, al = 1) { const o = this.whirls[i]; this._held(o, al, 0); o.m.position.copy(p); o.m.scale.set(r, r, r); }
   flood(p, r, al = 1) { const o = this.sheet; this._held(o, al, r); o.m.position.copy(p); o.m.scale.set(r, 1, r); }
@@ -113,7 +122,7 @@ export class WaterFX {
     }
     this.dm.instanceColor.needsUpdate = true; this.dOn = true;
   }
-  stop() { for (const o of this.orbs) this.drop(o, 0.1); for (const l of [this.geysers, this.crowns, this.splats, this.cuts, this.pools]) for (const o of l) o.t = Math.min(o.t, 0.12); }
+  stop() { for (const o of this.orbs) this.drop(o, 0.1); for (const l of [this.geysers, this.crowns, this.splats, this.cuts, this.pools, this.mists]) for (const o of l) o.t = Math.min(o.t, 0.12); }
 
   update(dt, cam) {
     this.t += dt; const T = this.t;
@@ -128,6 +137,7 @@ export class WaterFX {
     for (const o of this.geysers) run(o, (u, U) => { const k = out(c01(u * 4)); o.m.scale.set(o.s * (0.5 + 0.5 * k), o.h * k, o.s * (0.5 + 0.5 * k)); if (U.k.value > 0.5) { o.m.position.y = this._g(o.p) + o.h * (1 - k) - 0.1; } U.u.value = c01((u - 0.35) / 0.65); U.a.value = 1; });
     for (const o of this.crowns) run(o, (u, U) => { const r = o.s * (0.45 + 0.55 * out(u)); o.m.scale.set(r, Math.max(0.01, o.h * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.8), r); U.u.value = c01((u - 0.3) / 0.7); U.a.value = 1; });
     for (const o of this.splats) run(o, (u, U) => { o.m.quaternion.copy(cam.quaternion); o.m.scale.setScalar(o.s); U.a.value = 1; });
+    for (const o of this.mists) run(o, (u, U) => { const k = Math.exp(-u * 2.5) * dt; o.m.position.x += o.vx * k; o.m.position.y += o.vy * k; o.m.position.z += o.vz * k; o.m.quaternion.copy(cam.quaternion); o.m.scale.setScalar(o.s * (0.55 + 0.75 * out(u))); U.a.value = 1; });
     for (const o of this.cuts) run(o, (u, U) => { if (o.go) o.m.position.addScaledVector(o.go, dt); o.m.scale.setScalar(o.s * (0.85 + 0.3 * u)); U.a.value = 1; });
     for (const o of this.pools) run(o, (u, U) => { o.m.scale.setScalar(Math.max(0.01, o.s * out(c01((o.d - o.t) / 0.35)))); U.u.value = c01((u - 0.6) / 0.4); U.a.value = 1; });
     if (this.dOn) {

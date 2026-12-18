@@ -3,7 +3,7 @@
 // drops floating about him. When he's awakened the crest and fins grow, two wings of water open on his back and
 // everything runs faster. (The skin itself is in addAura in dragon-slayer.mjs.)
 import * as THREE from '/vendor/three/three.module.min.js';
-import { E, C, R, both, sculpt, waterMat } from './sea-spirit.mjs?v=1';
+import { E, C, R, both, sculpt, waterMat } from './sea-spirit.mjs?v=4';
 
 // every fighter that gets built can turn into him, so the shapes are only made once
 let shapes = null;

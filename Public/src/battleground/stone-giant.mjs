@@ -5,7 +5,7 @@
 //   arm(i, from, to, size, o)             just a fist or an open hand on a forearm, pointing from one place to another
 //   only: 'head' in the pose              just its head
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Shape, both, dice, rockMat, STONE, WOOD, LEAF, GLOW, DARK } from './stone-shapes.mjs?v=1';
+import { Shape, both, dice, rockMat, STONE, WOOD, LEAF, GLOW, DARK } from './stone-shapes.mjs?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const tree = (S, seed, x, y, z, h, lx = 0, lz = 0) => { const R = dice(seed); S.limb([[x, y, z], [x + lx * h * 0.3, y + h * 0.4, z + lz * h * 0.3], [x + lx * h * 0.8, y + h * 0.75, z + lz * h * 0.8]], [h * 0.085, h * 0.06, h * 0.03], WOOD, 6); const cx = x + lx * h * 0.8, cz = z + lz * h * 0.8; S.bush(seed, [cx, y + h * 0.86, cz], [h * 0.32, h * 0.25, h * 0.32], 14); for (let i = 0; i < 3; i++) { const w = i * 2.1 + R(0, 1); S.bush(seed + i + 1, [cx + Math.cos(w) * h * 0.26, y + h * R(0.62, 0.8), cz + Math.sin(w) * h * 0.26], [h * 0.2, h * 0.16, h * 0.2], 12); } };

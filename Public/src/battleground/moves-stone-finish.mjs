@@ -4,7 +4,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked, limp } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP, punch, fistSky, load, curl, sink } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, around, hand, handL } from './rift-kit.mjs?v=3';
-import { LEAFY, PALE, WHITE, STONE_FIN_DMG, home, frames, smack, crash, burst, gather, cut, line, lower, face, floorAt, stomp, earth, heave, hurl, clap, yank, sweep, stuck, spread } from './stone-kit.mjs?v=1';
+import { LEAFY, PALE, WHITE, STONE_FIN_DMG, home, frames, smack, crash, burst, gather, cut, line, lower, face, floorAt, stomp, earth, heave, hurl, clap, yank, sweep, stuck, spread } from './stone-kit.mjs?v=4';
 
 export function stepStoneFinish(m, a, dt, ctx, once) { const v = (m.v || 120) - 120; return (v === 4 || v === 12 ? finSpire : v === 6 ? finBury : v === 7 ? finClap : v === 8 ? finTree : v === 9 ? finSlide : v === 10 ? finMaw : finBarrage)(m, a, dt, ctx, once); }
 const DN = V(0, -1, 0);

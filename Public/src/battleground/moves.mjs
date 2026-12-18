@@ -14,8 +14,8 @@ import { stepGarokuFinish } from './moves-garoku-finish.mjs?v=5';
 import { GALE_MOVES, GALE_AWAKE, GALE_STEP, stepGaleFinish } from './moves-gale.mjs?v=30';
 import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-ember.mjs?v=29';
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=14';
-import { WATER_MOVES, WATER_AWAKE, WATER_STEP, stepWaterFinish } from './moves-water.mjs?v=1';
-import { STONE_MOVES, STONE_AWAKE, STONE_STEP, stepStoneFinish } from './moves-stone.mjs?v=1';
+import { WATER_MOVES, WATER_AWAKE, WATER_STEP, stepWaterFinish } from './moves-water.mjs?v=5';
+import { STONE_MOVES, STONE_AWAKE, STONE_STEP, stepStoneFinish } from './moves-stone.mjs?v=4';
 import { HOOK_MOVES, HOOK_AWAKE, HOOK_STEP, stepHookFinish } from './moves-hook.mjs?v=2';
 export { DOWN, FIN_DMG };
 

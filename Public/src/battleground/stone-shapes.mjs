@@ -2,7 +2,7 @@
 // draws all of them. Used by fx-stone.mjs (effects), stone-giant.mjs (the Old Grove) and stone-body.mjs (what Wildstone wears).
 // A rock here is a real cut stone: a handful of flat planes, and whatever is left inside all of them.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { WATER } from './fx-water.mjs?v=1';
+import { WATER } from './fx-water.mjs?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 export const STONE = 0, WOOD = 1, LEAF = 2, GLOW = 3, PETAL = 4, DARK = 5;

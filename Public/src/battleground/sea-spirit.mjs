@@ -5,7 +5,7 @@
 //   arm(i, from, to, size, o)             just a fist or a claw on a forearm, pointing from one place to another
 //   only: 'head' in the pose              just its head, for biting
 import * as THREE from '/vendor/three/three.module.min.js';
-import { WATER } from './fx-water.mjs?v=1';
+import { WATER } from './fx-water.mjs?v=4';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
 

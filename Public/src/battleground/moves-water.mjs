@@ -6,9 +6,9 @@
 import { c01, ease, out, lerp, seg, V, TAU, hold, fling, finish, rocked } from './move-util.mjs?v=3';
 import { blend, REST, rnd, UP, punch, palm, fistSky, sink, round } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, hand, handL, can, near, inLine, spot, away, grab, caught } from './rift-kit.mjs?v=3';
-import { DEEP, SEA, AQUA, FOAM, SW, smack, crash, melt, gather, cut, dropAll, draw, lift, hammer, drift } from './water-kit.mjs?v=1';
-import { stepWaterFinish } from './moves-water-finish.mjs?v=1';
-import { WATER_AWAKE_STEP } from './moves-water-awake.mjs?v=1';
+import { DEEP, SEA, AQUA, FOAM, SW, smack, crash, melt, gather, cut, dropAll, draw, lift, hammer, drift } from './water-kit.mjs?v=4';
+import { stepWaterFinish } from './moves-water-finish.mjs?v=4';
+import { WATER_AWAKE_STEP } from './moves-water-awake.mjs?v=5';
 
 export { stepWaterFinish };
 export const WATER_MOVES = [

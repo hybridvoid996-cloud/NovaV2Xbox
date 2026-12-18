@@ -4,7 +4,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked, limp } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP, punch, palm, fistSky, load, sink, round, curl } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, around, hand } from './rift-kit.mjs?v=3';
-import { SEA, AQUA, FOAM, WHITE, SW, UNDER, WATER_FIN_DMG, home, frames, smack, crash, melt, gather, cut, ring, draw, lift, hammer, surf, swim, drift } from './water-kit.mjs?v=1';
+import { SEA, AQUA, FOAM, WHITE, SW, UNDER, WATER_FIN_DMG, home, frames, smack, crash, melt, gather, cut, ring, draw, lift, hammer, surf, swim, drift } from './water-kit.mjs?v=4';
 
 export function stepWaterFinish(m, a, dt, ctx, once) { const v = (m.v || 100) - 100; return (v === 4 || v === 12 ? finSky : v === 6 ? finAnvil : v === 7 ? finTide : v === 8 ? finFalls : v === 9 ? finBead : v === 10 ? finDrown : finDrops)(m, a, dt, ctx, once); }
 const DN = V(0, -1, 0);

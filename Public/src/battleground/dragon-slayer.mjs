@@ -10,8 +10,8 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { STYLES } from './anims.mjs?v=17';
 import { byId } from './items.mjs?v=1';
-import { waterOutfit } from './water-body.mjs?v=3';
-import { stoneOutfit } from './stone-body.mjs?v=1';
+import { waterOutfit } from './water-body.mjs?v=6';
+import { stoneOutfit } from './stone-body.mjs?v=4';
 import { hookOutfit } from './hook-body.mjs?v=1';
 import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=7';
 

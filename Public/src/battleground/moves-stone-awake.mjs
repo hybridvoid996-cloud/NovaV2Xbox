@@ -4,7 +4,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP, punch, fistSky } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, around, near, spot, away, grab, caught } from './rift-kit.mjs?v=3';
-import { LEAFY, PALE, MOSS, home, frames, smack, crash, burst, gather, ring, lower, face, floorAt, stomp, earth, heave, hurl, clap, yank, stuck } from './stone-kit.mjs?v=1';
+import { LEAFY, PALE, MOSS, home, frames, smack, crash, burst, gather, ring, lower, face, floorAt, stomp, earth, heave, hurl, clap, yank, stuck } from './stone-kit.mjs?v=4';
 
 const DN = V(0, -1, 0);
 // everyone it has hold of gets hit and thrown

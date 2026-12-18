@@ -2,7 +2,7 @@
 // impact frames. Used by moves-stone.mjs (normal moves), moves-stone-finish.mjs and moves-stone-awake.mjs.
 import { V, TAU, finish, lerp } from './move-util.mjs?v=3';
 import { rnd } from './garoku-kit.mjs?v=1';
-import { GREY, MOSS, LEAFY, PALE } from './fx-stone.mjs?v=1';
+import { GREY, MOSS, LEAFY, PALE } from './fx-stone.mjs?v=4';
 
 export { GREY, MOSS, LEAFY, PALE };
 export const WHITE = 0xffffff, SS = [0x1d3a12, 0x6fe03a, 0xffffff], FRAME = 20, STONE_FIN_DMG = 26;

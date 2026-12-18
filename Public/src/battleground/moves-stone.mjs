@@ -8,9 +8,9 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { c01, ease, out, lerp, seg, V, TAU, fling, finish, rocked } from './move-util.mjs?v=3';
 import { blend, REST, rnd, UP } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, hand, handL, can, near, inLine, spot, away, grab, caught } from './rift-kit.mjs?v=3';
-import { LEAFY, PALE, MOSS, smack, crash, burst, gather, cut, line, dropAll, floorAt, stomp, earth, heave, hurl, sweep, yank, clap, stuck } from './stone-kit.mjs?v=1';
-import { stepStoneFinish } from './moves-stone-finish.mjs?v=1';
-import { STONE_AWAKE_STEP } from './moves-stone-awake.mjs?v=1';
+import { LEAFY, PALE, MOSS, smack, crash, burst, gather, cut, line, dropAll, floorAt, stomp, earth, heave, hurl, sweep, yank, clap, stuck } from './stone-kit.mjs?v=4';
+import { stepStoneFinish } from './moves-stone-finish.mjs?v=4';
+import { STONE_AWAKE_STEP } from './moves-stone-awake.mjs?v=4';
 
 export { stepStoneFinish };
 export const STONE_MOVES = [

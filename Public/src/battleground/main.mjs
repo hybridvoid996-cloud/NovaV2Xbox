@@ -8,17 +8,17 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=57';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=151';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=60';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=155';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
 import { dropRift } from './rift-kit.mjs?v=3';
 import { RiftFX } from './fx-rift.mjs?v=3';
-import { WaterFX } from './fx-water.mjs?v=1';
-import { SeaSpirit } from './sea-spirit.mjs?v=1';
-import { StoneFX } from './fx-stone.mjs?v=1';
-import { OldGrove } from './stone-giant.mjs?v=1';
+import { WaterFX } from './fx-water.mjs?v=4';
+import { SeaSpirit } from './sea-spirit.mjs?v=4';
+import { StoneFX } from './fx-stone.mjs?v=4';
+import { OldGrove } from './stone-giant.mjs?v=4';
 import { HookFX } from './fx-hook.mjs?v=1';
 import { RiftOrb, ORB } from './rift-orb.mjs?v=5';
 import { InkFX } from './fx-ink.mjs?v=1';
@@ -37,15 +37,15 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=14';
-import { createUI } from './ui.mjs?v=154';
+import { createUI } from './ui.mjs?v=158';
 import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=155';
+import { Online } from './online.mjs?v=159';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=31';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=34';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -170,7 +170,8 @@ document.addEventListener('pointerlockchange', () => {
 let lock = null;                  // { d, t, hard, cam, far, away }
 const LOCK = { time: 5, range: 55, near: 28 };
 let freeT = 0;                    // just let go with C: hits don't grab the camera again for a moment
-const camOn = () => !!lock && (lock.hard || (lock.cam && set.hitCam));
+const STEERED = new Set(['tidalwave', 'abyss']), steering = () => !!me && !!me.move && STEERED.has(me.move.kind);      // moves you aim with the mouse: the camera lock lets you
+const camOn = () => !!lock && !steering() && (lock.hard || (lock.cam && set.hitCam));
 function landedOn(d) { if (!set.hitCam || freeT > 0 || d === me || d.ko > 0) return; if (!lock || lock.d.ko) lockOn(d); if (lock && lock.d === d) { lock.cam = true; lock.t = LOCK.time; lock.away = 0; } }
 // a target picked with C is only let go of with C (or when they're out or far away), never because somebody else got hit
 function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard), cam: !!(lock && lock.d === d && lock.cam), far: 0, away: 0 }; }
@@ -193,7 +194,7 @@ function stepLock(dt) {
     lock.away = run ? lock.away + dt : 0; if (lock.away > 0.8) { lock = null; return; }
   }
   // swing the camera around behind you, a little over one shoulder so you don't hide them
-  if (r > (on ? 1.2 : 2.2) && !soft && (on || (camHands <= 0 && !dragging && !cine && !shiftLock && fighting()))) {
+  if (r > (on ? 1.2 : 2.2) && !soft && (on || (camHands <= 0 && !dragging && !cine && !shiftLock && !steering() && fighting()))) {
     const turn = wrap(Math.atan2(dx, dz) + (shiftLock ? 0.1 : 0.24) - camYaw) * (1 - Math.exp(-dt * (on ? Math.min(13, 2 + r * 1.3) : 2.2))), most = 7 * dt; camYaw += Math.max(-most, Math.min(most, turn));      // never whips round
   }
 }
@@ -835,6 +836,10 @@ const moveCtx = {
   // Riftbound's sky. Call it every frame: it goes back by itself. v = how much of it, pull = how hard it winds up
   sky: (v, pull = 0) => { const n = performance.now(); if (n - skyAt > 12 || v >= skyT) { skyT = v; skyP = pull; } skyAt = n; },
   get fx() { return fx; }, get mfx() { return mfx; }, get awk() { return awk; }, get ink() { return ink; }, get gfx() { return gfx; }, giver: T => giverFor(T), galaxy: () => goGalaxy(me), near: (p, r) => map.near(p, r), nudge: (W, r) => { if (W) map.rattle(W, r); }, smash: (W, e) => { if (W) map.smash(W.cliff ? 'cliff' : W, e, 60); }, collide: p => map.collide(p), hud: on => document.body.classList.toggle('shot', !on), get H() { return H; }, get others() { return foes(); }, watching: true, say: (n, v, r, p) => say(n, v, r, p),
+  // aiming with the camera: mouse, or A and D. Starts out facing the way the move does
+  aim: (m, dt) => { if (!m.aimed) { m.aimed = true; camYaw = m.yaw + Math.PI; } camYaw += ((keys.has('a') || keys.has('arrowleft') ? 1 : 0) - (keys.has('d') || keys.has('arrowright') ? 1 : 0)) * 1.9 * dt; return camYaw + Math.PI; },
+  // something huge going through here: whatever stands in the way goes down
+  sweep: (pts, r, yaw) => { map.crush(pts, r); for (const p of pts) map.bash(p, yaw, 0.6); },
   steer: () => wish, last: (v, d, dmg) => lastHit(v, d, dmg), find: (r, floor) => findTarget(me, foes(), r, lock && lock.d, floor), camRight: f => f.x * Math.cos(view.yaw) - f.z * Math.sin(view.yaw) > 0,
   // redraw your own picture. Nothing flashes for people who asked for less motion
   grade: (...q) => { if (!calm || q[0] < 3 || q[0] === 13) brt.grade(...q); }, back: (...q) => { if (!calm || q[0] === 1 || q[0] > 3) brt.back(...q); }, get brt() { return brt; },
@@ -864,7 +869,7 @@ const FILMED = new Set(['sun', 'storm', 'jabs', 'maw', 'fin', 'claws', 'breath',
 function ctxFor(r) {
   let m = null; const mine = () => !!m && holding(m).includes(me), film = () => mine() && FILMED.has(m.kind), near = p => { const d = Math.hypot((p || r.pos).x - me.pos.x, (p || r.pos).z - me.pos.z); return Math.max(0, 1 - d / 75); };
   const own = {
-    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: (n, floor) => findTarget(r, online.around(r), n, null, floor), camRight: () => true, steer: null,
+    begin: x => { m = x; }, say: (n, v, rate, p) => say(n, v, rate, p || r.pos), find: (n, floor) => findTarget(r, online.around(r), n, null, floor), camRight: () => true, steer: null, aim: null,
     awake: () => { r.awT = 1; flames(r, true); }, giver: () => null, galaxy: () => { r.f.gal = true; }, shake: v => { shake = Math.max(shake, v * (mine() ? 1 : near() * 0.8)); }, hitstop: v => { if (mine()) hitstop = Math.max(hitstop, v); }, slowmo: (d, k) => { if (mine()) { tsT = d; tsScale = k; } },
     flash: v => { flashV = Math.max(flashV, v * (mine() ? 0.8 : near() * 0.4)); }, impact: () => { if (mine() && !calm) impactT = 0.07; }, art: (...q) => { if (mine()) moveCtx.art(...q); }, paint: (...q) => { if (film()) moveCtx.paint(...q); }, unpaint: () => { if (film()) moveCtx.unpaint(); }, dim: () => {}, cine: v => { if (film()) cine = v; }, hud: on => { if (film()) document.body.classList.toggle('shot', !on); },
     become: () => { setFighter(r.f, 'rift', undefined); r.hp = 100; },
@@ -953,7 +958,7 @@ function stepMood(real) {
     sun.color.set(0xfff3e2).lerp(sunDusk, Z.dusk * 0.8).lerp(sunMoon, Z.night); hemi.color.set(0xc3d2ea).lerp(hemiNight, Z.night); hemi.groundColor.set(0x6c6872).lerp(snowGround, Z.winter * 0.6).lerp(hemiNight, Z.night * 0.7);
     scene.fog.near = fogNear0 * (1 - 0.55 * cast); scene.fog.far = fogFar0 * (1 - 0.5 * cast);
     sun.intensity = 2.7 * (1 - 0.74 * dimV) * (1 - 0.8 * Z.night) * (1 - 0.45 * cast); hemi.intensity = 1.3 * (1 - 0.6 * dimV) * (1 - 0.5 * Z.night) * (1 - 0.12 * cast);
-    scene.fog.color.lerpColors(fogDay, fogMix.copy(fogStorm).lerp(fogSea, seaV).lerp(fogFor, forV), dimV).lerp(fogRift, skyV * 0.75); map.dim = dimV;
+    scene.fog.color.lerpColors(fogDay, fogMix.copy(fogStorm).lerp(fogSea, seaV).lerp(fogFor, forV), dimV).lerp(fogRift, skyV * 0.75); map.dim = dimV; scene.background.copy(scene.fog.color);      // the lowest graphics setting has no sky, only this colour
     fx.big.shade = 1 - 0.8 * dimV;     // smoke goes dark with the sky
   }
   const f = impactT > 0 ? 'grayscale(1) contrast(3.2) brightness(.8)' : '';
@@ -1267,7 +1272,7 @@ function frame() {
   camT.lerp(want, cine ? kc : 1 - Math.exp(-real * camK));
   view.yaw += wrap((cine ? cine.yaw : camYaw) - view.yaw) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
   view.pitch += ((cine ? cine.pitch : camPitch) - view.pitch) * (cine ? kc : 1 - Math.exp(-real * (shiftLock ? 45 : 16)));
-  view.dist += ((cine ? cine.dist : soft ? Math.max(camD, Math.min(camD + 4, soft.dist)) : camD) - view.dist) * kc;
+  view.dist += ((cine ? cine.dist : soft ? Math.max(camD, Math.min(camD + 4, soft.dist)) : steering() ? Math.max(camD, 25) : camD) - view.dist) * kc;
   const fovT = cine && cine.fov ? cine.fov : me.move && me.move.fov ? set.fov + me.move.fov : sprint && Math.hypot(me.vel.x, me.vel.z) > 26 ? set.fov + 9 : me.dashT > 0 ? set.fov + 4 : set.fov;
   if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * kc; camera.updateProjectionMatrix(); }
   // a bad number from a shot would leave the camera stuck nowhere for good: drop back to the player instead

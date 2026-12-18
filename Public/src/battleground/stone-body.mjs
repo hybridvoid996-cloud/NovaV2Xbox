@@ -3,7 +3,7 @@
 // fists cut out of stone, vines wound round him and a skirt of big leaves. When he's awakened the antlers grow, the cracks
 // light up and broken stones turn round him. (The skin itself is in addAura in dragon-slayer.mjs.)
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Shape, both, dice, rockMat, STONE, WOOD, LEAF, GLOW, DARK } from './stone-shapes.mjs?v=1';
+import { Shape, both, dice, rockMat, STONE, WOOD, LEAF, GLOW, DARK } from './stone-shapes.mjs?v=4';
 
 // every fighter that gets built can turn into him, so the shapes are only made once. They're measured in body sizes: 1 = half of whatever they sit on
 let shapes = null;

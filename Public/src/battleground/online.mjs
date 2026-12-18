@@ -3,14 +3,14 @@
 //   - you always decide your own position and health
 //   - whoever swings decides if a punch landed, then the one who got hit takes it (unless they were down, safe or blocking)
 //   - moves play out in full on everyone's screen, and the fighter in them can say "you missed" if they were busy
-import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=151';
+import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=155';
 import { startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=57';
+import { setFighter } from './dragon-slayer.mjs?v=60';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
@@ -171,7 +171,7 @@ export class Online {
     r.hurtT -= dt; r.strT -= dt; r.hpT -= dt; r.downHold = (r.downHold || 0) - dt; if (r.down > 0) r.guard = r.grounded && !r.ko && (r.brace ? !!r.brace.land : r.lie > 0.5) ? 0 : 0.8; else r.guard -= dt;
     if (r.hpT <= 0 && !r.locked) r.hp = n.hp;
     const aw = !!(n.f & F.awake); if (aw !== r.awT > 0 && !r.move) { r.awT = aw ? 1 : 0; g.flames(r, aw); }
-    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || ((m.kind === 'claws' || m.kind === 'breath') && !m.T) || (m.kind === 'grave' && !m.hit)) { const o = this.sample(r); this.lead(r, o, dt); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
+    if (r.move) { const m = r.move; if (m.kind === 'ghost' || m.kind === 'sling' || ((m.kind === 'claws' || m.kind === 'breath') && !m.T) || (m.kind === 'grave' && !m.hit) || m.kind === 'tidalwave' || m.kind === 'abyss') { const o = this.sample(r); this.lead(r, o, dt); m.at = { x: o.x, z: o.z, yaw: o.yaw }; } g.cues(r, m); if ((m.kind === 'slam' ? stepSlam : stepMove)(m, r, dt, r.ctx)) { r.move = null; r.vel.set(0, 0, 0); g.endShot(r, m); this.ease(r); } r.grounded = r.pos.y <= g.map.groundY(r.pos.x, r.pos.z) + 0.01; return; }
     if (r.locked) { r.wasHeld = true; if ((r.lockT += dt) > 26) { r.locked = false; r.override = null; } return; } r.lockT = 0;
     if (r.tumble && !(r.sim > 0)) { r.sim = 2.6; r.simT = 0; r.wasHeld = false; }          // thrown by someone here: fly right away, their game catches up
     if (r.sim > 0) {

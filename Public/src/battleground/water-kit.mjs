@@ -2,7 +2,7 @@
 // frames. Used by moves-water.mjs (normal moves), moves-water-finish.mjs and moves-water-awake.mjs.
 import { V, TAU, finish } from './move-util.mjs?v=3';
 import { rnd, UP } from './garoku-kit.mjs?v=1';
-import { DEEP, SEA, AQUA, FOAM } from './fx-water.mjs?v=1';
+import { DEEP, SEA, AQUA, FOAM } from './fx-water.mjs?v=4';
 
 export { DEEP, SEA, AQUA, FOAM };
 export const WHITE = 0xffffff, SW = [0x0a3ad0, 0x1ec8ff, 0xffffff], TW = -2, FRAME = 18, UNDER = 19, WATER_FIN_DMG = 26;
@@ -20,6 +20,13 @@ export function frames(ctx, m, name, t0, at, list, iv = 0.07) {
   if (i < list.length) { if (m[k] !== i) { m[k] = i; ctx.grade(FRAME, 1, 60, { snap: true, p: list[i], w: at, seed: Math.random() * 40 }); ctx.hitstop(0.035); } return true; }
   if (m[k] !== 'end') { m[k] = 'end'; ctx.grade(FRAME, 0, 60, { snap: true }); } return false;
 }
+
+// a jolt the moment something connects: a dark drawing, a light one, and the screen jumps. Safe to call as often as you
+// like: never closer together than gap, so it can't turn into a strobe. Call jolts(ctx, m) every frame to play them
+export const jolt = (ctx, m, p, k = 1, list = [1, 0], gap = 0.85) => { ctx.shake(0.7 * k); if (m.t - (m.jt === undefined ? -9 : m.jt) < gap) return; m.jt = m.t; m.jn = (m.jn || 0) + 1; m.jp = p.clone(); m.jl = list; };
+export const jolts = (ctx, m) => { if (m.jn) frames(ctx, m, 'j' + m.jn, m.jt, m.jp, m.jl); };
+// turn from one way to another, no faster than max
+export const veer = (a, b, max) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-max, Math.min(max, d)); };
 
 // ---------- water hitting things ----------
 // one blow landing. k = how hard (1 = a jab, 3 = a finisher)
