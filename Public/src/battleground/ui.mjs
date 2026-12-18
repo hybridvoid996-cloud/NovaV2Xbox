@@ -1,9 +1,10 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, stats, gifts and the player list. Shop, battle pass and locker are in store.mjs.
-import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=3';
-import { createStore, needs as need } from './store.mjs?v=9';
-import { DEFAULTS } from './save.mjs?v=16';
-import { Thumbs } from './thumbs.mjs?v=18';
-import { FIGHTERS } from './dragon-slayer.mjs?v=62';
+import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=4';
+import { createStore, needs as need } from './store.mjs?v=10';
+import { DEFAULTS } from './save.mjs?v=17';
+import { createOwnerMenu, glyph } from './owner-menu.mjs?v=2';
+import { Thumbs } from './thumbs.mjs?v=19';
+import { FIGHTERS } from './dragon-slayer.mjs?v=63';
 import { KITS } from './moves.mjs?v=160';
 
 // names typed by players only ever go in as plain text, never as HTML
@@ -90,7 +91,8 @@ const SETTINGS = [
   ]],
   ['Updates', 'What changed lately', 'log'],
 ];
-const LOG = [['Six new emotes', 'Hold This L drops a giant L over somebody you knocked out. Ribbon Rush, Hot Feet, Bass Drop, Glitched Out and Pocket Change all have their own music and big effects. They are in the Shop under Emotes.'],
+const LOG = [['Owner menu', 'Nova\'s owner has everything unlocked, a crown plate over their head and a menu to hand out coins and items, drop things out of the sky and mess with people. Nobody can fake it, every command is signed by Nova.'],
+  ['Six new emotes', 'Hold This L drops a giant L over somebody you knocked out. Ribbon Rush, Hot Feet, Bass Drop, Glitched Out and Pocket Change all have their own music and big effects. They are in the Shop under Emotes.'],
   ['Shop, battle pass and loads of cosmetics', 'Battle Coins are here. You get them from KOs, challenges, the battle pass and once a day for free, and you spend them in the new Shop. Everything in there can be tried on before you buy it, and five things are cheaper every day. The battle pass now goes to level 1010 and it is free for everyone. There are over 200 things to unlock: 65 emotes with their own music, props and effects, hats, masks, wings, pets that follow you, trails, KO effects, auras that change colour and titles.'],
   ['Emote finishers', 'Knock somebody out, walk up to them and press X. Drop a piano on them, send them up on a rocket, get them beamed up, hit them for a hole in one or dance them out. Everyone on the server sees it. Pick yours in the Locker.'],
   ['New fighter: Rusty Hook', 'An old fisherman with a beard, a sou\'wester hat and a big rusty fishing hook on a chain for a right hand, free for everyone. Cast Off hooks someone and yanks them in for an uppercut, Reel Spin swings the hook round him and drags everyone with it, Anchor Drop brings a ship\'s anchor down on them, and Big Catch lands them like a fish, over his head and down twice. Fill his bar and press G: a storm rolls in, the floor turns to sea, and he hauls the Old Anchor up out of the deep. Awakened he gets Chain Storm, Anchor Fall, Maelhook and Last Haul. He has three finishers of his own too.'],
@@ -118,12 +120,14 @@ export function createUI({ save, renderer, parts, hooks }) {
   for (const [id, label] of [['fighters', 'Fighters'], ['controls', 'Controls'], ['settings', 'Settings'], ['emotes', 'Emotes (B)'], ['shop', 'Shop (V)'], ['season', 'Battle pass'], ['wear', 'Locker'], ['stats', 'Character stats'], ['gifts', 'Gifts']]) {
     const b = btn('tb', label, () => toggle(id), icon(id)); b.title = label; b.setAttribute('aria-expanded', 'false'); buttons[id] = b; tray.append(b);
   }
+  { const b = btn('tb own', 'Owner menu (O)', () => toggle('owner'), glyph('crown')); b.title = 'Owner menu (O)'; b.setAttribute('aria-expanded', 'false'); b.hidden = true; buttons.owner = b; tray.append(b); }
   const dot = el('i', 'dot'); dot.hidden = true; buttons.gifts.append(dot);
   const fold = btn('tb fold', 'Hide menu buttons', () => { const off = bar.classList.toggle('folded'); fold.setAttribute('aria-label', off ? 'Show menu buttons' : 'Hide menu buttons'); if (off) close(); }, icon('arrow')); bar.append(fold);
   const layer = el('div', 'layer'), toasts = el('div', 'toasts'), people = el('section', 'people'), fps = el('div', 'fps');
   toasts.setAttribute('role', 'status'); people.setAttribute('aria-label', 'Players');
   const store = createStore({ el, btn, svg, pic, save, hooks, toast: (a, b, c) => toast(a, b, c), show: (id) => show(id), redraw: () => redraw(), close: () => close(), toggle: (id) => toggle(id), chips: () => store.chips(), top: () => { const s = layer.querySelector('.scroll'); if (s) s.scrollTop = 0; } });
   bar.append(...store.chipEls); root.append(bar, layer, people, store.up, toasts, fps);
+  const boss = createOwnerMenu({ el, btn, pic, hooks, toast: (a, b) => toast(a, b), redraw: () => redraw(), close: () => close(), top: () => { const s = layer.querySelector('.scroll'); if (s) s.scrollTop = 0; } });
   const shopDot = el('i', 'dot'); buttons.shop.append(shopDot); const dots = () => { shopDot.hidden = !save.canClaim; }; dots();
 
   function toggle(id) { if (open === id) close(); else show(id); }
@@ -156,7 +160,7 @@ export function createUI({ save, renderer, parts, hooks }) {
       d.append(el('div', 'row soon', icon('lock'), el('span', '', 'More fighters soon'))); return d;
     },
     controls() { const s = el('div', 'scroll'), L = [...CONTROLS]; L.splice(L.findIndex((c) => c[0] === 'G'), 0, ...KITS[save.who][0].map((m, i) => [String(i + 1), m.name + (HOW[m.name] ? ' (' + HOW[m.name] + ')' : '')])); for (const [k, t] of L) s.append(el('div', 'row keys', el('kbd', '', k), el('span', '', t))); return el('div', 'drop wide', s); },
-    settings: settingsView, emotes: wheelView, shop: store.shop, wear: store.locker, season: store.pass, stats: statsView, gifts: giftView,
+    settings: settingsView, emotes: wheelView, shop: store.shop, wear: store.locker, season: store.pass, stats: statsView, gifts: giftView, owner: () => boss.view(),
   };
 
   // in the game Settings drops down under its button; from the main menu it opens as a card in the middle
@@ -366,6 +370,7 @@ export function createUI({ save, renderer, parts, hooks }) {
 
   // ---------- player list and messages ----------
   function drawPeople() {
+    if (open === 'owner') boss.people(); buttons.owner.hidden = !hooks.admin();
     people.hidden = !S.players; if (people.hidden) return;
     people.replaceChildren(el('header', '', btn('px', 'Hide player list', () => setPeople(false), icon('x')), el('span', '', hooks.where ? hooks.where() : 'People'), el('span', '', 'KOs'), el('span', '', 'Total KOs')));
     for (const r of hooks.players().slice(0, 15)) people.append(el('div', 'prow' + (r.me ? ' me' : ''), el('span', '', r.name, r.title ? el('small', LOOKS[r.title] ? 'tl-' + LOOKS[r.title] : '', r.title) : null), el('b', '', num(r.kos)), el('b', '', r.total == null ? '-' : num(r.total))));
@@ -386,6 +391,7 @@ export function createUI({ save, renderer, parts, hooks }) {
     if (document.body.classList.contains('lobby') && !open) return;
     if (e.key.toLowerCase() === 'b') toggle('emotes');
     if (e.key.toLowerCase() === 'v') toggle('shop');
+    if (e.key.toLowerCase() === 'o' && hooks.admin()) toggle('owner');
     if (e.key === 'Tab' && !open) { e.preventDefault(); setPeople(!S.players); }        // with a menu open, Tab moves between its buttons
   });
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (open && document.activeElement.tagName !== 'INPUT') redraw(); }, 120); });

@@ -1,0 +1,92 @@
+/* The owner's menu, the plate over an owner's head, and the message banner. Red and white on near-black */
+#menus .owner{--red:#e8173c;position:absolute;left:12px;top:62px;width:min(760px,calc(100vw - 24px));height:min(560px,calc(100vh - 150px));display:flex;flex-direction:column;background:#100e14;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#menus .ohead{display:flex;align-items:center;gap:12px;height:52px;padding:0 0 0 18px;background:var(--red);flex:none}
+#menus .ohead>svg{width:30px;height:30px}
+#menus .ohead h2{font-size:27px;font-style:italic;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.28);letter-spacing:0}
+#menus .ohead span{flex:1;font-weight:700;color:#ffd7dd}
+#menus .ox{align-self:stretch;padding:0 20px;background:#b80e2d;font-weight:800}
+#menus .ox:hover{background:#8d0a22}
+#menus .otabs{display:flex;flex:none;background:#1b1821;overflow-x:auto;scrollbar-width:none}
+#menus .otab{flex:1;padding:11px 12px;font-weight:800;text-align:center;white-space:nowrap;color:#b9b4c4}
+#menus .otab:hover{color:#fff;background:#26222e}
+#menus .otab.on{color:#fff;background:#100e14;box-shadow:inset 0 3px 0 var(--red)}
+.omain{flex:1;min-height:0;display:grid;grid-template-columns:186px 1fr}
+.owho{display:flex;flex-direction:column;gap:3px;padding:10px 8px;background:#17141c;overflow:auto;scrollbar-width:thin;scrollbar-color:#4b4655 transparent}
+#menus .owner h3{margin:0 0 7px;font-size:13px;color:#a49fb0}
+.owho h3{padding-left:6px}
+#menus .oper{display:flex;align-items:center;gap:9px;flex:none;min-height:40px;padding:3px 10px 3px 6px;font-weight:700}
+#menus .oper span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menus .oper img{width:32px;height:32px;object-fit:contain}
+.oall{display:grid;place-items:center;width:32px;height:26px;flex:none;background:#39343f;font-weight:900;font-size:13px;transform:skewX(-10deg)}
+#menus .oper:hover{background:#2a2631}
+#menus .oper.on{background:#fff;color:#16121c}
+#menus .oper.on .oall{background:var(--red);color:#fff}
+.omain.wide{grid-template-columns:1fr}
+.wide .ogrid:not(.one){grid-template-columns:repeat(auto-fill,minmax(212px,1fr))}
+.owho[hidden]{display:none}
+.obody{display:flex;flex-direction:column;gap:14px;padding:12px 14px 16px;min-width:0}
+.og{min-width:0}
+.oduo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ochips{display:flex;flex-wrap:wrap;gap:5px}
+#menus .ochip{padding:8px 12px;background:#2a2631;font-weight:800;font-variant-numeric:tabular-nums}
+#menus .ochip:hover,#menus .okind:hover{background:#423c4d}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px}
+.ogrid.one{grid-template-columns:1fr}
+#menus .otile{display:flex;align-items:center;gap:11px;min-height:52px;padding:0 12px 0 0;background:#211e28;overflow:hidden}
+.oi{display:grid;place-items:center;align-self:stretch;width:48px;flex:none;background:#39343f;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.oi svg{width:23px;height:23px;margin-right:5px}
+.ot{flex:1;min-width:0}
+.ot b{display:block;font-weight:800;line-height:1.15}
+.ot small{display:block;color:#a49fb0;font-size:12px}
+#menus .otile:hover{background:#302b39}
+#menus .otile:hover .oi,#menus .otile.hard .oi{background:var(--red)}
+#menus .otile em{font-style:normal;font-weight:800;color:#a49fb0}
+#menus .otile.on{background:#fff;color:#16121c}
+#menus .otile.on .oi{background:var(--red);color:#fff}
+#menus .otile.on :is(small,em){color:#5c5666}
+#menus .owner .wait{opacity:.55}
+#menus .owner .did{background:var(--red);color:#fff}
+.obar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.okinds{display:flex;flex-wrap:wrap;gap:4px}
+#menus .okind{padding:6px 10px;background:#2a2631;font-weight:700;font-size:13px}
+#menus .okind.on{background:#fff;color:#16121c}
+#menus .osearch{flex:1;min-width:170px;width:100%;box-sizing:border-box;height:34px;padding:0 12px;border:0;border-radius:0;background:#2a2631;color:#fff;font:600 14px/1 "Nova Inter",system-ui,sans-serif;user-select:text}
+#menus .osearch::placeholder{color:#a49fb0}
+.oitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:5px}
+#menus .oitem{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:98px;padding:4px 4px 7px;background:#211e28;text-align:center;font-size:12px;line-height:1.15}
+#menus .oitem:hover{background:#302b39;box-shadow:inset 0 -3px 0 var(--red)}
+.oitem canvas{width:66px;height:66px}
+#menus .oitem .tpic{flex:1;height:auto;font-size:13px;padding:0 2px}
+#menus .oitem .orb{width:34px;height:34px;margin:14px}
+.ohelp,.onone{margin:0;color:#a49fb0}
+.ochips+.ohelp{margin-top:8px}
+.osay{display:flex;align-items:center;justify-content:space-between;margin-top:7px;color:#a49fb0}
+#menus .osend{padding:9px 20px;background:var(--red);font-weight:800}
+#menus .osend:hover{background:#ff3257}
+#menus .tb.own{background:#e8173c}
+#menus .tb.own:hover{background:#ff3257}
+#menus .tb.own[aria-expanded=true]{background:#fff;color:#e8173c}
+#menus .tb.own svg{width:23px;height:23px}
+/* opened from the main menu: in the middle */
+.lobby #menus .owner{left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* over an owner's head */
+.oplate{position:relative;display:inline-flex;align-items:center;gap:7px;padding:5px 15px 5px 11px;color:#fff;isolation:isolate;white-space:nowrap;filter:drop-shadow(0 2px 0 #4d0412) drop-shadow(0 3px 5px rgba(0,0,0,.55))}
+.oplate::before{content:"";position:absolute;inset:0;z-index:-2;background:#e8173c;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.oplate::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%) 0 0/260% 100% no-repeat;animation:oshine 3.6s ease-in-out infinite}
+.oplate svg{width:21px;height:21px;margin:-11px 0 -2px -3px;rotate:-9deg;transform-origin:50% 100%;animation:ocrown 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 0 #4d0412)}
+.oplate b{display:block!important;margin:0!important;font:italic 900 15px/1 "Nova Inter",system-ui,sans-serif!important;color:#fff!important;text-shadow:0 2px 0 #8d0a22!important;text-transform:uppercase}
+.tag .oplate{margin-bottom:5px}
+.htitle.tl-owner{text-shadow:none;z-index:3}
+#menus .tl-owner{color:#ff5d78;text-shadow:0 1px 2px #000}
+@keyframes oshine{0%,45%{background-position:130% 0}100%{background-position:-60% 0}}
+@keyframes ocrown{0%,100%{translate:0 0}50%{translate:0 -3px}}
+
+/* a message from the owner, for everybody */
+#osays{position:fixed;left:50%;top:15vh;z-index:6;max-width:min(860px,92vw);transform:translateX(-50%);display:grid;justify-items:center;gap:7px;pointer-events:none}
+#osays[hidden]{display:none}
+#osays p{margin:0;padding:12px 40px 13px;background:#fff;color:#16121c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);font:italic 900 clamp(20px,3vw,32px)/1.12 "Nova Inter",system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+#osays.on{animation:osay .35s cubic-bezier(.2,.9,.2,1)}
+@keyframes osay{from{opacity:0;transform:translate(-50%,-22px) scaleX(.8)}}
+@media (max-width:640px){.omain{grid-template-columns:1fr;grid-template-rows:auto 1fr}.omain.wide{grid-template-rows:1fr}.owho{flex-direction:row;padding:6px;overflow-x:auto}.owho h3{display:none}.oduo{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.oplate::after,.oplate svg,#osays.on{animation:none}}

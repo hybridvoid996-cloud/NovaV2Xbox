@@ -8,9 +8,9 @@ import { startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=3';
-import { byId } from './items.mjs?v=3';
-import { Wear } from './wear.mjs?v=7';
-import { setFighter } from './dragon-slayer.mjs?v=62';
+import { byId } from './items.mjs?v=4';
+import { Wear } from './wear.mjs?v=8';
+import { setFighter } from './dragon-slayer.mjs?v=63';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
@@ -46,12 +46,12 @@ export class Online {
   join(id, p) {
     if (this.all.has(id) || this.all.size >= MAX + 3) return;
     const r = this.spare.pop() || this.g.makeFighter(); r.id = id; r.buf = []; r.clk = null; r.seen = 0; r.off = this.g.vec(); r.move = null; r.lastMoveEvent = 0; r.locked = false; r.override = null; r.sim = 0; r.hp = 100; r.hpT = 0; r.ko = r.down = r.lie = r.tumble = r.spinX = r.spinZ = r.awT = r.guard = r.strT = r.hurtT = r.dashT = 0;
-    r.attack = null; r.emoteId = null; r.aseq = null; r.ready = false; r.lockT = 0; if (!r.wear) r.wear = new Wear(r.f); if (!r.ctx) r.ctx = this.g.ctxFor(r); r.f.root.visible = false;
+    r.attack = null; r.emoteId = null; r.aseq = null; r.ready = false; r.lockT = 0; r.pass = undefined; this.g.vouch(r); if (!r.wear) r.wear = new Wear(r.f); if (!r.ctx) r.ctx = this.g.ctxFor(r); r.f.root.visible = false;
     this.all.set(id, r); this.info(id, p, true);
     if (this.net) this.g.toast(r.name + ' joined'); this.g.people();
   }
   info(id, p) {
-    const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
+    const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' && !byId[p.t].own ? byId[p.t].name : ''; if (p.w !== r.pass) { r.pass = p.w; this.g.vouch(r, p.w); }      // p.w = signed proof that they're Nova's owner
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
     const who = ['garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); r.auraId = p.a; if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
   }
@@ -99,6 +99,7 @@ export class Online {
   event(r, e) {
     const g = this.g, me = g.me, mine = this.net && this.net.id;
     if (e.k === 'hit') { if (e.to === mine && this.on && this.net.now() - e.at < 3000) g.hurtMe(r, e); else if (e.to !== mine) { const v = this.all.get(e.to); if (v && !v.locked) { v.hurtT = v.hurtMax = 0.35; v.f.flash(); g.spark(v); } } return; }
+    if (e.k === 'own') { this.g.owned(r, e.tk); return; }      // an owner command. Does nothing unless Nova's server signed it
     if (e.k === 'ko') {
       const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r, by); if (by === me) g.gotKo(r,e); else if (by) by.kos++; g.people(); return;
     }

@@ -8,7 +8,7 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=62';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=63';
 import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=160';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
@@ -34,22 +34,26 @@ import { SLAM, findSlamTarget, startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { Trail } from './trail.mjs?v=5';
 import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
-import { buildSeason } from './season.mjs?v=9';
+import { buildSeason } from './season.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=16';
-import { createUI } from './ui.mjs?v=177';
-import { createLobby } from './lobby.mjs?v=5';
+import { Save } from './save.mjs?v=17';
+import { createUI } from './ui.mjs?v=178';
+import { createLobby } from './lobby.mjs?v=6';
 import { POSES } from './emotes.mjs?v=3';
-import { Wear } from './wear.mjs?v=7';
-import { byId } from './items.mjs?v=3';
+import { Wear } from './wear.mjs?v=8';
+import { byId } from './items.mjs?v=4';
 import { Show, Beats } from './fx-show.mjs?v=2';
 import { Stage } from './emote-fx.mjs?v=5';
 import { Finishers } from './emote-fin.mjs?v=5';
-import { Flair, trailOf } from './flair.mjs?v=6';
+import { Flair, trailOf } from './flair.mjs?v=7';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=170';
+import { Online } from './online.mjs?v=171';
+import { OwnerPowers } from './owner.mjs?v=2';
+import { ownerPlate } from './owner-menu.mjs?v=2';
+import { createTrust } from './owner-trust.mjs?v=1';
+import { OWNER_CMDS } from './owner-cmds.mjs?v=1';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=36';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=37';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -309,9 +313,9 @@ let rfx = null, wfx = null, spirit = null, sfxS = null, hfx = null, giant = null
 
 // ---------- emotes ----------
 // An emote poses the whole body until it ends or you do anything else
-function startEmote(id) {
+function startEmote(id, force) {
   const p = POSES[id], e = me;
-  if (!p || !save.has(id) || clash || e.ko || e.down > 0 || e.locked || e.move || e.attack || e.dashT > 0 || !e.grounded) return false;
+  if (!p || !(force || save.has(id)) || clash || e.ko || e.down > 0 || e.locked || e.move || e.attack || e.dashT > 0 || !e.grounded) return false;
   stopEmote(e); const em = e.emote = { id, t: 0, dur: p.dur || 0, pose: null }; em.pose = (P) => p.f(P, em.t); e.override = em.pose;
   e.combo = 0; sprint = false; if (lock && !lock.hard) lock = null; save.add('emotes');
   // KO emotes are for showing off next to someone you just knocked out
@@ -374,13 +378,63 @@ function makeOrb() {
 function dress() {
   wear.set(wearing()); setFighter(me.f, whoNow(), auraNow()); mfx.flameM.material.uniforms.c.value.copy(me.f.auraC); document.body.classList.toggle('garoku', isG(me)); document.body.classList.toggle('gale', isGale(me)); document.body.classList.toggle('ember', isEmber(me)); document.body.classList.toggle('rift', isRift(me)); document.body.classList.toggle('water', isWater(me)); document.body.classList.toggle('stone', isStone(me)); document.body.classList.toggle('rusty', isHook(me));
   if (!plate || plate.who !== whoNow()) { const w = whoNow(); plate = new NamePlate($('plate'), FIGHTERS[w].name, w); plate.who = w; }
-  titleEl.textContent = byId[save.title].name; titleEl.className = 'htitle' + (byId[save.title].look ? ' tl-' + byId[save.title].look : ''); if (ui) ui.drawPeople(); if (online && online.net) online.net.info();
+  if (byId[save.title].own) titleEl.replaceChildren(ownerPlate('Owner')); else titleEl.textContent = byId[save.title].name; titleEl.className = 'htitle' + (byId[save.title].look ? ' tl-' + byId[save.title].look : ''); if (ui) ui.drawPeople(); if (online && online.net) online.net.info();
 }
 // pick somebody else to play. Not in the middle of a fight
 // Riftbound is for Nova's owner only. Nova's server says whether you are (the same check Nova Hoops uses for its owner
 // menu). Anyone else who had him picked goes back to Dragon Slayer
-let admin = false;
-const adminCheck = (async () => { try { const { control } = await import('/src/control-client.js'); const r = await control('hoopsReward', { op: 'status' }); if (r && r.owner) admin = true; } catch { /* not signed in, or Nova is offline */ } return admin; })();
+let admin = false, answered = false;
+// ?owner=1 shows the owner's menu when the game runs on this computer, to try it in Practice. It can't reach anybody else's game
+const HERE_ONLY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('owner') === '1';
+const adminCheck = (async () => { if (HERE_ONLY) return admin = answered = true; try { const { control } = await import('/src/control-client.js'); const r = await control('hoopsReward', { op: 'status' }); answered = !!r; if (r && r.owner) admin = true; } catch (e) { answered = /sign in/i.test(e && e.message); /* not signed in, or Nova is offline */ } return admin; })();
+// the owner has everything in the game, and "Owner" over their head in place of Rookie
+function crowned(ok) {
+  if (ok) { const first = save.owner(true); if (first && save.title === 't_rookie') save.title = 't_owner'; } else if (answered) save.owner(false); if (!save.all && save.title === 't_owner') save.title = 't_rookie';
+  save.soon(); if (ui) { dress(); ui.redraw(); }
+}
+
+// ---------- the owner's commands (owner.mjs does them, owner-menu.mjs is the menu, owner-trust.mjs checks they're real) ----------
+let askNova = async (data) => { const { control } = await import('/src/control-client.js'); return control('battlegroundGift', data); };
+let powers = null, trust = null; const pw = { god: false, ready: false, fast: false, fly: false }, proof = { id: '', tok: '', busy: false, wait: 0 };
+// my own proof for everyone else's screen. Needs a new one each time I join. Wear another title and nobody can tell
+function prove(real) { if (!admin || HERE_ONLY || !online || !online.net || proof.busy || proof.id === online.net.id || (proof.wait -= real) > 0) return; const id = online.net.id; proof.busy = true; askNova({ op: 'ownerPass', from: id }).then(r => { proof.id = id; proof.tok = r.token; if (online.net && online.net.id === id) online.net.info(); }).catch(() => { proof.wait = 20; }).finally(() => { proof.busy = false; }); }
+function plateFor(r, on) { r.owner = on; const t = r.tag, old = t.querySelector('.oplate'); if (on && !old) t.prepend(ownerPlate('Owner')); else if (!on && old) old.remove(); if (ui) ui.drawPeople(); }
+function vouch(r, tok, n = 0) { if (r.owner !== false) plateFor(r, false); if (!tok) return; trust.pass(tok, r.id).then(p => { if (online.all.get(r.id) !== r || r.pass !== tok) return; if (p) plateFor(r, true); else if (n < 3) setTimeout(() => { if (online.all.get(r.id) === r && r.pass === tok && !r.owner) vouch(r, tok, n + 1); }, 9000); }); }
+const ownerTitle = r => r.owner ? 'Nova Owner' : r.title;
+// who = the fighter the command came from
+function obey(c, who) {
+  if (!Object.hasOwn(OWNER_CMDS, c.cmd)) return; if (OWNER_CMDS[c.cmd] === 'world') { powers.run(c, []); return; }
+  const mine = online.net ? online.net.id : 'me', L = c.to === 'all' ? [me, ...dummies].filter(e => e !== who) : c.to === mine ? [me] : [online.all.get(c.to) || dummies[['d0', 'd1'].indexOf(c.to)]].filter(Boolean); if (L.length) powers.run(c, L);
+}
+const alone = () => !online || !online.net || !online.all.size;
+async function command(cmd, to, arg) {
+  if (!admin) throw Error('Only Nova owners can do that.'); if (lobby && lobby.on) throw Error('Press Play or Practice first.');
+  if (alone()) { if (cmd === 'say' && !(arg.text = String(arg.text).replace(/\s+/g, ' ').trim().slice(0, 80))) throw Error('Write a message first.'); obey({ cmd, to, arg, by: online.net ? online.net.name : 'the owner', n: String(Math.random()) }, me); return; }
+  const net = online.net, r = await askNova({ op: 'ownerCmd', cmd, to, arg, from: net.id }); if (online.net !== net) throw Error('You left the server.'); net.send({ k: 'own', tk: r.token });
+  const c = await trust.cmd(r.token, net.id); if (!c) throw Error('Nova did not sign that. Try again.'); obey(c, me);
+}
+const owned = (r, tok) => trust.cmd(tok, r.id).then(c => { if (c && online.all.get(r.id) === r) obey(c, r); });
+// things the commands need from the game. They say false when the fighter is busy, and owner.mjs tries again a moment later
+const free = e => !e.move && !e.locked && !(e.ko > 0) && !(clash && (clash.def === e || clash.att === e)) && !(orb && orb.holding && e === me);
+function hurl(e, up, x = 0, z = 0) { if (!free(e)) return false; if (e === me) { stopEmote(e); trail.stop(); e.combo = 0; e.dashT = 0; } e.attack = null; e.block = false; e.vel.set(x, up, z); e.grounded = false; e.pos.y += 0.1; e.down = 1.3; e.tumble = 1; e.brace = undefined; e.lie = 0; e.spinX = 0; e.hold = 0; return true; }
+function knock(e) { if (!hurl(e, 30)) return false; const run = save.s.streak; e.hp = Math.max(1, e.hp); if (e === me) { e.lastHitBy = null; damage(e, Math.ceil(e.hp), true); save.s.streak = run; } else { e.hp = 0; e.ko = 6; e.shown = false; say('ko', 0.9, 1, e.pos); popup('KO', v3.copy(e.pos).setY(e.pos.y + 6.4), true); } return true; }
+function place(e, x, z, yaw) { if (!free(e)) return false; if (e === me) stopEmote(e); e.attack = null; e.vel.set(0, 0, 0); e.pos.set(x, map.groundY(x, z), z); map.collide(e.pos, 2); e.pos.y = map.groundY(e.pos.x, e.pos.z); e.yaw = yaw; e.down = e.lie = 0; e.tumble = e.spinX = 0; e.brace = undefined; if (e === me) { camYaw = view.yaw = yaw + Math.PI; camT.set(e.pos.x, e.pos.y + 4.2, e.pos.z); lock = null; } return true; }
+function danceFor(e, id) { if (e === me) { stopEmote(e); return startEmote(id, true); } if (!free(e) || e.down > 0) return false; const m = pose(e, id); m.left = 8; return true; }
+function fill(n) { if (me.awT > 0 || waking(me.move)) return; me.aw = Math.min(AWAKEN.max, me.aw + n); if (me.aw >= AWAKEN.max) say('charge', 0.5, 1.4); }
+function kickedBy(by) { if (admin) { ui.toast('Nice try', by + ' tried to kick you'); return; } if (lobby && lobby.on) return; if (me.move || me.locked) { setTimeout(kickedBy, 250, by); return; } if (joined) { joined = false; online.stop(); } powers.clear(); openLobby(); online.text = 'Not joined'; ui.drawPeople(); ui.toast('You were kicked', by + ' sent you back to the menu'); }
+const banner = (() => { const b = document.createElement('div'), p = document.createElement('p'); b.id = 'osays'; b.hidden = true; b.setAttribute('role', 'status'); document.body.append(b); let t = 0; return (text, by) => { p.textContent = text; b.replaceChildren(ownerPlate(by), p); b.hidden = false; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); clearTimeout(t); t = setTimeout(() => { b.hidden = true; }, 5000 + text.length * 45); }; })();
+// the owner's own powers, every frame: before and after the fighter moves
+let flyY = 0; const flying = () => pw.fly && free(me) && !(me.down > 0) && !me.emote;
+function powersBefore() { flyY = me.pos.y; if (pw.god) { me.guard = Math.max(me.guard, 2); if (!(me.ko > 0)) me.hp = 100; } if (pw.ready) { me.stam = STAM.max; for (const c of me.cds) c.fill(0); me.dashCd = Math.min(me.dashCd, 0); if (!(me.awT > 0) && !me.move) me.aw = AWAKEN.max; } }
+function powersAfter(dt) {
+  if (pw.fast && free(me) && !(me.down > 0)) { me.pos.x += me.vel.x * dt * 0.9; me.pos.z += me.vel.z * dt * 0.9; map.collide(me.pos); if (me.grounded) me.pos.y = map.groundY(me.pos.x, me.pos.z); }
+  if (flying()) { const g = map.groundY(me.pos.x, me.pos.z), go = (keys.has(' ') ? 28 : 0) - (keys.has('z') ? 28 : 0); if (go > 0 || flyY > g + 0.3) { me.pos.y = Math.min(g + 70, Math.max(g, flyY + go * dt)); me.vel.y = 0; me.grounded = me.pos.y <= g + 0.01; } }
+}
+function makePowers() {
+  trust = createTrust({ ask: d => askNova(d), now: () => online && online.net ? online.net.now() : Date.now() });
+  powers = new OwnerPowers({ scene, me, show, fx, mfx, awk, beats, low, save, say, hurl, knock, place, fill, banner, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 60) shake = Math.max(shake, v * (1 - r / 60)); }, popup: (t, p) => popup(t, p, false),
+    sky: to => season.force(to), toast: (a, b) => ui.toast(a, b), dance: danceFor, kick: kickedBy, safe: e => e === me && pw.god, calmDown: () => { stopEmote(me); sprint = false; }, fighters: () => [me, ...dummies] });
+}
 function pickFighter(who) {
   if (!FIGHTERS[who] || who === save.who) return false;
   if (FIGHTERS[who].admin && !admin) { ui.toast('Admin only', FIGHTERS[who].name + ' is only for Nova admins'); return false; }
@@ -983,7 +1037,8 @@ function attackR(r, dt) {
 function makeTag(d, name) { const t = document.createElement('div'), b = document.createElement('b'), bar = document.createElement('span'); t.className = 'tag'; b.textContent = name || ''; bar.className = 'hp'; bar.appendChild(document.createElement('i')); t.append(b, bar); t.style.display = 'none'; $('ui').appendChild(t); d.tag = t; d.bar = bar.firstChild; }
 function makeOnline(parts) {
   return new Online({ me, map, dummies, ctxFor, flames, hurtMe, popup: (t, e) => popup(t, v3.copy(e.pos).setY(e.pos.y + 6), false), vec: () => new THREE.Vector3(), clash: () => clash, toast: (a, b) => ui.toast(a, b), people: () => { if (ui) ui.drawPeople(); },
-    info: () => ({ c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: () => { bringDummies(); resetDummies(); }, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
+    vouch, owned,
+    info: () => ({ ...(proof.tok && save.title === 't_owner' && online.net && proof.id === online.net.id ? { w: proof.tok } : {}), c: whoNow(), ...(me.got ? { o: me.got } : {}), k: save.session, n: save.kos, t: save.title, g: save.gear, a: save.aura }), resetBots: () => { bringDummies(); resetDummies(); }, landing: e => e.brace ? e.brace.kind : e.tumble === 1 && e.brace === undefined ? fallKind(e) : 0, fall: (r, k) => startFall(r, k, MOVE.gravity, map.groundY), falling: (r, dt) => stepFall(r, dt, landing, false),
     body: (d, dt) => { if (d.grounded) { const k = Math.exp(-dt * drag(d)); d.vel.x *= k; d.vel.z *= k; } physics(d, dt); stepTumble(d, dt); if (!d.brace) d.lie += ((d.grounded && d.down > 0 ? 1 : 0) - d.lie) * (1 - Math.exp(-dt * 12)); },
     makeFighter() { const f = new Fighter(parts, DRAGON_SLAYER.colors, STYLES.dragon); dressFighter(f); const r = makeEntity(f, 0, 0); r.remote = true; makeTag(r); return r; },
     orbHere: p => !!orb && orb.ok(p), orbTaken: () => { if (orb && orb.ev) { orb.ev.tookAt = orb.ev.tookAt || orb.g.now(); orb.taken(orb.ev.id); } }, orbGot: id => { if (orb) orb.taken(id); }, orbLost: name => { me.got = 0; ui.toast('Too slow', name + ' got the rift orb first'); }, claim: () => orb ? Math.round(orb.p / ORB.hold * 100) : 0,
@@ -1128,7 +1183,7 @@ function stepRag(e, dt) {
 function syncFighter(e, dt) {
   stepRag(e, dt); e.scars.update(dt);
   e.f.root.position.copy(e.pos);
-  e.f.root.position.y += (0.55 - H / 2) * e.lie;
+  e.f.root.position.y += (0.55 - H / 2) * e.lie * e.f.root.scale.y;
   // the body swings round to a new direction instead of popping to it
   e.vyaw = e.vyaw === undefined || e.locked || e.move ? e.yaw : turnTo(e.vyaw, e.yaw, 1 - Math.exp(-dt * 34));
   e.f.root.rotation.y = e.vyaw;
@@ -1210,9 +1265,9 @@ function hud(dt) {
   const canE = me.down > 0 && canClash(me, me.lastHitBy);
   if (promptEl.hidden === canE) promptEl.hidden = !canE;
   // your title floats over your head
-  if (set.names && !clash && !me.ko && ui.open !== 'emotes') { const [x, y, on] = toScreen(v3.copy(me.pos).setY(me.pos.y + (me.lie > 0.5 ? 2 : 6.1))); titleEl.style.display = on ? '' : 'none'; titleEl.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } else titleEl.style.display = 'none';
+  if (set.names && !clash && !me.ko && ui.open !== 'emotes') { const [x, y, on] = toScreen(v3.copy(me.pos).setY(me.pos.y + (me.lie > 0.5 ? 2 : 6.1) * me.f.root.scale.y + (byId[save.title].own ? 0.5 : 0))); titleEl.style.display = on ? '' : 'none'; titleEl.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; } else titleEl.style.display = 'none';
   for (const d of dummies) {
-    const far = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z) > 170, [x, y, on] = toScreen(v3.copy(d.pos).setY(d.pos.y + (d.lie > 0.5 ? 2.4 : 6.3))), show = on && !d.ko && !clash && !far;
+    const far = Math.hypot(d.pos.x - me.pos.x, d.pos.z - me.pos.z) > 170, [x, y, on] = toScreen(v3.copy(d.pos).setY(d.pos.y + (d.lie > 0.5 ? 2.4 : 6.3) * d.f.root.scale.y)), show = on && !d.ko && !clash && !far;
     if (d.tagOn !== show) { d.tagOn = show; d.tag.style.display = show ? '' : 'none'; } if (!show) continue;
     d.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     if (d.hpOn !== d.hp) { d.hpOn = d.hp; d.bar.style.width = d.hp + '%'; d.bar.style.background = hpColor(d.hp); }
@@ -1257,7 +1312,7 @@ function leaveLobby(play) {
   if (stage) { stage = false; season.stage = false; spot(me); } played = true;
   document.body.classList.remove('lobby'); keys.clear(); camYaw = view.yaw; camPitch = 0.3; camD = set.zoom;
   if (play) { joined = true; online.start(); }
-  else { if (joined) { joined = false; online.stop(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
+  else { if (joined) { joined = false; online.stop(); powers.clear(); } online.text = 'Offline'; ui.drawPeople && ui.drawPeople(); ui.toast('Practice', 'Offline with the dummies. Press Esc for the menu'); }
   if (set.autoLock && set.shiftLock && !shiftLock) setShiftLock(true);      // the mouse turns the camera right away (best on laptops with a touchpad). Shift or Esc gives the cursor back
 }
 // the camera slowly circles your fighter, who stands off to the right so the menu has the left side
@@ -1303,6 +1358,7 @@ function roomCam(dt) {
 const here = new Set();
 function stepFlair(dt) {
   here.clear(); here.add(me); stage3.step(me, me.emote && me.emote.id, me.emote ? me.emote.t : 0, dt); flair.step(me, wearing(), auraNow(), dt);
+  for (const d of dummies) if (!d.remote && d.emote) { const m = d.emote; here.add(d); m.t += dt; if ((m.left -= dt) <= 0 || d.ko > 0 || d.down > 0 || d.locked || d.hurtT > 0) { if (d.override === m.pose) d.override = null; d.emote = null; d.f.unspin(); } else stage3.step(d, m.id, m.t, dt); }
   for (const d of dummies) if (d.remote) { here.add(d); const on = d.emote && !d.ko && !(d.lie > 0.5); stage3.step(d, on ? d.emoteId : null, d.emT || 0, dt); flair.step(d, d.wear && d.wear.gear, d.auraId, dt); }
   if (mann && mann.on) here.add(mann); stage3.keep(here); flair.update(dt, here); show.calm = calm; show.update(dt); beats.update();
 }
@@ -1339,7 +1395,7 @@ function frame() {
   if (hitstop > 0) { hitstop -= real; dt = 0; }
   if (dt > 0) {
     CLASH.rest -= dt;
-    keepGoing(() => stepPlayer(dt), me);
+    if (admin) powersBefore(); keepGoing(() => stepPlayer(dt), me); if (admin) powersAfter(dt);
     keepGoing(() => online.swap()); for (const d of [...dummies]) keepGoing(() => { if (d.remote) online.step(d, dt); else stepDummy(d, dt); }, d);
     if (clash && stepClash(clash, dt, moveCtx, { def: clash.def === me ? 0 : 6.5, att: clash.att === me ? 0 : 6.5 })) { save.add('clashes'); if (clash.winner === me) save.add('clashWins'); clash = null; }
     if ((playT += dt) >= 5) { save.add('time', playT); playT = 0; }
@@ -1350,7 +1406,7 @@ function frame() {
   keepGoing(() => syncFighter(me, dt), me);
   for (const d of [...dummies]) keepGoing(() => syncFighter(d, dt), d);
   if (giverE) { const G = giverE; G.live -= dt; G.f.root.visible = G.live > 0; if (G.live > 0) { G.f.root.position.copy(G.pos); G.f.root.rotation.y = G.yaw; G.f.update(dt, { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, override: G.override, emote: false, hurt: 0 }); } }
-  keepGoing(() => stepFlair(dt));
+  keepGoing(() => stepFlair(dt)); keepGoing(() => powers.update(dt)); prove(real);
   fx.update(dt); blood.update(dt); trail.update(dt); trail2.update(dt); trailR.update(dt); trailR2.update(dt); mfx.update(dt); awk.update(dt); brt.update(dt, camera); rfx.update(dt, camera); wfx.update(dt, camera); spirit.update(dt); sfxS.update(dt, camera); giant.update(dt); hfx.update(dt); ink.update(dt, camera); gfx.update(dt, camera); card.update(real, camera);
   map.update(dt, me.pos); season.update(real, camera, renderer);
   clashFx.update(dt, camera);
@@ -1432,11 +1488,16 @@ function tool(name, peek) {
 }
 let lockBack = false;
 const hooks = {
-  setting, tool, look: dress, room: openRoom, preview, turn: v => { if (room) room.a += v; }, show: startShow, fighter: pickFighter, emote: startEmote, admin: () => admin,
+  setting, tool, look: dress, room: openRoom, preview, turn: v => { if (room) room.a += v; }, show: startShow, fighter: pickFighter, emote: id => startEmote(id), admin: () => admin,
+  owner: {
+    act: command, alone, orb: () => tool('orb'), here: () => ({ x: me.pos.x, z: me.pos.z }), where: () => lobby && lobby.on ? 'Not in a game yet' : alone() ? 'On your own with the dummies' : 'Server 1, ' + (online.all.size + 1) + ' players',
+    power: (k, peek) => { if (!peek) { pw[k] = !pw[k]; if (!pw.god && k === 'god') me.guard = 0; } return pw[k]; },
+    targets: () => [{ id: 'all', name: 'Everyone else' }, { id: online && online.net ? online.net.id : 'me', name: 'Me', img: FIGHTERS[save.who].img }, ...(online && online.all.size ? [...online.all.values()].map(r => ({ id: r.id, name: r.name, img: (FIGHTERS[r.f.who] || FIGHTERS.dragon).img })) : dummies.slice(0, 2).map((d, i) => ({ id: 'd' + i, name: 'Dummy ' + (i + 1), img: FIGHTERS.dragon.img })))],
+  },
   // menus need the mouse, so shift lock lets go and comes back after
   menu: open => { held = false; if (open) { if (shiftLock) { lockBack = true; setShiftLock(false); } } else if (lockBack) { lockBack = false; setShiftLock(true); } },
   where: () => online ? online.net ? online.text + ' · ' + online.count + '/' + MAX : online.text : 'People',
-  players: () => online && online.on && online.net ? [{ name: online.net.name + ' (you)', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...[...online.all.values()].map(r => ({ name: r.name, title: r.title, kos: r.kos, total: r.total }))].sort((a, b) => b.kos - a.kos) : [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
+  players: () => online && online.on && online.net ? [{ name: online.net.name + ' (you)', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...[...online.all.values()].map(r => ({ name: r.name, title: ownerTitle(r), kos: r.kos, total: r.total }))].sort((a, b) => b.kos - a.kos) : [{ name: 'You', me: true, title: byId[save.title].name, kos: save.session, total: save.kos }, ...dummies.map((d, i) => ({ name: 'Dummy ' + (i + 1), kos: d.kos || 0, total: null }))],
 };
 
 // ---------- the All-time / Monthly boards and the statue of number one (tops.mjs) ----------
@@ -1492,10 +1553,10 @@ loadParts().then(async parts => {
     makeTag(d);
   }
   startTops(parts);
-  if (window.__nbg && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__nbg.grant = () => { admin = true; };   // testing on this computer only
-  adminCheck.then((ok) => { if (!ok && FIGHTERS[save.who].admin) { save.who = 'dragon'; save.soon(); if (ui) dress(); } });
+  if (window.__nbg && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.__nbg.grant = () => { admin = true; crowned(true); }; window.__nbg.own = { command, obey, get powers() { return powers; }, pw, ask: f => { askNova = f; } }; }   // testing on this computer only
+  adminCheck.then((ok) => { crowned(ok); if (!ok && FIGHTERS[save.who].admin) { save.who = 'dragon'; save.soon(); if (ui) dress(); } });
   await step(88, 'Suiting up ' + FIGHTERS[save.who].name);
-  online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
+  makePowers(); online = makeOnline(parts); online.spare.push(online.g.makeFighter()); online.spare[0].f.root.visible = true;      // one ready to go, so the first player to walk in doesn't cause a hitch
   wear = new Wear(hero); sfx.vol = set.vol; sfx.muted = !set.sound; for (const k of ['fast', 'blood', 'ring']) setting(k);
   ui = createUI({ save, renderer, parts, hooks }); dress(); makeOrb(); save.check();
   renderer.initTexture(ink.tex); renderer.initTexture(card.map2);
@@ -1509,7 +1570,7 @@ loadParts().then(async parts => {
   online.spare[0] && (online.spare[0].f.root.visible = false);
   if (TIMER_LOOP && window.__fire) (await import('./net.mjs?v=5')).useFirebase(window.__fire);      // testing only
   // the main menu: nothing joins a server until they press Play
-  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, who: () => FIGHTERS[save.who], fighters: () => Object.values(FIGHTERS).filter(F => !F.admin || admin), pick: id => id !== save.who && pickFighter(id), count: countServer, max: MAX });
+  lobby = createLobby({ play: () => leaveLobby(true), practice: () => leaveLobby(false), menu: id => ui.show(id), busy: () => !!ui.open, owner: () => admin, who: () => FIGHTERS[save.who], fighters: () => Object.values(FIGHTERS).filter(F => !F.admin || admin), pick: id => id !== save.who && pickFighter(id), count: countServer, max: MAX });
   online.text = 'Not joined'; ui.drawPeople && ui.drawPeople(); openLobby();
   // a tab nobody is looking at leaves the server after a while and comes back by itself
   let away = 0; document.addEventListener('visibilitychange', () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => online.stop(), 25000); else if (joined) online.start(); });

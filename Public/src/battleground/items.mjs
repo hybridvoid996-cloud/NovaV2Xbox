@@ -1,7 +1,7 @@
 // Everything you can unlock in Nova BattleGround. Data only: the game, the menus and Nova's gift server all read this list.
 // How you get something (one of these):
 //   free = everyone has it. kos = total KOs needed. lv = battle pass level. roll = comes from the "new emote every 10 KOs" reward.
-//   cost = Battle Coins in the shop. stat = [stat name, amount], for titles.
+//   own = only Nova's owner has it. cost = Battle Coins in the shop. stat = [stat name, amount], for titles.
 // r = how rare it looks: 1 common, 2 rare, 3 epic, 4 legendary, 5 mythic. Battle Coins only come from playing. There's
 // nothing here to buy with real money, and you always see what you're getting before you buy it.
 export const RARITY = [null, ['Common', '#8fa0b8'], ['Rare', '#3d9bff'], ['Epic', '#b45cff'], ['Legendary', '#ff5a3c'], ['Mythic', '#24e0c4']];
@@ -217,6 +217,7 @@ export const AURAS = [
 // look = which lettering it gets (ui.css, .tl-...)
 export const TITLES = [
   { id: 't_rookie', name: 'Rookie', r: 1, free: 1 },
+  { id: 't_owner', name: 'Nova Owner', r: 5, look: 'owner', own: 1, how: 'Nova owners only' },
   { id: 't_brawl', name: 'Street Tested', r: 1, stat: ['kos', 10], how: '10 KOs' },
   { id: 't_sky', name: 'Sky Breaker', r: 2, stat: ['uppercuts', 25], how: '25 uppercuts' },
   { id: 't_crater', name: 'Crater Maker', r: 2, stat: ['slams', 25], how: '25 slams' },

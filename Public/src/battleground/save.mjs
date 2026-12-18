@@ -1,5 +1,5 @@
 // Your progress, your Battle Coins and your settings. Saved in this browser.
-import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf } from './items.mjs?v=3';
+import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf } from './items.mjs?v=4';
 const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'];
 export const DEFAULTS = {
   autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,
@@ -23,6 +23,7 @@ export class Save {
     const old = {}; if (!d.set) { if (localStorage.getItem('nbg.low') === '1') old.fast = true; if (localStorage.getItem('nbg.blood') === '0') old.blood = false; if (localStorage.getItem('nbg.mute') === '1') old.sound = false; const v = parseFloat(localStorage.getItem('nbg.vol')); if (v >= 0 && v <= 1) old.vol = v; }
     this.set = { ...DEFAULTS, ...old }; for (const k in DEFAULTS) if (d.set && typeof d.set[k] === typeof DEFAULTS[k]) this.set[k] = d.set[k];
     this.chars = {}; for (const k of FIGHTER_IDS) { this.chars[k] = { ...zero(), ...(d.chars && d.chars[k]) }; this.chars[k].streak = 0; } this.who = FIGHTER_IDS.includes(d.who) ? d.who : 'dragon';
+    this.all = d.all === 1;      // Nova's owner has everything. Checked with Nova's server every time the game loads (main.mjs)
     this.owned = new Set((Array.isArray(d.owned) ? d.owned : []).filter((i) => byId[i]));
     this.wheel = Array.from({ length: WHEEL }, (_, i) => { const w = d.wheel ? d.wheel[i] : ['e_wave', null, 'e_flex', null, 'e_sit', null, 'e_bow', null][i]; return byId[w] && this.has(w) ? w : null; });
     this.gear = {}; for (const s in d.gear || {}) if (byId[d.gear[s]] && byId[d.gear[s]].slot === s && this.has(d.gear[s])) this.gear[s] = d.gear[s];
@@ -34,10 +35,15 @@ export class Save {
     this.session = 0; this.on = () => {}; this.t = 0;
     addEventListener('pagehide', () => this.write()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.write(); });
   }
-  has(id) { const i = byId[id]; return !!i && (!!i.free || this.owned.has(id)); }
+  has(id) { const i = byId[id]; return !!i && (i.own ? this.all : !!i.free || this.all || this.owned.has(id)); }
+  // turns "has everything" on or off. Off takes away whatever they were wearing that isn't really theirs
+  owner(on) {
+    if (this.all === on) return false; this.all = on; if (!on) { this.wheel = this.wheel.map((w) => this.has(w) ? w : null); for (const s in this.gear) if (!this.has(this.gear[s])) delete this.gear[s]; if (!this.has(this.fin)) this.fin = 'f_tomb'; if (!this.has(this.aura)) this.aura = 'a_violet'; if (!this.has(this.title)) this.title = 't_rookie'; }
+    this.write(); return true;
+  }
   write() {
     clearTimeout(this.t); this.t = 0;
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, who: this.who, set: this.set, chars: this.chars, owned: [...this.owned], wheel: this.wheel, gear: this.gear, aura: this.aura, fin: this.fin, coins: this.coins, gotDay: this.gotDay, fresh: [...this.fresh].slice(-60), title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day, month: this.month })); } catch { /* storage full or blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, who: this.who, set: this.set, chars: this.chars, owned: [...this.owned], ...(this.all ? { all: 1 } : {}), wheel: this.wheel, gear: this.gear, aura: this.aura, fin: this.fin, coins: this.coins, gotDay: this.gotDay, fresh: [...this.fresh].slice(-60), title: this.title, xp: this.xp, rolls: this.rolls, tierGot: this.tierGot, done: this.done, day: this.day, month: this.month })); } catch { /* storage full or blocked */ }
   }
   soon() { if (!this.t) this.t = setTimeout(() => this.write(), 1500); }
   get s() { return this.chars[this.who]; }        // the fighter you're playing. Unlocks count every fighter together

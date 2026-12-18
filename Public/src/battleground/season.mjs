@@ -142,13 +142,16 @@ export function buildSeason(scene, map, { low }) {
   }
   function lampsCheck() { lamps.forEach((l, i) => { const on = l.st === 'up'; if (on !== up[i]) { up[i] = on; dirty = true; } }); if (dirty) refresh(); }
 
+  // the owner can pick the sky for a while. Anything they didn't pick carries on as normal
+  const FORCED = { day: [{ night: 0, dusk: 0 }, null], sunset: [{ night: 0.25, dusk: 1 }, null], night: [{ night: 1, dusk: 0 }, null], clear: [null, 0], snow: [null, 1], rain: [null, 2] }; let fSky = null, fAir = null, fTill = 0;
   return {
     state: st,
+    force(to, sec = 300) { const f = FORCED[to]; if (!f) { fSky = fAir = null; return; } if (f[0]) fSky = f[0]; else fAir = f[1]; fTill = Date.now() + sec * 1000; },
     set stage(v) { if (stage !== v) { stage = v; first = true; } },      // the main menu: always sunset with a little snow
     set(s) { winter = !!s.winter; cycle = !!s.daynight; weather = !!s.weather; potato = !!s.potato; winterBits.visible = winter; tree.set(winter); dirty = true; },
     update(dt, camera, renderer) {
-      time.value += dt; const now = Date.now() / 1000, d = stage ? { night: 0.34, dusk: 1 } : cycle ? dayAt(now) : { night: 0, dusk: 0 }, w = stage ? (winter && weather ? 1 : 0) : weather ? weatherAt(now, winter) : 0, k = first ? 1 : 1 - Math.exp(-dt * 0.25);
-      st.night = d.night; st.dusk = d.dusk; st.snow += ((w === 1 ? 1 : 0) - st.snow) * k; st.rain += ((w === 2 ? 1 : 0) - st.rain) * k; st.winter += ((winter ? 1 : 0) - st.winter) * (first ? 1 : 1 - Math.exp(-dt * 3)); first = false;
+      time.value += dt; const now = Date.now() / 1000, own = !stage && Date.now() < fTill, d = own && fSky ? fSky : stage ? { night: 0.34, dusk: 1 } : cycle ? dayAt(now) : { night: 0, dusk: 0 }, w = own && fAir !== null ? fAir : stage ? (winter && weather ? 1 : 0) : weather ? weatherAt(now, winter) : 0, k = first ? 1 : 1 - Math.exp(-dt * (own ? 0.9 : 0.25));
+      { const q = first || !fTill ? 1 : 1 - Math.exp(-dt * 1.4); st.night += (d.night - st.night) * q; st.dusk += (d.dusk - st.dusk) * q; } st.snow += ((w === 1 ? 1 : 0) - st.snow) * k; st.rain += ((w === 2 ? 1 : 0) - st.rain) * k; st.winter += ((winter ? 1 : 0) - st.winter) * (first ? 1 : 1 - Math.exp(-dt * 3)); first = false;
       st.cast = stage ? 0.12 : Math.max(st.snow * 0.65, st.rain);
       SN.uSnow.value = st.winter; SN.uWet.value = st.rain;
       glow.value = Math.max(st.night, st.dusk * 0.6, st.cast * 0.35);

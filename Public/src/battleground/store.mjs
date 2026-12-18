@@ -1,7 +1,7 @@
 // The three big screens: Shop, Battle Pass and Locker. They take the left side while your fighter stands on the right,
 // and anything you click goes on your fighter straight away, so you always see it before you buy it.
-import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN } from './items.mjs?v=3';
-import { dailySet, today } from './save.mjs?v=16';
+import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN } from './items.mjs?v=4';
+import { dailySet, today } from './save.mjs?v=17';
 
 const KINDS = [['Emote', 'Emotes'], ['Finisher', 'Finishers'], ['Accessory', 'Outfits'], ['Pet', 'Pets'], ['Trail', 'Trails'], ['KO Effect', 'KO effects'], ['Aura', 'Auras'], ['Title', 'Titles']];
 const SLOTS = { head: 'Head', face: 'Face', neck: 'Neck', back: 'Back', waist: 'Waist', hands: 'Hands', pet: 'Pet', trail: 'Trail', kofx: 'KO effect' }, PER = 12;
@@ -76,7 +76,7 @@ export function createStore(u) {
 
   // ---------- locker ----------
   function locker() {
-    const t = st.wear, body = el('div', 'scroll st-body'), list = ALL.filter((i) => i.kind === t), have = list.filter((i) => save.has(i.id)).length;
+    const t = st.wear, body = el('div', 'scroll st-body'), list = ALL.filter((i) => i.kind === t && (!i.own || save.has(i.id))), have = list.filter((i) => save.has(i.id)).length;
     const put = (title, L) => { if (!L.length) return; const g = el('div', 'items'); for (const i of L.sort((a, b) => save.has(b.id) - save.has(a.id) || (b.r || 1) - (a.r || 1))) { const own = save.has(i.id); g.append(card(i, 'wear', { cls: (own ? '' : 'lock') + (own && equipped(i) ? ' worn' : ''), dot: save.fresh.has(i.id), foot: el('small', own ? 'have' : '', own ? (equipped(i) ? 'Equipped' : 'Owned') : needs(i)) })); } if (title) body.append(el('h3', 'st-h', el('span', '', title))); body.append(g); };
     body.append(el('p', 'st-count', el('b', '', have + ' / ' + list.length), ' unlocked', btn('flat', 'Take everything off', () => { save.gear = {}; save.aura = 'a_violet'; save.title = 't_rookie'; save.soon(); st.pick.wear = null; hooks.preview(null); hooks.look(); redraw(); })));
     if (t === 'Accessory') for (const s of ['head', 'face', 'neck', 'back', 'waist', 'hands']) put(SLOTS[s], list.filter((i) => i.slot === s)); else put('', list);

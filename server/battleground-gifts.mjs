@@ -2,11 +2,13 @@
 // These items are only looks and have no price, so nothing is taken from the sender. To keep it from being spammed:
 // 5 gifts a day per sender, at most 30 waiting per player, and the note is picked from a short fixed list.
 import {giftable,byId,GIFT_NOTES,GIFTS_PER_DAY} from '../Public/src/battleground/items.mjs';
+import {battlegroundOwner} from './battleground-owner.mjs';
 const validUid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v),validId=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const MAX_WAITING=30,BOX='novaControl/bgGifts/',CLOCK='novaControl/bgGiftClock/';
 
 export async function battlegroundGift({db,uid,account,b,now}){
  if((await db.ref('novaControl/siteBans/'+uid).get()).exists())throw Error('Your account cannot use gifts right now.');
+ if(typeof b.op==='string'&&b.op.startsWith('owner'))return battlegroundOwner({db,uid,account,b,now});
  if(b.op==='inbox'){
   const all=(await db.ref(BOX+uid).get()).val()||{};
   const gifts=Object.values(all).filter(g=>byId[g?.item]).sort((x,y)=>x.at-y.at).slice(0,MAX_WAITING).map(g=>({id:g.id,item:g.item,fromName:g.fromName,note:GIFT_NOTES[g.note]||'',at:g.at}));
