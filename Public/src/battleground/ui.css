@@ -246,7 +246,7 @@ body:has(#prac:not([hidden])) .toasts{top:134px}
 #menus .sp-group{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;padding:12px 14px 6px;color:#9b9ba9;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
 #menus .sp-group span{flex:1}
 #menus .sp-group em{font-style:normal;font-weight:700;letter-spacing:0;color:#6c6c78}
-#menus .sp-group i{flex:none;width:6px;height:6px;margin:0 1px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+#menus .sp-group i{position:static;display:block;flex:none;width:6px;height:6px;margin:0 1px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 #menus .sp-group[aria-expanded=true] i{transform:rotate(45deg) translate(-1px,-1px)}
 #menus button.sp-group:hover{color:#fff}
 #menus .sp-group.static i{display:none}
@@ -272,3 +272,10 @@ body:has(#prac:not([hidden])) .toasts{top:134px}
 #menus .sp-foot button:hover{color:#fff}
 #menus .sp-foot button.bad{color:#f0706a}
 #menus .sp-foot button.bad:hover{color:#ff9a95}
+/* from the main menu: in the middle of the screen, a little bigger, with the menu's purple line along the top */
+body.lobby #menus .drop.sp{left:50%!important;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 24px));animation:spIn .16s ease-out}
+body.lobby #menus .drop.sp::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#7a4dff,#c48bff 55%,transparent)}
+body.lobby #menus .drop.sp .sp-head{padding:16px 16px 12px}
+body.lobby #menus .drop.sp .sp-head b{font-size:18px}
+body.lobby #menus .drop.sp .sp-list{max-height:min(62vh,560px)!important}
+@keyframes spIn{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
