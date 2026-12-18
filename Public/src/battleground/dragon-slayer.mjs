@@ -149,24 +149,39 @@ function outfit(f) {
       g.add(core, hot, halo); const rings = [0.5, 0.62, 0.42].map((r, i) => { const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 4, 40), new THREE.MeshBasicMaterial({ color: [0xc9a0ff, 0x6fb0ff, 0xff6a8a][i] })); o.rotation.set(1.2 + i * 0.7, i * 1.3, 0); g.add(o); return o; });
       for (const o of [core, hot, halo, ...rings]) o.castShadow = false; g.position.set(0, -0.15, 0.55); g.visible = false; f.hand.R.add(g); f.riftHeld = { g, rings, halo }; }
     f.riftU = { t: { value: 0 }, k: { value: 0 } };
-    // what floats round him
-    const arc = (r, w, from, len, m) => { const o = put('rift', 'head', new THREE.TorusGeometry(r, w, 5, 34, len), [hx, hy + 0.12, Hd.min.z - 0.62], m); o.castShadow = false; o.userData.z = from; return o; };
-    f.riftRings = [arc(1.22, 0.055, 0.4, 2.3, rb), arc(1.22, 0.055, 3.3, 2.2, rr), arc(1.62, 0.04, 0, 1.5, rp), arc(1.62, 0.04, 2.1, 1.5, rp), arc(1.62, 0.04, 4.2, 1.5, rp)];
-    const cr = new THREE.OctahedronGeometry(1, 0).scale(0.13, 0.42, 0.13); f.riftShards = []; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = put('rift', 'torso', cr, [0, 0, 0], q === L1 ? rb : rr); o.castShadow = false; o.userData = { q, i }; f.riftShards.push(o); }
-    const ball = (m, k) => { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m), c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6), rw), h = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, depthWrite: false })); c.position.z = 0.1; g.add(o, c, h); g.visible = false; f.hand[k].add(g); return g; };
-    f.riftOrbs = [ball(rb, 'L'), ball(rr, 'R')]; f.riftK = 0; f.riftAt = { x: tx, y: T.max.y + 0.75, z: T.min.z - 0.35, w: tw }; }
+    // what floats round him: two glowing orbits, blue and red, circling his body with a star riding each one and a tail behind it,
+    // a purple halo behind his head with marks round it like a dial, and sparks drifting up around him. Awakened, it all grows and speeds up
+    { const glow = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
+      const hold = (j, p) => { const h = put('rift', j, new THREE.BoxGeometry(0.001, 0.001, 0.001), [0, 0, 0], rw), g = new THREE.Group(); h.parent.add(g); h.parent.remove(h); g.position.set(...p); return g; };
+      const body = hold('torso', [tx, cy + 0.15, tz]), R = tw * 1.15, orbits = [];
+      for (const [i, c, tx0, tz0] of [[0, 0x3a90ff, 0.42, 0.18], [1, 0xff2a44, -0.36, -0.22]]) {
+        const pv = new THREE.Group(); pv.rotation.set(Math.PI / 2 + tx0, 0, tz0); body.add(pv);
+        const line = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 4, 72), glow(c, 0.9)), soft = new THREE.Mesh(new THREE.TorusGeometry(R, 0.09, 4, 72), glow(c, 0.22));
+        const star = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), B(0xffffff)), shine = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), glow(c, 0.55)); star.add(core, shine);
+        const trail = Array.from({ length: 6 }, (_, j) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.12 * (1 - j * 0.14), 8, 6), glow(c, 0.5 - j * 0.07)); pv.add(o); return o; });
+        pv.add(line, soft, star); orbits.push({ pv, line, soft, star, trail, a: i * Math.PI, dir: i ? -1 : 1 }); }
+      const head = hold('head', [hx, hy + 0.15, Hd.min.z - 0.45]), halo = new THREE.Group(); head.add(halo);
+      halo.add(new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.03, 4, 60), glow(0xb67cff, 0.95)), new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.11, 4, 60), glow(0x8a4dff, 0.25)), new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), glow(0x5a2aa8, 0.12)));
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, big = i % 3 === 0, o = new THREE.Mesh(new THREE.BoxGeometry(0.05, big ? 0.26 : 0.14, 0.02), glow(big ? 0xffffff : 0xc9a8ff, 0.9)); o.position.set(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0); o.rotation.z = a - Math.PI / 2; halo.add(o); }
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.018, 4, 48, Math.PI * 1.4), glow(0x7ab8ff, 0.8)); halo.add(inner);
+      const motes = Array.from({ length: 12 }, (_, i) => { const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), glow([0x3a90ff, 0xff2a44, 0xb67cff, 0xffffff][i % 4], 0.9)); body.add(o); return { o, y: -2.4 + (i / 12) * 5, a: i * 2.4, r: R * (0.7 + 0.35 * ((i * 7) % 5) / 5), v: 0.7 + ((i * 3) % 4) * 0.18 }; });
+      body.traverse((o) => { o.castShadow = false; o.frustumCulled = false; }); head.traverse((o) => { o.castShadow = false; });
+      f.riftFx = { orbits, halo, inner, motes, body }; }
+    f.riftK = 0; f.riftAt = { x: tx, y: T.max.y + 0.75, z: T.min.z - 0.35, w: tw }; }
   riftLegs(f, put, f.j.armL.position.x >= 0 ? 1 : -1);
   waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); stoneOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); hookOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist });
   f.extras.push((dt, fi, st) => {
     { const own = fi.who === 'water' || fi.who === 'garoku' || fi.who === 'rift'; for (const e of fi.eyes || []) if (e.visible === own) e.visible = !own; }
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
     if (f.riftHeld && f.riftHeld.g.visible !== (fi.who === 'rift')) f.riftHeld.g.visible = fi.who === 'rift';
-    if (f.riftOrbs) { const on = fi.who === 'rift', T = performance.now() / 1000, big = fi.wild ? 1.6 : 1; f.riftOrbs.forEach((o, i) => { if (o.visible !== on) o.visible = on; if (on) { const w = T * (fi.wild ? 6 : 3) + i * Math.PI; o.position.set(Math.cos(w) * 0.75, -0.2 + Math.sin(w * 1.7) * 0.2, Math.sin(w) * 0.75); o.scale.setScalar(big * (0.9 + 0.1 * Math.sin(T * 9 + i))); } }); if (on) {
+    if (f.riftFx && fi.who === 'rift') { const T = performance.now() / 1000; {
         const k = f.riftK += ((fi.wild ? 1 : 0) - f.riftK) * (1 - Math.exp(-dt * 4)), P = f.riftAt, go = Math.min(1, (st && st.speed || 0) / 30); f.riftU.t.value += dt * (1 + go * 1.4 + k); f.riftU.k.value += (Math.max(go * 0.8, k * 0.45) - f.riftU.k.value) * (1 - Math.exp(-dt * 6));
+        { const X = f.riftFx, sp = 1 + 1.8 * k, R = X.orbits[0].line.geometry.parameters.radius;
+          for (const o of X.orbits) { o.a += dt * 1.1 * sp * o.dir; o.pv.scale.setScalar(1 + 0.35 * k + 0.02 * Math.sin(T * 2 + o.a)); o.star.position.set(Math.cos(o.a) * R, Math.sin(o.a) * R, 0); o.star.scale.setScalar(1 + 0.6 * k + 0.12 * Math.sin(T * 11)); o.soft.material.opacity = 0.2 + 0.25 * k; o.trail.forEach((t, j) => { const b = o.a - o.dir * (j + 1) * 0.11; t.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); }); }
+          X.halo.rotation.z += dt * 0.35 * sp; X.inner.rotation.z -= dt * 1.2 * sp; X.halo.scale.setScalar(1 + 0.45 * k + 0.03 * Math.sin(T * 3));
+          for (const m of X.motes) { m.y += dt * m.v * (1 + 1.5 * k); m.a += dt * 0.5 * sp; if (m.y > 2.8) { m.y = -2.4; m.r = R * (0.6 + 0.5 * Math.random()); } const u = (m.y + 2.4) / 5.2; m.o.position.set(Math.cos(m.a) * m.r, m.y, Math.sin(m.a) * m.r); m.o.scale.setScalar(Math.sin(Math.PI * u) * (1 + 0.8 * k)); m.o.rotation.y += dt * 3; } }
         if (f.riftHeld) { const H = f.riftHeld, b = 1 + 0.5 * k; H.g.scale.setScalar(b * (1 + 0.05 * Math.sin(T * 7))); H.rings.forEach((r, i) => { r.rotation.x += dt * (2.2 + i * 0.9) * (1 + k); r.rotation.y += dt * (1.4 - i * 0.6); }); H.halo.material.opacity = 0.18 + 0.1 * Math.sin(T * 5) + 0.15 * k; }
         if (f.riftTails) for (const o of f.riftTails) { const sd = o.userData.side, sw = 0.04 * Math.sin(T * 2.3 + (sd + 1) * 1.3); o.rotation.x = sd > 0 ? -(0.06 + 0.35 * go + 0.2 * k) + sw : sd < 0 ? 0.1 + 0.85 * go + 0.35 * k + sw : 0; if (!sd) o.rotation.z = (o.position.x > P.x ? -1 : 1) * (0.05 + 0.25 * go + 0.15 * k); }
-        f.riftRings.forEach((r, i) => { r.rotation.z = r.userData.z + T * (i < 2 ? 0.7 : -0.45) * (1 + k * 2.2); r.scale.setScalar((1 + 0.55 * k) * (1 + 0.03 * Math.sin(T * 3 + i))); });
-        for (const o of f.riftShards) { const { q, i } = o.userData, w = T * 1.5 + i * 2.1; if (k < 0.02) { o.position.set(P.x + q * (P.w * 0.66 + i * 0.34), P.y + 0.3 - i * 0.28 + Math.sin(w) * 0.13, P.z - i * 0.12); o.rotation.set(0, w, q * -(0.35 + i * 0.22)); o.scale.setScalar(1 - i * 0.12); } else { const a = T * 2.2 + i * 2.094 + (q > 0 ? Math.PI : 0), R = P.w * 0.66 + i * 0.34 + k * 0.7; o.position.set(P.x + q * (P.w * 0.66 + i * 0.34) * (1 - k) + Math.cos(a) * R * k, P.y + 0.3 - i * 0.28 + Math.sin(w * 1.6) * 0.3 * (1 + k), P.z * (1 - k) + Math.sin(a) * R * k); o.rotation.set(0, w, q * -0.3 * (1 - k)); o.scale.setScalar((1 - i * 0.12) * (1 + 0.7 * k)); } }
       } }
   });
 }
