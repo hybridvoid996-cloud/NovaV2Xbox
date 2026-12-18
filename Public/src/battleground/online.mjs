@@ -7,10 +7,10 @@ import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=160';
 import { startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
-import { POSES } from './emotes.mjs?v=1';
-import { byId } from './items.mjs?v=1';
-import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=60';
+import { POSES } from './emotes.mjs?v=2';
+import { byId } from './items.mjs?v=2';
+import { Wear } from './wear.mjs?v=4';
+import { setFighter } from './dragon-slayer.mjs?v=61';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));
@@ -53,7 +53,7 @@ export class Online {
   info(id, p) {
     const r = this.all.get(id); if (!r) return; r.name = p.name; r.kos = num(p.k, 0, 99999); r.total = num(p.n, 0, 1e7); r.title = byId[p.t] && byId[p.t].kind === 'Title' ? byId[p.t].name : '';
     const gear = {}; for (const s in p.g || {}) if (byId[p.g[s]]) gear[s] = p.g[s]; try { r.wear.set(gear); } catch { /* unknown item: skip it */ }
-    const who = ['garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
+    const who = ['garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'].includes(p.c) ? p.c : 'dragon'; if (!(r.move && r.f.who !== who)) setFighter(r.f, who, p.a); r.auraId = p.a; if (Number.isInteger(p.o) && p.o > 0 && this.g.orbGot) this.g.orbGot(p.o); r.tag.firstChild.textContent = r.name; this.g.people();
   }
   leave(id) {
     const r = this.all.get(id); if (!r) return; this.all.delete(id); if (r.move) this.cancel(r); for (const x of [this.g.me, ...this.all.values()]) if (x.move && held(x.move).includes(r)) this.drop(x, r);
@@ -78,7 +78,7 @@ export class Online {
     if (e.attack && e.attack !== this.lastAtk) this.atk = (this.atk + 1) % 1000; const hit = e.attack !== this.lastAtk; this.lastAtk = e.attack; if (e.attack) this.ak = e.attack.kind;
     const moveChanged = e.move !== this.lastMove; if (e.move && moveChanged) this.sendMove(e.move); this.lastMove = e.move;
     const f = (e.grounded ? F.ground : 0) | (e.block ? F.block : 0) | (e.dashT > 0 ? F.dash : 0) | (e.rush ? F.rush : 0) | (e.stanceT > 0 ? F.stance : 0) | (e.ko > 0 ? F.ko : 0) | (e.awT > 0 ? F.awake : 0) | (e.move ? F.slam : 0) | [0, F.stick, F.slide][this.g.landing(e)];
-    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote ? e.emote.id : 0, this.g.claim ? this.g.claim() : 0], !!(hit && e.attack) || moveChanged, !!(e.move || e.attack || e.dashT > 0));
+    n.state([r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vel.x), r2(e.vel.y), r2(e.vel.z), f, Math.ceil(e.hp), this.atk, this.ak || 0, e.down > 0 ? Math.ceil(e.down * 5) / 5 : 0, e.emote && !e.emote.pre ? e.emote.id : 0, this.g.claim ? this.g.claim() : 0], !!(hit && e.attack) || moveChanged, !!(e.move || e.attack || e.dashT > 0));
   }
   sendMove(m) {
     const T = m.T || m.target, p = m.a0; m.nid = ++this.mn; m.sentAt = Math.round(this.net.now());
@@ -100,7 +100,12 @@ export class Online {
     const g = this.g, me = g.me, mine = this.net && this.net.id;
     if (e.k === 'hit') { if (e.to === mine && this.on && this.net.now() - e.at < 3000) g.hurtMe(r, e); else if (e.to !== mine) { const v = this.all.get(e.to); if (v && !v.locked) { v.hurtT = v.hurtMax = 0.35; v.f.flash(); g.spark(v); } } return; }
     if (e.k === 'ko') {
-      const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r); if (by === me) g.gotKo(r,e); else if (by) by.kos++; g.people(); return;
+      const by = e.by === mine ? me : this.all.get(e.by); g.koFx(r, by); if (by === me) g.gotKo(r,e); else if (by) by.kos++; g.people(); return;
+    }
+    // an emote finisher on somebody who's out
+    if (e.k === 'ef') {
+      const d = e.to === mine ? me : this.all.get(e.to), p = e.p, it = byId[e.f]; if (!d || d === r || !this.on || !it || it.kind !== 'Finisher' || !Array.isArray(p) || !(d.ko > 0) || d.show || d.locked || d.move || this.net.now() - e.at > 2500 || Math.hypot(r.pos.x - p[0], r.pos.z - p[2]) > 40) return;
+      if (d !== me) { d.pos.x = num(p[0], -4000, 4000); d.pos.z = num(p[2], -4000, 4000); } g.show(r, d, e.f, num(e.y, -99, 99)); return;
     }
     if (e.k === 're') { if (r.move && r.move.nid === e.n) r.move.re = true; return; }
     if (e.k === 'no') { const a = e.to === mine ? me : this.all.get(e.to); if (a && a.move && a.move.nid === e.n && this.drop(a, r) && a === me) g.popup('Missed', me); return; }
@@ -190,7 +195,7 @@ export class Online {
     if (s.f & F.dash) { if (!(r.dashT > 0)) { r.rush = !!(s.f & F.rush); r.dashT = r.rush ? 0.46 : 0.26; g.dust(r); } r.dashT = Math.max(0.02, r.dashT - dt); if (g.dashing) g.dashing(r, dt); } else r.dashT = 0;
     if (s.as !== r.aseq) { r.aseq = s.as; if (!r.lie) g.swing(r, s.ak); }
     if (r.attack) g.attack(r, dt);
-    if (s.em !== (r.emoteId || 0)) { r.emoteId = s.em || null; const p = r.emoteId && POSES[s.em]; let t = 0; const d0 = this; r.emT = 0; r.override = p ? (P) => p.f(P, r.emT) : null; r.emote = p ? { id: s.em } : null; } if (r.emote) r.emT += dt;
+    if (s.em !== (r.emoteId || 0)) { r.emoteId = s.em || null; const p = r.emoteId && POSES[s.em]; let t = 0; const d0 = this; r.emT = 0; r.override = p ? (P) => p.f(P, r.emT) : null; r.emote = p ? { id: s.em } : null; r.f.unspin(); } if (r.emote) r.emT += dt;
   }
 }
 export { AWAKEN };

@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export function createLobby(o) {
   const box = el('div', 'lobby'); box.id = 'lobby'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Main menu');
   box.append(el('i', 'lb-shade'), el('i', 'lb-edge'), el('i', 'lb-slab'), el('i', 'lb-dots'));
-  const ICON = { play: 'M7 4.5v15l13-7.5z', practice: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6Zm0 3.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', fighters: 'M12 2.5a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2ZM3 21.5c.4-5 3.8-8 9-8s8.600 3 9 8z', settings: 'M3 5h9.200a3 3 0 0 1 5.600 0H21v2.600h-3.200a3 3 0 0 1-5.600 0H3zM3 16.400h3.200a3 3 0 0 1 5.600 0H21V19h-9.200a3 3 0 0 1-5.600 0H3z', controls: 'M7.500 6h9A5.500 5.500 0 0 1 22 11.500l-.6 4.800a2.700 2.700 0 0 1-4.900 1.200L14.600 15H9.400l-1.900 2.500a2.700 2.700 0 0 1-4.900-1.200L2 11.500A5.500 5.500 0 0 1 7.500 6ZM7 8.500V10H5.500v1.800H7v1.500h1.800v-1.500h1.500V10H8.800V8.500zm8.500 2.800a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400Zm2.200-2.600a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400Z' };
+  const ICON = { shop: 'M3 3h3.200l.8 3.200H21.500l-2.400 8.900H8.300L5 5.400H3zM9.200 17a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400zm8 0a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z', 'battle pass': 'M12 1.800l2.900 6.300 6.900.8-5.100 4.700 1.400 6.800L12 17l-6.100 3.400 1.400-6.800L2.200 8.900l6.900-.8z', locker: 'M8.500 3 2.500 6.200l2.200 4.600 2.300-1V21h10V9.800l2.300 1 2.200-4.600L15.500 3c-.5 1.700-1.800 2.700-3.500 2.700S9 4.700 8.500 3z', play: 'M7 4.5v15l13-7.5z', practice: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6Zm0 3.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', fighters: 'M12 2.5a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2ZM3 21.5c.4-5 3.8-8 9-8s8.600 3 9 8z', settings: 'M3 5h9.200a3 3 0 0 1 5.600 0H21v2.600h-3.200a3 3 0 0 1-5.600 0H3zM3 16.400h3.200a3 3 0 0 1 5.600 0H21V19h-9.200a3 3 0 0 1-5.600 0H3z', controls: 'M7.500 6h9A5.500 5.500 0 0 1 22 11.500l-.6 4.800a2.700 2.700 0 0 1-4.900 1.200L14.600 15H9.400l-1.900 2.500a2.700 2.700 0 0 1-4.900-1.200L2 11.500A5.500 5.500 0 0 1 7.500 6ZM7 8.500V10H5.500v1.800H7v1.500h1.800v-1.500h1.500V10H8.800V8.500zm8.500 2.800a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400Zm2.200-2.600a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400Z' };
   const glyph = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[n]); p.setAttribute('fill', 'currentColor'); p.setAttribute('fill-rule', 'evenodd'); s.append(p); const t = el('span', 'ic'); t.append(s); return t; };
 
   const logo = el('header', 'lb-logo'); const big = el('h1'); big.append(el('small', null, 'Nova'), el('span', 'w1', 'Battle'), el('span', 'w2', 'Ground')); logo.append(big);
@@ -25,8 +25,11 @@ export function createLobby(o) {
   const play = item('lb-play', 'Play', 'Join Server 1 and fight real players', () => go('play'), 0);
   item('', 'Practice', 'Train offline on the dummies', () => go('practice'), 1, '#12b89b');
   item('', 'Fighters', 'Pick who you fight as', () => o.menu('fighters'), 2, '#ff7a1f');
-  item('', 'Settings', null, () => o.menu('settings'), 3, '#2f86ff');
-  item('', 'Controls', null, () => o.menu('controls'), 4, '#f0387c');
+  item('', 'Shop', 'New stuff every day', () => o.menu('shop'), 3, '#f0387c');
+  item('', 'Battle Pass', 'Free, 1010 levels', () => o.menu('season'), 4, '#8a4dff');
+  item('', 'Locker', 'Outfits, emotes and finishers', () => o.menu('wear'), 5, '#24b6e0');
+  item('small', 'Settings', null, () => o.menu('settings'), 6, '#2f86ff');
+  item('small', 'Controls', null, () => o.menu('controls'), 7, '#5d6b86');
   play.append(el('i', 'lb-go'));
 
   const leave = el('a', 'lb-leave', 'Leave to Nova'); leave.href = '/home.html'; leave.target = '_top';

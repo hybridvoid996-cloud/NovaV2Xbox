@@ -187,6 +187,8 @@ export class Fighter {
   }
 
   flash(t = 0.12) { this.flashT = t; }
+  // after an emote that spun round and round: the same way they're facing, without unwinding every turn
+  unspin() { const C = this.cur; for (const b of ['bx', 'by', 'bz']) C[b] = wrap(C[b]); }
 
   // s = { speed, rel, grounded, vy, attack:{kind,u}|null, block, dash, hurt(0..1), stance, lie, override }
   // rel = which way they travel compared to where they face (0 forward, +-PI backwards)

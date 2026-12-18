@@ -1,7 +1,8 @@
 // Accessories and aura colors. Small blocky pieces made in code that hang on the fighter's joints.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { byId } from './items.mjs?v=1';
+import { byId } from './items.mjs?v=2';
+import { MORE } from './wear-more.mjs?v=2';
 
 const M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const box = (w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
@@ -30,14 +31,21 @@ const MAKE = {
   g_gloves() { const m = M(0x7e1f2b), n = M(0x1b1c22), o = []; for (const k of ['handL', 'handR']) { o.push([k, mesh([box(1.18, 0.72, 1.18, 0, -0.02, 0)], m)]); o.push([k, mesh([box(1.24, 0.16, 1.24, 0, 0.42, 0), box(0.9, 0.2, 0.12, 0, -0.12, 0.6)], n)]); } return o; },
 };
 
+Object.assign(MAKE, MORE);
+
+// some fighters have a helmet or a hat of their own: how much bigger hats get, and how far up they sit, so they go over it
+const FIT = { dragon: [1.22, 0.1], stone: [1.12, 0.06], rusty: [1.16, 0.52], garoku: [1.12, 0.06], gale: [1.1, 0.06] };
+
 export class Wear {
-  constructor(f) { this.f = f; this.on = {}; this.ticks = []; f.extras.push((dt, fi, s) => { if (dt > 0) for (const o of this.ticks) o.userData.tick(dt, s); }); }
+  constructor(f) { this.f = f; this.on = {}; this.ticks = []; this.hat = new THREE.Group(); f.j.head.add(this.hat); f.extras.push((dt, fi, s) => { if (f.who !== this.who) this.fit(); if (dt > 0) for (const o of this.ticks) o.userData.tick(dt, s); }); }
+  fit() { this.who = this.f.who; const [k, up] = FIT[this.who] || [1, 0], b = this.f.parts.geos.head.boundingBox, h = this.hat; h.scale.setScalar(k); h.position.set((b.min.x + b.max.x) / 2 * (1 - k), (b.min.y + b.max.y) / 2 * (1 - k) + up, (b.min.z + b.max.z) / 2 * (1 - k)); }
   // gear = { head: id, waist: id, ... }
   set(gear) {
+    this.gear = gear;
     for (const s of new Set([...Object.keys(this.on), ...Object.keys(gear)])) {
       const want = gear[s] || null, have = this.on[s]; if (have && have.id === want) continue;
-      if (have) { for (const o of have.objs) { o.removeFromParent(); o.traverse((x) => { if (x.geometry) { x.geometry.dispose(); x.material.dispose(); } }); } delete this.on[s]; }
-      if (want && MAKE[want]) { const objs = MAKE[want](this.f).map(([j, o]) => { (j === 'handL' ? this.f.hand.L : j === 'handR' ? this.f.hand.R : this.f.j[j]).add(o); return o; }); this.on[s] = { id: want, objs }; }
+      if (have) { for (const o of have.objs) { o.removeFromParent(); o.traverse((x) => { if (x.geometry) { x.geometry.dispose(); if (!x.material.isLineBasicMaterial) x.material.dispose(); } }); } delete this.on[s]; }
+      if (want && MAKE[want]) { const objs = MAKE[want](this.f, cloth).map(([j, o]) => { (j === 'head' && s === 'head' ? this.hat : j === 'handL' ? this.f.hand.L : j === 'handR' ? this.f.hand.R : this.f.j[j]).add(o); return o; }); this.on[s] = { id: want, objs }; }
     }
     this.ticks = Object.values(this.on).flatMap((x) => x.objs).filter((o) => o.userData.tick);
   }
