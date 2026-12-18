@@ -8,7 +8,7 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=61';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=62';
 import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=160';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
@@ -36,20 +36,20 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=15';
-import { createUI } from './ui.mjs?v=174';
+import { Save } from './save.mjs?v=16';
+import { createUI } from './ui.mjs?v=177';
 import { createLobby } from './lobby.mjs?v=5';
-import { POSES } from './emotes.mjs?v=2';
-import { Wear } from './wear.mjs?v=4';
-import { byId } from './items.mjs?v=2';
-import { Show, Beats } from './fx-show.mjs?v=1';
-import { Stage } from './emote-fx.mjs?v=2';
-import { Finishers } from './emote-fin.mjs?v=2';
-import { Flair, trailOf } from './flair.mjs?v=3';
+import { POSES } from './emotes.mjs?v=3';
+import { Wear } from './wear.mjs?v=7';
+import { byId } from './items.mjs?v=3';
+import { Show, Beats } from './fx-show.mjs?v=2';
+import { Stage } from './emote-fx.mjs?v=5';
+import { Finishers } from './emote-fin.mjs?v=5';
+import { Flair, trailOf } from './flair.mjs?v=6';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=167';
+import { Online } from './online.mjs?v=170';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=35';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=36';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -1294,7 +1294,7 @@ function roomCam(dt) {
   const R = room; if (R.live && (me.hurtT > 0 || me.ko > 0 || me.fightT > 0 || me.locked || Math.hypot(me.pos.x - R.x, me.pos.z - R.z) > 14)) { ui.close(); openRoom(false); return; }
   R.t += dt; if (R.trail) { R.tt = (R.tt || 0) + dt; while (R.tt > 0.035) { R.tt -= 0.035; const q = R.t * 3.2, L = trailOf(R.trail); R.n = (R.n || 0) + 1; const [k, o] = L[R.n % L.length]; flair.puff(k, o, { x: me.pos.x + Math.cos(q) * 2.6, y: me.pos.y + 0.6 + 1.4 * (0.5 + 0.5 * Math.sin(R.t * 2)), z: me.pos.z + Math.sin(q) * 2.6 }); } }
   if (R.wide && mann && !mann.on) R.wide = false; if (mann && mann.on && !mann.show && mann.ko <= 0.4) { mann.on = false; mann.f.root.visible = false; me.yaw = R.yaw; R.wide = false; }
-  const pet = !R.wide && !me.emote && wearing().pet, W = Math.min(1, camera.aspect / 1.7), k = R.first ? 1 - Math.exp(-dt * 5) : 1; R.first = true; const big = R.wide ? 1 : 0, tall = me.emote && /^e_(gift|disco|rocket|orbit|nova|wings|dj|drum|throne|rain)$/.test(me.emote.id) ? 1 : 0;
+  const pet = !R.wide && !me.emote && wearing().pet, W = Math.min(1, camera.aspect / 1.7), k = R.first ? 1 - Math.exp(-dt * 5) : 1; R.first = true; const big = R.wide ? 1 : 0, tall = me.emote && /^e_(bigl|hot|bass|coins|gift|disco|rocket|orbit|nova|wings|dj|drum|throne|rain)$/.test(me.emote.id) ? 1 : 0;
   R.r += ((big ? 23 : tall ? 16 : pet ? 12.5 : 10.5) - R.r) * k; R.s += ((big ? 9.5 : tall ? 8 : pet ? 7 : 5.2) * W - R.s) * k; R.h += ((big ? 5.5 : tall ? 4.2 : 3.1) - R.h) * k; R.o = (R.o || 0) + ((big ? 3.2 : 0) - (R.o || 0)) * k;
   R.f = (R.f || 0) + ((R.face || 0) - (R.f || 0)) * k; const a = R.a + R.f + 0.05 * Math.sin(R.t * 0.5), c = Math.cos(a), s = Math.sin(a), P = me.pos, X = P.x + c * R.o, Z = P.z - s * R.o; camera.position.set(X + s * R.r, P.y + R.h + R.r * 0.08, Z + c * R.r); map.clampCamera(camera.position); camera.lookAt(X - c * R.s, P.y + R.h - 0.1, Z + s * R.s); view.yaw = a;
   if (Math.abs(camera.fov - 52) > 0.05) { camera.fov = 52; camera.updateProjectionMatrix(); }
@@ -1476,7 +1476,7 @@ loadParts().then(async parts => {
   map.fx = fx;
   clashFx = new ClashFX(scene, low);
   show = new Show(scene, low); beats = new Beats(sfx);
-  { const c = { scene, show, beats, fx, mfx, awk, low, say: (n, v, r, p) => say(n, v, r, p), ear: () => me.pos, shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 50) shake = Math.max(shake, v * (1 - r / 50)); }, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), here: d => d === me || d === mann || dummies.includes(d) };
+  { const c = { scene, camera, show, beats, fx, mfx, awk, low, say: (n, v, r, p) => say(n, v, r, p), ear: () => me.pos, shake: (v, p) => { const r = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); if (r < 50) shake = Math.max(shake, v * (1 - r / 50)); }, bolt: (p, h, w) => brt.bolt(p, h, w, 0.24, 2), ground: (x, z) => map.groundY(x, z), here: d => d === me || d === mann || dummies.includes(d) };
     stage3 = new Stage(c); fins = new Finishers(c); flair = new Flair(c); }
   map.onSound = (n, v, r, p) => say(n, v, r, p);
   map.onShake = (x, z, v) => { const d = Math.hypot(x - me.pos.x, z - me.pos.z); if (d < 60) shake = Math.max(shake, v * (1 - d / 60)); };

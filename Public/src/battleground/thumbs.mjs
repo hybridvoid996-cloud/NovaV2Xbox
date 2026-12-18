@@ -2,13 +2,13 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { Fighter } from './rig.mjs?v=29';
 import { STYLES } from './anims.mjs?v=17';
-import { POSES } from './emotes.mjs?v=2';
-import { Wear } from './wear.mjs?v=4';
-import { byId } from './items.mjs?v=2';
-import { propsFor, dump } from './emote-fx.mjs?v=2';
-import { PETS3D, trailOf } from './flair.mjs?v=3';
-import { PROPS } from './props.mjs?v=2';
-import { stamp, PARTY } from './fx-show.mjs?v=1';
+import { POSES } from './emotes.mjs?v=3';
+import { Wear } from './wear.mjs?v=7';
+import { byId } from './items.mjs?v=3';
+import { propsFor, dump } from './emote-fx.mjs?v=5';
+import { PETS3D, trailOf } from './flair.mjs?v=6';
+import { PROPS } from './props.mjs?v=5';
+import { stamp, PARTY } from './fx-show.mjs?v=2';
 
 const SIZE = 176, SRGB = new Uint8ClampedArray(256);
 for (let i = 0; i < 256; i++) { const v = i / 255; SRGB[i] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }

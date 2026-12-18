@@ -1,9 +1,9 @@
 // Emote finishers: knock somebody out, press X next to them, and one of these plays on them, on everybody's screen.
 // Your own half of it is a pose in emotes.mjs. This is the other half: the one on the floor, and whatever lands on them.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PROPS } from './props.mjs?v=2';
-import { PARTY } from './fx-show.mjs?v=1';
-import { dump } from './emote-fx.mjs?v=2';
+import { PROPS } from './props.mjs?v=5';
+import { PARTY } from './fx-show.mjs?v=2';
+import { dump } from './emote-fx.mjs?v=5';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
 const ICE = [0xffffff, 0x9fe4ff, 0x5cc4ff], PET = [0xff8fb6, 0xffb7d0, 0xffe3ec], pop = (t) => Math.max(0.01, 1 - Math.exp(-t * 10) * Math.cos(t * 17));

@@ -1,6 +1,6 @@
 // The rest of the wardrobe: hats, masks, wings, things for your back, waist and hands. Hangs on the joints like wear.mjs.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Kit, wings, glowMat, heartPts, starPts } from './props.mjs?v=2';
+import { Kit, wings, glowMat, heartPts, starPts } from './props.mjs?v=5';
 
 const K = () => new Kit(), S = Math.sin, TAU = Math.PI * 2, H2 = Math.PI / 2;
 // the head's size: t = top, w = half as wide, f = front, m = eye level, b = chin

@@ -1,8 +1,8 @@
 // What comes with an emote: things to hold or sit on, its music, and the effects around it. The body itself moves in emotes.mjs.
 // Runs the same for you and for everyone else online, from nothing but which emote they're doing.
 import * as THREE from '/vendor/three/three.module.min.js';
-import { PROPS } from './props.mjs?v=2';
-import { PARTY, TUNES } from './fx-show.mjs?v=1';
+import { PROPS } from './props.mjs?v=5';
+import { PARTY, TUNES } from './fx-show.mjs?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), S = Math.sin, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
 export const dump = (o) => { o.removeFromParent(); o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.dispose && !x.material.isLineBasicMaterial) x.material.dispose(); if (x.isInstancedMesh) x.dispose(); }); };
@@ -40,6 +40,28 @@ const EMO = {
   e_glide: { tune: 'glide', go(a, c) { if (a.every('s', 0.09)) c.show.emit('dot', a.w(0, 0.2, -1.3 * S(a.t * 104 / 60 * Math.PI / 8)), { s: 0.5, box: 0.6, flat: 1, life: 0.8, c: [0xbcd4ff, 0xffffff], up: 0.5 }); } },
   e_hype: { tune: 'hype', go(a, c) { const b = 60 / 144; if (a.every('p', b * 2)) { c.show.ring('star', a.w(0, 0.4, 0), { n: 12, s: 0.6, out: 11, drag: 2.5, life: 0.5, c: [0xff3d6a, 0xffffff] }); c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1, 7, 0.4, 0xff3d6a, { thick: 0.12 }); } if (a.every('f', 0.05)) c.show.emit('flame', a.w(0, 0.3, 0), { s: 0.7, box: 1.3, flat: 1, up: 5, life: 0.5, grow: 0.2, c: [0xff2a5a, HOT] }); } },
   e_disco: { tune: 'disco', floor: ['disco', 0, 12, 0], go(a, c) { const u = ez(a.t / 0.7); a.floor.position.y = 15 - 5 * u; if (a.every('s', 0.12)) c.show.emit('star', a.w(0, 10 - 0, 0), { n: 2, s: 0.45, box: 1.2, v: 5, life: 0.9, c: PARTY }); if (a.every('f', 0.5)) c.mfx.spin.wave(a.w(0, 0.25, 0), UP, 1.5, 7, 0.5, PARTY[Math.floor(a.t * 2) % 5], { thick: 0.16 }); } },
+  e_bigl: { tune: 'bigl', pic: ['bigl', 0, 7.2, 0, 0, 0, 0, 0.62], go(a, c) {
+    const B = 60 / 132, b = a.t / B, q = b % 8; if (!a.sign) { a.sign = a.add('bigl', [0, 9, 0]); a.hits = 0; } const G = a.sign, T = c01(q / 0.55), n = Math.floor(b / 8);
+    G.position.y = 7.9 + 8 * (1 - T * T) + (q > 0.55 ? 0.35 * Math.abs(S((q - 0.55) * Math.PI)) : 0); const s = 1 + (q > 0.55 ? 0.35 * Math.exp(-(q - 0.55) * 4) : 0); G.scale.set(s, 2 - s, s); G.rotation.y = a.face(); G.rotation.z = 0.12 * S(a.t * 5);
+    if (q > 0.55 && a.hits === n) { a.hits = n + 1; const p = a.w(0, 6.6, 0); c.show.emit('star', p, { n: 16, s: 0.9, v: 13, drag: 2, life: 0.7, c: [0xff2f6a, 0xffffff, VIO] }); c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1, 9, 0.5, 0xff2f6a, { thick: 0.16 }); c.fx.big.dust(a.w(), 4, 1, 8, 2); c.say('heavy', 0.4, 0.8, a.p); c.shake(0.12, a.p); }
+    if (q > 4 && a.every('k', B)) { const d = Math.floor(b) % 2 ? 1 : -1; c.show.emit('star', a.w(d * 0.7, 0.9, 1.4), { n: 4, s: 0.5, v: 5, up: 3, life: 0.4, c: [0xff2f6a, 0xffffff] }); } if (a.every('d', 0.3)) c.show.emit('dot', a.w(0, 8, 0), { s: 0.4, box: 2, g: 3, life: 1.1, c: [0xff2f6a, 0xff8fb0] }); } },
+  e_zig: { tune: 'zig', ribbons: [0x24e0c4, 0xff3d8a], go(a, c) { const B = 60 / 150; if (a.every('r', B * 2)) c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1, 6, 0.4, Math.floor(a.t / B / 2) % 2 ? TEAL : PINK, { thick: 0.14 }); for (const [k, col] of [['R', TEAL], ['L', PINK]]) if (a.every('s' + k, 0.07)) c.show.emit('star', a.hand(k), { s: 0.42, box: 0.15, v: 1.5, life: 0.6, c: [col, 0xffffff] }); if (a.every('big', B * 16) && a.t > 2) { c.show.ring('star', a.w(0, 2.6, 0), { n: 18, s: 0.8, out: 12, drag: 2, life: 0.8, c: [TEAL, PINK, 0xffffff] }); c.say('charge', 0.35, 1.8, a.p); } } },
+  e_hot: { tune: 'hot', go(a, c) {
+    const B = 60 / 138, b = a.t / B, i = Math.floor(b), u = b - i, n = S(Math.PI * c01(u / 0.85)), f = a.foot(i % 2 ? 'legL' : 'legR'), o = a.foot(i % 2 ? 'legR' : 'legL');
+    if (n > 0.3 && a.every('f', 0.016)) c.show.emit('flame', f, { n: 2, s: 1.25, box: 0.25, up: 2.5, life: 0.5, grow: 0.15, c: [0xff3a10, HOT, 0xff9a4a] }); if (a.every('o', 0.05)) c.show.emit('flame', o, { s: 0.7, box: 0.25, up: 3, life: 0.4, grow: 0.2, c: [0xff3a10, HOT] });
+    if (a.every('l', B) && a.t > 0.2) { const p = a.w(0, 0.2, 0); c.show.ring('flame', p, { n: 10, s: 0.8, out: 7, drag: 3, lift: 1.5, life: 0.45, grow: 0.2, c: [0xff3a10, HOT] }); c.fx.big.dust(p, 2, 0.8, 5, 1.6); c.say('dash', 0.16, 1.7, a.p); }
+    if (a.every('e', 0.06)) c.show.emit('dot', a.w(0, 0.4, 0), { s: 0.18, box: 2, flat: 1, up: 6, sway: 1.6, life: 1.3, c: 0xffa25a }); if (a.t > 2 && a.every('big', B * 8)) { c.mfx.shock(a.w(), 12, 0.5, HOT); for (let j = 0; j < 8; j++) { const q = j / 8 * TAU; c.show.emit('flame', a.w(Math.cos(q) * 3.2, 0.2, S(q) * 3.2), { n: 4, s: 1.4, box: 0.2, up: 11, life: 0.6, grow: 0.2, c: [0xff3a10, HOT] }); } c.say('charge', 0.4, 1.1, a.p); } } },
+  e_bass: { tune: 'bass', go(a, c) {
+    const B = 60 / 140, b = (a.t / B) % 24, lap = Math.floor(a.t / B / 24);
+    if (b < 7) { const u = b / 7; if (a.every('i', 0.03)) { const q = Math.random() * TAU, r = 5, p = a.w(Math.cos(q) * r, 0.3 + Math.random() * 5, S(q) * r); c.show.emit('dot', p, { s: 0.35, box: 0, life: 0.5, grow: 0.2, dir: a.w(0, 2.4, 0).sub(p).multiplyScalar(1.9), c: [VIO, SKY, 0xffffff] }); } if (a.every('r', Math.max(0.28, 0.8 - u * 0.5))) { c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 6, 1, 0.45, VIO, { thick: 0.1 }); c.say('charge', 0.12 + 0.2 * u, 0.8 + u, a.p); } }
+    else if (b >= 8 && a.lap !== lap) { a.lap = lap; c.mfx.shock(a.w(), 20, 0.6, VIO); c.awk.column(a.w(), 2.6, 20, 0.4, VIO); c.fx.big.dust(a.w(), 14, 2, 16, 3.4); c.fx.cracks(a.w(), 0.9); c.fx.debris(a.w(), 10, 0.5); c.show.emit('star', a.w(0, 1, 0), { n: 34, s: 1, v: 18, up: 8, drag: 2, life: 1, c: [VIO, SKY, PINK, 0xffffff] }); c.show.emit('bit', a.w(0, 3, 0), { n: 40, s: 0.45, v: 11, up: 15, g: 14, drag: 1, spin: 9, life: 2.4, c: PARTY }); c.say('slam', 0.8, 0.8, a.p); c.say('rumble', 0.5, 1, a.p); c.shake(0.45, a.p); }
+    else if (b > 9 && a.every('k', B * 2)) { const q = Math.floor(b / 2) % 4; c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1.5, 11, 0.5, [VIO, SKY, PINK, TEAL][q], { thick: 0.2 }); c.fx.ring(a.w(), 7, 0.4, 0xffffff); for (const s of [-3.6, 3.6]) c.show.emit('star', a.w(s, 0.4, 0), { n: 7, s: 0.6, v: 4, up: 13, g: 14, life: 0.9, c: [VIO, SKY, PINK] }); c.shake(0.1, a.p); } } },
+  // the copies jump about a little behind him, and bits of him come off as squares
+  e_glitch: { tune: 'glitch', tint: [0x1fe0d0, 0xff2f8a], echo: (a, i) => { if (a.st.c.show.calm) return [i ? 1.6 : -1.6, 0, -0.8]; const k = Math.floor(a.t * 4) + i * 7, r = (n) => S(k * 12.9898 + n * 37.7), on = k % 3 !== 0; return on ? [r(1) * 1.5, Math.max(0, r(2)) * 0.8, -0.5 - Math.abs(r(3)) * 1.4] : null; }, go(a, c) {
+    if (a.every('b', 0.03)) c.show.emit('bit', a.w(0, 2.8, 0), { n: 2, s: 0.42, box: 1.7, v: 1.5, drag: 1, life: 0.55, grow: 1, r: 0, add: 0.7, c: [TEAL, 0xff2f8a, SKY, 0xffffff] });
+    if (a.every('p', 0.5)) { const s = Math.floor(a.t * 2), y = 0.6 + 4.4 * Math.abs(S(s * 3.7)); for (let j = -4; j <= 4; j++) c.show.emit('bit', a.w(j * 0.75, y, 0.9), { s: 0.8, box: 0.05, life: 0.32, grow: 0.7, r: 0, add: 0.8, dir: a.dir(S(s * 9.1) * 7, 0, 0), c: j % 2 ? TEAL : 0xff2f8a }); c.say('crack', 0.14, 2.2 + S(s * 5), a.p); }
+    if (a.every('r', 2) && a.t > 1) { c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1, 8, 0.4, TEAL, { thick: 0.14 }); c.mfx.spin.wave(a.w(0.5, 0.5, 0), UP, 1, 8, 0.5, 0xff2f8a, { thick: 0.1 }); c.show.ring('bit', a.w(0, 1.4, 0), { n: 18, s: 0.6, out: 12, drag: 2, life: 0.7, grow: 1, r: 0, add: 0.6, c: [TEAL, 0xff2f8a] }); } } },
+  e_coins: { tune: 'coins', floor: ['change'], pic: ['stack', 0, 0, 3.6], go(a, c) { if (a.once('st', 0.02)) a.pile = a.add('stack', [0, 0, 5.2, 0, 0, 0, 0.01]); if (a.pile) a.pile.scale.setScalar(0.1 + 1.15 * c01(a.t / 9)); if (a.t > 0.8 && a.every('g', 0.26)) c.show.emit('star', a.w((Math.random() - 0.5) * 2, 0.6, 5.2), { n: 3, s: 0.45, v: 4, up: 3, life: 0.4, c: [TEAL, 0xffffff] }); if (a.t > 0.8 && a.every('s', 0.46)) c.say('clank', 0.1, 2.6, a.p); if (a.every('t', 0.18)) c.show.emit('star', a.w(0, 2.6, 0), { s: 0.32, box: 2.2, life: 0.9, up: 0.7, c: [TEAL, 0xb8fff2] }); if (a.every('r', 1.8)) c.mfx.spin.wave(a.w(0, 0.3, 0), UP, 1, 5, 0.9, TEAL, { thick: 0.06 }); } },
   e_echo: { tune: 'echo', echo: 1, go(a, c) { if (a.once('in', 0.02)) for (const s of [-1, 1]) { c.show.emit('puff', a.w(s * 3.6, 2, 0), { n: 8, s: 1.8, box: 0.8, v: 3, life: 0.5, grow: 1.5, a: 0.7, c: 0xffffff }); c.mfx.spin.wave(a.w(s * 3.6, 2.4, 0), UP, 0.6, 3.4, 0.4, TEAL, { thick: 0.2 }); } notes(a, c, 0.48); } },
   // with something
   e_ball: { R: ['ball', 0, -1.25, 0], go(a) { a.R.rotation.x = -a.handRot('R'); } },
@@ -63,7 +85,7 @@ const EMO = {
 };
 function notes(a, c, every) { if (a.every('note', every)) c.show.emit(Math.random() < 0.5 ? 'note' : 'note2', a.w((Math.random() - 0.5) * 3.4, 3.4 + Math.random(), 0), { s: 0.6, box: 0.3, up: 2.4, sway: 1.4, life: 1.2, c: PARTY }); }
 // the things an emote brings along, for its picture in the menus: puts them on fighter f, returns them
-export function propsFor(id, f, root) { const d = EMO[id] || {}, L = []; for (const k of ['R', 'L', 'torso', 'floor', 'body']) if (d[k]) { const [n, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1] = d[k], o = PROPS[n](); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); (k === 'R' || k === 'L' ? f.hand[k] : k === 'torso' ? f.j.torso : k === 'body' ? f.body : root).add(o); if (o.userData.tick) o.userData.tick(1.2, 0); L.push(o); } return L; }
+export function propsFor(id, f, root) { const d = EMO[id] || {}, L = []; for (const k of ['R', 'L', 'torso', 'floor', 'body', 'pic']) if (d[k]) { const [n, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1] = d[k], o = PROPS[n](); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); (k === 'R' || k === 'L' ? f.hand[k] : k === 'torso' ? f.j.torso : k === 'body' ? f.body : root).add(o); if (o.userData.tick) o.userData.tick(1.2, 0); L.push(o); } return L; }
 
 
 class Act {
@@ -72,8 +94,21 @@ class Act {
     const r = this.root = new THREE.Group(); r.position.copy(e.pos); r.rotation.y = e.yaw; st.c.scene.add(r); r.updateMatrixWorld();
     for (const k of ['R', 'L', 'torso', 'floor', 'body']) if (this.def[k]) { const par = k === 'R' || k === 'L' ? e.f.hand[k] : k === 'torso' ? e.f.j.torso : k === 'body' ? e.f.body : r; this[k] = this.put(this.def[k], par); }
     if (this.def.tune) this.beat = st.c.beats.start(this.def.tune);
-    if (this.def.echo) this.copies();
+    if (this.def.echo) this.copies(); if (this.def.ribbons) this.rib = this.def.ribbons.map((c, i) => this.ribbon(i ? 'L' : 'R', c));
   }
+  // a strip of light that follows a hand
+  ribbon(hand, color) {
+    const N = 36, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), ix = [], C = new THREE.Color(color); for (let i = 0; i < N; i++) { const f = 1 - i / (N - 1); for (const j of [0, 1]) col.set([C.r, C.g, C.b, 0.85 * f], (i * 2 + j) * 4); if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.renderOrder = 5; this.st.c.scene.add(m); this.ds.push(m); return { hand, m, pos, l: [], w: 0, N };
+  }
+  // the strip moves at the same speed whatever the frame rate: one new piece every 1/60 of a second at most
+  trail(r, dt) {
+    const p = this.e.f.hand[r.hand].localToWorld(V(0, -0.45, 0)); if ((r.w += dt) >= 1 / 62 || !r.l.length) { r.w = 0; r.l.unshift(p); if (r.l.length > r.N) r.l.pop(); } else r.l[0] = p; const z = this.dir(0, 0, 1), d = V(), L = r.l;
+    for (let i = 0; i < r.N; i++) { const q = L[Math.min(i, L.length - 1)], a = L[Math.max(0, Math.min(i, L.length - 1) - 1)], b = L[Math.min(i + 1, L.length - 1)]; d.subVectors(a, b).cross(z); if (d.lengthSq() < 1e-6) d.set(0, 1, 0); d.normalize().multiplyScalar(0.62 * (1 - 0.75 * i / r.N)); r.pos.set([q.x + d.x, q.y + d.y, q.z + d.z, q.x - d.x, q.y - d.y, q.z - d.z], i * 6); } r.m.geometry.attributes.position.needsUpdate = true;
+  }
+  foot(k) { return this.e.f.j[k].localToWorld(V(0, -1.7, 0.2)); }
+  // turned to face whoever is looking
+  face() { const c = this.st.c.camera; return c ? Math.atan2(c.position.x - this.p.x, c.position.z - this.p.z) - this.root.rotation.y : 0; }
   put([name, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1], par) { const o = PROPS[name](); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); par.add(o); this.ds.push(o); return o; }
   add(name, at) { return this.put([name, ...at], this.root); }
   w(x = 0, y = 0, z = 0) { const c = Math.cos(this.root.rotation.y), s = Math.sin(this.root.rotation.y), p = this.root.position; return V(p.x + x * c + z * s, p.y + y, p.z - x * s + z * c); }
@@ -86,18 +121,18 @@ class Act {
   once(k, at) { if (this.n[k] || this.t < at) return false; this.n[k] = 1; return this.t < at + 0.6; }
   // two copies of the fighter standing next to them, always in the same pose
   copies() {
-    const src = []; this.e.f.root.traverseVisible((o) => { if ((o.isMesh || o.isLineSegments) && !o.isInstancedMesh && o.geometry) src.push(o); }); this.cp = []; const g = new THREE.Group(); this.st.c.scene.add(g); this.ghosts = g;
-    for (const s of [-1, 1]) for (const o of src) { const m = o.isLineSegments ? new THREE.LineSegments(o.geometry, o.material) : new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = o.castShadow; m.renderOrder = o.renderOrder; g.add(m); this.cp.push([m, o, s]); }
+    const src = []; this.e.f.root.traverseVisible((o) => { if ((o.isMesh || o.isLineSegments) && !o.isInstancedMesh && o.geometry) src.push(o); }); this.cp = []; const g = new THREE.Group(); this.st.c.scene.add(g); this.ghosts = g; const T = this.def.tint && this.def.tint.map((color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, fog: false })); this.tints = T;
+    for (const s of [-1, 1]) for (const o of src) { if (T && this.st.c.low && o.isLineSegments) continue; const m = o.isLineSegments ? new THREE.LineSegments(o.geometry, o.material) : new THREE.Mesh(o.geometry, T ? T[s > 0 ? 1 : 0] : o.material); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = o.castShadow && !T; m.renderOrder = o.renderOrder; g.add(m); this.cp.push([m, o, s]); }
     this.mv = [new THREE.Matrix4(), new THREE.Matrix4()];
   }
   step(t, dt) {
     this.t = t; const c = this.st.c; this.p = this.e.pos;
     for (const o of this.ds) if (o.userData.tick) o.userData.tick(t, 0);
-    if (this.cp) { const u = ez(t / 0.25); for (const i of [0, 1]) { const d = this.dir((i ? 1 : -1) * 3.6 * u, 0, -0.5 * u); this.mv[i].makeTranslation(d.x, 0, d.z); } for (const [m, o, s] of this.cp) { m.visible = o.visible; m.matrix.multiplyMatrices(this.mv[s > 0 ? 1 : 0], o.matrixWorld); } }
+    if (this.cp) { const u = ez(t / 0.25); for (const i of [0, 1]) { if (typeof this.def.echo === 'function') { const q = this.def.echo(this, i); this.off = this.off || []; this.off[i] = !q; if (!q) continue; const d = this.dir(...q); this.mv[i].makeTranslation(d.x, d.y, d.z); continue; } const d = this.dir((i ? 1 : -1) * 3.6 * u, 0, -0.5 * u); this.mv[i].makeTranslation(d.x, 0, d.z); } for (const [m, o, s] of this.cp) { m.visible = o.visible && !(this.off && this.off[s > 0 ? 1 : 0]); m.matrix.multiplyMatrices(this.mv[s > 0 ? 1 : 0], o.matrixWorld); } }
     if (this.beat) c.beats.near(this.beat, this.e.pos, c.ear());
-    if (this.def.go) this.def.go(this, c, dt);
+    if (this.rib) for (const r of this.rib) this.trail(r, dt); if (this.def.go) this.def.go(this, c, dt);
   }
-  end() { for (const o of this.ds) dump(o); this.root.removeFromParent(); if (this.ghosts) this.ghosts.removeFromParent(); this.st.c.beats.stop(this.beat); }
+  end() { for (const o of this.ds) dump(o); this.root.removeFromParent(); if (this.ghosts) this.ghosts.removeFromParent(); if (this.tints) for (const m of this.tints) m.dispose(); this.st.c.beats.stop(this.beat); }
 }
 
 // keeps track of who is doing which emote

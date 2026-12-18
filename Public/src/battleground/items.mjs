@@ -49,6 +49,12 @@ export const EMOTES = [
   { id: 'e_stomp', name: 'Earth Stomper', r: 3, lv: 44 },
   { id: 'e_glide', name: 'Moon Glide', r: 3, cost: 950 },
   { id: 'e_hype', name: 'Hype Up', r: 3, cost: 800 },
+  { id: 'e_bigl', name: 'Hold This L', r: 3, cost: 600, ko: 1 },
+  { id: 'e_zig', name: 'Ribbon Rush', r: 3, cost: 750 },
+  { id: 'e_hot', name: 'Hot Feet', r: 4, cost: 1200 },
+  { id: 'e_coins', name: 'Pocket Change', r: 4, cost: 1500, ko: 1 },
+  { id: 'e_bass', name: 'Bass Drop', r: 4, cost: 1900 },
+  { id: 'e_glitch', name: 'Glitched Out', r: 5, cost: 2800 },
   { id: 'e_disco', name: 'Disco Night', r: 4, cost: 1800 },
   { id: 'e_echo', name: 'Three of Me', r: 4, lv: 66 },
   // ones with something to hold or sit on

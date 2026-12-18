@@ -1,8 +1,8 @@
 // Accessories and aura colors. Small blocky pieces made in code that hang on the fighter's joints.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { mergeGeometries } from '/vendor/three/addons/utils/BufferGeometryUtils.js';
-import { byId } from './items.mjs?v=2';
-import { MORE } from './wear-more.mjs?v=2';
+import { byId } from './items.mjs?v=3';
+import { MORE } from './wear-more.mjs?v=5';
 
 const M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const box = (w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
