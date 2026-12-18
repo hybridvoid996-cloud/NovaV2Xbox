@@ -4,6 +4,7 @@ import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
 import {Runner,rig} from './motion.mjs?v=freebuild-58';
 import {items} from './loadout.mjs?v=68';
+import {flashPoint} from './magazine.mjs?v=44';
 import {propGeometry} from './props.mjs';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
@@ -124,7 +125,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
      root.add(shape.clone());
      root.visible=false;
      p.avatar.actor.add(root);
-     p.model={root,item,rise:0,pulse:0};
+     p.model={root,item,rise:0,pulse:0,tip:flashPoint(shape),muzzle:new V()};
    }).catch(()=>{if(p.weapon===item)p.weapon=null});
  }
  async function dress(p,skin,tool,pack){
@@ -134,7 +135,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
    if(p.look!==chosen||!p.avatar.actor.parent)return;
    const avatar=rig(body,new T.Group());
    wear(avatar,back);
-   avatar.wand.add(axe);scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar;if(p.model)avatar.actor.add(p.model.root)
+   avatar.actor.name=p.avatar.actor.name;avatar.wand.add(axe);scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar;if(p.model)avatar.actor.add(p.model.root)
  }
  function peer(id){
  const body=new Runner(),model=clone(wardrobe.cast.get('ramirez').actor.children[0]);
@@ -142,7 +143,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const avatar=rig(model,new T.Group());
  avatar.wand.add(clone(wardrobe.picks.get('starter')));
  const tag=badge('');tag.className='rival';tag.textContent=roster[id]?.name||'Player';
- scene.add(avatar.actor);const p={avatar,body,tag,dest:new V(),look:'ramirez/starter/none'};remote.set(id,p);return p
+ avatar.actor.name='Royale opponent '+id;scene.add(avatar.actor);const p={avatar,body,tag,dest:new V(),look:'ramirez/starter/none'};remote.set(id,p);return p
  }
  room.status?.(ok=>{if(!ok)message('Reconnecting to Nova…')});
  const error=()=>message('Room connection lost • return to lobby');
@@ -151,9 +152,20 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  for(const [id,data] of Object.entries(v)){
  if(id===String(slot)||!data||typeof data.j!=='string'||data.at<db.now()-6000)continue;
  let a;try{a=JSON.parse(data.j)}catch{continue}
- if(!Array.isArray(a)||![11,12,16].includes(a.length)||!a.slice(0,8).every(Number.isFinite))continue;
+ if(!Array.isArray(a)||![11,12,16,17].includes(a.length)||!a.slice(0,8).every(Number.isFinite))continue;
  const p=remote.get(id)||peer(id);
+ if(data.at<p.at)continue;
  equipPeer(p,a[12]);
+ const pose=a[16];
+ if(Array.isArray(pose)&&pose.length===14&&pose.every(Number.isFinite)){
+   const r=p.body;
+   [r.stride,r.frequency,r.gaitSpeed,r.stepX,r.stepZ,r.strafe,r.backpedal,r.gaitYaw,r.air,r.lift,r.vy,r.lean]=pose;
+   r.grounded=r.air<.5;
+   if(p.at===undefined||p.life!==a[8])r.phase=pose[12];
+   else r.phase+=(pose[12]-r.phase-Math.round(pose[12]-r.phase))*.4;
+   if(p.swingSeq!==undefined&&p.swingSeq!==pose[13]&&p.life===a[8])p.swingPending=true;
+   p.swingSeq=pose[13];
+ }
  p.body.aimPitch=Number.isFinite(a[13])?a[13]:0;
  p.aim=a[14]===1;
  const fire=a[15];
@@ -212,30 +224,32 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  return {point:end.clone(),damage:amount,left:Math.max(0,victim.p.hp-amount)}
  }
  }
- return {fps,yaw,tick(dt,heading,building,camera,gear){
+ return {fps,yaw,tick(dt,heading,building,camera,gear,swingSequence){
  if(performance.now()-last>80){
  last=performance.now();
  const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool,wardrobe.pack,
  gear?.held?gear.selected:-1,Math.round((runner.aimPitch||0)*100)/100,gear?.model?.aim>.5?1:0,
- [shot&&db.now()-shot[0]<350?shot:null]));
+ [shot&&db.now()-shot[0]<350?shot:null,[runner.stride,runner.frequency,runner.gaitSpeed,runner.stepX,runner.stepZ,runner.strafe,runner.backpedal,runner.gaitYaw,runner.air,runner.lift,runner.vy,runner.lean,runner.phase,swingSequence].map(n=>Math.round(n*100)/100)]));
  if(j!==previousPacket||last-published>1800){previousPacket=j;published=last;write('pos/'+slot,{at:db.now(),j})}
  }
  for(const [id,p] of remote){
  if(!roster[id]||db.now()-p.at>6000){p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
- const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase+=dt*12*r.run;r.t+=dt;
- p.effects?.update(dt);
- if(p.fire){
-   p.effects??=shotEffects(scene);
-   p.effects.burst(p.fire.start,p.fire.end,camera,p.fire.wide);
-   p.effects.update(0);
-   if(p.model)p.model.pulse=1;
-   p.fire=null;
- }
+ const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;
+ if(p.swingPending){if(!p.building&&!p.model)p.avatar.swing();p.swingPending=false}
+ const firing=p.fire;
+ if(firing&&p.model)p.model.pulse=1;
  if(p.model){
    p.model.aim=Number(p.aim);
    p.model.pulse=Math.max(0,p.model.pulse-dt/(p.weapon.wide ? .36 : .145));
  }
  p.avatar.apply(r,dt,{active:p.building},{held:!!p.model&&!p.building,model:p.model});
+ const muzzle=p.model?.root.visible?p.model.root.localToWorld(p.model.muzzle.copy(p.model.tip)):null;
+ if(firing){
+   p.effects??=shotEffects(scene);
+   p.effects.burst(muzzle||firing.start,firing.end,camera,firing.wide);
+   p.fire=null;
+ }
+ p.effects?.update(firing?0:dt,muzzle||undefined);
  const screen=r.pos.clone();screen.y+=1.95;screen.project(camera);p.tag.hidden=screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }

@@ -343,30 +343,31 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=73");
+  const online=await import("./lounge.mjs?v=74");
   const lounge=online.lounge(dialog);
-  lounge.equippedSkin=()=>original&&shopping?original.skin:skin;
+  lounge.equippedKit=()=>original&&shopping?original:selection();
   const label=document.createElement('span');
   label.className='mateName';label.hidden=true;stage.append(label);
   const mateRunner=new Runner(),anchor=new T.Vector3();
   let mate=null,mateKey='';
-  lounge.showTeammate=async(id,name,chosen)=>{
+  lounge.showTeammate=async(id,name,chosen,pick,back)=>{
     const outfit=catalog.get(chosen)?.type==='skin'?chosen:'ramirez';
-    const key=id?id+'/'+outfit:'';
+    const toolId=catalog.get(pick)?.type==='tool'?pick:'starter',packId=catalog.get(back)?.type==='pack'?back:'none';
+    const key=id?[id,outfit,toolId,packId].join('/') : '';
     if(key===mateKey)return;
     mateKey=key;
     if(mate)preview.remove(mate.actor);
     mate=null;label.hidden=true;dialog.classList.remove('partyPair');
     if(!id)return;
     try{
-      const model=await cosmetic(loader,outfit);
+      const [model,axe,bag]=await Promise.all([outfit,toolId,packId].map(key=>cosmetic(loader,key)));
       if(mateKey!==key)return;
-      mate=rig(model,new T.Group());preview.add(mate.actor);
+      mate=rig(model,new T.Group());mate.wand.add(axe);wear(mate,bag);mate.drawWand();label.dataset.tool=toolId;label.dataset.pack=packId;preview.add(mate.actor);
       label.textContent=name;label.dataset.outfit=outfit;dialog.classList.add('partyPair');fit();
     }catch{if(mateKey===key)mateKey=''}
   };
   function save(){
-    if(dialog.classList.contains("lobby")||!shopping)lounge.publishSkin?.(skin);
+    if(dialog.classList.contains("lobby")||!shopping)lounge.publishKit?.(selection());
     try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}
   }
   let restored=false;
@@ -441,7 +442,7 @@ export async function locker(renderer,loader) {
     if(paired){
       const offset=camera.right*.40;
       active.actor.position.x-=offset;
-      mateRunner.t+=dt;mate.apply(mateRunner,dt);mate.wand.visible=false;
+      mateRunner.t+=dt;mate.apply(mateRunner,dt);
       mate.actor.position.set(offset,0,-.22);mate.actor.rotation.y=rotation;
       anchor.set(offset,1.70,-.22).project(camera);
       label.style.left=(50+50*anchor.x)+'%';label.style.top=(50-50*anchor.y)+'%';

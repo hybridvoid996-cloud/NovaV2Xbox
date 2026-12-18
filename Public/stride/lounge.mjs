@@ -95,9 +95,10 @@ export function lounge(dialog){
  ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':waiting&&mode==='duel'?'Free build while waiting':'Ready';
  setMode(mode)
  }
- game.publishSkin=async skin=>{
+ game.publishKit=async ({skin,tool,pack})=>{
    if(!db||!peer||catalog.get(skin)?.type!=='skin')return;
-   try{await db.set('parties/'+(leader?db.uid:peer)+'/'+(leader?'hostSkin':'guestSkin'),skin)}
+   const prefix=leader?'host':'guest';
+   try{await db.update('parties/'+(leader?db.uid:peer),{[prefix+'Skin']:skin,[prefix+'Tool']:tool,[prefix+'Pack']:pack})}
    catch{alertUser('Could not update party outfit')}
  };
  function disband(){
@@ -114,7 +115,7 @@ export function lounge(dialog){
  if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
  const joining=peer!==other;
  const startWarmup=host===db.uid && !peer && busy && game.room?.slot===0;
- peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin);waiting='';setMode(p.mode in modes?p.mode:'grass');party();if(joining)close();
+ peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin,leader?p.guestTool:p.hostTool,leader?p.guestPack:p.hostPack);waiting='';setMode(p.mode in modes?p.mode:'grass');party();if(joining)close();
  if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
  if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
  },()=>{if(peer===other){peer=waiting='';leader=false;party()}alertUser('Party unavailable')})
@@ -140,7 +141,7 @@ export function lounge(dialog){
  if(invite&&invite.at>db.now()-120000&&!peer){
  row.append(button('Accept',async()=>{
  try{
- await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now(),hostSkin:invite.skin||'ramirez',guestSkin:game.equippedSkin?.()||'ramirez'});
+ await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now(),hostSkin:invite.skin||'ramirez',hostTool:invite.tool||'starter',hostPack:invite.pack||'none',guestSkin:game.equippedKit?.().skin||'ramirez',guestTool:game.equippedKit?.().tool||'starter',guestPack:game.equippedKit?.().pack||'none'});
  watchParty(id,id);db.disconnect('parties/'+id).catch(()=>{});
  await db.set('invites/'+db.uid+'/'+id,null);
  if(!busy&&invite.mode==='duel'){
@@ -154,7 +155,7 @@ export function lounge(dialog){
  if(waiting||peer)return;
  waiting=id;party();b.disabled=true;
  try{
- await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode,skin:game.equippedSkin?.()||'ramirez'});
+ await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode,...game.equippedKit?.()});
  watchParty(db.uid,id);
  const unsubscribe=db.watch('invites/'+id+'/'+db.uid,v=>{
  if(!v.at)unsubscribe();

@@ -4,7 +4,7 @@ import { loadout, items } from "./loadout.mjs?v=68";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-58";
-import { locker } from "./locker.mjs?v=73";
+import { locker } from "./locker.mjs?v=74";
 import { island } from "./island.mjs?v=freebuild-51";
 import { starPractice } from "./stars.mjs?v=freebuild-41";
 import { builder } from "./build.mjs?v=freebuild-65";
@@ -96,8 +96,8 @@ const wardrobe=await locker(renderer,loader);
 let doll=await wardrobe.choose();
 resize();
 const game=wardrobe.lounge;
-const {arena,match}=await import('./arena.mjs?v=69');
-const {video,defaultsVideo}=await import('./lounge.mjs?v=73');
+const {arena,match}=await import('./arena.mjs?v=74');
+const {video,defaultsVideo}=await import('./lounge.mjs?v=74');
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
@@ -320,6 +320,12 @@ const buildPitch = () => pitch - slopeLook;
 function place() {
   builds.place(yaw, buildPitch(), shoulder(), jump);
 }
+let swingSequence=0;
+function swingPickaxe(){
+  if(!doll.swing())return false;
+  swingSequence=(swingSequence+1)%65536;
+  return true;
+}
 function swing() {
   if (gear.selected >= 0) {
     practice.enableSound();
@@ -329,7 +335,7 @@ function swing() {
 
   practice.enableSound();
   // Buffer one follow-up so a fast double click still plays both arcs.
-  queued = doll.swing() ? 0 : 0.65;
+  queued = swingPickaxe() ? 0 : 0.65;
 }
 function buildMode(i, keepCapture = false) {
   gear.cancel();
@@ -663,7 +669,7 @@ canvas.onpointerdown = (e) => {
     }
     return;
   }
-  if (locked()) {
+  if (locked() || requesting) {
     if (e.button === 0) {
       lockedSwing = true;
       swing();
@@ -912,7 +918,7 @@ function frame(ms) {
   }
   if (!builds.active && (queued > 0 || keys.has("KeyF") || lockedSwing)) {
     if (gear.selected >= 0) gear.use();
-    else if (doll.swing()) queued = 0;
+    else if (swingPickaxe()) queued = 0;
     else queued = Math.max(0, queued - dt);
   }
   const ramp = runner.platform;
@@ -979,7 +985,7 @@ function frame(ms) {
     !!game.room || builds.active || !targets,
     builds,
   );
-  online.tick(dt,yaw,builds.active,camera,gear);
+  online.tick(dt,yaw,builds.active,camera,gear,swingSequence);
   gear.update(dt, camera);
   const label = $("#state b");
   const action = builds.editing
