@@ -10,7 +10,7 @@ import { joinServer, MAX } from './net.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
-import { setFighter } from './dragon-slayer.mjs?v=42';
+import { setFighter } from './dragon-slayer.mjs?v=44';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));

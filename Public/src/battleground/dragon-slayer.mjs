@@ -13,6 +13,7 @@ import { byId } from './items.mjs?v=1';
 import { waterOutfit } from './water-body.mjs?v=1';
 import { stoneOutfit } from './stone-body.mjs?v=1';
 import { hookOutfit } from './hook-body.mjs?v=1';
+import { dragonOutfit, garokuOutfit, galeOutfit, emberOutfit, riftLegs } from './gear-body.mjs?v=2';
 
 // img = the picture in the menus, aura = the colours he has until you put an aura on
 export const FIGHTERS = {
@@ -105,49 +106,8 @@ function outfit(f) {
   };
   const box = (who, joint, sx, sy, sz, p, mat, rot) => put(who, joint, new THREE.BoxGeometry(sx, sy, sz), p, mat, rot);
   const belt = (who, mat) => box(who, 'torso', tw * 1.06, 0.32, td * 1.12, [tx, waist, tz], mat);
-  // Dragon Slayer: dressed like a dragon but still a person. Scale armour on the chest, a dragon's head on his left shoulder,
-  // a ridge of spines down his back and up the back of his head, two small horns swept back, claws over his knuckles
-  { const V1 = L(0x3b2a63), V2 = L(0x52398c), D = L(0x15121d), H = L(0x241a38), Cl = L(0xd9ccff), G = B(0x9b6bff), E = B(0xe6dcff), hw = Hd.max.x - Hd.min.x, hd = Hd.max.z - Hd.min.z;
-    const cone = (j, r, h, p, mat, rot) => put('dragon', j, new THREE.ConeGeometry(r, h, 5), p, mat, rot);
-    // scales: rows of diamonds over the chest, each row tucked under the one above
-    for (let r = 0; r < 4; r++) { const n = r % 2 ? 3 : 4; for (let c = 0; c < n; c++) box('dragon', 'torso', tw * 0.17, tw * 0.17, 0.07, [tx + (c - (n - 1) / 2) * tw * 0.23, T.max.y - th * 0.16 - r * th * 0.16, T.max.z + 0.05 - r * 0.004], r % 2 ? V2 : V1, [0.18, 0, Math.PI / 4]); }
-    belt('dragon', D); box('dragon', 'torso', 0.34, 0.24, 0.06, [tx, waist, T.max.z + td * 0.07], G);
-    // spines down the back, biggest at the shoulders
-    for (let i = 0; i < 5; i++) { const s = 1 - i * 0.15; cone('torso', 0.17 * s, 0.85 * s, [tx, T.max.y - th * 0.02 - i * th * 0.2, T.min.z - 0.1 * s], H, [-0.6, 0, 0]); }
-    // and up the back of the head, plus two small horns swept back
-    for (let i = 0; i < 3; i++) cone('head', 0.12 - i * 0.02, 0.55 - i * 0.1, [0, Hd.max.y - 0.05 - i * 0.34, Hd.min.z - 0.04], H, [-0.75, 0, 0]);
-    for (const s of [-1, 1]) cone('head', 0.12, 0.8, [s * hw * 0.4, Hd.max.y + 0.05, Hd.min.z + hd * 0.35], H, [-0.95, 0, s * 0.5]);
-    // the dragon's head on his left shoulder: skull, snout, open jaw with teeth, horns and glowing eyes
-    { const a = arm('L'), y = a.y1 + 0.02, z = a.z, x = a.x;
-      box('dragon', 'armL', a.w * 1.32, 0.42, a.d * 1.25, [x, y, z], V1);
-      box('dragon', 'armL', a.w * 0.72, 0.24, 0.5, [x, y + 0.04, z + a.d * 0.62 + 0.22], V2);
-      box('dragon', 'armL', a.w * 0.62, 0.1, 0.44, [x, y - 0.2, z + a.d * 0.6 + 0.18], H, [0.35, 0, 0]);
-      for (const s of [-1, 1]) { cone('armL', 0.04, 0.14, [x + s * a.w * 0.22, y - 0.1, z + a.d * 0.62 + 0.4], Cl, [Math.PI, 0, 0]); box('dragon', 'armL', 0.15, 0.09, 0.04, [x + s * a.w * 0.36, y + 0.12, z + a.d * 0.64], E); cone('armL', 0.11, 0.7, [x + s * a.w * 0.36, y + 0.38, z - a.d * 0.25], H, [-0.7, 0, s * 0.35]); }
-      for (let i = 0; i < 3; i++) box('dragon', 'armL', a.w * 1.18 - i * 0.12, 0.17, a.d * 1.18 - i * 0.1, [x, y - 0.36 - i * 0.2, z], i % 2 ? V2 : V1);
-    }
-    // a scale plate on the right shoulder so it doesn't look bare
-    { const a = arm('R'); box('dragon', 'armR', a.w * 1.28, 0.3, a.d * 1.22, [a.x, a.y1 - 0.02, a.z], V1); cone('armR', 0.09, 0.4, [a.x, a.y1 + 0.2, a.z - a.d * 0.2], H, [-0.9, 0, 0]); }
-    // wrist bands and three claws over each fist
-    for (const k of ['L', 'R']) { const b = arm(k); box('dragon', 'arm' + k, b.w * 1.16, 0.24, b.d * 1.16, [b.x, b.y0 + 0.78, b.z], D); box('dragon', 'arm' + k, b.w * 0.8, 0.06, 0.05, [b.x, b.y0 + 0.78, b.z + b.d * 0.6], G);
-      for (let i = 0; i < 3; i++) cone('arm' + k, 0.075, 0.58, [b.x + (i - 1) * b.w * 0.3, b.y0 + 0.08, b.z + b.d * 0.62], Cl, [2.45, 0, 0]); }
-  }
-  // Monster Garoku
-  { const R = L(0x8e1520), W1 = L(0xcfc6b8), K = L(0x0d090b);
-    box('garoku', 'torso', tw * 1.07, 0.38, td * 1.13, [tx, waist + 0.04, tz], R); box('garoku', 'torso', 0.44, 0.95, 0.06, [tx - 0.32, T.min.y - 0.3, T.max.z + 0.06], R, [0.08, 0, 0.1]); box('garoku', 'torso', 0.34, 0.7, 0.06, [tx + 0.16, T.min.y - 0.2, T.max.z + 0.06], R, [0.1, 0, -0.14]);
-    for (const k of ['L', 'R']) { const a = arm(k); for (const [y, r] of [[0.62, 0.12], [0.86, -0.1], [1.1, 0.07]]) box('garoku', 'arm' + k, a.w * 1.1, 0.15, a.d * 1.1, [a.x, a.y0 + y, a.z], W1, [0, 0, r]); }
-    const a = arm('R'); for (const [x, z, s] of [[0, 0, 1], [0.22, -0.18, 0.75], [-0.18, 0.2, 0.7]]) put('garoku', 'armR', new THREE.ConeGeometry(0.15 * s, 0.6 * s, 5), [a.x + x, a.y1 + 0.16 * s, a.z + z], K, [x * 1.4, 0, -0.5 - x]); }
-  // Gale Fist
-  { const W1 = L(0xf2f6f8), Bl = L(0x2bb8e8), Bd = L(0x1680b8), hw = Hd.max.x - Hd.min.x, hd = Hd.max.z - Hd.min.z, hy = Hd.min.y + (Hd.max.y - Hd.min.y) * 0.72;
-    put('gale', 'head', new THREE.CylinderGeometry(hw / 2 + 0.04, hw / 2 + 0.04, 0.22, 18, 1, true).scale(1, 1, hd / hw), [0, hy, 0], L(0x2bb8e8, { side: THREE.DoubleSide }));
-    box('gale', 'head', 0.15, 0.85, 0.04, [-0.12, hy - 0.38, Hd.min.z - 0.05], Bl, [0.32, 0, 0.2]); box('gale', 'head', 0.13, 0.68, 0.04, [0.1, hy - 0.32, Hd.min.z - 0.05], Bl, [0.38, 0, -0.26]);
-    for (const k of ['L', 'R']) { const a = arm(k); box('gale', 'arm' + k, a.w * 1.12, 0.18, a.d * 1.12, [a.x, a.y0 + 0.18, a.z], W1, [0.07, 0, 0]); box('gale', 'arm' + k, a.w * 1.12, 0.18, a.d * 1.12, [a.x, a.y0 + 0.42, a.z], W1, [-0.05, 0, 0]); box('gale', 'arm' + k, a.w * 1.13, 0.1, a.d * 1.13, [a.x, a.y0 + 0.6, a.z], Bl); }
-    belt('gale', Bd); box('gale', 'torso', 0.3, 0.3, 0.12, [tx + tw * 0.3, waist, T.max.z + 0.07], W1); box('gale', 'torso', 0.16, 0.62, 0.05, [tx + tw * 0.34, waist - 0.42, T.max.z + 0.08], Bl, [0.08, 0, 0.16]); }
-  // Ember Core
-  const hot = B(0xff6a1a);
-  { const M1 = L(0x221c1a), P1 = L(0x3a2f2a), cy = T.min.y + th * 0.64;
-    box('ember', 'torso', tw * 0.5, th * 0.4, 0.12, [tx, cy, T.max.z + 0.05], M1); put('ember', 'torso', new THREE.CylinderGeometry(0.27, 0.27, 0.06, 12).rotateX(Math.PI / 2), [tx, cy, T.max.z + 0.13], hot);
-    for (const s of [-1, 1]) box('ember', 'torso', 0.2, th * 0.42, 0.07, [tx + s * tw * 0.2, cy + th * 0.3, T.max.z + 0.03], P1);
-    belt('ember', M1); box('ember', 'torso', 0.34, 0.2, 0.05, [tx, waist, T.max.z + td * 0.07], hot); }
+  const G = { T, Hd, arm, tw, th, td, tx, tz, waist };
+  dragonOutfit(f, put, G); garokuOutfit(f, put, G); galeOutfit(f, put, G); emberOutfit(f, put, G);
   // Riftbound: a deep hood with one blue eye and one red one, half a pale mask that has cracked open, a torn cape made of
   // night sky (dark on the inside), armour split down the chest with light coming through, three crystals floating at each
   // shoulder (blue on his left, red on his right), and a broken double ring turning behind his head
@@ -183,6 +143,7 @@ function outfit(f) {
     const cr = new THREE.OctahedronGeometry(1, 0).scale(0.13, 0.42, 0.13); f.riftShards = []; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = put('rift', 'torso', cr, [0, 0, 0], q === L1 ? rb : rr); o.castShadow = false; o.userData = { q, i }; f.riftShards.push(o); }
     const ball = (m, k) => { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m), c = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6), rw), h = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, depthWrite: false })); c.position.z = 0.1; g.add(o, c, h); g.visible = false; f.hand[k].add(g); return g; };
     f.riftOrbs = [ball(rb, 'L'), ball(rr, 'R')]; f.riftK = 0; f.riftAt = { x: tx, y: T.max.y + 0.75, z: T.min.z - 0.35, w: tw }; }
+  riftLegs(f, put, f.j.armL.position.x >= 0 ? 1 : -1);
   waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); stoneOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }); hookOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist });
   f.extras.push((dt, fi, st) => {
     for (const who in sets) { const on = fi.who === who; for (const g of Object.values(sets[who])) if (g.visible !== on) g.visible = on; }
@@ -191,7 +152,6 @@ function outfit(f) {
         f.riftRings.forEach((r, i) => { r.rotation.z = r.userData.z + T * (i < 2 ? 0.7 : -0.45) * (1 + k * 2.2); r.scale.setScalar((1 + 0.55 * k) * (1 + 0.03 * Math.sin(T * 3 + i))); });
         for (const o of f.riftShards) { const { q, i } = o.userData, w = T * 1.5 + i * 2.1; if (k < 0.02) { o.position.set(P.x + q * (P.w * 0.66 + i * 0.34), P.y + 0.3 - i * 0.28 + Math.sin(w) * 0.13, P.z - i * 0.12); o.rotation.set(0, w, q * -(0.35 + i * 0.22)); o.scale.setScalar(1 - i * 0.12); } else { const a = T * 2.2 + i * 2.094 + (q > 0 ? Math.PI : 0), R = P.w * 0.66 + i * 0.34 + k * 0.7; o.position.set(P.x + q * (P.w * 0.66 + i * 0.34) * (1 - k) + Math.cos(a) * R * k, P.y + 0.3 - i * 0.28 + Math.sin(w * 1.6) * 0.3 * (1 + k), P.z * (1 - k) + Math.sin(a) * R * k); o.rotation.set(0, w, q * -0.3 * (1 - k)); o.scale.setScalar((1 - i * 0.12) * (1 + 0.7 * k)); } }
       } }
-    if (fi.who === 'ember') { const k = fi.ventK || 0, p = 0.8 + 0.2 * Math.sin(performance.now() * 0.006); hot.color.setRGB(1, (0.3 + 0.5 * k) * p, (0.06 + 0.3 * k) * p); }
   });
 }
 
@@ -223,12 +183,12 @@ vec3 nbgFlare(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=nbgH(vec3(i,7.3));if
 float nbgStar(vec3 p){vec3 i=floor(p),f=fract(p)-.5;float h=nbgH(i*1.7+.3);vec3 o=(vec3(nbgH(i+1.3),nbgH(i+7.1),nbgH(i+3.7))-.5)*.6;return smoothstep(.12,.0,length(f-o))*smoothstep(.86,1.,h)*(.65+.35*sin(uT*(2.+h*6.)+h*40.));}
 `;
 export function addAura(f, color, eye, rest) {
-  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) }, uGal = { value: 0 }, uT = { value: 0 }, uRift = { value: 0 }, uWater = { value: 0 }, uStone = { value: 0 }, uSide = { value: f.j.armL.position.x >= 0 ? 1 : -1 };
+  const uDark = { value: 0 }, uAura = { value: rest }, uAuraC = { value: new THREE.Color(color) }, uGal = { value: 0 }, uT = { value: 0 }, uRift = { value: 0 }, uWater = { value: 0 }, uStone = { value: 0 }, uEmber = { value: 0 }, uSide = { value: f.j.armL.position.x >= 0 ? 1 : -1 };
   for (const m of f.mats) {
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC; sh.uniforms.uGal = uGal; sh.uniforms.uT = uT; sh.uniforms.uRift = uRift; sh.uniforms.uWater = uWater; sh.uniforms.uStone = uStone; sh.uniforms.uSide = uSide;
+      sh.uniforms.uDark = uDark; sh.uniforms.uAura = uAura; sh.uniforms.uAuraC = uAuraC; sh.uniforms.uGal = uGal; sh.uniforms.uT = uT; sh.uniforms.uRift = uRift; sh.uniforms.uWater = uWater; sh.uniforms.uStone = uStone; sh.uniforms.uEmber = uEmber; sh.uniforms.uSide = uSide;
       sh.vertexShader = 'varying vec3 nbgP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tnbgP = position;');
-      sh.fragmentShader = 'uniform float uAura, uDark, uGal, uT, uRift, uSide, uWater, uStone;\nuniform vec3 uAuraC;\nvarying vec3 nbgP;\n' + SPACE + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'uniform float uAura, uDark, uGal, uT, uRift, uSide, uWater, uStone, uEmber;\nuniform vec3 uAuraC;\nvarying vec3 nbgP;\n' + SPACE + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	float nbgRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
 	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.008, 0.011), uDark);
 	totalEmissiveRadiance += uAuraC * nbgRim * uAura * (1.0 - uGal * 0.75);
@@ -246,6 +206,11 @@ export function addAura(f, color, eye, rest) {
 		vec3 nbgM = mix(vec3(0.01, 0.17, 0.08), vec3(0.05, 0.37, 0.1), smoothstep(0.2, 0.25, nbgK)); nbgM = mix(nbgM, vec3(0.22, 0.63, 0.12), smoothstep(0.48, 0.53, nbgK));
 		nbgS = mix(nbgS, nbgM, smoothstep(0.54, 0.59, nbgD.y * 0.42 + nbgW * 0.78 - 0.02 + (nbgQ - 0.5) * 0.12)); nbgS = mix(nbgS, vec3(0.04, 0.06, 0.08), smoothstep(0.36, 0.5, nbgC) * 0.85); nbgS = mix(nbgS, mix(vec3(0.25, 0.95, 0.18), vec3(0.96, 1.0, 0.8), smoothstep(0.45, 0.75, nbgC)), smoothstep(0.28, 0.4, nbgC) * (uStone - 1.0));
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), min(1.0, uStone)); totalEmissiveRadiance = mix(totalEmissiveRadiance, pow(nbgS, vec3(2.2)), min(1.0, uStone)); }
+	if (uEmber > 0.002) {      // Ember Core: charcoal, with lava running in the cracks
+		vec3 nbgD = normalize((vec4(normalize(normal), 0.0) * viewMatrix).xyz); float nbgW = nbgF(nbgP * 2.1 + 1.0), nbgC = pow((1.0 - abs(nbgN(nbgP * 1.8 + 3.0) * 2.0 - 1.0)) * 0.6 + (1.0 - abs(nbgN(nbgP * 3.6 + 7.0) * 2.0 - 1.0)) * 0.4, 5.0);
+		float nbgL = dot(nbgD, normalize(vec3(0.35, 0.8, 0.45))) * 0.5 + 0.5; vec3 nbgS = mix(vec3(0.07, 0.055, 0.05), vec3(0.2, 0.16, 0.14), smoothstep(0.44, 0.5, nbgL * 0.75 + nbgW * 0.35)); nbgS = mix(nbgS, vec3(0.3, 0.25, 0.22), smoothstep(0.7, 0.75, nbgL * 0.75 + nbgW * 0.35));
+		float nbgG = smoothstep(0.3, 0.5, nbgC) * (0.8 + 0.2 * sin(uT * 4.0 + nbgP.y * 3.0)); nbgS = mix(nbgS, mix(vec3(0.95, 0.22, 0.03), vec3(1.0, 0.82, 0.4), smoothstep(0.5, 0.8, nbgC) * (0.5 + 0.5 * (uEmber - 1.0))), nbgG); nbgS += vec3(1.0, 0.4, 0.08) * pow(nbgRim, 3.0) * 0.4 * (uEmber - 0.6);
+		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), min(1.0, uEmber)); totalEmissiveRadiance = mix(totalEmissiveRadiance, pow(nbgS, vec3(2.2)), min(1.0, uEmber)); }
 	if (uGal > 0.002) { vec2 nbgS = gl_FragCoord.xy / 430.0; float nbgA = nbgF(vec3(nbgS * 3.0, uT * 0.04)), nbgB = nbgF(vec3(nbgS * 6.5 + 4.0, uT * 0.06)); vec3 nbgC = vec3(0.006, 0.01, 0.035) + vec3(0.03, 0.06, 0.24) * smoothstep(0.45, 0.8, nbgA) + vec3(0.02, 0.2, 0.24) * smoothstep(0.62, 0.85, nbgB) * smoothstep(0.4, 0.7, nbgA) + vec3(0.22, 0.04, 0.26) * smoothstep(0.7, 0.9, nbgB); nbgC += vec3(0.85, 0.9, 1.0) * (nbgStar(vec3(nbgS * 70.0, 1.0)) * 0.9 + nbgStar(vec3(nbgS * 150.0, 4.0)) * 0.5); nbgC += nbgFlare(nbgS * 7.0 + vec2(0.0, uT * 0.02)) * 1.4 + nbgFlare(nbgS * 13.0 + vec2(5.0, uT * 0.03)) * 0.8; float nbgEdge = pow(nbgRim, 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004, 0.006, 0.02), uGal); totalEmissiveRadiance = mix(totalEmissiveRadiance, nbgC + vec3(0.3, 0.4, 1.0) * pow(nbgRim, 3.5) * 0.45 + vec3(0.6, 0.25, 1.0) * pow(nbgRim, 7.0) * 0.6, uGal); }`);
     };
     m.customProgramCacheKey = () => 'nbg-aura';
@@ -254,7 +219,7 @@ export function addAura(f, color, eye, rest) {
   const eyeDark = new THREE.Color(0x15171c), eyeGlow = new THREE.Color(eye), eyeGal = new THREE.Color(0xbfeaff);
   f.auraTarget = f.auraRest = rest; f.auraC = uAuraC.value; f.auraEye = eyeGlow;      // so aura colors can be swapped
   f.extras.push((dt, fi) => {
-    uDark.value += ((fi.who === 'garoku' && (fi.wild || fi.gal) ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5)); uGal.value += ((fi.gal ? 1 : 0) - uGal.value) * (1 - Math.exp(-dt * (fi.galFast || 3))); uT.value += dt; uRift.value += ((fi.who === 'rift' && fi.wild ? 1 : 0) - uRift.value) * (1 - Math.exp(-dt * 4)); uWater.value = fi.who === 'water' ? uWater.value < 1 ? 1 : uWater.value + ((fi.wild ? 1.6 : 1) - uWater.value) * (1 - Math.exp(-dt * 4)) : 0; uStone.value = fi.who === 'stone' ? uStone.value < 1 ? 1 : uStone.value + ((fi.wild ? 1.9 : 1 + 0.6 * (fi.stoneHot || 0)) - uStone.value) * (1 - Math.exp(-dt * 6)) : 0;      // black all over
+    uDark.value += ((fi.who === 'garoku' && (fi.wild || fi.gal) ? 1 : 0) - uDark.value) * (1 - Math.exp(-dt * 5)); uGal.value += ((fi.gal ? 1 : 0) - uGal.value) * (1 - Math.exp(-dt * (fi.galFast || 3))); uT.value += dt; uRift.value += ((fi.who === 'rift' && fi.wild ? 1 : 0) - uRift.value) * (1 - Math.exp(-dt * 4)); uWater.value = fi.who === 'water' ? uWater.value < 1 ? 1 : uWater.value + ((fi.wild ? 1.6 : 1) - uWater.value) * (1 - Math.exp(-dt * 4)) : 0; uEmber.value = fi.who === 'ember' ? 1 + 0.9 * (fi.ventK || 0) : 0; uStone.value = fi.who === 'stone' ? uStone.value < 1 ? 1 : uStone.value + ((fi.wild ? 1.9 : 1 + 0.6 * (fi.stoneHot || 0)) - uStone.value) * (1 - Math.exp(-dt * 6)) : 0;      // black all over
     uAura.value += (fi.auraTarget - uAura.value) * (1 - Math.exp(-dt * 8));
     fi.eyeMat.color.copy(eyeDark).lerp(eyeGlow, Math.min(1, uAura.value * 0.9)); if (uGal.value > 0.01) fi.eyeMat.color.lerp(eyeGal, uGal.value);
   });

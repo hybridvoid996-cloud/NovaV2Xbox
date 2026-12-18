@@ -2,7 +2,7 @@
 import { EMOTES, GEAR, AURAS, TITLES, ALL, byId, giftable, GIFT_NOTES, SEASON, tierItems, SEASONAL } from './items.mjs?v=1';
 import { DEFAULTS, dailySet } from './save.mjs?v=12';
 import { Thumbs } from './thumbs.mjs?v=11';
-import { FIGHTERS } from './dragon-slayer.mjs?v=42';
+import { FIGHTERS } from './dragon-slayer.mjs?v=44';
 import { KITS } from './moves.mjs?v=139';
 
 // names typed by players only ever go in as plain text, never as HTML
