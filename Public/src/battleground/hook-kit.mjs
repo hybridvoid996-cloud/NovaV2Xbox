@@ -50,14 +50,16 @@ export function line(ctx, a, i, p, dir, s = 0.42, o = {}) { const h = hand(a); c
 // where the hook sits when it's stuck in somebody: in their chest, from the side facing him
 export const inChest = (d, from, y = 2.6) => { const v = V(from.x - d.pos.x, 0, from.z - d.pos.z).normalize(); return V(d.pos.x + v.x * 0.7, d.pos.y + y, d.pos.z + v.z * 0.7); };
 
+// how far p is from the line a to b
+const toLine = (p, a, b) => { const d = b.clone().sub(a), k = d.lengthSq(); return p.distanceTo(a.clone().addScaledVector(d, k ? Math.max(0, Math.min(1, p.clone().sub(a).dot(d) / k)) : 0)); };
 // The hook flying out from his hand towards whoever he's aiming at, and the chain behind it. Gives back who it stuck in
 // once it does, 'miss' once it has come all the way back empty, or null while it's still going
 export function cast(m, a, dt, ctx, L, SPD, i = 0) {
   const hR = hand(a); a.f.hookOut = true; m.d = Math.max(0, (m.d || 0) + (m.back ? -SPD * 1.5 : SPD) * dt); const g = m.aim && can(m.aim, a) ? chest(m.aim, 2.6).sub(hR) : null;
-  if (!m.dir) m.dir = g && g.length() < L + 4 ? g.normalize() : m.f.clone().add(V(0, 0.05, 0)).normalize(); else if (g && !m.back && g.length() < L + 4) m.dir.lerp(g.normalize(), 1 - Math.exp(-dt * 9)).normalize();
-  const tip = hR.clone().addScaledVector(m.dir, m.d); line(ctx, a, i, tip, m.dir.clone().add(V(0, -0.6, 0)), 0.42, { sag: m.back ? 0.6 : 0.15, roll: m.t * 14 }); trail(ctx, m, tip); m.tip = tip;
+  if (!m.dir) m.dir = g && g.length() < L + 4 ? g.normalize() : m.f.clone().add(V(0, 0.05, 0)).normalize(); else if (g && !m.back && g.length() < L + 4) m.dir.lerp(g.normalize(), 1 - Math.exp(-dt * (m.aim.down > 0 ? 40 : 9))).normalize();      // someone flying back can't dodge it
+  const tip = hR.clone().addScaledVector(m.dir, m.d); line(ctx, a, i, tip, m.dir.clone().add(V(0, -0.6, 0)), 0.42, { sag: m.back ? 0.6 : 0.15, roll: m.t * 14 }); trail(ctx, m, tip); const was = m.tip || hR; m.tip = tip;
   if (m.back) return m.d > 0 ? null : 'miss';
-  const v = ctx.others.find((d) => can(d, a) && chest(d, 2.6).distanceTo(tip) < 2.9);
+  const v = ctx.others.find((d) => can(d, a) && toLine(chest(d, 2.6), was, tip) < 2.9);      // anywhere along the way since the last frame
   if (v) { ctx.say('clank', 1, 0.8); ctx.hit(v, 3, false, a); smack(ctx, chest(v), m.dir, 1); return v; }
   if (m.d > L || tip.y < ctx.ground(tip.x, tip.z) + 0.3) { m.back = true; ctx.say('clank', 0.6, 1.2); } return null;
 }

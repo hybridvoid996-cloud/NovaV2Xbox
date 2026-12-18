@@ -7,16 +7,16 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked } from './move-util.mjs?v=3';
 import { blend, REST, UP, punch } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, hand, can, near, spot, away, grab, caught } from './rift-kit.mjs?v=3';
-import { TEAL, FOAM, cast, smack, crash, trail, line, inChest, done, dropAll, floorAt, windup, throwOut, reel, twirl, heave, slamDown, hung } from './hook-kit.mjs?v=1';
-import { stepHookFinish } from './moves-hook-finish.mjs?v=1';
-import { HOOK_AWAKE_STEP } from './moves-hook-awake.mjs?v=1';
+import { TEAL, FOAM, cast, smack, crash, trail, line, inChest, done, dropAll, floorAt, windup, throwOut, reel, twirl, heave, slamDown, hung } from './hook-kit.mjs?v=2';
+import { stepHookFinish } from './moves-hook-finish.mjs?v=2';
+import { HOOK_AWAKE_STEP } from './moves-hook-awake.mjs?v=2';
 
 export { stepHookFinish };
 export const HOOK_MOVES = [
-  { kind: 'castoff', name: 'Cast Off', cd: 8, miss: 6, range: 34, free: true, full: true },
+  { kind: 'castoff', name: 'Cast Off', cd: 8, miss: 6, range: 34, chase: 34, free: true, full: true },
   { kind: 'reelspin', name: 'Reel Spin', cd: 10, miss: 8, range: 14, chase: 30, free: true, full: true },
-  { kind: 'anchordrop', name: 'Anchor Drop', cd: 11, miss: 9, range: 40, free: true, full: true },
-  { kind: 'bigcatch', name: 'Big Catch', cd: 12, miss: 8, range: 30, free: true, full: true },
+  { kind: 'anchordrop', name: 'Anchor Drop', cd: 11, miss: 9, range: 40, chase: 40, free: true, full: true },
+  { kind: 'bigcatch', name: 'Big Catch', cd: 12, miss: 8, range: 30, chase: 34, free: true, full: true },
 ];
 export const HOOK_AWAKE = [
   { kind: 'chainstorm', name: 'Chain Storm', cd: 11, miss: 11, range: 60, free: true, full: true },
@@ -34,7 +34,7 @@ function stepCastoff(m, a, dt, ctx, once) {
   if (t < T0) { a.override = blend(REST, windup(1), ease(seg(t, 0, T0))); if (once('in')) ctx.say('swing', 1, 0.8); return false; }
   if (!m.at) {
     a.override = throwOut(1); if (once('out')) { ctx.say('swingBig', 1, 0.9); ctx.say('clank', 0.7, 1.1); }
-    const v = cast(m, a, dt, ctx, 34, 120); if (v === 'miss') return done(m, a, ctx); if (!v) return false;
+    const v = cast(m, a, dt, ctx, 36, 140); if (v === 'miss') return done(m, a, ctx); if (!v) return false;
     m.at = t; grab(m, a, [v]); m.from = v.pos.clone(); return false;
   }
   const k = t - m.at, L0 = caught(m), v0 = L0[0], end = V(A.x + f.x * 3, A.y, A.z + f.z * 3);
@@ -88,10 +88,12 @@ function stepReelspin(m, a, dt, ctx, once) {
 // through the ring of a ship's anchor, right on top of them.
 function stepAnchordrop(m, a, dt, ctx, once) {
   const { hfx } = ctx, t = m.t, A = a.pos, f = m.f, T0 = 0.42, T1 = 0.72, TH = 1.12, TE = TH + 0.55, R = 1.55, TOP = 34;
-  if (!m.P) m.P = spot(m, ctx, 40, 20); const P = m.P, sky = V(P.x - f.x * 3, P.y + TOP, P.z - f.z * 3), h = hand(a);
+  // somebody knocked back: he watches where they land until he lets go of the chain. On their feet, they can still run out of it
+  if (!m.P) { m.P = spot(m, ctx, 46, 20); m.fly = !!(m.aim && m.aim.down > 0); } else if (m.fly && t < T1 && can(m.aim, a)) m.P.copy(spot(m, ctx, 60, 20)); const P = m.P, sky = V(P.x - f.x * 3, P.y + TOP, P.z - f.z * 3), h = hand(a);
   A.copy(m.a0); A.y = ctx.ground(A.x, A.z); a.f.hookHot = 1;
-  if (t < T0) { const w = t * 16; a.override = twirl(w); const p = V(h.x + Math.sin(w) * 3, h.y + 1.2, h.z + Math.cos(w) * 3); a.f.hookOut = true; line(ctx, a, 0, p, V(Math.cos(w), -0.3, -Math.sin(w)), 0.42, { sag: 0.2 }); if (tk(m, 'sw', 0.2)) ctx.say('swing', 0.8, 1); if (once('in')) ctx.wfx.pool(P, 5, TH + 0.3); return false; }
+  if (t < T0) { const w = t * 16; a.override = twirl(w); const p = V(h.x + Math.sin(w) * 3, h.y + 1.2, h.z + Math.cos(w) * 3); a.f.hookOut = true; line(ctx, a, 0, p, V(Math.cos(w), -0.3, -Math.sin(w)), 0.42, { sag: 0.2 }); if (tk(m, 'sw', 0.2)) ctx.say('swing', 0.8, 1); if (!m.fly && once('in')) ctx.wfx.pool(P, 5, TH + 0.3); return false; }
   if (t < T1) { const u = out(seg(t, T0, T1)), p = h.clone().lerp(sky, u); a.override = blend(twirl(0), (Pq) => { Pq.armR.x = -3.1; Pq.armR.b = 0.02; Pq.torso.x = -0.3; Pq.head.x = -0.6; Pq.bob = -0.2; }, ease(c01(u * 3))); line(ctx, a, 0, p, UP, 0.42, { sag: 0 }); trail(ctx, m, p); if (once('up')) { ctx.say('swingBig', 1, 0.7); ctx.say('clank', 1, 1); } return false; }
+  if (m.fly && once('in')) ctx.wfx.pool(P, 5, TH - T1 + 0.3);
   if (!m.o1) { m.o1 = hfx.anchor(sky, R); ctx.say('clank', 1, 0.6); ctx.say('rise', 0.8, 0.6); }
   const o = m.o1;
   if (t < TH) {
@@ -115,7 +117,7 @@ function stepBigcatch(m, a, dt, ctx, once) {
   if (t < T0) { a.override = blend(REST, windup(1), ease(seg(t, 0, T0))); return false; }
   if (!m.at) {
     a.override = throwOut(1); if (once('out')) ctx.say('swingBig', 1, 1);
-    const v = cast(m, a, dt, ctx, 30, 130); if (v === 'miss') return done(m, a, ctx); if (!v) return false;
+    const v = cast(m, a, dt, ctx, 34, 140); if (v === 'miss') return done(m, a, ctx); if (!v) return false;
     m.at = t; grab(m, a, [v, ...near(ctx, a, v.pos, 3.5)]); m.from = v.pos.clone(); ctx.say('surge', 0.8, 1.2); return false;
   }
   const k = t - m.at, n = Math.min(1, Math.floor(k / SL)), u = c01((k - n * SL) / (SL * 0.82)), back = floorAt(ctx, V(A.x - f.x * 5.5 + s.x * 1.5, 0, A.z - f.z * 5.5 + s.z * 1.5)), front = floorAt(ctx, V(A.x + f.x * 6, 0, A.z + f.z * 6)), TE = SL * 2 + 0.5;

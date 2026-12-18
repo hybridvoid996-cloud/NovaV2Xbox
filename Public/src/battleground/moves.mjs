@@ -16,7 +16,7 @@ import { EMBER_MOVES, EMBER_AWAKE, EMBER_STEP, stepEmberFinish } from './moves-e
 import { RIFT_MOVES, RIFT_AWAKE, RIFT_STEP, stepRiftFinish } from './moves-rift.mjs?v=14';
 import { WATER_MOVES, WATER_AWAKE, WATER_STEP, stepWaterFinish } from './moves-water.mjs?v=5';
 import { STONE_MOVES, STONE_AWAKE, STONE_STEP, stepStoneFinish } from './moves-stone.mjs?v=4';
-import { HOOK_MOVES, HOOK_AWAKE, HOOK_STEP, stepHookFinish } from './moves-hook.mjs?v=3';
+import { HOOK_MOVES, HOOK_AWAKE, HOOK_STEP, stepHookFinish } from './moves-hook.mjs?v=4';
 export { DOWN, FIN_DMG };
 
 // chase = how far it goes after someone who's knocked down or still flying back (only moves that don't need them standing).

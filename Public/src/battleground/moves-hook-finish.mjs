@@ -6,7 +6,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP, punch, load } from './garoku-kit.mjs?v=1';
 import { tk, chest, around } from './rift-kit.mjs?v=3';
-import { TEAL, FOAM, SEA, HOOK_FIN_DMG, home, frames, F0, F1, F2, F3, smack, crash, line, inChest, floorAt, windup, throwOut, reel, twirl, heave, slamDown, plant, hung } from './hook-kit.mjs?v=1';
+import { TEAL, FOAM, SEA, HOOK_FIN_DMG, home, frames, F0, F1, F2, F3, smack, crash, line, inChest, floorAt, windup, throwOut, reel, twirl, heave, slamDown, plant, hung } from './hook-kit.mjs?v=2';
 
 export function stepHookFinish(m, a, dt, ctx, once) { const v = (m.v || 140) - 140; return (v === 4 || v === 12 ? finHang : v >= 7 && v <= 11 ? finDeep : finReel)(m, a, dt, ctx, once); }
 const DN = V(0, -1, 0), AH = 4.3;

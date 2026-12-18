@@ -5,7 +5,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, fling, rocked } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP } from './garoku-kit.mjs?v=1';
 import { tk, chest, side, around, hand, near, spot, away, grab, caught } from './rift-kit.mjs?v=3';
-import { TEAL, FOAM, SEA, cast, home, frames, F0, F1, F2, F3, smack, crash, trail, line, inChest, floorAt, windup, throwOut, reel, twirl, heave, slamDown, plant, hung } from './hook-kit.mjs?v=1';
+import { TEAL, FOAM, SEA, cast, home, frames, F0, F1, F2, F3, smack, crash, trail, line, inChest, floorAt, windup, throwOut, reel, twirl, heave, slamDown, plant, hung } from './hook-kit.mjs?v=2';
 
 const DN = V(0, -1, 0);
 // everyone it has hold of gets hit and thrown
