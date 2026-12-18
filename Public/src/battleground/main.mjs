@@ -37,7 +37,7 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=14';
-import { createUI } from './ui.mjs?v=153';
+import { createUI } from './ui.mjs?v=154';
 import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
@@ -136,14 +136,14 @@ canvas.addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (e.button === 0) held = false; if (e.button === 2) dragging = false; });
 addEventListener('mousemove', e => {
   if (shiftLock) {
-    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = lock && lock.cam && !lock.hard ? 0.4 : 0.7;
-    camYaw -= e.movementX * 0.0034 * set.turn;
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) camHands = 0.7;
+    if (!camOn()) camYaw -= e.movementX * 0.0034 * set.turn;
     camPitch = Math.min(1.3, Math.max(-0.35, camPitch + e.movementY * 0.0028 * set.turn * (set.invY ? -1 : 1)));
     return;
   }
   if (!dragging) return;
   camHands = 0.7;
-  camYaw -= (e.clientX - lastX) * 0.006 * set.turn;
+  if (!camOn()) camYaw -= (e.clientX - lastX) * 0.006 * set.turn;
   camPitch = Math.min(1.3, Math.max(-0.35, camPitch + (e.clientY - lastY) * 0.005 * set.turn * (set.invY ? -1 : 1)));
   lastX = e.clientX; lastY = e.clientY;
 });
@@ -165,39 +165,41 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 // ---------- lock-on: hit someone and the camera stays on them ----------
-// cam = you landed a hit on them, so the camera keeps them in front of you. It lets go when they're knocked out, get far away
-// (or a bit away with nobody landing a hit for a while), when you run off, or when you turn the camera away from them yourself
+// cam = you landed a hit on them, so the camera holds on to them and the mouse can't turn it away (up and down still works, uppercuts
+// and slams need it). It lets go when someone is knocked out, they get far away (or a bit away with no hit for a while), you run off, or C
 let lock = null;                  // { d, t, hard, cam, far, away }
 const LOCK = { time: 5, range: 55, near: 28 };
-function landedOn(d) { if (!set.hitCam || d === me || d.ko > 0) return; if (!lock || lock.d.ko) lockOn(d); if (lock && lock.d === d) { lock.cam = true; lock.t = LOCK.time; lock.away = 0; } }
+let freeT = 0;                    // just let go with C: hits don't grab the camera again for a moment
+const camOn = () => !!lock && (lock.hard || (lock.cam && set.hitCam));
+function landedOn(d) { if (!set.hitCam || freeT > 0 || d === me || d.ko > 0) return; if (!lock || lock.d.ko) lockOn(d); if (lock && lock.d === d) { lock.cam = true; lock.t = LOCK.time; lock.away = 0; } }
 // a target picked with C is only let go of with C (or when they're out or far away), never because somebody else got hit
 function lockOn(d, hard) { if (!hard && lock && lock.hard && lock.d !== d && !lock.d.ko) return; lock = { d, t: LOCK.time, hard: !!hard || !!(lock && lock.d === d && lock.hard), cam: !!(lock && lock.d === d && lock.cam), far: 0, away: 0 }; }
 function toggleLock() {
-  if (lock && lock.hard) { lock = null; return; }
+  if (camOn()) { lock = null; freeT = 3; return; }
   if (lock && !lock.d.ko) { lockOn(lock.d, true); return; }      // already fighting someone: stay on them
   let best = null, bd = 1e9; const lx = -Math.sin(camYaw), lz = -Math.cos(camYaw);
   for (const d of dummies) { const dx = d.pos.x - me.pos.x, dz = d.pos.z - me.pos.z, r = Math.hypot(dx, dz) || 1, s = r * (1.6 - (dx * lx + dz * lz) / r); if (!d.ko && r < LOCK.range && s < bd) { bd = s; best = d; } }      // closest to where you're looking
   if (best) lockOn(best, true);
 }
 function stepLock(dt) {
-  camHands -= dt;
+  camHands -= dt; freeT -= dt;
   if (!lock) return;
   const { d } = lock, dx = me.pos.x - d.pos.x, dz = me.pos.z - d.pos.z, r = Math.hypot(dx, dz);
   if (!clash && !me.move) lock.t -= dt;
-  const on = lock.hard || (lock.cam && set.hitCam); lock.far = r > LOCK.range ? lock.far + dt : 0;
-  if (d.ko || lock.far > (lock.cam ? 0.6 : 0) || (!lock.hard && lock.t <= 0 && !(on && r < LOCK.near))) { lock = null; return; }
-  if (on && !lock.hard && !me.move && !clash && !(me.down > 0)) {      // leaving on purpose: looking the other way, or running off
-    const off = Math.cos(Math.atan2(dx, dz) - camYaw) < -0.1 && camHands > 0, run = dir.lengthSq() > 0 && r > 20 && (dx * dir.x + dz * dir.z) / r > 0.5;
-    lock.away = off || run ? lock.away + dt : 0; if (lock.away > (off ? 0.35 : 0.8)) { lock = null; return; }
+  const on = camOn(); lock.far = r > LOCK.range ? lock.far + dt : 0;
+  if (d.ko || me.ko > 0 || lock.far > (lock.cam ? 0.6 : 0) || (!lock.hard && lock.t <= 0 && !(on && r < LOCK.near))) { lock = null; return; }
+  if (on && !lock.hard && !me.move && !clash && !(me.down > 0)) {      // running off on purpose
+    const run = dir.lengthSq() > 0 && r > 20 && (dx * dir.x + dz * dir.z) / r > 0.5;
+    lock.away = run ? lock.away + dt : 0; if (lock.away > 0.8) { lock = null; return; }
   }
   // swing the camera around behind you, a little over one shoulder so you don't hide them
-  if (camHands <= 0 && !dragging && (!cine || on) && !soft && r > 2.2 && (on || (!shiftLock && fighting()))) {
-    const turn = wrap(Math.atan2(dx, dz) + (shiftLock ? 0.1 : 0.24) - camYaw) * (1 - Math.exp(-dt * (on ? Math.min(6, r * 0.9) : 2.2))), most = 5.5 * dt; camYaw += Math.max(-most, Math.min(most, turn));      // never whips round
+  if (r > (on ? 1.2 : 2.2) && !soft && (on || (camHands <= 0 && !dragging && !cine && !shiftLock && fighting()))) {
+    const turn = wrap(Math.atan2(dx, dz) + (shiftLock ? 0.1 : 0.24) - camYaw) * (1 - Math.exp(-dt * (on ? Math.min(13, 2 + r * 1.3) : 2.2))), most = 7 * dt; camYaw += Math.max(-most, Math.min(most, turn));      // never whips round
   }
 }
 // Hitting someone only keeps you turned to them while you stay on them. Run off and you run normally.
 // Pressing C (hard) always keeps you facing them.
-const fighting = () => lock && (lock.hard || me.attack || (lock.cam && camHands <= 0 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < LOCK.near) || (lock.t > LOCK.time - 0.9 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < 9 && (lock.d.pos.x - me.pos.x) * dir.x + (lock.d.pos.z - me.pos.z) * dir.z >= -0.5));
+const fighting = () => lock && (lock.hard || me.attack || (lock.cam && set.hitCam && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < LOCK.near) || (lock.t > LOCK.time - 0.9 && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) < 9 && (lock.d.pos.x - me.pos.x) * dir.x + (lock.d.pos.z - me.pos.z) * dir.z >= -0.5));
 const faceLock = () => lock && Math.hypot(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) > 0.4 ? Math.atan2(lock.d.pos.x - me.pos.x, lock.d.pos.z - me.pos.z) : null;
 let clash = null;
 // ---------- sound ----------

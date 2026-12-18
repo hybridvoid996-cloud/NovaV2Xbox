@@ -60,7 +60,7 @@ const SETTINGS = [
   ['Mouse and Camera', 'Aim, turn speed and the camera', [
     ['turn', 'Mouse Sensitivity', 'How fast the camera turns when you move the mouse', [0.3, 2.5, 0.1, 'x']],
     ['autoLock', 'Lock Mouse in Game', 'Shift lock turns on by itself when you start, so the mouse turns the camera. Great on laptops. Shift or Esc gives you the cursor back'],
-    ['hitCam', 'Camera Follows Your Target', 'Hit someone and the camera stays on them. It lets go when they get far away, or when you look away or run off'],
+    ['hitCam', 'Camera Follows Your Target', 'Hit someone and the camera locks onto them, the mouse can not turn it away. It lets go when they get far away, when you run off, or when you press C'],
     ['invY', 'Invert Mouse Y', 'Moving the mouse up looks down'],
     ['fov', 'Field of View', 'Wider shows more around you', [55, 100, 5, '']],
     ['zoom', 'Camera Distance', 'How far back the camera starts. The scroll wheel still zooms', [7, 40, 1, '']],
