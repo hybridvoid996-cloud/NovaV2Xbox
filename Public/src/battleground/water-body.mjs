@@ -38,8 +38,13 @@ export function waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) {
   }
   // his coat: water hanging from the waist, open at the front, with a sash down the middle
   for (const g of [...G.coat, G.sash]) { const i = tails.length, o = add('torso', g, [tx, waist + 0.04, tz], [tw * 1.0, 1, td * 1.16], [0, 0, 0]); o.userData.r = [0, 0, i * 2]; tails.push(o); }
-  // his face: deep water, with two eyes lit up in it
-  { const hh = Hd.max.y - Hd.min.y, B = (w, h, p, m, r) => { const o = put('water', 'head', new THREE.BoxGeometry(w, h, 0.05), p, m, [0, 0, r || 0]); o.castShadow = false; return o; }, dark = new THREE.MeshBasicMaterial({ color: 0x031038 }); B(hw * 0.94, hh * 0.46, [hx, hy + hh * 0.06, Hd.max.z + 0.01], dark); for (const q of [-1, 1]) { B(hw * 0.3, hh * 0.17, [hx + q * hw * 0.23, hy + hh * 0.07, Hd.max.z + 0.05], aqua, q * 0.28); B(hw * 0.22, hh * 0.09, [hx + q * hw * 0.22, hy + hh * 0.065, Hd.max.z + 0.07], lit, q * 0.28); } }
+  // his face: two eyes lit up in the water, almond shaped and slanted, each sitting in a soft dark-blue hollow with a glow
+  // round it. They blink now and then, and burn white when he's awakened
+  const eyes = [], AQ0 = new THREE.Color(0x1ee6ff), AQW = new THREE.Color(0xd8fdff); { const hh = Hd.max.y - Hd.min.y, ew = hw * 0.15, eh = hh * 0.08, fz = Hd.max.z, sk = new THREE.MeshBasicMaterial({ color: 0x0a2f8a }), glow = new THREE.MeshBasicMaterial({ color: 0x1ee6ff, transparent: true, opacity: 0.35, depthWrite: false });
+    const almond = (w, h, tip) => { const p = new THREE.Shape(); p.moveTo(-w, -h * 0.15); p.quadraticCurveTo(-w * 0.2, h * 1.3, w * tip, h * 0.35); p.quadraticCurveTo(w * 0.1, -h * 1.05, -w, -h * 0.15); return new THREE.ShapeGeometry(p, 8); };
+    for (const q of [-1, 1]) { const g = new THREE.Group(); g.position.set(hx + q * hw * 0.25, hy + hh * 0.07, fz + 0.03); g.rotation.z = q * 0.22; g.scale.x = q; const pc = (geo, m, z) => { const o = new THREE.Mesh(geo, m); o.position.z = z; o.castShadow = false; g.add(o); return o; };
+      pc(new THREE.CircleGeometry(1, 16).scale(ew * 1.12, eh * 1.6, 1), sk, 0); pc(almond(ew * 1.22, eh * 1.4, 1.2), glow, 0.01); pc(almond(ew, eh, 1.15), aqua, 0.02); const c = pc(almond(ew * 0.5, eh * 0.55, 1.1), lit, 0.03); c.position.x = ew * 0.12;
+      const holder = put('water', 'head', new THREE.BoxGeometry(0.001, 0.001, 0.001), [0, 0, 0], lit); holder.parent.add(g); holder.parent.remove(holder); eyes.push(g); } }
   // a band of water round his waist, and the light in his chest
   const belt = add('torso', new THREE.TorusGeometry(0.5, 0.085, 8, 30).rotateX(Math.PI / 2), [tx, waist, tz], [tw * 1.16, 1.3, td * 1.34], undefined, fine);
   const cy = T.min.y + th * 0.66, gem = put('water', 'torso', new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1, 0.5), [tx, cy, T.max.z + 0.05], aqua), gem2 = put('water', 'torso', new THREE.SphereGeometry(0.11, 12, 8).scale(1, 1, 0.5), [tx, cy, T.max.z + 0.12], lit); gem.castShadow = gem2.castShadow = false; gem2.material = lit;
@@ -53,6 +58,7 @@ export function waterOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) {
   f.extras.push((dt, fi, st) => {
     const on = fi.who === 'water'; for (const o of fists) if (o.visible !== on) o.visible = on; if (!on) return; const go = Math.min(1, (st && st.speed || 0) / 30), wild = fi.wild ? 1 : 0, hit = st && st.attack ? 1 : 0;
     k += (wild - k) * (1 - Math.exp(-dt * 4)); sw += (go - sw) * (1 - Math.exp(-dt * 6)); T0 += dt * (1 + go + k * 1.2); U.t.value = T0; U.hot.value += (wild * 0.35 - U.hot.value) * (1 - Math.exp(-dt * 4)); fi.waterHot = Math.max(0, fi.waterHot - dt * 1.6);
+    { const bl = (T0 % 4.3) < 0.12 ? 0.12 : 1; for (const e of eyes) { e.scale.y = bl * (1 + 0.15 * k); e.scale.x = Math.sign(e.scale.x) * (1 + 0.1 * k); } aqua.color.copy(AQ0).lerp(AQW, k * 0.7); }
     crest.scale.copy(crest.userData.s).multiplyScalar(1 + 0.16 * k); crest.rotation.x = -0.05 - 0.12 * sw + 0.025 * Math.sin(T0 * 3); for (const o of fins) o.scale.copy(o.userData.s).multiplyScalar(1 + 0.4 * k);
     for (const o of tails) { const [, , ph] = o.userData.r; o.rotation.x = (ph > 3 ? -0.12 * sw : 0.5 * sw) + 0.04 * Math.sin(T0 * 3.1 + ph); o.rotation.z = 0.035 * Math.sin(T0 * 2.3 + ph * 1.7); o.scale.y = 1 + 0.05 * Math.sin(T0 * 2.7 + ph) + 0.15 * k; }
     wings.forEach((w, i) => { w.visible = k > 0.03; const s = i ? 1 : -1, b = k * (1 + 0.03 * Math.sin(T0 * 3)); w.scale.set(s * b * 1.35, b * 1.35, b * 1.2); w.rotation.y = s * (0.15 + 0.16 * Math.sin(T0 * 2.4)); });

@@ -1,8 +1,9 @@
 // What the first four fighters wear, plus Riftbound's legs. (Water Spirit, Wildstone and Rusty Hook have files of their own.)
 //   Dragon Slayer   a dragon-skull helm with swept-back horns, scale armour, a dragon's head on one shoulder, folded wings
 //                   that open when he awakens, a spiked tail that sways behind him, claws on his fists and his boots
-//   Monster Garoku  wild black hair with red in it, a fanged jaw mask, a torn vest with a fur collar, claw scars that glow,
-//                   bandaged arms with spiked bracers
+//   Monster Garoku  all monster (his skin is dark red armour with glowing cracks: that is in addAura): a crest of
+//                   jagged blades, two long horns, glowing slanted eyes, blades on his shoulders, fins down his forearms,
+//                   claws, spines down his back and torn strips of cloth round his waist
 //   Gale Fist       a topknot, a headband and a scarf whose tails stream out in the wind, cloud shoulders, rings of wind
 //                   turning round his forearms, wide trousers and sandals
 //   Ember Core      (his skin turns to charcoal with lava in the cracks: that's in addAura) a crown of flame, a furnace in his
@@ -95,34 +96,49 @@ const lerpN = (a, b, u) => a + (b - a) * u;
 // ================= Monster Garoku =================
 export function garokuOutfit(f, put, { T, Hd, arm, tw, th, td, tx, tz, waist }) {
   const { box, cone, raw, mesh, leg } = kit(f, put, 'garoku');
-  const R = L(0x8e1520), W1 = L(0xcfc6b8), K = L(0x0d090b), J = L(0x1d1418), J2 = L(0x2a1a20), TE = L(0xf2ece0), FUR = L(0x17110f), RG = B(0xff2a36);
+  const C1 = L(0x2a070b), C2 = L(0x4a0e14), C3 = L(0x16040a), K = L(0x0d090b), RAG = L(0x1c1214, { side: THREE.DoubleSide }), TE = L(0xe8d8c8), RG = B(0xff2a1a), EY = B(0xffe6b0);
   const hw = Hd.max.x - Hd.min.x, hh = Hd.max.y - Hd.min.y, hd = Hd.max.z - Hd.min.z, hx = (Hd.max.x + Hd.min.x) / 2, hy = (Hd.max.y + Hd.min.y) / 2, hz = (Hd.max.z + Hd.min.z) / 2, top = Hd.max.y, fz = Hd.max.z;
-  // ---- wild hair, swept up and back, with streaks of red ----
-  box('head', [hw * 1.06, hh * 0.26, hd * 1.06], [hx, top - hh * 0.06, hz - hd * 0.02], K); box('head', [hw * 1.02, hh * 0.55, 0.14], [hx, hy + hh * 0.06, Hd.min.z - 0.06], K);
-  for (const [x, z, l, rx, rz, red] of [[0, 0.3, 0.95, -0.35, 0, 0], [-0.3, 0.25, 0.8, -0.4, 0.45, 1], [0.3, 0.25, 0.8, -0.4, -0.45, 0], [-0.15, -0.05, 1.05, -0.85, 0.2, 0], [0.15, -0.05, 1.05, -0.85, -0.2, 1], [-0.42, -0.1, 0.75, -0.9, 0.8, 0], [0.42, -0.1, 0.75, -0.9, -0.8, 0], [0, -0.35, 1.0, -1.3, 0, 1], [-0.3, -0.4, 0.8, -1.4, 0.45, 0], [0.3, -0.4, 0.8, -1.4, -0.45, 0], [0.48, 0.25, 0.55, -0.2, -1.1, 0], [-0.48, 0.25, 0.55, -0.2, 1.1, 0]])
-    cone('head', hw * 0.13, hh * l, [hx + x * hw, top + hh * 0.08, hz + z * hd], red ? R : K, [rx, 0, rz], 4);
-  // ---- a jaw mask full of teeth, and scars under the eyes ----
-  box('head', [hw * 0.86, hh * 0.32, 0.1], [hx, hy - hh * 0.27, fz + 0.04], J2);
-  for (let i = 0; i < 5; i++) cone('head', 0.045, 0.17, [hx + (i - 2) * hw * 0.15, hy - hh * 0.16, fz + 0.11], TE, [Math.PI, 0, 0], 4);
-  for (let i = 0; i < 4; i++) cone('head', 0.045, 0.15, [hx + (i - 1.5) * hw * 0.16, hy - hh * 0.38, fz + 0.11], TE, [0, 0, 0], 4);
-  for (const s of [-1, 1]) { box('head', [0.05, hh * 0.24, 0.03], [hx + s * hw * 0.25, hy - hh * 0.0, fz + 0.03], RG, [0, 0, s * 0.35]); box('head', [0.06, hh * 0.32, 0.1], [hx + s * hw * 0.44, hy - hh * 0.22, fz + 0.02], K, [0, 0, s * -0.2]); }
-  // ---- torn vest, open at the front, with claw scars across his chest that glow ----
-  for (const s of [-1, 1]) { box('torso', [tw * 0.36, th * 1.02, 0.08], [tx + s * tw * 0.31, T.min.y + th * 0.49, T.max.z + 0.06], J, [0, 0, s * 0.04]); for (let i = 0; i < 2; i++) cone('torso', 0.09, 0.32, [tx + s * tw * (0.22 + i * 0.16), T.min.y - 0.1, T.max.z + 0.06], J, [Math.PI, 0, 0], 4); }
-  box('torso', [tw * 1.04, th * 1.02, 0.08], [tx, T.min.y + th * 0.49, T.min.z - 0.06], J);
-  for (let i = 0; i < 3; i++) { cone('torso', 0.1, 0.34, [tx + (i - 1) * tw * 0.3, T.min.y - 0.1, T.min.z - 0.06], J, [Math.PI, 0, 0], 4); box('torso', [0.08, th * 0.62, 0.03], [tx + (i - 1) * tw * 0.18, T.min.y + th * 0.55, T.min.z - 0.11], RG, [0, 0, 0.45]); }
-  for (let i = 0; i < 3; i++) box('torso', [0.06, th * 0.42, 0.03], [tx + (i - 1) * tw * 0.065, T.min.y + th * 0.6, T.max.z + 0.025], RG, [0, 0, 0.5]);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cone('torso', 0.15, 0.5, [tx + Math.cos(a) * tw * 0.4, T.max.y + 0.02, tz + Math.sin(a) * td * 0.55], FUR, [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9], 4); }
-  // ---- the red sash and its tails ----
-  box('torso', [tw * 1.07, 0.38, td * 1.13], [tx, waist + 0.04, tz], R); box('torso', [0.44, 0.95, 0.06], [tx - 0.32, T.min.y - 0.3, T.max.z + 0.1], R, [0.08, 0, 0.1]); box('torso', [0.34, 0.7, 0.06], [tx + 0.16, T.min.y - 0.2, T.max.z + 0.1], R, [0.1, 0, -0.14]);
-  // ---- bandaged arms, spiked bracers, spikes on his right shoulder ----
-  for (const k of ['L', 'R']) { const a = arm(k), j = 'arm' + k; for (const [y, r] of [[0.62, 0.12], [0.86, -0.1], [1.1, 0.07]]) box(j, [a.w * 1.1, 0.15, a.d * 1.1], [a.x, a.y0 + y, a.z], W1, [0, 0, r]);
-    box(j, [a.w * 1.2, 0.24, a.d * 1.2], [a.x, a.y0 + 0.32, a.z], K); for (const [dx, dz] of [[1, 0], [0, 1], [0, -1]]) cone(j, 0.06, 0.24, [a.x + dx * a.w * 0.62, a.y0 + 0.32, a.z + dz * a.d * 0.62], TE, [dz * 1.57, 0, -dx * 1.57], 4);
-    for (let i = 0; i < 3; i++) box(j, [0.1, 0.1, 0.06], [a.x + (i - 1) * a.w * 0.3, a.y0 + 0.08, a.z + a.d * 0.55], TE); }
-  { const a = arm('R'); for (const [x, z, s] of [[0, 0, 1], [0.22, -0.18, 0.75], [-0.18, 0.2, 0.7]]) cone('armR', 0.15 * s, 0.6 * s, [a.x + x, a.y1 + 0.16 * s, a.z + z], K, [x * 1.4, 0, -0.5 - x]); box('armR', [a.w * 1.24, 0.24, a.d * 1.2], [a.x, a.y1 - 0.04, a.z], J2); }
-  // ---- shin wraps and red cloth round the ankles ----
-  for (const k of ['L', 'R']) { const g = leg(k), j = 'leg' + k; for (const [y, r] of [[0.3, 0.1], [0.42, -0.1]]) box(j, [g.w * 1.1, g.h * 0.08, g.d * 1.1], [g.x, g.y0 + g.h * y, g.z], W1, [0, 0, r]); box(j, [g.w * 1.14, g.h * 0.1, g.d * 1.14], [g.x, g.y0 + g.h * 0.12, g.z], R); }
-  // ---- the scars burn brighter while he's awake ----
-  let k = 0, t = 0; f.extras.push((dt, fi) => { if (fi.who !== 'garoku') return; k = ease(k, fi.wild ? 1 : 0, dt, 4); t += dt; const p = 0.55 + 0.25 * Math.sin(t * 3) + 0.45 * k * (0.7 + 0.3 * Math.sin(t * 9)); if (fi.gal) RG.color.setRGB(0.55 * p, 0.35 * p, 1); else RG.color.setRGB(Math.min(1, p * 1.2), 0.06 * p + 0.3 * k * p, 0.1 * p); });
+  // a blade: a flat four-sided spike, its base at p, pointing along rot
+  const blade = (j, w, h, p, m, rot, flat = 0.32) => put('garoku', j, new THREE.ConeGeometry(w, h, 4).scale(1, 1, flat).translate(0, h / 2, 0), p, m, rot);
+  // ---- head: a crest of jagged blades swept back, two long horns, a heavy brow over glowing eyes, a jagged mouth ----
+  box('head', [hw * 1.04, hh * 0.2, hd * 1.04], [hx, top - hh * 0.05, hz], C1);
+  for (const [x, z, l, rx, rz] of [[0, 0.32, 1.0, -0.55, 0], [-0.22, 0.12, 1.25, -0.9, 0.25], [0.22, 0.12, 1.25, -0.9, -0.25], [0, -0.1, 1.5, -1.15, 0], [-0.3, -0.25, 1.2, -1.3, 0.45], [0.3, -0.25, 1.2, -1.3, -0.45], [0, -0.42, 1.3, -1.6, 0]])
+    blade('head', hw * 0.13, hh * l, [hx + x * hw, top - hh * 0.04, hz + z * hd], Math.abs(x) > 0.25 ? C1 : C2, [rx, 0, rz]);
+  for (const s of [-1, 1]) {
+    raw('head', mesh(horn([[hx + s * hw * 0.44, hy + hh * 0.18, hz], [hx + s * hw * 0.78, hy + hh * 0.5, hz - hd * 0.25], [hx + s * hw * 0.92, top + hh * 0.5, hz - hd * 0.7], [hx + s * hw * 0.84, top + hh * 1.05, hz - hd * 1.2]], hw * 0.1), C2, false));
+    box('head', [hw * 0.46, hh * 0.13, 0.16], [hx + s * hw * 0.24, hy + hh * 0.2, fz + 0.06], C2, [0.25, 0, s * -0.32]);
+    blade('head', hw * 0.07, hh * 0.32, [hx + s * hw * 0.5, hy - hh * 0.1, fz - hd * 0.1], C1, [-0.4, 0, s * -1.2]);
+    const e = new THREE.Shape(); e.moveTo(0, 0); e.lineTo(hw * 0.27, hh * 0.09); e.lineTo(hw * 0.2, -hh * 0.05); e.lineTo(hw * 0.02, -hh * 0.06); e.closePath();
+    const o = put('garoku', 'head', new THREE.ShapeGeometry(e), [hx + s * hw * 0.08, hy + hh * 0.06, fz + 0.05], RG); o.scale.x = s; o.castShadow = false;
+    const c = put('garoku', 'head', new THREE.ShapeGeometry(e).scale(0.6, 0.55, 1), [hx + s * hw * 0.12, hy + hh * 0.06, fz + 0.06], EY); c.scale.x = s; c.castShadow = false; }
+  box('head', [hw * 0.62, hh * 0.1, 0.06], [hx, hy - hh * 0.28, fz + 0.03], C3);
+  for (let i = 0; i < 6; i++) cone('head', 0.04, 0.14, [hx + (i - 2.5) * hw * 0.1, hy - hh * (i % 2 ? 0.24 : 0.32), fz + 0.07], TE, [i % 2 ? Math.PI : 0, 0, 0], 4);
+  box('head', [0.06, hh * 0.28, 0.04], [hx, hy + hh * 0.3, fz + 0.06], RG);
+  // ---- chest: two armoured plates with glowing seams, ridges down the stomach ----
+  for (const s of [-1, 1]) { box('torso', [tw * 0.44, th * 0.34, 0.12], [tx + s * tw * 0.23, T.max.y - th * 0.2, T.max.z + 0.05], C2, [0.1, s * 0.12, s * -0.1]); box('torso', [0.05, th * 0.36, 0.03], [tx + s * tw * 0.03, T.max.y - th * 0.22, T.max.z + 0.1], RG, [0, 0, s * 0.15]); }
+  for (let r = 0; r < 3; r++) for (const s of [-1, 1]) box('torso', [tw * 0.2, th * 0.12, 0.08], [tx + s * tw * 0.12, T.max.y - th * (0.46 + r * 0.15), T.max.z + 0.04], C1, [0, 0, s * 0.08]);
+  box('torso', [0.05, th * 0.5, 0.03], [tx, T.max.y - th * 0.6, T.max.z + 0.08], RG);
+  // ---- spines down his back ----
+  for (let i = 0; i < 5; i++) { const k = 1 - i * 0.14; blade('torso', 0.18 * k, 1.0 * k, [tx, T.max.y - th * (0.05 + i * 0.2), T.min.z - 0.05], i % 2 ? C1 : C2, [-1.0, 0, 0]); }
+  for (const s of [-1, 1]) box('torso', [0.05, th * 0.7, 0.03], [tx + s * tw * 0.18, T.max.y - th * 0.45, T.min.z - 0.03], RG, [0, 0, s * 0.2]);
+  // ---- blades on his shoulders, fins down his forearms, claws ----
+  for (const k of ['L', 'R']) { const a = arm(k), j = 'arm' + k, s = (f.j[j].position.x >= 0 ? 1 : -1);
+    box(j, [a.w * 1.3, 0.34, a.d * 1.26], [a.x, a.y1 - 0.02, a.z], C2);
+    for (const [dz, l, rx, rz] of [[0.1, 1.1, -0.35, 0.55], [-0.2, 1.35, -0.75, 0.3], [-0.35, 0.9, -1.1, 0.7]]) blade(j, 0.16, l, [a.x + s * a.w * 0.2, a.y1 + 0.1, a.z + dz * a.d * 2], C1, [rx, 0, -s * rz]);
+    box(j, [a.w * 1.16, 0.7, a.d * 1.16], [a.x, a.y0 + 0.6, a.z], C1); box(j, [a.w * 0.06 + 0.04, 0.6, 0.04], [a.x, a.y0 + 0.6, a.z + a.d * 0.6], RG);
+    for (let i = 0; i < 3; i++) blade(j, 0.11, 0.62 - i * 0.1, [a.x + s * a.w * 0.56, a.y0 + 0.36 + i * 0.24, a.z - a.d * 0.1], C2, [0, 0, -s * (0.35 + 0.1 * i)], 0.4);
+    for (let i = 0; i < 4; i++) cone(j, 0.05, 0.36, [a.x + (i - 1.5) * a.w * 0.26, a.y0 - 0.06, a.z + a.d * 0.42], C3, [2.7, 0, 0], 4); }
+  // ---- torn strips of cloth round his waist, a ragged sash ----
+  box('torso', [tw * 1.06, 0.3, td * 1.12], [tx, waist + 0.02, tz], K);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, l = 0.7 + ((i * 37) % 5) * 0.16, x = tx + Math.sin(a) * tw * 0.5, z = tz + Math.cos(a) * td * 0.56; const o = put('garoku', 'torso', new THREE.PlaneGeometry(0.26, l).translate(0, -l / 2, 0), [x, waist - 0.08, z], RAG, [Math.cos(a) * 0.12, a, ((i * 13) % 5 - 2) * 0.06]); o.userData = { a, i }; }
+  // ---- knee spikes, blades down the shins, claws on his feet ----
+  for (const k of ['L', 'R']) { const g = leg(k), j = 'leg' + k, s = (f.j[j].position.x >= 0 ? 1 : -1);
+    box(j, [g.w * 1.14, g.h * 0.42, g.d * 1.16], [g.x, g.y0 + g.h * 0.24, g.z], C1); box(j, [0.05, g.h * 0.36, 0.03], [g.x, g.y0 + g.h * 0.24, g.z + g.d * 0.6], RG);
+    blade(j, 0.12, 0.6, [g.x, g.y0 + g.h * 0.55, g.z + g.d * 0.55], C2, [1.1, 0, 0]); blade(j, 0.09, 0.5, [g.x + s * g.w * 0.55, g.y0 + g.h * 0.32, g.z], C2, [0, 0, -s * 0.5]);
+    for (let i = 0; i < 3; i++) cone(j, 0.06, 0.32, [g.x + (i - 1) * g.w * 0.32, g.y0 + 0.06, g.z + g.d * 0.6], C3, [Math.PI / 2 + 0.25, 0, 0], 4); }
+  // ---- every glowing line and his eyes burn brighter when he's awake; in his galaxy form they turn to starlight ----
+  let k = 0, t = 0; f.extras.push((dt, fi) => { if (fi.who !== 'garoku') return; k = ease(k, fi.wild ? 1 : 0, dt, 4); t += dt; const p = 0.6 + 0.2 * Math.sin(t * 3) + 0.4 * k * (0.75 + 0.25 * Math.sin(t * 9));
+    if (fi.gal) { RG.color.setRGB(0.5 * p, 0.4 * p, 1); EY.color.setRGB(0.85, 0.95, 1); } else { RG.color.setRGB(Math.min(1, p * 1.2), 0.08 * p + 0.25 * k * p, 0.04 * p); EY.color.setRGB(1, 0.85 + 0.15 * k, 0.6 + 0.4 * k); } });
 }
 
 // ================= Gale Fist =================
