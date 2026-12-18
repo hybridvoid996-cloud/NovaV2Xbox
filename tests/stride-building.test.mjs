@@ -324,8 +324,8 @@ test("both layouts reach every action without collisions", () => {
   for (const classic of [true, false]) {
     const map = layout(classic);
     assert.equal(new Set(Object.values(map)).size, Object.keys(map).length);
-    assert.equal(map.KeyG, classic ? "KeyG" : "KeyF");
-    assert.equal(map.Digit5, classic ? "Digit5" : "KeyG");
+    const actions=["Digit2","Digit3","Digit4","Digit5","KeyG","Digit1"];
+    assert.deepEqual(actions.map(id=>map[id]),classic?actions:["KeyZ","KeyX","KeyC","KeyV","KeyQ","KeyF"]);
   }
 });
 
@@ -334,7 +334,12 @@ test("default controls and legacy saves keep movement independent of building",(
     const map=layout(classic);
     for(const id of ["KeyW","KeyS","KeyA","KeyD","Space","ShiftLeft","Equal"])assert.equal(map[id],id);
     assert.equal(map.KeyC,"ControlLeft");
-    const old={...map,KeyC:classic?"KeyC":"KeyG"};
+    const previous={...map,Digit2:"KeyQ",Digit3:"KeyC",Digit4:"KeyV",Digit5:"KeyG",KeyX:"KeyX",KeyG:"KeyF",Digit1:"KeyZ"};
+    if(!classic){
+      assert.deepEqual(restoreLayout(previous),map);
+      assert.deepEqual(restoreLayout({version:2,keys:previous}),previous);
+    }
+    const old=classic?{...map,KeyC:"KeyC"}:{...previous,KeyC:"KeyG"};
     if(!classic)Object.assign(old,{Digit5:"ShiftLeft",ShiftLeft:"CapsLock"});
     delete old.Equal;
     assert.deepEqual(restoreLayout(old),map);
@@ -342,6 +347,8 @@ test("default controls and legacy saves keep movement independent of building",(
     const migrated=restoreLayout(old);
     assert.equal(migrated.KeyP,"Equal");
     assert.notEqual(migrated.Equal,"Equal");
+    for(const [id,key] of Object.entries(old))assert.equal(migrated[id],key);
+    assert.deepEqual(restoreLayout(JSON.parse(JSON.stringify({version:2,keys:migrated}))),migrated);
   }
 });
 test("strafe reverses quickly, stops cleanly and diagonals are capped", () => {

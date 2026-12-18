@@ -66,17 +66,19 @@ export function layout(classic = false) {
 export function restoreLayout(saved) {
   if (!saved) return layout();
   const previousDefault={...layout(),Digit2:"KeyQ",Digit3:"KeyC",Digit4:"KeyV",Digit5:"KeyG",KeyX:"KeyX",KeyG:"KeyF",Digit1:"KeyZ"};
-  if(ids.every(id=>saved[id]===previousDefault[id]))return layout();
-  const map={...saved};
-  if (!Object.hasOwn(map,"Equal")) {
-    // Migrate defaults without taking a key assigned to a custom action.
-    const free=key=>!Object.values(map).includes(key);
-    if (map.KeyC==="KeyG" || map.KeyC==="KeyC") map.KeyC="ControlLeft";
-    if (map.ShiftLeft==="CapsLock" && map.Digit5==="ShiftLeft" && free("KeyG")) {
-      map.Digit5="KeyG";
-      map.ShiftLeft="ShiftLeft";
+  // Versioned saves are explicit player choices, even if they match an old preset.
+  const explicit=saved.version===2;
+  const map={...(explicit?saved.keys:saved)};
+  if(!explicit){
+    if(ids.every(id=>map[id]===previousDefault[id]))return layout();
+    if(!Object.hasOwn(map,"Equal")){
+      const oldQuick={...previousDefault,KeyC:"KeyG",Digit5:"ShiftLeft",ShiftLeft:"CapsLock"};
+      const oldClassic={...layout(true),KeyC:"KeyC"};
+      const existing=ids.filter(id=>id!=="Equal");
+      if(existing.every(id=>map[id]===oldQuick[id]))return layout();
+      if(existing.every(id=>map[id]===oldClassic[id]))return layout(true);
+      map.Equal=["Equal","Minus","Backquote","CapsLock",...ids].find(key=>!Object.values(map).includes(key));
     }
-    map.Equal=["Equal","CapsLock","Minus","Backquote",...ids].find(free);
   }
   return ids.every(id=>allowed.test(map[id])) && new Set(ids.map(id=>map[id])).size===ids.length ? map : layout();
 }
@@ -110,7 +112,7 @@ export function bindings() {
   function refresh(save = false) {
     if (save)
       try {
-        localStorage.setItem(store, JSON.stringify(map));
+        localStorage.setItem(store, JSON.stringify({version:2,keys:map}));
       } catch {
         document.querySelector("#saveStatus").textContent = "Session only";
       }
