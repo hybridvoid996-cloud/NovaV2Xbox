@@ -252,11 +252,30 @@ function stepVoid(m, a, dt, ctx, once) {
 // a building. They put a hand on it, and the sky turns blue, purple and red. Then they come back down, and they aren't
 // the same person. m.at = where the orb was.
 const TOP = 175, T = { touch: 1.15, crouch: 1.75, up: 4.4, near: 5.75, in: 7.9, dive: 9, end: 11.2 };
+// the moment somebody gets the orb, the ground goes off around them. It's in the move, so everyone on the server sees it
+function claimWave(ctx, m, G, O, g, at, low) {
+  const { fx, mfx, awk, brt, rfx } = ctx, out = ctx.watching === false;          // out: watching someone else get it, from the ground
+  ctx.say('slam', 1, 0.5); ctx.say('heavy', 1, 0.5); ctx.flash(0.45); ctx.shake(1.6); ctx.slam(V(G.x, 0, G.z), 7, 1.2);
+  mfx.shock(G, 100, 0.9, WHITE); mfx.blast(G, 20, LILAC); mfx.spin.wave(V(G.x, g + 0.8, G.z), UP, 2, 48, 0.75, PURP, { thick: 0.32 }); mfx.spin.wave(V(G.x, g + 0.8, G.z), UP, 1, 30, 0.55, WHITE, { thick: 0.2 });
+  rfx.nova(O, 28, 0.7); rfx.nova(O, 14, 0.5, WHITE); rfx.shatter(O, 18, 0.45); rfx.shards(O, low ? 16 : 34, 46, 1, COLS); awk.star(O, out ? 42 : 20, 0.45, WHITE); rfx.scar(G, 16, 6);
+  if (out) brt.pillar(V(G.x, g, G.z), 3.2, 240, 0.9, PURP); brt.halo(V(G.x, g + 2, G.z), 2, 26, 0.6, { tone: TP });
+  for (let i = 0; i < (low ? 4 : 8); i++) { const w = i / (low ? 4 : 8) * TAU + rnd(-0.2, 0.2), r = rnd(9, 18); brt.bolt(V(G.x + Math.cos(w) * r, 0, G.z + Math.sin(w) * r), rnd(18, 34), 5, 0.3, tone(col(i))); }
+  awk.rocks(G, 14, 22, 0.6); fx.big.dust(G, 16, 4, 24, 6); fx.debris(G, 18, 1.2);
+}
+// while he's up in the sky, for everyone else: a beam from where he left up to him, a ring turning on the ground and sparks at its foot
+function beacon(ctx, m, G, A, g, t, k, low) {
+  // only for people on the ground: the one who has it gets their own film
+  if (k <= 0.01 || ctx.watching !== false) return; const { rfx, brt, mfx } = ctx, base = V(G.x, g + 0.4, G.z), top = V(A.x, Math.max(g + 10, A.y), A.z);
+  rfx.lance(2, base, top, 0.8 + 0.25 * Math.sin(t * 17), PURP, 0.85 * k); rfx.disc(2, base, 13 + 1.2 * Math.sin(t * 3), TRI, 0, 0, 0.85 * k); rfx.light(base, 2.6, 220, 0.55 * k);
+  if (tk(m, 'bw', low ? 0.9 : 0.5)) mfx.spin.wave(base, UP, 3, 26, 0.8, col(m._bw), { thick: 0.22 });
+  if (tk(m, 'bb', low ? 0.5 : 0.24)) { const w = rnd(0, TAU), r = rnd(5, 15); brt.bolt(V(G.x + Math.cos(w) * r, 0, G.z + Math.sin(w) * r), 22, 4, 0.2, tone(col(m._bb))); }
+}
 function stepRiftborn(m, a, dt, ctx, once) {
   const { fx, mfx, awk, brt, rfx } = ctx, t = m.t, A = a.pos, f = m.f, sd = m.side || 1, g = m.g, at = around(m, m.a0, g), low = awk.low, G = V(m.a0.x, g, m.a0.z), O = m.at ? V(m.at[0], m.at[1], m.at[2]) : at(4, 5);
   const { touch: T1, crouch: T2, up: T3, near: T4, in: T5, dive: T6, end: TE } = T, F = V(m.a0.x, g + TOP, m.a0.z), big = V(F.x + f.x * 26, F.y + 10, F.z + f.z * 26), BR = 20, up = (b, y = 0, q = 0) => around(m, A, A.y)(b, y, q), sky = around(m, F, F.y);
   a.yaw = m.yaw; a.grounded = false; m.aura = t < T2 ? 1.6 : 2.8;
-  if (once('in')) { ctx.hud(false); ctx.say('charge', 1, 0.5); m.o3 = orb(ctx, O, 2.4, TRI); for (const d of near(ctx, a, A, 18)) fling(a, d, away(A, d.pos), 40, 16, 1.4, ctx); }
+  if (once('in')) { ctx.hud(false); ctx.say('charge', 1, 0.5); m.o3 = orb(ctx, O, 2.4, TRI); for (const d of near(ctx, a, A, 18)) fling(a, d, away(A, d.pos), 40, 16, 1.4, ctx); claimWave(ctx, m, G, O, g, at, low); }
+  if (t < 0.5) { if (t > 0.13 && once('w2')) { mfx.shock(G, 72, 0.65, RED); ctx.say('heavy', 0.7, 0.7); } if (t > 0.26 && once('w3')) mfx.shock(G, 52, 0.55, BLUE); }
   if (t < T1) {                               // it wakes up
     const u = seg(t, 0, T1); A.copy(G); a.override = blend(REST, reach(1, 0.02 * Math.sin(t * 50)), ease(c01(u * 3))); m.o3.p.copy(O); m.o3.r = 2.4 + 0.9 * u + 0.15 * Math.sin(t * 40); pullFx(ctx, m, O, 14, TRI, 0.016); ctx.dim(0.7 * u); ctx.shake(0.15 + 0.4 * u); rfx.disc(0, O, m.o3.r * 2.3, TRI, 0.3, 0.2, u);
     if (tk(m, 'bt', low ? 0.3 : 0.15)) brt.bolt(at(rnd(-12, 12), 0, rnd(-12, 12)), 26, 5, 0.22, tone(col(m._bt))); film(ctx, m, 'wake', at(-6.5, 3.2, 4.6 * sd), O.clone().lerp(at(0, 3.5), 0.45), 58, 0, 0.04 * sd); return false;
@@ -268,6 +287,7 @@ function stepRiftborn(m, a, dt, ctx, once) {
     film(ctx, m, 'crouch', at(8, 1.2, 4.4 * sd), at(0, lerp(3, 5.5, u)), 66, 0, -0.06 * sd); return false;
   }
   if (t < T4) ctx.sky(0.35 * seg(t, T3 - 0.6, T4), seg(t, T3, T4));
+  if (t < T6) beacon(ctx, m, G, A, g, t, seg(t, T2, T2 + 0.4) * (1 - seg(t, T5 + 0.3, T6 - 0.1)), low);
   if (t < T3) {                               // up
     const u = seg(t, T2, T3), k = 1 - (1 - u) ** 1.9; A.set(m.a0.x, g + (TOP - 3) * k, m.a0.z); a.override = soar(0.08 * Math.sin(t * 24)); const p = V(A.x, A.y + 3.4, A.z), tail = V(A.x, Math.max(g, A.y - 46), A.z);
     if (once('jump')) { drop(m.o3, 0.1); m.o3 = orb(ctx, big, 2, TRI); ctx.shake(2.4); ctx.say('slam', 1, 0.5); ctx.say('dash', 1, 0.6); ctx.slam(V(G.x, 0, G.z), 9, 1.5); mfx.shock(G, 70, 0.8, WHITE); mfx.shock(G, 46, 0.6, PURP); fx.big.dust(G, 18, 4, 26, 6); awk.billow(G, 10, 5, 26, 7, 1.2, 0, 4, 0.9); fx.debris(G, 22, 1.4); brt.clouds(V(G.x, g + 110, G.z), 160, 3.4); }
@@ -286,6 +306,7 @@ function stepRiftborn(m, a, dt, ctx, once) {
     return false;
   }
   if (once('touch')) {
+    brt.bolt(V(G.x, 0, G.z), TOP + 20, 16, 0.45, TP); brt.bolt(V(G.x + 3, 0, G.z - 2), TOP, 7, 0.35, TB); mfx.shock(G, 84, 0.8, LILAC); mfx.shock(G, 56, 0.6, WHITE); rfx.nova(V(G.x, g + 3, G.z), 24, 0.7); awk.rocks(G, 10, 18, 0.5);
     ctx.become(); ctx.say('slam', 1, 0.4); ctx.say('heavy', 1, 0.45); ctx.say('roar', 0.8, 1.2); ctx.shake(3); ctx.flash(0.7); drop(m.o3, 0.35); ctx.slowmo(0.5, 0.45); rfx.nova(big, 70, 1.5); rfx.nova(big, 40, 0.9, WHITE); rfx.shatter(big, 60, 0.9); rfx.shards(big, 70, 60, 1.6, COLS); awk.star(big, 46, 0.6, WHITE); awk.rays(big, 0.5, PURP); brt.ball(big, 20, 1.2, TP, 1); brt.spark(big, 16, 0.35, SP); for (let i = 0; i < 4; i++) mfx.spin.wave(big, i % 2 ? V(0.5, 1, 0.3 * i) : UP, 4, 50 + i * 16, 1.1, col(i), { wait: i * 0.08, thick: 0.16 });
   }
   ctx.sky(1 - seg(t, TE - 1.2, TE) * 0.6, 1 - seg(t, T4, T4 + 1.5));

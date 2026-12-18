@@ -1,5 +1,5 @@
 // The rift orb. Once in a while it opens up over the server, everyone's camera turns to it, and it falls out of the sky and
-// hits the square. Hold E next to it for ten seconds (while everybody else tries to stop you) and you go up and
+// hits the square. Hold E next to it for five seconds (while everybody else tries to stop you) and you go up and
 // get it: that's 'riftborn' in moves-rift-awake.mjs, and you are Riftbound until you're knocked out or the time runs out.
 //
 // When and where it falls isn't sent by anybody. It's worked out from the server's clock, so every player gets the same one at
@@ -9,7 +9,7 @@ import { c01, ease, lerp, seg, V, TAU } from './move-util.mjs?v=3';
 import { film, rnd } from './garoku-kit.mjs?v=1';
 import { RED, PURP, LILAC, WHITE, COLS, TB, TR, TP, TRI, tk, frames, pullFx, boom, reach } from './rift-kit.mjs?v=3';
 
-export const ORB = { slot: 300000, chance: 0.25, film: 7.8, land: 5.7, stay: 150, hold: 10, reach: 11, lasts: 180 };
+export const ORB = { slot: 300000, chance: 0.25, film: 7.8, land: 5.7, stay: 150, hold: 5, reach: 11, lasts: 180 };
 // open places to land, away from the statue, the boards and the trees
 export const SPOTS = [[0, 10], [62, 34], [-64, 30], [48, 92], [-50, 90], [86, -18], [-88, -14], [30, -44], [-34, -42], [0, 112]];
 
@@ -94,7 +94,7 @@ export class RiftOrb {
     const g = this.g, ctx = g.ctx, { rfx, awk, brt, mfx } = ctx, me = g.me, m = e.m, p = this.at(), low = awk.low;
     if (!m.o3 || !m.o3.on || !m.o3.live) m.o3 = rfx.orb(p, 2.4, TRI, true); p.y += 0.35 * Math.sin(t * 1.8); m.o3.p.copy(p); m.o3.r = 2.4 + 0.12 * Math.sin(t * 5);
     rfx.light(V(p.x, p.y - 4, p.z), 3.4, 260, 0.8); rfx.disc(2, p, 5.4, TRI, 0.32, 0.16, 0.9); if (tk(m, 'scar', 5)) rfx.scar(V(p.x, 0, p.z), 17, 6); if (tk(m, 'pl', low ? 0.3 : 0.12)) pullFx(ctx, { t, _pf: m._pl }, p, 9, TRI, 0.0001); if (tk(m, 'bt', 1.4)) { const w = rnd(0, TAU); brt.bolt(V(p.x + Math.cos(w) * 8, 0, p.z + Math.sin(w) * 8), 16, 3.4, 0.22, [TB, TR, TP][m._bt % 3]); }
-    if (t > ORB.film && once('tell')) g.toast('A rift orb fell', 'Hold E next to it for 10 seconds to become Riftbound');
+    if (t > ORB.film && once('tell')) g.toast('A rift orb fell', 'Hold E next to it for 5 seconds to become Riftbound');
     // you: hold E, stay close, don't get hit
     const near = Math.hypot(me.pos.x - p.x, me.pos.z - p.z) < ORB.reach && Math.abs(me.pos.y - p.y) < 12, can = near && !(me.ko > 0) && !(me.down > 0) && !(me.stun > 0) && !(me.hurtT > 0) && !me.locked && !me.move && !this.filming && t > ORB.film; this.near = near && !this.filming;
     if (can && g.holdE()) { this.p += real; this.holding = true; } else { this.holding = false; if (me.hurtT > 0 || me.down > 0 || me.ko > 0 || me.locked) { if (this.p > 0.6) { ctx.say('land', 0.7, 1.4); rfx.shatter(p, 8, 0.3, RED); } this.p = 0; } else this.p = Math.max(0, this.p - real * 2); }

@@ -7,7 +7,7 @@
 import { c01, ease, out, lerp, seg, V, TAU, hold, fling, finish, rocked, limp } from './move-util.mjs?v=3';
 import { film, blend, REST, rnd, UP, punch, palm, fistSky, load, sink, curl, heel } from './garoku-kit.mjs?v=1';
 import { BLUE, ICE, RED, ROSE, PURP, LILAC, WHITE, SB, SR, SP, FIN_DMG, TB, TR, TP, TRI, tk, chest, side, around, hand, handL, can, near, inLine, spot, away, grab, caught, orb, drop, dropAll, dropRift, frames, pullFx, pop, blinkFx, smack, point, hold2, float } from './rift-kit.mjs?v=3';
-import { RIFT_AWAKE_STEP } from './moves-rift-awake.mjs?v=4';
+import { RIFT_AWAKE_STEP } from './moves-rift-awake.mjs?v=7';
 
 export const RIFT_MOVES = [
   { kind: 'undertow', name: 'Undertow', cd: 9, miss: 9, range: 40, free: true, full: true },
