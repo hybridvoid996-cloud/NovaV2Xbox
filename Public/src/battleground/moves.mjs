@@ -38,8 +38,8 @@ export const AWAKE_MOVES = [
 ];
 // what each fighter has on 1 to 4 (and 5): [normal, awakened]
 export const KITS = { dragon: [MOVES, AWAKE_MOVES], garoku: [GAROKU_MOVES, GAROKU_AWAKE], gale: [GALE_MOVES, GALE_AWAKE], ember: [EMBER_MOVES, EMBER_AWAKE], rift: [RIFT_MOVES, RIFT_AWAKE], water: [WATER_MOVES, WATER_AWAKE], stone: [STONE_MOVES, STONE_AWAKE], rusty: [HOOK_MOVES, HOOK_AWAKE] };
-// gain = meter per point of damage dealt, hurt = per point taken. punch and speed are the boosts while it lasts
-export const AWAKEN = { max: 100, gain: 0.62, hurt: 0.8, time: 30, punch: 1.6, speed: 1.22, heal: 2 };
+// gain = meter per point of damage dealt. Getting hit gives nothing. punch and speed are the boosts while it lasts
+export const AWAKEN = { max: 100, gain: 0.62, time: 30, punch: 1.6, speed: 1.22, heal: 2 };
 // flat on the ground right now (not still flying, and not already back on their feet)
 export const floored = (t) => t.down > 0 && t.lie > 0.5 && t.grounded && !(t.ko > 0);
 // closest fighter in front. Nobody who is down or just got up, so moves can't be chained on someone forever. floor = people on the ground are fine too

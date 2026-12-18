@@ -9,7 +9,7 @@ import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
 import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=60';
-import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=155';
+import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=156';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
 import { dropEmber } from './moves-ember.mjs?v=29';
@@ -37,13 +37,13 @@ import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=9';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
 import { Save } from './save.mjs?v=14';
-import { createUI } from './ui.mjs?v=158';
+import { createUI } from './ui.mjs?v=159';
 import { createLobby } from './lobby.mjs?v=5';
 import { POSES } from './emotes.mjs?v=1';
 import { Wear } from './wear.mjs?v=1';
 import { byId } from './items.mjs?v=1';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=159';
+import { Online } from './online.mjs?v=160';
 import { MAX, countServer } from './net.mjs?v=5';
 import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=34';
 
@@ -723,7 +723,6 @@ function damage(d, dmg, big) {
   if (by === me && d !== me) comboHit(d);
   if ((by === me && d !== me) || d === me) me.fightT = FIGHT_TAG;
   if (by === me && d !== me && real > 0) { save.add('dmg', real); charge(me, real * AWAKEN.gain); }
-  if (d === me) charge(me, real * AWAKEN.hurt);
   if (by) {
     const dx = d.pos.x - by.pos.x, dz = d.pos.z - by.pos.z, r = Math.hypot(dx, dz) || 1, a = wrap(Math.atan2(-dx, -dz) - d.yaw);
     blood.spray(v3.copy(d.pos).setY(d.pos.y + H * (d.lie > 0.5 ? 0.2 : 0.7)), bloodDir.set(dx / r, 0, dz / r), d.hp <= 0 ? 1 : big ? 0.7 : 0.15);
@@ -1129,7 +1128,7 @@ function hud(dt) {
   const stm = Math.round(me.stam * 2) / 2;
   if (stm !== stamShown) { stamShown = stm; stamEl.style.transform = 'scaleX(' + stm / STAM.max + ')'; stamBox.classList.toggle('low', stm < STAM.low); stamBox.classList.toggle('full', stm >= STAM.max); stamBox.setAttribute('aria-valuenow', Math.round(stm)); }
   const hp = Math.ceil(me.hp); if (hp !== hpShown) { hpShown = hp; hpEl.style.transform = 'scaleX(' + hp / 100 + ')'; hpEl.style.background = hpColor(hp); hpNum.textContent = hp; hpBox.setAttribute('aria-valuenow', hp); hpBox.classList.toggle('bad', hp <= 25); }
-  // awakening bar: fills as you fight, drains while you're awakened
+  // awakening bar: fills when you land hits (never from getting hit), drains while you're awakened
   const gr = me.galReady > 0, aw = gr ? Math.round(me.galReady / GALAXY_WINDOW * 200) / 2 : Math.round(me.aw * 2) / 2, on = me.awT > 0, full = !on && !gr && aw >= AWAKEN.max;
   if (aw !== awShown || on !== awOn || gr !== grOn) { awShown = aw; awOn = on; if (gr !== grOn) { awHint.innerHTML = gr ? '<kbd>G</kbd>Galaxy' : '<kbd>G</kbd>Awaken'; awHint.classList.toggle('gal', gr); } grOn = gr; awEl.style.transform = 'scaleX(' + aw / AWAKEN.max + ')'; awBox.classList.toggle('full', full); awBox.classList.toggle('galready', gr); awBox.setAttribute('aria-valuenow', Math.round(aw)); awHint.hidden = !(full || gr); }
   plate.galaxy(!!me.gal); plate.update(dt, on, low);
