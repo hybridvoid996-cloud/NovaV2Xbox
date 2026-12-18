@@ -44,6 +44,10 @@
 #menus .row.fighter.gale{background:linear-gradient(90deg,rgba(22,104,150,.94),rgba(8,14,20,.92))}
 #menus .row.fighter.rift{background:linear-gradient(90deg,rgba(47,134,255,.9),rgba(155,77,255,.9) 45%,rgba(14,8,34,.94))}
 #menus .row.fighter.ember{background:linear-gradient(90deg,rgba(170,48,8,.94),rgba(20,10,6,.92))}
+#menus .row.fighter.water{background:linear-gradient(90deg,rgba(0,120,200,.94),rgba(4,40,92,.92) 55%,rgba(4,12,26,.92))}
+#menus .row.fighter.stone{background:linear-gradient(90deg,rgba(52,140,52,.94),rgba(44,58,46,.92) 55%,rgba(14,16,14,.92))}
+#menus .row.fighter.rusty{background:linear-gradient(90deg,rgba(150,66,28,.94),rgba(18,92,88,.9) 60%,rgba(6,18,20,.92))}
+#menus .row.fighter.water em{color:#9ee8ff}#menus .row.fighter.stone em{color:#b8eca0}#menus .row.fighter.rusty em{color:#8ff0dc}#menus .row.fighter.garoku em{color:#ffb0b0}#menus .row.fighter.gale em{color:#aee6ff}#menus .row.fighter.ember em{color:#ffc29a}
 #menus .row.fighter:not(.on){opacity:.82}#menus .row.fighter:not(.on):hover,#menus .row.fighter:focus-visible{opacity:1}
 .row.fighter img{width:30px;height:30px;object-fit:contain}
 .row em{font-style:normal;font-size:12px;color:#cfc0ff}
