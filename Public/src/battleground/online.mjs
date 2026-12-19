@@ -7,10 +7,10 @@ import { startMove, stepMove, held, AWAKEN, FIN_DMG } from './moves.mjs?v=161';
 import { startSlam, stepSlam } from './slamdown.mjs?v=12';
 import { finish } from './move-util.mjs?v=3';
 import { joinServer, MAX } from './net.mjs?v=5';
-import { POSES } from './emotes.mjs?v=6';
-import { byId } from './items.mjs?v=7';
-import { Wear } from './wear.mjs?v=11';
-import { setFighter } from './dragon-slayer.mjs?v=66';
+import { POSES } from './emotes.mjs?v=7';
+import { byId } from './items.mjs?v=8';
+import { Wear } from './wear.mjs?v=12';
+import { setFighter } from './dragon-slayer.mjs?v=67';
 
 const F = { ground: 1, block: 2, dash: 4, rush: 8, stance: 16, ko: 32, awake: 64, slam: 128, stick: 256, slide: 512 };
 const r2 = (v) => Math.round(v * 100) / 100, num = (v, lo, hi) => Math.min(hi, Math.max(lo, +v || 0));

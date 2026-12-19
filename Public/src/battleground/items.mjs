@@ -92,7 +92,7 @@ export const FINISHERS = [
   { id: 'f_snow', name: 'Snowed In', r: 3, lv: 38, about: 'A snowball bigger than they are' },
   { id: 'f_hole', name: 'Swallowed', r: 5, cost: 3800, about: 'Open a hole in space under them and close it again' },
   { id: 'f_dance', name: 'Last Dance', r: 5, lv: 100, about: 'The floor lights up and you dance them out' },
-  { id: 'f_combo', name: 'Wombo Combo', r: 5, cost: 15000, about: 'Your buddy hits you out of the arena like a comet. You go through the stars, past a black hole, and come back down on them' },
+  { id: 'f_combo', name: 'Wombo Combo', r: 5, cost: 15000, about: 'Charge a ball of light and blast yourself out of the arena like a comet. Through the stars, past a black hole, and back down on them' },
   { id: 'f_shade', name: 'Shadow Oath', r: 5, cost: 50000, until: Date.UTC(2027, 0, 18), about: 'Keep their shadow. It gets up with a galaxy inside it and a crystal blade, and fights for you until you are knocked out. Z sends it after somebody or calls it back, H throws its sword, N calls three more' },
 ];
 export const GEAR = [

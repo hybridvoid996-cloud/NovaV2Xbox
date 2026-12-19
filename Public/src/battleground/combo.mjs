@@ -1,173 +1,200 @@
-// Wombo Combo: a finisher for two. Your buddy turns up, charges a ball of light and hits you with it, you go up like a comet, out through the
-// stars and past a black hole, and come back down on whoever is lying there.
-//   COMBO.pose   your own body        play   what everybody in the arena sees (emote-fin.mjs calls it)
-//   Combo        your buddy, and the film the two people it's about see instead. While the film is out in space the camera only sees layer 1,
-//                so the arena isn't drawn at all. How it all looks is in combo-fx.mjs
+// Wombo Combo: you kick off, charge a ball of light and blast yourself out of the arena with it, out through the stars and past a black hole,
+// and come back down on whoever is lying there.
+//   COMBO.pose   your body, as key poses with the time each one is reached      play   what everybody in the arena sees (emote-fin.mjs calls it)
+//   Combo        the film the two people it's about see instead. While it's out in space the camera only sees layer 1, so the arena isn't
+//                drawn at all. How it all looks is in combo-fx.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Back, Sprites, Zig, White, Blocks, K } from './combo-fx.mjs?v=1';
+import { Back, Sprites, Streaks, Lens, Zig, White, Blocks, K } from './combo-fx.mjs?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); }, out = (v) => 1 - (1 - c01(v)) ** 3, mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
-const arm = (A, x, y, z, b) => { A.x = x; A.y = y; A.z = z; A.b = b; }, fr = (v) => v - Math.floor(v), on = (t, a, b, q = 0.1) => ez((t - a) / q) * (1 - ez((t - b) / q));
+const fr = (v) => v - Math.floor(v), on = (t, a, b, q = 0.1) => ez((t - a) / q) * (1 - ez((t - b) / q)), arm = (A, x, y, z, b) => { A.x = x; A.y = y; A.z = z; A.b = b; };
 // when everything happens, in seconds
-export const T = { buddy: 0.5, hit: 1.72, side: 1.86, flash: 3.46, space: 3.62, legs: 4.42, front: 4.86, whip: 5.86, behind: 6.0, hole: 6.5, white: 8.5, far: 9.0, rush: 10.04, face: 10.18, spin: 11.2, volt: 11.6, them: 12.3, gone: 12.5, land: 12.95, film: 13.55, end: 13.8 };
+export const T = { room: 0.5, hit: 1.72, side: 1.86, flash: 3.46, space: 3.62, legs: 4.42, front: 4.86, whip: 5.86, behind: 6.0, hole: 6.5, white: 8.5, far: 9.0, rush: 10.04, face: 10.18, spin: 11.2, volt: 11.6, them: 12.26, gone: 12.5, land: 12.95, film: 13.55, end: 13.8 };
 export const COMBO = { id: 'f_combo', near: 4.4, sky: 60 };
-const PINK = 0xff5a9a, BLUE = 0x2f7dff;
+const PINK = 0xff5a9a;
 
 // ---------- your body ----------
+// [when, how it gets there, body [height, lean, turn, roll], chest, head, left arm, right arm, left leg, right leg]
+// arms and legs: [forward is minus, out to the side, bend]. How: s = softly, o = fast and a little too far, i = starting slow, c = a cut
+const PI = Math.PI, KEYS = [
+  [0, 'c', [-1.5, 0.3, 0.25, 0], [0.75, 0, 0], [0.35, 0.2, 0], [0.5, 0.35, 0.9], [0.4, -0.3, 1], [-1.0, 0.1, 1.5], [0.2, -0.1, 1.3]],
+  [0.24, 'o', [0, 0, 0.1, 0], [-0.1, 0.3, 0], [-0.05, 0.25, 0.08], [-0.25, 1.35, 0.15], [0.2, -0.3, 0.35], [-0.12, 0.08, 0], [0.16, -0.08, 0]],
+  [0.46, 's', [0, 0, 0.05, 0], [-0.14, 0.4, 0], [-0.02, 0.12, 0.1], [-0.35, 1.5, 0.1], [0.25, -0.35, 0.4], [-0.12, 0.08, 0], [0.16, -0.08, 0]],
+  [0.5, 'c', [-0.35, 0.12, -1.25, 0], [0.4, 0.5, 0], [0, -0.1, 0], [-0.5, 0.35, 1.2], [-0.9, -0.25, 1.5], [-0.35, 0.05, 0.6], [0.55, 0, 0.7]],
+  [0.64, 's', [-0.6, 0.2, -1.2, 0], [0.55, 0.7, 0], [-0.1, -0.2, 0], [-0.8, 0.3, 1.5], [-1.1, -0.2, 1.8], [-0.5, 0.05, 1.0], [0.8, 0, 1.0]],
+  [0.78, 'o', [0.5, -0.8, -1.28, 0.1], [-0.3, 0.1, 0], [0.55, 0.85, 0], [0.45, 0.12, 0.5], [-1.2, -0.4, 1.5], [-1.5, 0.12, 0], [0.75, -0.05, 0.35]],
+  [1.04, 's', [0.55, -0.9, -1.16, 0.12], [-0.38, 0.1, 0], [0.65, 0.9, 0], [0.6, 0.16, 0.7], [-2.0, -0.45, 1.1], [-1.6, 0.14, 0.06], [0.88, -0.05, 0.4]],
+  [1.17, 'i', [0, -0.5, -0.25, 0.05], [-0.15, -0.2, 0], [0.35, 0.2, 0.1], [0.6, 1.2, 0.4], [-2.6, -0.5, 0.5], [-1.7, 0.1, 0.4], [0.45, -0.1, 0.2]],
+  [1.28, 'o', [-0.5, 0.1, 0.15, 0], [0.15, -0.25, 0.15], [-0.1, 0.1, 0.22], [0.35, 1.1, 0.5], [-2.85, -0.55, 0.3], [-0.85, 0.12, 0.75], [0.35, -0.1, 0.5]],
+  [1.6, 's', [-0.7, 0.2, 0.25, -0.05], [0.3, -0.4, 0.22], [-0.3, 0.22, 0.32], [0.5, 1.25, 0.6], [-3.0, -0.7, 0.15], [-1.0, 0.12, 1.0], [0.45, -0.12, 0.7]],
+  [1.72, 'i', [-0.9, 0.45, 0, 0], [0.7, 0.35, 0], [-0.3, 0, 0], [0.8, 0.9, 0.6], [-1.0, -0.1, 0.1], [-1.1, 0.12, 1.2], [0.4, -0.12, 0.9]],
+  [1.86, 'o', [0, -0.1, 0, 0], [-0.4, 0, 0], [-0.5, 0, 0], [0.9, 0.7, 0.2], [0.9, -0.7, 0.2], [0.4, 0.08, 0.4], [0.75, -0.08, 0.8]],
+  [3.5, 's', [0, -0.1, 0.3, 0], [-0.3, 0, 0], [-0.5, 0, 0], [1.0, 0.9, 0.2], [1.0, -0.9, 0.2], [0.5, 0.08, 0.5], [0.7, -0.08, 0.7]],
+  [3.6, 'c', [0, 0.12, -0.75, 0.22], [0.28, -0.25, 0.08], [0.1, -0.25, 0.05], [0.45, 0.55, 0.6], [-0.95, 0.35, 1.75], [0.35, 0.06, 0.7], [0.6, -0.06, 1.1]],
+  [4.3, 's', [0.1, 0.02, -0.55, 0.08], [0.16, -0.15, 0.02], [0.02, -0.1, 0], [0.35, 0.65, 0.5], [-1.0, 0.3, 1.8], [0.2, 0.06, 0.45], [0.5, -0.06, 0.8]],
+  [4.56, 'o', [0.15, -0.1, -0.2, -0.06], [-0.1, 0.2, 0], [-0.1, 0.15, 0], [0.1, 1.25, 0.2], [-0.3, -0.75, 0.6], [0.15, 0.06, 0.3], [0.4, -0.06, 0.55]],
+  [4.84, 's', [0.2, -0.05, -0.15, 0], [-0.1, 0.1, 0], [0.1, 0.1, 0], [0.1, 1.3, 0.2], [-0.2, -0.9, 0.5], [0.1, 0.06, 0.3], [0.4, -0.06, 0.5]],
+  [4.86, 'c', [0, 1.2, 0, 0.1], [0.12, 0, 0], [0.25, 0, 0.06], [0.2, 1.5, 0.25], [0.2, -1.5, 0.25], [0.2, 0.1, 0.2], [0.35, -0.1, 0.5]],
+  [5.25, 's', [0, 1.05, 0, -0.06], [0.1, 0, 0], [0.2, 0, -0.04], [0.25, 1.42, 0.3], [0.25, -1.42, 0.3], [0.3, 0.1, 0.3], [0.25, -0.1, 0.35]],
+  [5.6, 's', [0, 0.72, 0, 0.02], [0, 0, 0], [-0.62, 0, 0.05], [0.45, 1.35, 0.35], [0.45, -1.35, 0.35], [0.35, 0.1, 0.4], [0.4, -0.1, 0.6]],
+  [5.86, 's', [0, 0.6, 0, 0.06], [-0.05, 0, 0], [-0.72, 0, 0.1], [0.55, 1.3, 0.35], [0.55, -1.3, 0.35], [0.35, 0.1, 0.4], [0.4, -0.1, 0.6]],
+  [5.96, 'c', [0, 0.32, 0.1, 0.14], [0.1, 0.1, 0], [-0.1, 0, 0], [0.2, 1.0, 0.2], [0.2, -1.0, 0.2], [0.15, 0.1, 0.2], [0.35, -0.1, 0.5]],
+  [6.5, 's', [0.1, 0.22, -0.08, -0.06], [0.05, -0.1, 0], [-0.15, 0, 0], [0.1, 1.15, 0.25], [0.1, -1.15, 0.25], [0.3, 0.1, 0.4], [0.2, -0.1, 0.3]],
+  [8.6, 'c', [0, -0.25, 0.5, 0.45], [-0.1, 0, 0], [0.1, 0, 0], [-0.3, 0.9, 0.5], [0.2, -1.2, 0.3], [-0.3, 0.1, 0.6], [0.3, -0.1, 0.5]],
+  [10.1, 's', [0, -0.1, 0.2, 0.2], [0, 0, 0], [0, 0, 0], [0, 1.2, 0.3], [0.1, -0.9, 0.5], [0.1, 0.1, 0.3], [0.35, -0.1, 0.7]],
+  [10.18, 'c', [0, 0, 0.35, 0], [-0.05, 0.15, 0], [-0.12, 0.2, -0.1], [0.3, 0.5, 0.3], [0.25, -0.45, 0.5], [0.1, 0.08, 0.1], [0.2, -0.08, 0.2]],
+  [10.62, 's', [0, 0.04, 0.22, 0.02], [-0.02, 0.05, 0], [-0.1, 0.08, -0.14], [0.25, 0.6, 0.35], [-0.1, -0.95, 1.2], [0.1, 0.08, 0.1], [0.2, -0.08, 0.2]],
+  [10.9, 'o', [0, 0.16, 0, 0], [0.16, 0, 0], [0.2, 0, 0.06], [-1.9, 1.0, 2.2], [-2.1, -1.0, 2.2], [0.1, 0.08, 0.1], [0.2, -0.08, 0.2]],
+  [11.06, 's', [0, 0.2, -0.05, 0], [0.2, 0, 0], [0.14, 0, 0.1], [-1.95, 1.0, 2.25], [-2.15, -1.0, 2.25], [0.1, 0.08, 0.1], [0.2, -0.08, 0.2]],
+  [11.34, 's', [0.2, 0.05, PI * 0.95, -0.08], [-0.05, -0.2, 0], [0, -0.3, 0], [0.1, 1.0, 0.4], [0, -1.15, 0.3], [0.1, 0.12, 0.2], [0.35, -0.1, 0.6]],
+  [11.62, 's', [0, 0.25, PI * 2 - 0.25, 0.1], [0.35, 0.1, 0], [0.2, 0, 0.1], [0.2, 1.2, 1.0], [0.2, -1.1, 1.1], [-0.3, 0.1, 0.8], [0.3, -0.1, 0.9]],
+  [11.78, 'o', [0, 0.35, PI * 2 + 0.1, -0.12], [0.7, 0, 0.1], [0.5, 0, 0.1], [-0.5, 0.4, 1.9], [-0.7, -0.3, 1.9], [-1.2, 0.1, 1.7], [-0.8, -0.1, 1.5]],
+  [12.0, 's', [0, 0.1, PI * 2 - 0.2, 0.1], [0.3, 0, -0.1], [-0.3, 0, -0.1], [0.1, 0.9, 1.2], [-0.1, -0.8, 1.3], [-0.8, 0.1, 1.3], [-0.2, -0.1, 1.1]],
+  [12.1, 'o', [0, -0.3, PI * 2, 0], [-0.5, 0, 0], [-0.6, 0, 0], [0.7, 1.3, 0.3], [0.7, -1.3, 0.3], [0.2, 0.15, 0.4], [0.6, -0.15, 0.9]],
+  [12.3, 's', [0, 0.5, PI * 2, 0], [0.2, -0.3, 0], [-0.5, 0.1, 0], [0.8, 0.7, 0.4], [-2.9, -0.2, 0.4], [0.35, 0.1, 0.4], [0.8, -0.1, 1.2]],
+  [12.5, 'c', [0, 0.6, 0, 0], [0.3, -0.35, 0], [-0.6, 0.1, 0], [0.85, 0.7, 0.4], [-2.95, -0.2, 0.3], [0.35, 0.1, 0.4], [0.8, -0.1, 1.2]],      // all the way round, so that's not round at all
+  [12.92, 's', [0, 0.75, 0, 0], [0.4, -0.45, 0], [-0.7, 0.1, 0], [0.9, 0.7, 0.4], [-3.0, -0.2, 0.2], [0.35, 0.1, 0.4], [0.8, -0.1, 1.2]],
+  [12.99, 'i', [-1.5, 0.2, 0, 0], [0.95, 0.35, 0], [0.1, 0, 0], [0.9, 0.8, 0.6], [-0.9, 0.1, 0.1], [-1.25, 0.2, 1.4], [0.8, -0.2, 0.9]],
+  [13.3, 's', [-1.4, 0.18, 0, 0], [0.85, 0.3, 0], [0, 0, 0], [0.85, 0.75, 0.6], [-0.85, 0.1, 0.1], [-1.2, 0.2, 1.4], [0.75, -0.2, 0.9]],
+  [13.66, 's', [0, 0, 0, 0], [-0.05, 0.05, 0], [0.04, 0.1, 0], [0.1, 0.14, 0.2], [0.08, -0.14, 0.2], [-0.06, 0.08, 0], [0.1, -0.08, 0]],
+  [14, 's', [0, 0, 0, 0], [0, 0, 0], [0, 0, 0], [0.04, 0.1, 0.12], [0.04, -0.1, 0.12], [0, 0.04, 0], [0, -0.04, 0]]];
+const CUTS = KEYS.filter((k) => k[1] === 'c').map((k) => k[0]);
+const EASE = { s: ez, o: (u) => { u = c01(u) - 1; return 1 + 2.1 * u * u * u + 1.1 * u * u; }, i: (u) => c01(u) ** 2.4, c: (u) => u >= 1 ? 1 : 0 };
 COMBO.pose = (P, t) => {
-  t += 0.04; const up = out((t - T.hit) / 0.85), dn = c01((t - T.them) / (T.land - T.them)); P.bob = COMBO.sky * (t < T.them ? up : 1 - dn * dn);
-  const stand = on(t, 0, T.hit, 0.14), fly = on(t, T.hit, T.flash), glide = on(t, T.flash, T.front), dive = on(t, T.front, T.whip + 0.06), wide = on(t, T.whip + 0.06, T.white), float = on(t, T.white, T.rush), cool = on(t, T.rush, T.spin + 0.06), turn = on(t, T.spin + 0.06, T.volt), curl = on(t, T.volt, T.them), drop = on(t, T.them, T.land - 0.03, 0.06), low = on(t, T.land - 0.03, 13.35, 0.16), j = S(t * 71) * 0.07;
-  const L = P.armL, R = P.armR, put = (k, l, r, ll, lr, tx = 0, hx = 0) => { if (k < 0.001) return; for (const [A, v] of [[L, l], [R, r]]) { A.x += v[0] * k; A.z += v[1] * k; A.b += v[2] * k; } for (const [A, v] of [[P.legL, ll], [P.legR, lr]]) { A.x += v[0] * k; A.b += v[1] * k; A.z += (v[2] || 0) * k; } P.torso.x += tx * k; P.head.x += hx * k; }; L.z = R.z = 0;
-  put(stand, [0.12, 0.1, 0.35], [0.18, -0.12, 0.3], [-0.12, 0, 0.05], [0.16, 0, -0.05], -0.05, 0.06); P.head.y += 0.28 * stand;
-  put(fly, [0.9, 0.9, 0.2], [0.9, -0.9, 0.2], [0.45, 0.5, 0.1], [0.7, 0.9, -0.1], -0.55, -0.5);
-  const o = ez((t - T.legs + 0.25) / 0.4); put(glide, [-0.35 * (1 - o) + 0.3 * o, 0.22 + 0.75 * o, 0.35 - 0.2 * o], [0.5, -0.4 - 0.5 * o, 0.2], [-0.3, 0.35, 0.05], [0.35, 0.5, -0.06], 0.1, 0.02); P.by -= 0.55 * glide; P.head.y += (0.35 - 0.5 * o) * glide; P.torso.z += 0.1 * glide;
-  const lift = ez((t - 5.25) / 0.5); put(dive, [0.75, 1.15, 0.12], [0.75, -1.15, 0.12], [0.5, 0.5, 0.08], [0.75, 0.8, -0.08], 0.85 - 0.3 * lift, 0.65 - 1.15 * lift);
-  put(wide, [0.1, 0.98, 0.1], [0.1, -0.98, 0.1], [0.1, 0.2, 0.12], [0.35, 0.7, -0.1], 0.08, -0.05);
-  put(float, [-0.2, 0.75, 0.5], [0.3, -0.9, 0.2], [-0.5, 0.8, 0.1], [0.25, 0.5, -0.1], -0.2, -0.2); P.bz += 0.25 * float;
-  const c = ez((t - 10.75) / 0.35); put(cool, [0.35, 0.3, 0.2], [-2.35 * (0.35 + 0.65 * c), -0.75, 2.2 * c + 0.3], [0.1, 0.1, 0.08], [0.2, 0.2, -0.08], 0.02, -0.16 + 0.34 * c); P.head.z += (0.16 - 0.34 * c) * cool; P.torso.z += 0.1 * cool; P.by += (0.35 - 0.3 * c) * cool;
-  put(turn, [0.3, 0.9, 0.15], [0.3, -0.9, 0.15], [0.1, 0.15, 0.1], [0.4, 0.6, -0.1], 0.05, 0); P.by += TAU * ez((t - T.spin) / (T.volt - T.spin + 0.1)) * (t < 12.6 ? 1 : 0);
-  put(curl, [-1.15 + j, -0.3, 1.6], [-1.0 - j, 0.35, 1.7], [-1.3 + j, 1.7, 0.1], [-0.9 - j, 1.5, -0.1], 0.6 + j, 0.45); P.bz += j * curl;
-  put(drop, [0.9, 0.5, 0.4], [-2.9, -0.1, 0.05], [0.35, 0.3, 0.1], [0.8, 1.2, -0.1], 0.35, -0.5); P.bx += 0.55 * drop;
-  put(low, [0.8, 0.55, 0.6], [-1.1, 0.15, 0.2], [-1.15, 1.2, 0.2], [0.75, 0.7, -0.2], 0.6, -0.15); P.bob -= 1.05 * low; if (t > 13.35) { L.z += 0.09; R.z -= 0.09; }
+  t = Math.max(0, t); let i = 1; while (i < KEYS.length - 1 && KEYS[i][0] < t) i++; const A = KEYS[i - 1], B = KEYS[i], u = EASE[B[1]]((t - A[0]) / (B[0] - A[0])), g = (k, n) => A[k][n] + (B[k][n] - A[k][n]) * u;
+  // nothing is ever completely still: wind while you fly, shaking while the lightning is in you
+  const air = on(t, 1.9, 12.9, 0.1), w = air * 0.05, z = on(t, T.volt, T.them, 0.08) * 0.07, up = out((t - T.side + 0.02) / 0.75), dn = c01((t - T.them) / (T.land - T.them));
+  P.bob = g(2, 0) + COMBO.sky * (t < T.them ? up : 1 - dn * dn); P.bx = g(2, 1) + w * S(t * 2.3); P.by = g(2, 2) + w * S(t * 1.7 + 1) + z * S(t * 47); P.bz = g(2, 3) + w * S(t * 2.9 + 2) + z * S(t * 61);
+  P.torso.x = g(3, 0) + w * S(t * 6.1); P.torso.y = g(3, 1); P.torso.z = g(3, 2); P.head.x = g(4, 0) + w * S(t * 7.3 + 1) + z * S(t * 53); P.head.y = g(4, 1); P.head.z = g(4, 2);
+  for (const [a, k, q] of [[P.armL, 5, 0], [P.armR, 6, 2], [P.legL, 7, 4], [P.legR, 8, 5]]) arm(a, g(k, 0) + w * 1.6 * S(t * 9.7 + q) + z * S(t * 57 + q), 0, g(k, 1) + w * S(t * 8.3 + q), Math.max(0, g(k, 2) + w * 2 * S(t * 10.9 + q)));
 };
-
-// ---------- your buddy's ----------
-const BUD = (P, t) => {          // t = since they turned up
-  const a = on(t, 0.02, 0.2, 0.08), k = ez((t - 0.18) / 0.12) * (1 - ez((t - 0.72) / 0.14)), o = ez((t - 0.46) / 0.14) * (1 - ez((t - 1.12) / 0.08)), l = ez((t - 0.8) / 0.22) * (1 - ez((t - 1.5) / 0.3)), h = ez((t - 1.1) / 0.1) * (1 - ez((t - 1.55) / 0.25)), w = on(t, 1.9, 3, 0.2);
-  arm(P.armR, -1.35 * a + 0.5 * k * (1 - o) - 2.7 * o - 1.75 * h + -Math.PI / 2 * w, 0, 0.5 * a - 0.5 * k - 0.4 * o + 0.15 * h - (1.75 + S(t * 13) * 0.1) * w, 0.1 + 0.9 * o * k + (1.35 + S(t * 11) * 0.45) * w); arm(P.armL, -0.5 * a + 0.75 * k + 0.5 * l, 0, 0.3 * a + 0.5 * k + 0.5 * l, 0.5 * a + 0.7 * k + 0.2);
-  P.legR.x = -2.3 * k + 0.45 * l; P.legR.b = 0.1 + 0.15 * k; P.legR.z = -0.05; P.legL.x = 0.12 * k - 0.55 * l; P.legL.b = 0.4 * l; P.torso.x = -0.5 * k + 0.3 * l + 0.2 * h; P.torso.y = -0.7 * a - 0.35 * k * (1 - l) + 0.35 * l * (1 - h) - 0.4 * h; P.torso.z = 0.2 * l; P.head.y = 0.3 * a + 0.25 * k - 0.2 * l; P.head.x = 0.25 * a + 0.2 * k - 0.1 * l; P.head.z = 0.16 * l; P.bob = -0.18 * l; P.by = -1.15 * k * (1 - ez((t - 0.56) / 0.22));
-};
-const STAND = { speed: 0, rel: 0, lie: 0, grounded: true, vy: 0, attack: null, block: false, dash: false, dashU: 0, stance: false, emote: false, hurt: 0 };
-// copper hair and a grin, black jacket over a blue shirt
-function buddyBits(f) {
-  const hb = f.parts.geos.head.boundingBox, w = hb.max.x - hb.min.x, h = hb.max.y - hb.min.y, d = hb.max.z - hb.min.z, cx = (hb.max.x + hb.min.x) / 2, cz = (hb.max.z + hb.min.z) / 2, hair = [new THREE.MeshLambertMaterial({ color: 0x9a4a17 }), new THREE.MeshLambertMaterial({ color: 0xc46a24 })], box = new THREE.BoxGeometry(1, 1, 1);
-  const add = (par, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(box, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); par.add(o); return o; }, H = f.j.head;
-  add(H, hair[0], cx, hb.max.y - 0.02 * h, cz - 0.04 * d, w * 1.1, h * 0.26, d * 1.12); add(H, hair[0], cx, hb.min.y + h * 0.62, hb.min.z - 0.02 * d, w * 1.12, h * 0.72, d * 0.2);
-  for (let i = 0; i < 6; i++) { const u = i / 5 - 0.5; add(H, hair[i % 2], cx + u * w * 1.02, hb.max.y - h * (0.06 + 0.05 * (i % 3)), hb.max.z + 0.03 * d, w * 0.25, h * (0.28 + 0.09 * (i % 3)), d * 0.16, -0.16, 0, 0.35 - u * 0.25); }
-  for (let i = 0; i < 5; i++) { const u = i / 4 - 0.5; add(H, hair[(i + 1) % 2], cx + u * w, hb.max.y + h * 0.13, cz + (i % 2 - 0.5) * d * 0.4, w * 0.3, h * 0.2, d * 0.85, 0.12 * (i % 2 ? 1 : -1), 0.2 * u, 0.3 * u + 0.12); }
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) add(H, hair[i % 2], cx + s * w * 0.55, hb.min.y + h * (0.72 - 0.05 * i), cz + d * (0.34 - 0.3 * i), w * 0.14, h * (0.5 + 0.1 * (i % 2)), d * 0.26, 0, 0, s * 0.12);
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d'); g.strokeStyle = '#15161b'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.arc(64, -4, 52, 0.7, Math.PI - 0.7); g.stroke(); const grin = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.56, w * 0.28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); grin.position.set(cx, hb.min.y + h * 0.27, hb.max.z + 0.04); H.add(grin);
-  const tb = f.parts.geos.torso.boundingBox, tw = tb.max.x - tb.min.x, th = tb.max.y - tb.min.y, blue = new THREE.MeshLambertMaterial({ color: 0x1d7fc4 }), black = new THREE.MeshLambertMaterial({ color: 0x101116 }), M = f.j.torso; add(M, blue, 0, tb.min.y + th * 0.52, tb.max.z + 0.01, tw * 0.34, th * 0.98, 0.06); for (const s of [-1, 1]) add(M, black, s * tw * 0.27, tb.min.y + th * 0.5, tb.max.z + 0.04, tw * 0.24, th, 0.12, 0, 0, s * -0.06);
-}
 
 export class Combo {
   // c = what the other finishers get (main.mjs)
-  constructor(c) { this.c = c; this.x = null; this.seen = 0; this.set = null; this.buds = []; this.n = 0; this.arena = null; this.space = false; }
+  constructor(c) { this.c = c; this.x = null; this.seen = 0; this.set = null; this.n = 0; this.arena = null; this.space = false; this.look = null; }
   get on() { return this.x !== null; }
   ready() {
-    if (this.set) return; const c = this.c, s = this.set = new THREE.Group(); s.visible = false; c.scene.add(s); this.back = new Back(c.low); this.sp = new Sprites(90, 1); this.zig = new Zig(); this.white = new White(); this.blocks = new Blocks(c.low ? 8 : 14); s.add(this.back.m, this.sp.m, this.zig.m, this.white.m, this.blocks.m); s.traverse((o) => o.layers.set(1));
-    // the film has its own two lights. They're always here, but only layer 1 sees them
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8088a8, 1.6); this.key = new THREE.DirectionalLight(0xffffff, 2.2); this.hemi.layers.set(1); this.key.layers.set(1); this.key.target.position.set(0, 0, 0); c.scene.add(this.hemi, this.key, this.key.target);
-    this.arena = new Sprites(70, 0); c.scene.add(this.arena.m); this.buds.push(this.buddy()); this.prep();
+    if (this.set) return; const c = this.c, s = this.set = new THREE.Group(); s.visible = false; c.scene.add(s); this.back = new Back(c.low); this.str = new Streaks(c.low); this.sp = new Sprites(110, 1); this.zig = new Zig(); this.white = new White(); this.blocks = new Blocks(c.low ? 8 : 14); this.eye = new Lens(c.low); s.add(this.back.m, this.str.m, this.sp.m, this.zig.m, this.white.m, this.blocks.m); s.traverse((o) => o.layers.set(1));
+    // the film has its own three lights. They're always here, but only layer 1 sees them
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8088a8, 1.6); this.key = new THREE.DirectionalLight(0xffffff, 2.2); this.rim = new THREE.DirectionalLight(0xffffff, 2); for (const l of [this.hemi, this.key, this.rim]) { l.layers.set(1); c.scene.add(l); if (l.target) c.scene.add(l.target); }
+    this.arena = new Sprites(60, 0); this.ink = new Sprites(8, 0, true); c.scene.add(this.arena.m, this.ink.m); this.prep();
   }
   // have the graphics card get the film's materials ready while nothing is going on
-  prep() { const r = this.c.renderer; if (!r) return; const cam = new THREE.PerspectiveCamera(); cam.layers.set(1); for (const o of [this.set, this.buds[0].f.root, this.c.me && this.c.me.f.root]) if (o) r.compileAsync(o, cam, this.c.scene).catch(() => {}); r.compileAsync(this.arena.m, this.c.camera, this.c.scene).catch(() => {}); }
-  buddy() {
-    const c = this.c, b = c.makeBody(); c.dress(b, { who: '', gear: {}, col: [0xe9e4dc, 0x15161b, 0x1b1d25] }); b.f.auraTarget = b.f.auraRest = 0; buddyBits(b.f); b.f.root.visible = false; b.busy = null; b.f.root.traverse((o) => o.layers.enable(1)); c.scene.add(b.f.root); return b;
-  }
-  call(x) { this.ready(); let b = this.buds.find((q) => !q.busy); if (!b && this.buds.length < 2) this.buds.push(b = this.buddy()); if (b) { b.busy = x; b.f.root.visible = true; } return b || null; }
+  prep() { const r = this.c.renderer; if (!r) return; const cam = new THREE.PerspectiveCamera(); cam.layers.set(1); for (const o of [this.set, this.c.me && this.c.me.f.root]) if (o) r.compileAsync(o, cam, this.c.scene).catch(() => {}); for (const o of [this.arena, this.ink]) r.compileAsync(o.m, this.c.camera, this.c.scene).catch(() => {}); this.eye.warm(r); }
   // called every frame, whether one is playing or not
   step() {
-    for (const b of this.buds) if (b.busy && (b.busy.over || b.busy.bud !== b)) { b.busy = null; b.f.root.visible = false; }
     if (this.x && --this.seen < 0) { const x = this.x, m = this.c.me; x.noFilm = true; this.cut(); if (x.a === m && m.emote && m.emote.id === COMBO.id) m.emote.dur = 0.01; }
-    if (this.n && --this.n === 0) { this.arena.clear(); this.arena.done(); }
+    if (this.n && --this.n === 0) for (const s of [this.arena, this.ink]) { s.clear(); s.done(); }
   }
+  // right after the picture is drawn
+  lens(r) { if (this.x && this.look) this.eye.draw(r, this.look, this.time); }
 
   // ---------- the film ----------
   film(x, t) {
     const c = this.c, me = c.me; if ((x.a !== me && x.d !== me) || x.noFilm || c.room()) return; if (t >= T.film || (x.a === me && (!me.emote || me.emote.id !== COMBO.id))) { x.noFilm = true; this.cut(); return; }
-    if (this.x !== x) { this.cut(); this.ready(); this.x = x; x.cutN = (Combo.N = (Combo.N || 0) + 1); c.hud(false); this.mask = c.camera.layers.mask; } this.seen = 3; if (x.a === me) me.guard = Math.max(me.guard, 0.6);
-    const calm = c.calm(), f = x.f, W = (o, a, b, k) => V(o.x + f.z * a + f.x * k, o.y + b, o.z - f.x * a + f.z * k), U = this.back.u, asp = c.camera.aspect, s = this.sp, jit = calm ? 0 : 1, R = (i, q = 0) => fr(S(i * 12.9898 + q * 78.233) * 43758.5453), tick = Math.floor(t * 15);
-    const shot = (key, from, to, fov, roll = 0) => { const d = from.sub(to), n = d.length() || 1; c.cine({ look: to, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(d.y / n), dist: n, fov, roll, cut: 'combo' + x.cutN + key, k: 60, free: true }); }, J = (k) => V(rnd(-k, k) * jit, rnd(-k, k) * jit, rnd(-k, k) * jit);
-    const A = x.a.f.j.torso.getWorldPosition(V()), H = x.a.f.j.head.getWorldPosition(V()); H.y += 0.5; let space = true, who = 1, at = A, white = 0, wc = [1, 1, 1]; s.clear(); s.tick(t * (calm ? 0.6 : 1)); this.zig.m.visible = false; U.t.value = t * (calm ? 0.45 : 1); U.asp.value = this.zig.u.asp.value = this.white.u.asp.value = asp; U.dark.value = 0; U.u.value = 0; U.tilt.value = 0; let lay = null, hemi = [0.95, 0.97, 1, 1.7], key = [1, 1, 1, 2.2], kd = V(0.4, 0.8, 0.9);
-    const part = (n, cx, cy, big = 1) => { U.part.value = n; U.c.value.set(cx, cy); U.big.value = big; };
+    if (this.x !== x) { this.cut(); this.ready(); this.x = x; x.cutN = (Combo.N = (Combo.N || 0) + 1); c.hud(false); this.mask = c.camera.layers.mask; } this.seen = 3; this.time = t; if (x.a === me) me.guard = Math.max(me.guard, 0.6);
+    const calm = c.calm(), f = x.f, W = (o, a, b, k) => V(o.x + f.z * a + f.x * k, o.y + b, o.z - f.x * a + f.z * k), U = this.back.u, asp = c.camera.aspect, s = this.sp, jit = calm ? 0.15 : 1, R = (i, q = 0) => fr(S(i * 12.9898 + q * 78.233) * 43758.5453), mv = t * (calm ? 0.5 : 1);
+    const shot = (key, from, to, fov, roll = 0) => { const d = from.sub(to), n = d.length() || 1; c.cine({ look: to, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(d.y / n), dist: n, fov, roll, cut: 'combo' + x.cutN + key, k: 60, free: true }); };
+    // a hand holding the camera, and how hard it's being shaken: h drifts, q rattles
+    const J = (h, q = 0) => V((S(t * 1.9) + 0.6 * S(t * 3.7 + 1)) * h + (S(t * 47) + S(t * 71 + 2)) * 0.5 * q, (S(t * 2.3 + 2) + 0.6 * S(t * 4.1)) * h + (S(t * 53 + 1) + S(t * 79)) * 0.5 * q, S(t * 1.3 + 4) * h).multiplyScalar(jit);
+    const A = x.a.f.j.torso.getWorldPosition(V()), H = x.a.f.j.head.getWorldPosition(V()), G = V(x.a.pos.x, x.p.y, x.a.pos.z); H.y += 0.45; let space = true, who = 1, at = A, white = 0, wc = [1, 1, 1]; s.clear(); s.tick(mv); this.zig.m.visible = false; U.t.value = mv; U.asp.value = this.zig.u.asp.value = this.white.u.asp.value = asp; U.dark.value = 0; U.u.value = 0; U.tilt.value = 0;
+    let lay = null, hemi = [0.95, 0.97, 1, 1.5], key = [1, 1, 1, 2], kd = V(0.4, 0.8, 0.9), rim = [0.6, 0.8, 1, 3], rd = V(-0.7, 0.6, -1), L = this.look = { glow: 0.75 };
+    const part = (n, cx, cy, big = 1) => { U.part.value = n; U.c.value.set(cx, cy); U.big.value = big; }, Q = this.str.u; this.str.m.visible = false;
+    const rush = (spd, len, hot = 0, k = 1, wid = 1) => { this.str.m.visible = true; Q.d.value = mv * spd; Q.len.value = len; Q.hot.value = hot; Q.k.value = k; Q.wid.value = wid; Q.asp.value = asp; Q.t.value = mv; Q.c.value.copy(U.c.value); Q.roll.value = 0.06 * mv; Q.hole.value = 0.02; };
+    // flames: a bunch of long tongues that all start at (px, py, pz) and go off towards a
+    const fire = (px, py, pz, a, len, wid, n = 8, hue = 0xffd23c) => { s.add(K.GLOW, px + Math.cos(a) * len * 0.35, py + S(a) * len * 0.35, pz - 0.3, a, len * 1.5, wid * 3, 0xff8a2a, 0.75); for (let i = 0; i < n; i++) { const q = fr(R(i, 61) + mv * 3.2), e = i / (n - 1) - 0.5, l = len * (0.55 + 0.75 * q) * (1 - 0.5 * Math.abs(e)), r = a + e * 0.75 + 0.1 * S(mv * 13 + i * 2); s.add(K.FIRE, px + Math.cos(r) * l * 0.42 - S(a) * e * wid, py + S(r) * l * 0.42 + Math.cos(a) * e * wid, pz + R(i, 5) * 0.4, r, l, wid * (0.75 + 0.5 * R(i, 8)), hue, 1 - 0.75 * q, R(i, 3)); } s.add(K.GLOW, px, py, pz + 0.4, 0, wid * 2.4, wid * 1.9, 0xffe9a8, 0.9); };
+    // lumps of floor: n of them, big and slow or small and quick, out of the distance and past you
+    const rocks = (n, size, spd, from, spread) => { lay = (i, r) => { if (i >= n) return null; const z = fr(r[0] + mv * spd), g = (i / n + r[1] * 0.12) * TAU, d = spread * (0.5 + r[2] * 0.6), k = size * (0.5 + r[3] * 0.8) * ez(z / 0.15); return [from[0] * (1 - z) + Math.cos(g) * d, from[1] * (1 - z) + S(g) * d * 0.72 - 0.5, mix(from[2], 7, z), k * 1.5, k * 0.45, k * 1.2, r[0] * 6 + mv * 0.9, r[1] * 6 + mv * 0.6, r[2] * 6 + mv * 0.4]; }; };
 
-    if (t < T.buddy) {                          // your face, and then straight through it
-      space = false; const u = t / T.buddy, r = ez((u - 0.66) / 0.34), k = x.slide ? ez(x.slide.t / x.slide.T) : 1; shot('a', W(H, -2.1 + 1.8 * r, -0.1 - 0.15 * r, mix(3.7 - 0.5 * u, 0.9, r)), W(H, mix(1.15, 0, r), 0.1, 0), 50 - 8 * r, -0.05 - 0.1 * r); if (k < 0.3) c.grade(0, 0, 60, { snap: true });
-    } else if (t < T.side) {                    // the red room: your buddy winds up, and here it comes
-      const b = x.bud, v = t - T.buddy; who = 0; if (b) {
-        const G = b.f.root.position, bh = b.f.j.head.getWorldPosition(V()), n = ez((v - 0.78) / 0.44); at = G; shot(v < 0.74 ? 'b' : 'b2', v < 0.74 ? W(G, 2.2 - v * 0.8, 3.1 - 0.5 * v, 7.6 - v * 0.9) : W(G, 1.5 - 0.8 * n, 4 + 0.35 * n, 7.6 - 4.5 * n).add(J(0.05 * n)), v < 0.74 ? W(G, -0.2, 3, 0) : W(G, -0.35 - 0.75 * n, 4 + 0.5 * n, 0), 46, v < 0.74 ? 0.05 : 0.1 - 0.16 * n);
-        part(0, 0.15, 0.05); U.u.value = c01((v - 0.2) / 0.5); hemi = [0.85, 0.78, 1, 1.15]; key = [1, 0.93, 0.92, 1.9]; kd = V(0.8, 1, 0.9);
-        const loc = (p) => p.sub(G).applyAxisAngle(UP, -x.yaw), foot = loc(b.f.j.legR.localToWorld(V(0, -2, 0.3))), hand = loc(b.f.hand.R.getWorldPosition(V()));
-        if (v > 0.16 && v < 0.62) { const w = 1 - ez((v - 0.4) / 0.22); s.add(K.GLOW, foot.x, foot.y, foot.z - 0.4, 0, 5.5 * w, 5 * w, 0x1438ff, 0.9); for (let i = 0; i < 9; i++) { const a = R(i, tick) * TAU, r = 1 + R(i, tick + 9) * 3.4; s.add(K.SHARD, foot.x + Math.cos(a) * r, foot.y + S(a) * r, foot.z - 0.2, a, 1 + R(i, 3) * 1.6, 0.24 + R(i, 5) * 0.3, BLUE, w, R(i, 7)); } }
-        if (v > 0.5 && v < 1.3) { const w = ez((v - 0.5) / 0.3) * 1.9 + ez((v - 0.9) / 0.35) * 2.4; s.add(K.GLOW, hand.x, hand.y, hand.z - 0.3, 0, w * 2.6, w * 2.6, 0x6a2cff, 0.75); s.add(K.ORB, hand.x, hand.y, hand.z + 0.1, 0, w * 1.35, w * 1.35, 0x8a5cff, 1, 1); for (let i = 0; i < 5; i++) { const a = R(i, tick) * TAU; s.add(K.BOLT, hand.x + Math.cos(a) * w * 0.5, hand.y + S(a) * w * 0.5, hand.z + 0.15, a, w * 0.8, w * 0.5, 0xb79cff, 0.9, R(i, tick)); } }
-        lay = (i, r) => i < 6 ? [-5 + i * 2 + r[0], -0.1 + r[1] * 0.4, -2.5 - r[2] * 3 + (i % 2) * 3.4, 1 + r[3] * 1.6, 0.8 + r[4], 1.2, r[0], r[1] * 6, r[2]] : null;
-      } else part(0, 0, 0);
+    if (t < T.room) {                           // you come up into the picture, and then it goes straight through your face
+      space = false; const u = t / T.room, r = ez((u - 0.7) / 0.3), k = x.slide ? ez(x.slide.t / x.slide.T) : 1; shot('a', W(G, mix(-1.5, -0.6, u), mix(3.4, 4.9, r), mix(6.2, 4.9, ez(u * 1.4)) - 3.7 * r).add(J(0.02)), W(G, mix(0.35, 0.1, u), mix(4.7, 5.1, u), 0), mix(60, 46, r), mix(0.12, -0.06, u)); if (k < 0.3) c.grade(0, 0, 60, { snap: true }); L = this.look = { glow: 0.25, th: 0.82, rad: 0.05 + 0.5 * r * jit, vig: 0.35 };
+    } else if (t < T.side) {                    // the red room: a kick, a ball of light, and here it comes
+      const v = t - T.room, n = ez((v - 0.6) / 0.2), p = ez((v - 0.82) / 0.42); at = G.clone(); part(0, 0.1, 0.1); U.u.value = on(v, 0.2, 0.7, 0.12);
+      shot('b', W(G, mix(0.7, -0.3, n) + 0.5 * p, mix(1.9, 3.2, n), mix(9.6 - v * 1.2, 8.4, n) - 3.6 * p).add(J(0.04, 0.03 + 0.08 * p)), W(G, mix(0.2, -0.35, n) - 0.4 * p, mix(2.5, 3.5, n) + 0.9 * p, 0), mix(44, 52, n), mix(0.1 - 0.12 * v, 0.1, n) - 0.2 * p);
+      hemi = [0.72, 0.6, 0.85, 0.9]; key = [1, 0.88, 0.9, 2.1]; kd = V(0.9, 0.8, 0.7); rim = v < 0.6 ? [0.35, 0.55, 1, 11] : [0.75, 0.45, 1, 4 + 4 * p]; rd = V(-1, 0.5, -0.7); L.glow = 0.85; L.vig = 0.55; L.rad = (0.06 + 0.14 * p) * jit;
+      const loc = (q) => q.sub(G).applyAxisAngle(UP, -x.yaw), foot = loc(x.a.f.j.legL.localToWorld(V(0, -2, 0.3))), hand = loc(x.a.f.hand.R.getWorldPosition(V()));
+      for (let i = 0; i < 7; i++) { const q = fr(R(i, 2) + mv * 0.22); s.add(K.PUFF, mix(-9, 9, q), -0.1 + R(i, 3) * 1.1, i < 3 ? 2.2 : -2, R(i, 6) * 6 + mv * 0.2, 7 + R(i, 4) * 4, 3.4 + R(i, 5) * 1.6, 0x6e6674, 0.42 * S(q * PI), R(i, 7)); }
+      const kk = v - 0.17; if (kk > 0 && kk < 0.5) { const w = 1 - ez((kk - 0.22) / 0.28), g = out(kk / 0.16); s.add(K.GLOW, foot.x, foot.y, foot.z - 0.8, 0, 8 * w, 7 * w, 0x0f32ff, 1); s.add(K.WISP, foot.x + 0.4, foot.y - 0.2, foot.z - 0.9, 0.5, 7, 6, 0x101c5a, w, 0.3); s.add(K.WISP, foot.x + 0.6, foot.y - 0.3, foot.z - 0.7, 2.1, 6, 5, 0x2a62ff, w, 0.7); for (let i = 0; i < 13; i++) { const a = 1.2 + R(i, 1) * 4.4, r = (0.8 + 3.6 * R(i, 9)) * g + kk * 4; s.add(K.SHARD, foot.x + Math.cos(a) * r, foot.y + S(a) * r * 0.8, foot.z - 0.2, a + 0.5, (0.9 + R(i, 3) * 1.8) * w, (0.26 + R(i, 5) * 0.4) * w, 0x1d8bff, 1, R(i, 7)); } }
+      if (v > 0.5) { const w = t > T.hit ? 0.5 : ez((v - 0.5) / 0.22) * 1.9 + p * 1.5, z = hand.z + 0.15; s.add(K.GLOW, hand.x, hand.y, hand.z - 0.5, 0, w * 5, w * 5, 0x4a1cff, 0.95); s.add(K.ORB, hand.x, hand.y, z, 0, w * 1.5, w * 1.5, 0x7a48ff, 1, 1); for (let i = 0; i < 9; i++) { const q = fr(R(i, 1) + mv * 2.4), a = R(i, 2) * TAU + q * 1.6, r = w * (0.25 + 0.65 * q); s.add(K.SHARD, hand.x + Math.cos(a) * r, hand.y + S(a) * r, z + 0.1, a + 1.1, w * 0.5 * (1 - q), w * 0.09, 0x9a6cff, 1 - q, R(i, 4)); } s.add(K.GLEAM, hand.x, hand.y, z + 0.2, 0.15, w * 1.6, w * 1.6, 0xb89cff, 0.8 * p); }
+      lay = (i, r) => i < 8 ? [-8 + i * 2.3 + r[0], -0.5 + r[1] * 0.4 + 0.1 * S(t * 3 + i), -3 - r[2] * 4, 1 + r[3] * 1.8, 0.7 + r[4], 1.2, r[0], r[1] * 6, r[2]] : null;
+      if (t > T.hit) { L.ink = calm ? 0 : 1; L.rad = 0.3 * jit; key = [1, 1, 1, 7]; kd = V(-1, 0.7, 0.5); } white = calm ? 0 : 0.7 * on(t, T.hit - 0.02, T.hit + 0.01, 0.02);
     } else if (t < T.space) {                   // you, as a comet, going past sideways
-      const u = (t - T.side) / (T.flash - T.side); who = 0; part(1, -0.95, 0.05); U.u.value = R(tick, 2) < 0.45 ? 1 : 0.25; shot('c', W(A, 0, 0.4, 11).add(J(0.07)), W(A, 0, 0.4, 0), 50, 0.02 * S(t * 9)); const hx = -5.2 + 0.5 * S(t * 5), hy = 0.35 + 0.15 * S(t * 7);
-      for (let i = 0; i < 4; i++) s.add(K.WISP, hx + 6 + i * 1.5, hy + (R(i, 4) - 0.5) * 2.2, -0.4, (R(i, 8) - 0.5) * 0.3, 8, 4.2, 0x07070c, 0.9, R(i, 6)); for (let i = 0; i < 13; i++) s.add(K.SPIKE, hx + 5 + R(i, tick) * 6.5, hy + (R(i, tick + 5) - 0.5) * 2.2, -0.2, Math.PI + (R(i, tick + 3) - 0.5) * 0.1, 5 + R(i, 1) * 6, 0.14 + R(i, 2) * 0.28, i % 3 ? 0x08080d : 0xd0121f, 1, R(i, 9));
-      if (tick % 7 < 4) s.add(K.FIRE, hx + 7, hy, -0.1, 0.03, 10, 2.3, 0xff4a1a, 0.75, 0.3); s.add(K.GLOW, hx + 2.6, hy, 0, 0, 11, 5, 0x2a6cff, 0.85);
-      for (let i = 0; i < 26; i++) { const q = R(i, tick), side = i % 2 ? 1 : -1, e = R(i, tick + 2), far = i > 21; s.add(K.SHARD, hx + 0.8 + q * 5.6, hy + side * (0.15 + e * (far ? 2.4 : 0.95) * (1.15 - q * 0.55)), 0.1, side * (far ? 0.35 + e * 0.75 : e * 0.34) * (1.15 - q), far ? 3 + e * 2 : 2.3 + e * 2.3, far ? 0.75 : 0.6 + R(i, 3) * 0.6, i % 5 ? 0x3d8bff : 0x1a4dff, 1, R(i, 5)); }
-      for (let i = 0; i < 4; i++) s.add(K.SHARD, hx + 3 + R(i, 40) * 9 + fr(t * 1.6 + R(i, 41)) * 5, hy + (i % 2 ? 1 : -1) * (2.2 + R(i, 42) * 1.4), 0.1, (i % 2 ? 1 : -1) * 0.2, 1.8, 0.45, BLUE, 1, R(i, 43)); s.add(K.GLOW, hx + 1.6, hy, 0.2, 0, 6.6, 2.3, 0x9fd4ff, 1); s.add(K.GLOW, hx + 0.3, hy, 0.2, 0, 3.2, 2.6, 0xffffff, 0.9);
-      for (let i = 0; i < 6; i++) { const a = Math.PI + (R(i, tick) - 0.5) * 2.6; s.add(K.SPIKE, hx + Math.cos(a) * 0.8, hy + S(a) * 0.9, 0.3, a, 1.3 + R(i, tick + 1) * 1.6, 0.3, i % 2 ? 0xffc04a : 0xfff0b0, 1, R(i, 2)); } s.add(K.GLEAM, hx - 0.1, hy, 0.35, 0, 3.4, 3.4, 0xffa53a, 0.9);
-      lay = (i, r) => { const z = -3 + r[2] * 4.5, X = fr(r[0] + t * (0.9 + 0.35 * r[1])) * 26 - 13; return [X, -4.6 - r[1] * 1.2 + (i % 5 === 0 ? 1.2 : 0), z, 1.2 + r[3] * 2.6, 0.9 + r[4] * 1.5, 1.6, r[0] * 2, r[1] * 6, r[2] * 2 + t]; }; hemi = [0.86, 0.78, 0.78, 1.1]; key = [1, 0.84, 0.74, 1]; white = ez((t - T.flash + 0.03) / 0.09);
-      if (t > T.flash) { s.add(K.GLEAM, -2.6, 1.2, 2, 0, 11 * ez((t - T.flash) / 0.12), 13, 0x3a4cff, 1); s.add(K.GLEAM, 3.2, -1.2, 2, 0, 8, 9 * ez((t - T.flash - 0.03) / 0.12), 0x3a4cff, 1); }
+      const u = (t - T.side) / (T.flash - T.side), en = ez((t - T.side) / 0.2), b = 0.5 + 0.5 * S(t * 9) * S(t * 5.3); who = 0; part(1, -0.9, 0.05); U.u.value = 0.35 + 0.65 * b; shot('c', W(A, -0.6, 0.35, 8.4).add(J(0.12, 0.1)), W(A, -0.6, 0.35, 0).add(J(0.1, 0.06)), 50, 0.03 * S(t * 3.1) - 0.03); const hx = mix(1.5, -4.9, en) + 0.45 * S(t * 3.3) - 1.2 * ez((u - 0.85) / 0.15), hy = 0.45 + 0.22 * S(t * 4.1); L.dx = -0.016 * jit; L.glow = 0.8; L.vig = 0.25;
+      for (let i = 0; i < 6; i++) { const q = fr(R(i, 4) + mv * 1.1); s.add(K.WISP, hx + 4 + q * 9, hy + (R(i, 5) - 0.5) * 2.2, -0.6, (R(i, 8) - 0.5) * 0.4, 6 + 3 * q, 3 + 2 * q, 0x0b0608, 0.85 * (1 - q), R(i, 6)); }
+      for (let i = 0; i < 3; i++) { const q = fr(R(i, 14) + mv * 1.7); s.add(K.FIRE, hx + 3.5 + q * 5, hy + (R(i, 15) - 0.5) * 1.6, -0.3, 0.1 * (i - 1), 7, 1.7, 0xff6a1e, (0.35 + 0.5 * b) * S(q * PI), R(i, 16)); }
+      for (let i = 0; i < 18; i++) { const q = fr(R(i, 24) + mv * (2 + R(i, 22))); s.add(K.SPIKE, hx + 2 + q * 8, hy + (R(i, 25) - 0.5) * 2.5 * (1 - 0.4 * q), -0.2, PI + (R(i, 23) - 0.5) * 0.14, 4 + R(i, 21) * 6, 0.09 + R(i, 20) * 0.22, i % 6 ? 0x06060b : 0xd0121f, S(q * PI), R(i, 9)); }
+      s.add(K.GLOW, hx + 2.6, hy, -0.1, 0, 13, 5.4, 0x1450ff, 0.9); for (let i = 0; i < 30; i++) { const q = fr(R(i, 34) + mv * (2.1 + R(i, 32))), side = i % 2 ? 1 : -1, e = R(i, 33), k = S(q * PI) ** 0.6, sp = (0.1 + e * 0.95) * (0.45 + 0.9 * q) * (1.25 - 0.5 * q); s.add(K.SHARD, hx + 0.4 + q * 6.2, hy + side * sp, 0.1 + R(i, 36) * 0.1, side * (0.06 + 0.3 * e) * (1.1 - q * 0.6), (2.2 + e * 2.4) * k, (0.5 + R(i, 35) * 0.65) * k, i % 4 ? 0x2f86ff : 0x0f3cff, 1, R(i, 37)); }
+      // two pairs of long blades swept back from the front
+      for (let i = 0; i < 4; i++) { const side = i % 2 ? 1 : -1, g = 0.7 + 0.3 * S(mv * 17 + i * 2), a = side * (0.62 + 0.22 * (i >> 1) + 0.08 * S(mv * 8 + i)); s.add(K.SHARD, hx + 0.5 + Math.cos(a) * 1.7 * g, hy + S(a) * 1.9 * g, 0.2, a, 4.4 * g, 0.8, 0x3a92ff, 1, 0.2 + i * 0.17); }
+      for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1, g = 0.75 + 0.25 * S(mv * 13 + i * 3), a = side * (0.2 + 0.16 * (i >> 1)); s.add(K.SPIKE, hx + 1 + Math.cos(a) * 3.2 * g, hy + S(a) * 2.6 * g, -0.1, PI + a * 0.8, 7 * g, 0.34, 0x05050a, 0.95, 0.1 + i * 0.13); }
+      for (let i = 0; i < 6; i++) { const q = fr(R(i, 41) + mv * 1.3); s.add(K.SHARD, mix(-9, 11, q), hy + (i % 2 ? 1 : -1) * (2.3 + R(i, 42) * 1.8), 0.1, (i % 2 ? 1 : -1) * 0.12, 1.6, 0.34, 0x2f7dff, S(q * PI), R(i, 43)); } s.add(K.GLOW, hx + 1.7, hy, 0.2, 0, 7.5, 2.1, 0x8fd0ff, 1); s.add(K.GLOW, hx + 0.3, hy, 0.2, 0, 3.6, 2.4, 0xffffff, 1);
+      for (let i = 0; i < 9; i++) { const q = fr(R(i, 51) + mv * 3.1), a = PI + (R(i, 52) - 0.5) * 2.9; s.add(K.SPIKE, hx + Math.cos(a) * (0.5 + q * 1.7), hy + S(a) * (0.5 + q * 1.9), 0.3, a, 1.5 * (1 - q * 0.6), 0.2, i % 2 ? 0xffb03a : 0xfff0b0, 1 - q, R(i, 2)); } s.add(K.GLEAM, hx - 0.1, hy, 0.35, 0, 4.4, 3.4, 0xffa53a, 0.55 + 0.45 * b);
+      lay = (i, r) => { const z = -4 + r[2] * 5, X = fr(r[0] + mv * (0.8 + 0.3 * r[1])) * 30 - 15; return [X, -4.2 - r[1] * 1 + (i % 5 === 0 ? 0.9 : 0), z, 1.6 + r[3] * 3, 1.1 + r[4] * 1.6, 2, r[0] * 0.7, r[1] * 6, r[2] * 0.6 + mv * 0.5]; }; hemi = [0.8, 0.72, 0.72, 0.9]; key = [1, 0.82, 0.72, 1]; white = ez((t - T.flash + 0.05) / 0.1); L.dx -= 0.1 * ez((t - T.flash + 0.2) / 0.2) * jit;
     } else if (t < T.front) {                   // out among the stars
-      const v = t - T.space, l = ez((t - T.legs) / 0.32); part(2, mix(1.12, 0.75, l), mix(-0.05, -0.1, l)); U.dark.value = 0.15; shot('d', W(A, mix(-4.2 + v * 0.5, -1.4, l), mix(0.9, 0.1, l), mix(12.5 - v, 4.6, l)), W(A, mix(0.6, 0.35, l), mix(-0.1, -0.9, l), 0), 48, mix(0.1, -0.04, l)); white = 0.85 * (1 - ez(v / 0.2)); hemi = [0.8, 0.9, 1, 1.5]; key = [0.85, 0.94, 1, 2.6]; kd = V(1.2, 0.6, 0.5);
-      s.add(K.RING, 0.15, 0.6, -1.4, 0, 6.6, 7.4, 0xcfe8ff, 0.9, 0.2); if (v < 0.14) { s.add(K.GLEAM, -2.2, 1.5, 2, 0, 9, 11, 0x3a5cff, 1 - v / 0.14); s.add(K.GLEAM, 2.4, -0.8, 2, 0, 7, 8, 0x3a5cff, 1 - v / 0.14); }
-      for (let i = 0; i < 5; i++) s.add(K.FIRE, -2.7 + i * 0.35, -4.3 + (i % 2) * 0.5, 1.2 - i * 0.4, 0.5 + 0.12 * S(t * 11 + i * 2), 8.5, 4.6 - i * 0.4, 0xffc55a, 0.95, i * 0.17); s.add(K.GLOW, -0.4, -3, 0.4, 0, 5, 3, 0xffe6a0, 0.8);
-      lay = (i, r) => { const z = fr(r[0] + t * 0.42); return [mix(7, -9, z) + r[1] * 2, mix(0, (r[2] - 0.5) * 11, z) - 0.6, mix(-9, 4, z) - 3 * (i % 2), 0.7 + 1.5 * r[3], 0.6 + r[4], 1, r[0] * 5 + t, r[1] * 5 + t * 0.6, r[2] * 5]; };
+      const v = t - T.space, l = ez((t - 4.36) / 0.34); part(2, mix(1.02, 0.9, l), mix(-0.02, -0.12, l)); U.dark.value = 0.12 + 0.18 * v; rush(44, 1.5, 0, 1, 1.2); shot('d', W(A, mix(-1.9 + v * 0.7, -0.4, l), mix(1.6, -0.9, l), mix(13 - v * 1.2, 4.6 - v * 0.4, l)).add(J(0.12, 0.02)), W(A, mix(0.5, 0.5, l), mix(1.0, -0.55, l), 0).add(J(0.08)), mix(52, 62, l), mix(0.13 - 0.05 * v, -0.06, l)); L.rad = 0.12 * jit; L.glow = 0.85; L.vig = 0.15;
+      white = 1 - ez((v - 0.02) / 0.28); hemi = [0.62, 0.74, 1, 1.15]; key = [0.85, 0.95, 1, 2.3]; kd = V(1.2, 0.6, 0.35); rim = [0.75, 0.9, 1, 6]; rd = V(1.2, 0.2, -0.8);
+      const rg = out(v / 0.35); s.add(K.RING, 0.35, 0.5, -1.4, -0.2, 7 * rg + v, 8 * rg + v, 0xd8ecff, 1 - 0.5 * c01(v), 0.2); s.add(K.RING, 0.7, 0.4, -1.8, 0.6, 5.6 * rg + v * 2, 6.6 * rg + v * 2, 0x9fd0ff, 0.5 * (1 - c01(v)), 0.7); if (v < 0.22) { const e = 1 - v / 0.22; s.add(K.GLEAM, -1.2, 1.9, 2, 0, 12 * e, 15 * e, 0x2a48ff, 1); s.add(K.GLEAM, 2.9, 0.4, 2, 0.1, 8 * e, 10 * e, 0x2a48ff, 1); }
+      fire(0.1, -2.6, 0.5, -2.62 + 0.45 * l, 8.5, 1.8, 10, 0xffe27a); rocks(9, 1.7, 0.2, [10, 1, -18], 8.5);
     } else if (t < T.behind) {                  // head first at you, looking up at the last moment
-      const v = t - T.front, w = ez((t - T.whip) / 0.14), k = ez((v - 0.35) / 0.65), a = w * 1.5; part(2, -w * 3.4, mix(0.28, 0.12, k)); U.dark.value = 0.35 + 0.55 * k; const r = mix(10, 7, k) - v * 0.5; shot('e', W(A, S(a) * r, 2.4 - 0.6 * k, Math.cos(a) * r).add(J(0.02)), W(A, -w * 3, 0.7 + 0.85 * k, w), 50, 0.02 - 0.3 * w); white = 0.55 * (1 - ez(v / 0.42)); wc = [0.62, 0.64, 0.74]; hemi = [0.6, 0.68, 0.9, 1.1 - 0.25 * k]; key = [0.8, 0.9, 1, 1.7]; kd = V(0.3, 1.3, -0.5);
-      for (let i = 0; i < 5; i++) s.add(K.FIRE, (i - 2) * 0.75, -3.5 + 0.2 * S(t * 9 + i), -1.2, Math.PI / 2 + (i - 2) * -0.16, 4.2, 2.2, 0xffcc4a, 0.95, i * 0.21); s.add(K.GLOW, 0, -3.2, -1.4, 0, 8, 3.4, 0xffe07a, 0.8);
-      lay = (i, q) => { const z = fr(q[0] + t * 0.6), g = q[1] * TAU; return i > 8 ? null : [Math.cos(g) * (1.5 + 8 * z), S(g) * (1.5 + 7 * z) - 1, mix(-26, 7, z), 0.8 + q[3], 0.5 + q[4], 0.9, q[0] * 5 + t, q[1] * 5, t]; };
+      const v = t - T.front, w = ez((t - T.whip + 0.04) / 0.18), k = ez((v - 0.25) / 0.6), a = w * 1.7, r = mix(8.2, 5.2, ez(v / 0.95)); part(2, -w * 3.6, mix(0.34, 0.2, k)); U.dark.value = 0.35 + 0.5 * k; rush(40, 1.5, 0, 1, 1.1);
+      shot('e', W(A, S(a) * r, mix(2.3, 1.7, k), Math.cos(a) * r).add(J(0.08, 0.02)), W(A, -w * 3.4, mix(0.5, 0.95, k), 0.4 + w).add(J(0.05)), mix(60, 66, k), 0.03 * S(t * 2) - 0.34 * w); L.rad = 0.14 * jit; L.dx = 0.16 * w * jit; L.glow = 0.9; L.vig = 0.3;
+      white = 0.5 * (1 - ez(v / 0.5)); wc = [0.6, 0.62, 0.74]; hemi = [0.42, 0.5, 0.78, 0.75]; key = [0.8, 0.88, 1, 1.5 - 0.5 * k]; kd = V(0.5, 1, 0.6); rim = [0.55, 0.78, 1, 6]; rd = V(0, 1.1, -0.9); fire(-1.3, -2.6, -2, -2.1, 5, 1.5, 6); fire(1.3, -2.6, -2, -1.04, 5, 1.5, 6); rocks(6, 1.1, 0.42, [0, 2, -30], 6);
     } else if (t < T.hole) {                    // from behind
-      const v = t - T.behind; part(2, 0.04, 0.26 - v * 0.1); U.dark.value = 0.72; shot('f', W(A, 0.2, 2.1 - v * 0.4, -7.4 - v * 1.2).add(J(0.03)), W(A, 0, 0.9, 0), 50, -0.03 + v * 0.08); hemi = [0.7, 0.75, 0.95, 1]; key = [0.9, 0.95, 1, 1.3]; kd = V(-0.4, 1, -0.7); white = 0.3 * (1 - c01(v / 0.1));
-      for (let i = 0; i < 4; i++) s.add(K.FIRE, (i - 1.5) * 0.8, -3.6, -0.8, Math.PI / 2 + (i - 1.5) * -0.2, 3.6, 2, 0xffcc4a, 0.95, i * 0.21); const red = ez((v - 0.2) / 0.25); hemi = [mix(0.7, 1, red), mix(0.75, 0.42, red), mix(0.95, 0.5, red), 1.1]; s.add(K.GLEAM, -5.2, 1.2, 2, 0, 3.4, 3.4, 0xffb0d0, red);
+      const v = t - T.behind, red = ez((v - 0.16) / 0.2); part(2, 0.05, 0.12 - v * 0.1); U.dark.value = 0.6 + 0.2 * v; rush(46, 1.6, 0, 1, 1.25); shot('f', W(A, 0.6 - v, 1.3 - v * 0.3, -5.4 - v * 4.4).add(J(0.07, 0.03)), W(A, 0, 0.75, 0).add(J(0.05)), 64, -0.12 + v * 0.24); L.rad = 0.14 * jit; L.dx = 0.12 * (1 - ez(v / 0.12)) * jit; L.glow = 0.9; L.vig = 0.3;
+      hemi = [mix(0.4, 0.95, red), mix(0.5, 0.2, red), mix(0.8, 0.26, red), 0.9]; key = [mix(0.75, 1, red), mix(0.85, 0.3, red), mix(1, 0.34, red), 1.1]; kd = V(-0.5, 1, -0.8); rim = [mix(0.5, 1, red), mix(0.8, 0.6, red), mix(1, 0.6, red), 5]; rd = V(0.2, 0.8, 1); fire(-0.7, -2.9, 0.8, -1.9, 4.6, 1.5, 6); fire(0.8, -2.9, 0.8, -1.2, 4.6, 1.5, 6); s.add(K.GLEAM, -5.4, 1.3, 2, 0.2, 4.4 * red, 4.4 * red, 0xffb0d0, 1);
     } else if (t < T.far) {                     // the black hole, and a line of pink light all over the place
-      const v = t - T.hole, u = v / (T.white - T.hole), m = ez((v - 1.05) / 0.45); who = 0; part(3, mix(-0.08, -1.12, m) + 0.16 * S(v * 2.2) * (1 - m), mix(-0.2, 0.02, c01(v / 1.2)) + 0.04 * S(v * 3), 0.2 + 0.05 * u + 2.6 * ez((v - 1.94) / 0.16)); U.dark.value = 0.2 + 0.35 * S(v * 2.4) ** 2; U.tilt.value = 0.05 * S(v * 1.7) - 0.08 * m; shot('g', W(A, 0, 0, 12), W(A, 0, 0, 0), 46);
-      for (let i = 0; i < 5; i++) s.add(K.FIRE, mix(0.1, -3.6, m) + (i - 2) * 0.55, -4.7 + 0.2 * S(t * 11 + i), 0, Math.PI / 2 + (i - 2) * -0.2, 3, 1.7, 0xffd04a, 0.95, i * 0.23);
-      lay = (i, r) => { const z = fr(r[0] + t * 0.5), g = r[1] * TAU; return i > 5 ? null : [Math.cos(g) * (1 + 9 * z), -1.5 - Math.abs(S(g)) * 5 * z, mix(-20, 6, z), 0.6 + r[3], 0.5 + r[4] * 0.7, 0.8, r[0] * 5 + t, t, r[2] * 5]; }; hemi = [0.6, 0.55, 0.8, 1]; key = [1, 0.85, 0.7, 1.2];
+      const v = t - T.hole, u = v / (T.white - T.hole), m = ez((v - 0.95) / 0.7), go = c01((v - 1.82) / 0.2) ** 2; who = 0; part(3, mix(-0.02 + 0.12 * S(v * 3), -1.0 + 0.25 * S((v - 1.6) * 2.2), m) * (1 - go), mix(-0.24, 0.05, ez(v / 1.1)) * (1 - go) + 0.05 * S(v * 3.1), 0.26 + 0.04 * u + 2.8 * go); U.u.value = ez((v - 0.75) / 0.5); U.dark.value = 0.1 + 0.6 * ez((v - 0.7) / 0.6); U.tilt.value = 0.1 * S(v * 1.9) - 0.1 * m; rush(52, 2.2, 0, 1 - go, 1.35); Q.hole.value = U.big.value * 1.45; shot('g', W(A, 0, 0, 12), W(A, 0, 0, 0), 46); L.rad = (0.07 + 0.4 * go) * jit; L.glow = 0.8; L.vig = 0.28;
+      const bx = U.c.value.x * 5.1; fire(bx * 0.95, -5.3, 0, PI / 2, 3.4 + 0.8 * S(v * 5), 1.1, 6); s.add(K.GLEAM, bx + 0.2, U.c.value.y * 5.1 + 1.3, 0, 0, 2.2 + S(t * 9) * 0.6, 2.2, 0xffd9a0, 0.5 * U.u.value * (1 - go)); if (v < 0.3) s.add(K.GLEAM, bx, U.c.value.y * 5, 1, 0, 8 * (1 - v / 0.3), 7 * (1 - v / 0.3), 0xffd0ff, 1); rocks(6, 0.8, 0.4, [0, 0, -26], 5.5); hemi = [0.5, 0.45, 0.75, 1]; key = [1, 0.8, 0.6, 1.4];
       const Z = [[0.18, 0.36, [[-0.82, -0.34, 0.05], [0.84, -0.72, 0.08], [1.4, 1.4, 0.14]]], [0.36, 0.56, [[-2.4, 0.62, 0.34], [0.64, 0.86, 0.22], [0.76, -0.42, 0.09]]], [0.56, 1.0, [[-2.5, 0.5, 0.3], [-1.45, 0.2, 0.26], [-1.1, -1.6, 0.34]]], [1.0, 1.22, [[-2.4, -0.42, 0.12], [0.2, -0.86, 0.26], [2.4, -1.0, 0.3]]], [1.22, 2.0, [[-2.5, -0.56, 0.1], [0.22, -0.84, 0.13], [0.95, 0.35, 0.12], [1.7, 1.6, 0.15]]]].find((q) => v >= q[0] && v < q[1]);
-      if (Z) { const k = (v - Z[0]) / (Z[1] - Z[0]), g = Z[1] - Z[0]; this.zig.draw(Z[2].map(([a, b, w], i) => [a * (asp / 1.78) + 0.1 * k * (i ? 1 : -1), b + 0.05 * S(v * 8 + i), w * (1 + 0.15 * k)]), 0, Math.min(1.01, (v - Z[0]) / Math.min(0.1, g * 0.4))); }
+      if (Z) { const k = (v - Z[0]) / (Z[1] - Z[0]), g = Z[1] - Z[0]; this.zig.draw(Z[2].map(([a, b, w], i) => [a * (asp / 1.78) + 0.14 * k * (i ? 1 : -1), b + 0.07 * S(v * 6 + i), w * (1 + 0.2 * k)]), 0, Math.min(1.01, out((v - Z[0]) / Math.min(0.14, g * 0.5)) * 1.02)); }
       white = ez((v - 1.94) / 0.1);
     } else if (t < T.face) {                    // nothing but white, and somebody very small in it
-      const v = t - T.far, r = ez((t - T.rush) / 0.1); part(4, mix(-0.25, 0.5, r), -0.22, 2.5 - 0.55 * ez(v / 0.9) + 3 * r); shot('h', W(A, 0, 0, 34 - v * 3), W(A, 10 + v * 0.8 + r * 26, -2.8, 0), 40, 0.1); white = Math.max(1 - ez(v / 0.4), r * 0.85); hemi = [1, 0.35, 0.5, 1.5]; key = [1, 0.3, 0.42, 1.4]; s.add(K.GLOW, 0, 0, -2, 0, 13, 13, 0xff6f9c, 0.35);
+      const v = t - T.far, r = ez((t - T.rush + 0.04) / 0.14), k = ez(v / 1.05); part(4, mix(-0.12, 0.6, r), mix(-0.35, -0.2, k), mix(2.5, 1.75, k) + 2.4 * r); U.tilt.value = -0.12 + 0.06 * v; rush(60, 1.7, 1, 1, 1.5); shot('h', W(A, 0, 0, 33 - v * 5).add(J(0.2)), W(A, 9 + v * 0.6 + r * 30, -3.2, 0), 40, 0.14 - 0.05 * v); white = Math.max(1 - ez(v / 0.5), r * 0.6); hemi = [0.95, 0.3, 0.5, 1.2]; key = [1, 0.35, 0.5, 1.2]; rim = [1, 0.6, 0.75, 4]; s.add(K.GLOW, 0, 0.5, 2, 0, 9, 10, 0xff3f78, 0.5); L.rad = (0.08 + 0.3 * r) * jit; L.dx = -0.3 * r * jit; L.glow = 0.8; L.vig = 0;
     } else if (t < T.them) {                    // right up in your face, then back, round, and the lightning gets into you
-      const v = t - T.face, k = ez(v / 0.6), g = ez((t - T.spin + 0.08) / 0.5), q = ez((t - 10.8) / 0.4); at = H; const hd = t < T.spin ? H : A; at = hd;
-      if (t < T.spin) shot('i', W(H, mix(0.5, -1.15, k), mix(-0.85, -0.2, k) + 0.5 * q, mix(1.75, 4.1, k) + 0.6 * q), W(H, mix(0.15, 0.75, k) - 0.7 * q, mix(-0.75, -0.35, k) - 0.1 * q, 0), 50, mix(-0.2, 0.12, k) - 0.14 * q); else shot('j', W(A, 0.4 * S(v * 2), 0.9, 8 + 5 * g).add(J(t > T.volt ? 0.08 : 0.02)), W(A, 0, 0.2, 0), 50, 0.05 * S(v * 3));
-      part(4, t < T.spin ? mix(1.05, 0.15, q) : 0, t < T.spin ? -0.35 : -0.15, t < T.spin ? 0.75 : 0.72 + 0.1 * S(t * 19)); white = 0.9 * (1 - ez(v / 0.1)); hemi = [0.85, 0.72, 0.85, 1.15]; key = [1, 0.8, 0.86, 1.9]; kd = t < T.spin ? V(-0.7, 0.8, 1) : V(0.3, 1, 1);
-      if (t < T.spin) { const e = on(t, 10.42, T.spin, 0.08), hb = x.a.f.parts.geos.head.boundingBox, L = [-0.22, 0.22].map((ex) => { const p = x.a.f.j.head.localToWorld(V(ex, (hb.min.y + hb.max.y) / 2 + 0.08, hb.max.z + 0.04)).sub(H).applyAxisAngle(UP, -x.yaw); p.z += 0.3; return p; }), w = 0.8 + 0.25 * S(t * 23); if (e > 0.01) { const [a, b] = L[0].x < L[1].x ? L : [L[1], L[0]]; s.add(K.GLOW, a.x - 1.1 * e, a.y - 0.05, a.z, 0.06, 3.8 * e, 0.34, PINK, 1); s.add(K.GLOW, (a.x + b.x) / 2, (a.y + b.y) / 2, a.z, 0, 1.6, 0.3, PINK, e); for (const p of [a, b]) s.add(K.GLEAM, p.x, p.y, p.z + 0.1, 0, 1.5 * w * e, 1.7 * w * e, PINK, 1); } }
+      const v = t - T.face, near = t < T.spin, q = ez((t - 10.68) / 0.3), g = out((t - T.spin) / 0.5), hd = near ? H : A; at = hd;
+      if (near) shot('i', W(H, mix(-1.2 + v * 0.7, 0.05, q), mix(-0.9 + v * 0.35, 0.5, q), mix(3.1 + v * 0.4, 3.9, q) + 0.8 * ez((t - 11.02) / 0.2)).add(J(0.04, 0.01)), W(H, mix(-0.95 + v * 0.4, 0.05, q), mix(-0.3 + v * 0.1, -0.12, q), 0).add(J(0.03)), 56, mix(0.16 - v * 0.2, -0.06, q)); else { const o = 0.5 * S((t - T.spin) * 2.4); shot('j', W(A, S(o) * 8.4, 0.7 + 0.5 * g, Math.cos(o) * (5 + 4.2 * g)).add(J(0.1, t > T.volt ? 0.14 : 0.03)), W(A, 0, 0.1, 0), 56, 0.16 * S(v * 2.6)); }
+      part(4, near ? mix(1.0 - v * 0.4, 0.1, q) : 0.02, near ? mix(-0.5, -0.25, q) : -0.22, near ? mix(0.85, 1.1, q) : 1.2 + 0.12 * g + 0.06 * S(t * 23)); U.tilt.value = near ? 0.1 - v * 0.15 : 0.1 * S(v * 2.6); rush(56, 1.7, 1, 1, 1.4); L.rad = 0.14 * jit; L.glow = 0.85; L.vig = 0.22; L.dx = (0.16 * (1 - ez(v / 0.12)) + 0.06 * on(t, 11.12, 11.26, 0.07)) * jit;
+      white = 0.8 * (1 - ez(v / 0.08)); hemi = [0.62, 0.5, 0.72, 0.85]; key = [1, 0.84, 0.86, 1.5]; kd = near ? V(-0.5, 0.7, 1) : V(0.3, 1, 1); rim = [1, 0.35, 0.6, 7]; rd = V(0.9, 0.4, -0.9);
+      if (near) { const e = on(t, 10.5, T.spin - 0.02, 0.1), hb = x.a.f.parts.geos.head.boundingBox, P2 = [-0.24, 0.24].map((ex) => { const p = x.a.f.j.head.localToWorld(V(ex, (hb.min.y + hb.max.y) / 2 + 0.06, hb.max.z + 0.05)).sub(H).applyAxisAngle(UP, -x.yaw); p.z += 0.3; return p; }), w = 0.85 + 0.2 * S(t * 19); if (e > 0.01) { const [a, b] = P2[0].x < P2[1].x ? P2 : [P2[1], P2[0]], an = Math.atan2(b.y - a.y, b.x - a.x); s.add(K.GLOW, a.x - 1.2 * e, a.y - 0.04, a.z, an, 4 * e, 0.2, PINK, 1); s.add(K.GLOW, b.x + 0.7 * e, b.y, b.z, an, 2.4 * e, 0.16, PINK, 1); s.add(K.GLEAM, a.x, a.y, a.z + 0.1, an, 1.25 * w * e, 1.25 * w * e, PINK, 1); s.add(K.GLEAM, b.x, b.y, b.z + 0.1, an, 1.05 * w * e, 1.05 * w * e, PINK, 1); } }
       else {
-        for (let i = 0; i < 6; i++) s.add(K.FIRE, (i - 2.5) * 0.7, -4.2 + 0.2 * S(t * 10 + i), -0.6, Math.PI / 2 + (i - 2.5) * -0.2, 4.4, 2.2, 0xffd04a, 0.95, i * 0.19); s.add(K.GLOW, 0, -4, -0.8, 0, 8, 3.5, 0xffe88a, 0.8);
-        const e = ez((t - T.volt + 0.12) / 0.15); if (e > 0) { for (let i = 0; i < 18; i++) { const a = R(i, tick) * TAU, d = i < 10 ? 0.3 + R(i, 3) * 1.4 : 2.6 + R(i, 4) * 2, y = S(a) * d + (i < 10 ? -0.2 : 1.2); s.add(K.BOLT, Math.cos(a) * d * (i < 10 ? 0.8 : 1.3), y, i < 10 ? 1.7 : 0.2, R(i, tick + 4) * TAU, i < 10 ? 3 : 5.6, i < 10 ? 2.4 : 3.2, i % 3 ? 0x3346ff : 0x6a7dff, e, R(i, tick + 2)); } s.add(K.GLOW, 0, 0, -0.5, 0, 8, 8, 0x3a4cff, 0.6 * e); hemi = [0.5, 0.6, 1, 1.7]; key = [0.7, 0.8, 1, 2.4]; }
+        fire(0, -3.1, -0.8, -PI / 2, 4.6, 2.4, 10); const e = ez((t - T.volt + 0.22) / 0.2), tk = Math.floor(t * 18); if (e > 0) { for (let i = 0; i < 13; i++) { const inb = i < 7, a = R(i, tk) * TAU, d = inb ? 0.2 + R(i, 3) * 1.1 : 2.8 + R(i, 4) * 1.6, y = S(a) * d + (inb ? -0.2 : 1.4); s.add(K.BOLT, Math.cos(a) * d * (inb ? 0.8 : 1.2), y, inb ? 1.6 : -0.4, a + (inb ? R(i, tk + 4) * 3 : 1.4), inb ? 2.4 : 4.6, inb ? 1.5 : 2.2, i % 3 ? 0x3a48ff : 0x9a6cff, e * (0.5 + 0.5 * R(i, tk + 7)), R(i, tk + 2)); } s.add(K.GLOW, 0, 0, -0.6, 0, 9, 9, 0x3a3cff, 0.55 * e); rim = [0.5, 0.5, 1, 9]; hemi = [0.45, 0.5, 0.95, 1]; }
       }
-      lay = null; white = Math.max(white, ez((t - T.them + 0.06) / 0.06) * 0.7);
+      white = Math.max(white, ez((t - T.them + 0.05) / 0.05) * 0.5);
     } else if (t < T.land) {                    // them. And they can see you coming
-      const D = x.d.f.j.head.getWorldPosition(V()), v = t - T.them; D.y += 0.35; at = D; who = 2; part(2, 0.1, -0.15); U.dark.value = 0.1; shot('k', W(D, 0.15, 0.25, -5 + v * 2.4).add(J(0.04)), W(D, 0, -0.15, 0), 48, 0.04); white = Math.max(0.72 * (1 - ez(v / 0.12)), 0.35 + 0.65 * ez((t - T.gone + 0.12) / 0.16)); hemi = [0.95, 0.97, 1, 1.9]; key = [1, 1, 1, 2]; kd = V(0.2, 0.5, -1);
+      const D = x.d.f.j.head.getWorldPosition(V()), v = t - T.them, k = ez(v / 0.13); D.y += 0.35; at = D; who = 2; part(2, mix(-1.2, 0.05, k), mix(0.05, -0.2, k)); U.dark.value = 1 - 0.6 * k; rush(60, 2, v < 0.05 ? 1 : 0, 1, 1.3); shot('k', W(D, 0.3 - 0.3 * k, mix(0.4, -0.9, k), -5.6 + 2 * k).add(J(0.05, 0.06)), W(D, mix(2.6, 0, k), mix(-0.3, -0.45, k), 0), 58, mix(-0.1, 0.05, k)); L.rad = 0.12 * jit; L.dx = 0.14 * (1 - k) * jit; L.glow = 1; white = Math.max(0.5 * (1 - ez(v / 0.08)), ez((v + 0.01) / 0.22)); hemi = [0.6, 0.65, 0.9, 1.1]; key = [1, 1, 1, 1.6]; kd = V(0.2, 0.6, -1); rim = [1, 0.5, 0.7, 5]; rd = V(-1, 0.4, 0.8);
     } else {                                    // back in the arena
-      space = false; const v = t - T.land, G = V(x.a.pos.x, x.p.y, x.a.pos.z); shot('l', W(G, -2.4 + v, 3.6, -13.5 - v).add(J(0.35 * (1 - c01(v / 0.35)))), W(G, 0, 3.4, 4), 58, 0.02);
+      space = false; const v = t - T.land; shot('l', W(G, -1.6 + v * 1.2, 3.1 + 0.4 * v, -12.4 - v * 1.4).add(J(0.03, 0.5 * Math.exp(-v * 7))), W(G, 0, 3.5, 4).add(J(0, 0.12 * Math.exp(-v * 7))), 56 - 3 * ez(v / 0.5), 0.03 * (1 - v)); L = this.look = { glow: 0.35 + 0.5 * Math.exp(-v * 6), th: 0.72, rad: 0.5 * Math.exp(-v * 9) * jit, cy: -0.1, vig: 0.3, wash: (1 - ez(v / 0.3)) * (calm ? 0.4 : 0.85) };
     }
-    if (calm) white *= 0.45; if (t >= T.gone && t < T.land) white = 1;
+    if (calm) { white *= 0.45; L.ink = 0; } if (t >= T.gone && t < T.land) white = 1;
     if (space) {
-      const g = this.set; g.position.copy(at); g.rotation.y = x.yaw; this.blocks.m.visible = !!lay; if (lay) this.blocks.lay(lay); s.done(); this.white.set(white, ...wc); this.hemi.color.setRGB(hemi[0], hemi[1], hemi[2]); this.hemi.intensity = hemi[3]; this.key.color.setRGB(key[0], key[1], key[2]); this.key.intensity = key[3]; const L = W(at, kd.x * 10, kd.y * 10, kd.z * 10); this.key.position.copy(L); this.key.target.position.copy(at); this.key.target.updateMatrixWorld(); this.see(x.a, who === 1); this.see(x.d, who === 2);
+      const g = this.set; g.position.copy(at); g.rotation.y = x.yaw; this.blocks.m.visible = !!lay; if (lay) this.blocks.lay(lay); s.done(); this.white.set(white, ...wc); this.hemi.color.setRGB(hemi[0], hemi[1], hemi[2]); this.hemi.intensity = hemi[3]; for (const [l, q, d] of [[this.key, key, kd], [this.rim, rim, rd]]) { l.color.setRGB(q[0], q[1], q[2]); l.intensity = q[3]; l.position.copy(W(at, d.x * 10, d.y * 10, d.z * 10)); l.target.position.copy(at); l.target.updateMatrixWorld(); } this.see(x.a, who === 1); this.see(x.d, who === 2);
     }
     this.set.visible = space; this.space = space; c.camera.layers.mask = space ? 2 : this.mask;
-    if (t > T.land && x.once('fw', T.land)) c.flash(calm ? 0.3 : 0.9);
-    if (!calm) { if (x.once('g1', T.hit - 0.02)) c.grade(17, 1, 60, { snap: true, p: 0, w: x.bud ? x.bud.f.hand.R.getWorldPosition(V()) : H.clone() }); if (x.once('g2', T.side)) c.grade(0, 0, 60, { snap: true }); }
   }
   see(e, yes) { e.f.root.traverse((o) => { if (yes) o.layers.enable(1); else o.layers.disable(1); }); }
-  cut() { const x = this.x, c = this.c; if (!x) return; this.x = null; this.set.visible = false; this.space = false; c.camera.layers.mask = this.mask || 1; this.see(x.a, false); this.see(x.d, false); c.grade(0, 0, 60, { snap: true }); c.cine(null); c.hud(true); if (x.a === c.me) c.turn(x.yaw + Math.PI + 0.12); }
+  cut() { const x = this.x, c = this.c; if (!x) return; this.x = null; this.look = null; this.set.visible = false; this.space = false; c.camera.layers.mask = this.mask || 1; this.see(x.a, false); this.see(x.d, false); c.grade(0, 0, 60, { snap: true }); c.cine(null); c.hud(true); if (x.a === c.me) c.turn(x.yaw + Math.PI + 0.12); }
 
   // ---------- the hit, in the arena ----------
   boom(x, t) {
-    const v = t - T.land, s = this.arena, q = this.c.camera.quaternion, r = V(1, 0, 0).applyQuaternion(q), u = V(0, 1, 0).applyQuaternion(q); s.clear(); s.tick(t); if (v < 0 || v > 0.8) { s.done(); return; } const p = x.at(0, 2.6, -1.4), put = (a, d) => V(p.x + (r.x * Math.cos(a) + u.x * S(a)) * d, p.y + (r.y * Math.cos(a) + u.y * S(a)) * d, p.z + (r.z * Math.cos(a) + u.z * S(a)) * d);
-    const g = out(v / 0.2), f = 1 - ez((v - 0.22) / 0.26); if (f > 0) { s.add(K.GLOW, p.x, p.y, p.z, 0, 34 * g, 30 * g, 0xff3355, 0.8 * f); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU + 0.4 * S(i * 7.3), l = (11 + 17 * fr(S(i * 4.7) * 43.7)) * (0.25 + 0.75 * g), d = put(a, l * 0.5 + v * 6); s.add(K.TENDRIL, d.x, d.y, d.z, a, l, 8 + 4 * S(i * 3), 0xff2646, f, fr(i * 0.377)); } s.add(K.GLEAM, p.x, p.y, p.z, 0, 24 * (1 - v * 2), 30 * (1 - v * 2), 0xff5a7a, f); }
-    const e = ez((v - 0.06) / 0.12) * (1 - ez((v - 0.5) / 0.28)); if (e > 0) for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + v * 3 + (i % 3) * 0.3, R = 2.2 + (i % 4) * 0.55 + v * 2.2, d = put(a, R); s.add(K.LEAF, d.x, d.y + 0.4, d.z, a + Math.PI / 2 + 0.5 * S(i * 5), 2.3 * e, 1.5 * e, i % 3 ? 0xff2342 : 0xff6a80, e, fr(i * 0.31)); }
-    s.done(); this.n = 3;
+    const v = t - T.land, s = this.arena, k = this.ink, cam = this.c.camera; for (const q of [s, k]) { q.clear(); q.tick(t); } this.n = 3; if (v < 0 || v > 0.95) { s.done(); k.done(); return; }
+    const p = V(x.a.pos.x, x.p.y + 2.5, x.a.pos.z), to = cam.position.clone().sub(p).normalize(), q = cam.quaternion, r = V(1, 0, 0).applyQuaternion(q), u = UP.clone().applyQuaternion(q), put = (a, d, f = 0) => V(p.x + (r.x * Math.cos(a) + u.x * S(a)) * d + to.x * f, p.y + (r.y * Math.cos(a) + u.y * S(a)) * d + to.y * f, p.z + (r.z * Math.cos(a) + u.z * S(a)) * d + to.z * f), hue = (w) => Math.round(c01(w) * 255) << 16; k.m.material.depthTest = this.x !== x;
+    const f = 1 - ez((v - 0.17) / 0.17), pr = v / 0.38, b = v / 0.85, a = put(0, 0, 2.6);
+    if (f > 0) { s.add(K.GLOW, p.x, p.y, p.z, 0, 40, 34, 0xff2a4c, 0.7 * f); k.add(K.INK, p.x, p.y, p.z, 0, 46, 46, hue(pr), f, 0.31); k.add(K.INK, p.x, p.y, p.z, 1.3, 30 + 30 * v, 30 + 30 * v, hue(pr * 0.8), f, 0.77); k.add(K.GLEAM, p.x, p.y, p.z, 0, 30 * (1 - v * 2.2), 36 * (1 - v * 2.2), 0xff5a7a, c01(1 - v * 2.2)); }
+    if (b < 1) { const z = 6.6 + 2.2 * out(b); k.add(K.BALL, a.x, a.y, a.z, v * 0.8, z, z, hue(b * 1.05), 1 - ez((b - 0.8) / 0.2), 0.4); k.add(K.BALL, a.x, a.y + 0.3, a.z, 2 - v, z * 0.8, z * 0.8, hue(b * 1.25), 1 - ez((b - 0.6) / 0.2), 0.9); }
+    for (let i = 0; i < 9; i++) { const e = fr(S(i * 12.7) * 437.5), l = c01((v - 0.1 - e * 0.15) / 0.65); if (l <= 0 || l >= 1) continue; const d = put(i / 9 * TAU + e * 2 + l * 0.7, 3 + l * (4 + 4 * e), 1); s.add(K.LEAF, d.x, d.y + l * 1.5, d.z, i * 2 + l * 4, 1.7 * (1 - l), 1.1 * (1 - l), 0xff2342, 1, e); }
+    s.done(); k.done();
   }
 }
 
 // ---------- what everybody sees ----------
 const DUST = [0xffffff, 0x9fd4ff, 0x4a8bff], RED = [0xff2342, 0xff7a90, 0xffffff];
 export function play(x, c, t) {
-  const M = c.combo, A = x.a, me = A === c.me; if (!x.go) { x.go = true; M.ready(); } if (A.remote && A.emoteId === COMBO.id) A.emT = t;
+  const M = c.combo, A = x.a, me = A === c.me; if (!x.go) { x.go = true; M.ready(); } if (A.remote && A.emoteId === COMBO.id) A.emT = t; if (A.f.cur) for (const k of CUTS) if (k && x.once('cut' + k, k)) COMBO.pose(A.f.cur, t);      // where the film cuts, the body is in its new place at once
   if (me && c.room() && !x.skip && t > 2.75) { x.skip = true; const d = T.volt + 0.2 - t; x.t += d; t += d; if (A.emote) A.emote.t += d; }          // trying it on in the shop: straight to the landing
   const hi = V(A.pos.x, x.p.y + COMBO.sky, A.pos.z);
-  // your buddy
-  if (x.once('b', 0.3)) { x.bud = M.call(x); const p = x.at(0.5, 0.5, -COMBO.near - 3.6); if (x.bud) c.show.emit('puff', p.setY(p.y + 2), { n: 10, s: 2.6, box: 1.2, v: 4, life: 0.5, grow: 1.6, a: 0.7, c: 0xffffff }); c.say('rise', 0.7, 1.3, x.p); }
-  const b = x.bud; if (b) { const p = x.at(0.5, 0, -COMBO.near - 3.6); p.y = c.ground(p.x, p.z); const v = t - T.buddy, r = b.f.root; r.position.copy(p); r.rotation.y = x.yaw; r.scale.setScalar(Math.max(0.01, ez((t - 0.28) / 0.12) * (1 - ez((t - 3.4) / 0.15)))); b.f.update(Math.min(0.05, t - (x.bt || t)), { ...STAND, override: (P) => BUD(P, Math.max(0, v)) }); x.bt = t; if (t > 3.55) { b.busy = null; r.visible = false; x.bud = null; c.show.emit('star', p.setY(p.y + 3), { n: 8, s: 0.8, v: 7, life: 0.4, c: DUST }); } }
-  if (b && t > 1 && t < T.hit && x.every('o', 0.03)) { const h = b.f.hand.R.getWorldPosition(V()); c.show.emit('dot', h, { s: 1 + (t - 1) * 2.4, box: 0.1, life: 0.14, grow: 1.3, c: [0xffffff, 0x8a5cff, 0xb79cff] }); }
+  // a kick, and then a ball of light in your hand
+  if (t > 0.68 && t < 1 && x.every('kk', 0.016)) c.show.emit('star', A.f.j.legL.localToWorld(V(0, -2, 0.3)), { n: 2, s: 1, box: 0.4, v: 7, life: 0.35, c: [0xffffff, 0x3d8bff, 0x1a4dff] });
+  if (t > 1 && t < T.hit && x.every('o', 0.03)) { const h = A.f.hand.R.getWorldPosition(V()); c.show.emit('dot', h, { s: 1 + (t - 1) * 2.6, box: 0.1, life: 0.14, grow: 1.3, c: [0xffffff, 0x8a5cff, 0xb79cff] }); if (x.every('o2', 0.05)) c.show.emit('star', h, { n: 2, s: 0.6, box: 1.6, v: 3, life: 0.3, c: [0xffffff, 0x8a5cff] }); }
   if (x.once('k1', 0.72)) { c.say('swingBig', 0.9, 1.1, x.p); c.say('dash', 0.5, 1.5, x.p); } if (x.once('k2', 1.02)) c.say('charge', 0.9, 1.1, x.p); if (x.once('k3', 1.42)) c.say('charge', 1, 1.7, x.p);
   if (x.once('h', T.hit)) { const p = V(A.pos.x, x.p.y + 2.6, A.pos.z); c.fx.big.impact(p, 15, 0.4, 0xcfe0ff); c.fx.big.dust(V(A.pos.x, x.p.y, A.pos.z), 16, 2.6, 18, 4); c.mfx.shock(V(A.pos.x, x.p.y, A.pos.z), 18, 0.5, 0x7fb4ff); c.mfx.spin.wave(p, UP, 1, 13, 0.45, 0x9a7bff, { thick: 0.16 }); c.fx.cracks(V(A.pos.x, x.p.y, A.pos.z), 1.1); c.awk.streak(p, UP, 60, 1.6, 0.4, 0x9fd4ff); c.say('slam', 1, 1.25, x.p); c.say('crack', 0.9, 1, x.p); c.shake(0.6, x.p); }
   if (t > T.hit && t < 2.9 && x.every('tr', 0.02)) { const p = A.f.j.torso.getWorldPosition(V()); c.show.emit('puff', p, { s: 2.6, box: 0.4, life: 0.7, grow: 1.7, a: 0.6, c: 0xffffff }); c.show.emit('star', p, { n: 2, s: 1.3, box: 1, v: 5, life: 0.6, c: DUST }); }

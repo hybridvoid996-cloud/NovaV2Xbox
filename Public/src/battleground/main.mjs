@@ -8,7 +8,7 @@ import { Scars } from './scars.mjs?v=2';
 import { STYLES } from './anims.mjs?v=17';
 import { ClashFX } from './clash-fx.mjs?v=3';
 import { FX, PURPLE, PALE } from './fx.mjs?v=15';
-import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=66';
+import { DRAGON_SLAYER, FIGHTERS, dressFighter, setFighter, addAura } from './dragon-slayer.mjs?v=67';
 import { MOVES, AWAKE_MOVES, KITS, AWAKEN, DOWN, findTarget, floored, startMove, stepMove, held as holding, FIN_DMG } from './moves.mjs?v=161';
 import { MoveFX } from './fx-moves.mjs?v=9';
 import { dropSlab } from './moves-gale.mjs?v=30';
@@ -36,26 +36,26 @@ import { Sound } from './sound.mjs?v=7';
 import { buildMap, SUN_DIR, HORIZON } from './arena.mjs?v=15';
 import { buildSeason } from './season.mjs?v=10';
 import { canClash, startClash, stepClash, mash, CLASH } from './clash.mjs?v=13';
-import { Save } from './save.mjs?v=20';
-import { createUI } from './ui.mjs?v=183';
+import { Save } from './save.mjs?v=21';
+import { createUI } from './ui.mjs?v=184';
 import { createLobby } from './lobby.mjs?v=6';
-import { POSES } from './emotes.mjs?v=6';
-import { Wear } from './wear.mjs?v=11';
-import { byId } from './items.mjs?v=7';
+import { POSES } from './emotes.mjs?v=7';
+import { Wear } from './wear.mjs?v=12';
+import { byId } from './items.mjs?v=8';
 import { Show, Beats } from './fx-show.mjs?v=3';
 import { Stage } from './emote-fx.mjs?v=7';
-import { Combo, COMBO } from './combo.mjs?v=1';
-import { Finishers } from './emote-fin.mjs?v=8';
+import { Combo, COMBO } from './combo.mjs?v=2';
+import { Finishers } from './emote-fin.mjs?v=9';
 import { Shades, ShadeBar, OATH } from './shade.mjs?v=3';
-import { Flair, trailOf } from './flair.mjs?v=11';
+import { Flair, trailOf } from './flair.mjs?v=12';
 import { fallKind, startFall, stepFall, drag } from './fall.mjs?v=2';
-import { Online } from './online.mjs?v=176';
-import { OwnerPowers } from './owner.mjs?v=6';
-import { ownerPlate } from './owner-menu.mjs?v=5';
+import { Online } from './online.mjs?v=177';
+import { OwnerPowers } from './owner.mjs?v=7';
+import { ownerPlate } from './owner-menu.mjs?v=6';
 import { createTrust } from './owner-trust.mjs?v=1';
 import { OWNER_CMDS } from './owner-cmds.mjs?v=1';
 import { MAX, countServer } from './net.mjs?v=5';
-import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=41';
+import { Statue, postScore, readScores, ranks, drawBoard, boardTitles, monthKey } from './tops.mjs?v=42';
 
 const $ = id => document.getElementById(id);
 // loading screen (battleground.html): say what's next, then let the browser draw it before the heavy work
@@ -1484,7 +1484,7 @@ function frame() {
   map.see(camera, me.pos);
   aimSun();
 
-  renderer.render(scene, camera); brt.draw(renderer, real);
+  renderer.render(scene, camera); if (combo) combo.lens(renderer); brt.draw(renderer, real);
   if (flashV > 0.01) { flashV *= Math.exp(-real * 7); flashEl.style.opacity = Math.min(1, flashV).toFixed(3); } else if (flashEl.style.opacity !== '0') flashEl.style.opacity = '0';
   hud(real);
 }

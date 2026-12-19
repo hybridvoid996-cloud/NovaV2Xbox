@@ -1,6 +1,6 @@
 // Emotes: each one is a little function that poses the body for time t (seconds). dur = how long it lasts; no dur = until you move.
 // Directions are the same as in anims.mjs: -x swings a limb forward and up, arms go outward with +z (left) / -z (right), b bends.
-import { COMBO } from './combo.mjs?v=1';
+import { COMBO } from './combo.mjs?v=2';
 
 const S = Math.sin, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); }, hold = (t, a, b, c) => ez(t / a) * (1 - ez((t - b) / c));
 const UP = -Math.PI / 2;      // arm turned so the elbow folds upward

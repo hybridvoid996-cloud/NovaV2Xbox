@@ -4,7 +4,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { PROPS } from './props.mjs?v=6';
 import { PARTY } from './fx-show.mjs?v=3';
 import { sign } from './shade-film.mjs?v=2';
-import { play as combo, COMBO, T as COMBO_T } from './combo.mjs?v=1';
+import { play as combo, COMBO, T as COMBO_T } from './combo.mjs?v=2';
 import { dump } from './emote-fx.mjs?v=7';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
@@ -89,7 +89,7 @@ const ACT = {
     if (x.once('r', 1)) c.say('rumble', 0.8, 0.9, x.p); if (x.once('r2', 2.4)) { c.say('rumble', 1, 0.7, x.p); c.say('rise', 1, 0.5, x.p); c.shake(0.35, x.p); } if (x.once('r3', 3.5)) { c.say('charge', 0.9, 0.7, x.p); c.shake(0.25, x.p); } if (t > 2.4 && t < 4.6 && x.every('sh', 0.2)) c.shake(0.1 + 0.1 * (t - 2.4), x.p);
     if (x.once('up', 4.64)) { x.hide = true; F.burst(x.up(2.5), 34, 30, 1.4); c.gfx.boom(x.up(2.5), 3.7, 0.5, 1); c.gfx.boom(x.at(2, 4.5, 1), 2.6, 0.6, 1); for (const [n, k] of [[UP, 30], [V(1, 0.4, 0), 18], [V(0, 0.4, 1), 18]]) c.mfx.spin.wave(x.up(3), n, 1, k, 0.6, 0xb04cff, { thick: 0.1 }); if (!(x.a.ko > 0)) c.shades.raise(x.a, x.spec, x.p, x.yaw + Math.PI, { demo: c.demo(x.d) }); c.mfx.shock(x.p, 14, 0.5, 0xffffff); c.awk.column(x.p, 3, 46, 0.5, 0x6a7cff); c.bolt(x.p, 50, 5); c.fx.cracks(x.p, 1.4); c.fx.big.dust(x.p, 14, 2.6, 18, 4); c.show.emit('puff', x.up(1.5), { n: 16, s: 3.4, box: 1.4, v: 7, up: 4, life: 1.2, a: 0.85, drag: 1.5, c: DEEP }); c.show.emit('puff', x.up(1.5), { n: 22, add: 0.8, a: 0.7, s: 2.2, box: 1.6, v: 6, up: 8, life: 0.8, c: GLOW }); c.say('slam', 1, 0.75, x.p); c.say('crack', 1, 0.7, x.p); c.shake(0.8, x.p); }
     c.shades.film.step(x, t); } },
-  // Wombo Combo: your buddy hits you into the sky and you land on them. All of it is in combo.mjs
+  // Wombo Combo: you blast off into the sky and land on them. All of it is in combo.mjs
   f_combo: { dur: COMBO_T.end, near: COMBO.near, go: combo },
   f_dance: { dur: 5.4, near: 6, tune: 'dj', go(x, c, t) {
     if (!x.g) { x.g = x.put('floor'); x.g.rotation.y = x.yaw; } const b = t * 128 / 60, en = ez((t - 5) / 0.35); x.g.position.copy(x.p).addScaledVector(x.f, -3); x.g.position.y += -0.3 * (1 - ez(t / 0.25)) - 0.4 * en; x.g.scale.set(pop(t), 1, pop(t));

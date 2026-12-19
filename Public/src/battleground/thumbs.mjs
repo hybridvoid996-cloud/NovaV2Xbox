@@ -2,11 +2,11 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { Fighter } from './rig.mjs?v=29';
 import { STYLES } from './anims.mjs?v=17';
-import { POSES } from './emotes.mjs?v=6';
-import { Wear } from './wear.mjs?v=11';
-import { byId } from './items.mjs?v=7';
+import { POSES } from './emotes.mjs?v=7';
+import { Wear } from './wear.mjs?v=12';
+import { byId } from './items.mjs?v=8';
 import { propsFor, dump } from './emote-fx.mjs?v=7';
-import { PETS3D, trailOf } from './flair.mjs?v=11';
+import { PETS3D, trailOf } from './flair.mjs?v=12';
 import { PROPS } from './props.mjs?v=6';
 import { stamp, PARTY } from './fx-show.mjs?v=3';
 
