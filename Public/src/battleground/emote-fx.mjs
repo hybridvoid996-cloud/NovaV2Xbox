@@ -2,7 +2,7 @@
 // Runs the same for you and for everyone else online, from nothing but which emote they're doing.
 import * as THREE from '/vendor/three/three.module.min.js';
 import { PROPS } from './props.mjs?v=6';
-import { PARTY, TUNES } from './fx-show.mjs?v=2';
+import { PARTY, TUNES } from './fx-show.mjs?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), S = Math.sin, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
 export const dump = (o) => { o.removeFromParent(); o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material && x.material.dispose && !x.material.isLineBasicMaterial) x.material.dispose(); if (x.isInstancedMesh) x.dispose(); }); };

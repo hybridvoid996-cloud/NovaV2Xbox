@@ -1,7 +1,7 @@
 // The three big screens: Shop, Battle Pass and Locker. They take the left side while your fighter stands on the right,
 // and anything you click goes on your fighter straight away, so you always see it before you buy it.
-import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN, onSale, daysLeft } from './items.mjs?v=6';
-import { dailySet, today } from './save.mjs?v=19';
+import { ALL, byId, RARITY, SEASON, SEASONAL, rewardAt, nextItem, MILESTONES, dealsFor, EARN, onSale, daysLeft } from './items.mjs?v=7';
+import { dailySet, today } from './save.mjs?v=20';
 
 const KINDS = [['Emote', 'Emotes'], ['Finisher', 'Finishers'], ['Accessory', 'Outfits'], ['Pet', 'Pets'], ['Trail', 'Trails'], ['KO Effect', 'KO effects'], ['Aura', 'Auras'], ['Title', 'Titles']];
 const SLOTS = { head: 'Head', face: 'Face', neck: 'Neck', back: 'Back', waist: 'Waist', hands: 'Hands', pet: 'Pet', trail: 'Trail', kofx: 'KO effect' }, PER = 12;

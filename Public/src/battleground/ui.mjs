@@ -1,10 +1,10 @@
 // All the menus: top bar, fighters, controls, settings, emote wheel, stats, gifts and the player list. Shop, battle pass and locker are in store.mjs.
-import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=6';
-import { createStore, needs as need } from './store.mjs?v=12';
-import { DEFAULTS } from './save.mjs?v=19';
-import { createOwnerMenu, glyph } from './owner-menu.mjs?v=4';
-import { Thumbs } from './thumbs.mjs?v=22';
-import { FIGHTERS } from './dragon-slayer.mjs?v=65';
+import { EMOTES, ALL, byId, giftable, GIFT_NOTES } from './items.mjs?v=7';
+import { createStore, needs as need } from './store.mjs?v=13';
+import { DEFAULTS } from './save.mjs?v=20';
+import { createOwnerMenu, glyph } from './owner-menu.mjs?v=5';
+import { Thumbs } from './thumbs.mjs?v=23';
+import { FIGHTERS } from './dragon-slayer.mjs?v=66';
 import { KITS } from './moves.mjs?v=161';
 
 // names typed by players only ever go in as plain text, never as HTML
@@ -91,7 +91,8 @@ const SETTINGS = [
   ]],
   ['Updates', 'What changed lately', 'log'],
 ];
-const LOG = [['Shadow Oath went galaxy', 'Your shadow has a whole galaxy turning inside it now, with a cape, a ring behind its head and four different sword cuts. Its sword throw opens gates and blows up like a star, calling three more brings a black hole and falling stars, and the finisher has a new ending.'],
+const LOG = [['New finisher: Wombo Combo', 'In the Shop for 15,000 coins. Press X on somebody you knocked out: your buddy turns up, charges a ball of light and hits you out of the arena. You fly through the stars, past a black hole, and come back down on them. The two of you see it as a short film.'],
+  ['Shadow Oath went galaxy', 'Your shadow has a whole galaxy turning inside it now, with a cape, a ring behind its head and four different sword cuts. Its sword throw opens gates and blows up like a star, calling three more brings a black hole and falling stars, and the finisher has a new ending.'],
   ['Shadow Oath, 30 days only', 'A new finisher in the Shop for 50,000 coins, until January 17. Press X on somebody you knocked out and their shadow gets up with a crystal blade and fights for you until you are knocked out. Send it after somebody with Z, throw its sword with H, and call three more with N. Its KOs are yours, with 10 extra coins.'],
   ['Blood Lash can be blocked', 'Hold F and face Monster Garoku and the cloth bounces off. With 20 health or less it goes straight through your block.'],
   ['Owner menu', 'Nova\'s owner has everything unlocked, a crown plate over their head and a menu to hand out coins and items, drop things out of the sky and mess with people. Nobody can fake it, every command is signed by Nova.'],

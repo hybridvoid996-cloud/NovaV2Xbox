@@ -1,6 +1,6 @@
 // The owner's menu: pick who on the left, then what happens to them. Only drawn for Nova's owner. Nothing here is trusted
 // by anyone else's game: every button asks Nova's server to sign the command first (owner-trust.mjs checks it).
-import { ALL, byId } from './items.mjs?v=6';
+import { ALL, byId } from './items.mjs?v=7';
 import { SKIES } from './owner-cmds.mjs?v=1';
 
 const CROWN = 'M3 18.500 1.800 7.200l5.400 3.900L12 3.500l4.800 7.600 5.400-3.900L21 18.500zM3.400 20h17.200v1.800H3.400z';

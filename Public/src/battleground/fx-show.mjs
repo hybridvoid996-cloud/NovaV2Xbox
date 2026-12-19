@@ -96,6 +96,7 @@ export const TUNES = {
   echo: { bpm: 126, root: 73, k: 'x...x...x...x.x.', s: '....x.......x...', h: 'x.xox.xox.xox.xo', b: '0..0..0.8..8..a.', l: 'c.o.j.o.c.o.k.o.', w: 'square' },
   drums: { bpm: 152, root: 55, k: 'x..x..x.x.x...x.x.x.x.x.x..x..x.', s: '....x..o....x.oo..x...x.xxoxxoxx', h: 'x.x.x.x.x.x.x.x.x.x.x.x.........', b: '', l: '', w: 'sine' },
   rock: { bpm: 138, root: 82, k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', b: '0.0.0.0.3.3.5.5.', l: 'c.f.h.f.j.h.f.c.h.j.m.o.m.j.h.f.', w: 'sawtooth' },
+  combo: { bpm: 156, root: 55, k: 'x..x..x.x..x..x.x..x..x.x.x.xxxx', s: '....x.......x.......x.......x.xx', h: 'x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx', b: '0..0..0.3..3..0.5..5..5.8..8.a..', l: 'c...f...j...h...c...f...m...o...', w: 'sawtooth' },
   dj: { bpm: 128, root: 55, k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...xx', b: '..0...0...0...3.', l: 'c..c..c.f..f..h.c..c..c.a..a..7.', w: 'sawtooth' },
   camp: { bpm: 84, root: 131, k: '................', s: '................', h: '................', b: '0...7...5...7...', l: 'c.g.j.g...g.e...', w: 'triangle' },
 };

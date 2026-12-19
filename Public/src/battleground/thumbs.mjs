@@ -2,13 +2,13 @@
 import * as THREE from '/vendor/three/three.module.min.js';
 import { Fighter } from './rig.mjs?v=29';
 import { STYLES } from './anims.mjs?v=17';
-import { POSES } from './emotes.mjs?v=5';
-import { Wear } from './wear.mjs?v=10';
-import { byId } from './items.mjs?v=6';
-import { propsFor, dump } from './emote-fx.mjs?v=6';
-import { PETS3D, trailOf } from './flair.mjs?v=10';
+import { POSES } from './emotes.mjs?v=6';
+import { Wear } from './wear.mjs?v=11';
+import { byId } from './items.mjs?v=7';
+import { propsFor, dump } from './emote-fx.mjs?v=7';
+import { PETS3D, trailOf } from './flair.mjs?v=11';
 import { PROPS } from './props.mjs?v=6';
-import { stamp, PARTY } from './fx-show.mjs?v=2';
+import { stamp, PARTY } from './fx-show.mjs?v=3';
 
 const SIZE = 176, SRGB = new Uint8ClampedArray(256);
 for (let i = 0; i < 256; i++) { const v = i / 255; SRGB[i] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
@@ -17,7 +17,7 @@ const VIEW = { head: [4.55, 5.2, 0.45], face: [4.5, 4.4, 0.4], neck: [3.7, 7.4, 
 // the ones that stick out further than the rest
 const WIDE = { g_angel: 11, g_crystal: 11, g_bat: 10, g_nova: 15, g_blades: 11, g_balloon: 17, g_sword: 12, g_duck: 9, g_ctail: 8, g_tophat: 6.4, g_wizard: 7, g_antler: 6.6, g_party: 6.2, g_vcrown: 6.2, g_santa: 6, g_viking: 6, g_halo: 6 }, FRONT = { g_candy: 1, g_bow: 1, g_medal: 1, g_chain: 1 };
 // what stands for a finisher, and for the KO effects and trails which are only little pictures
-const FIN = { f_tomb: 'tomb', f_gift: 'gift', f_ice: 'ice', f_piano: 'piano', f_rocket: 'rocket', f_ufo: 'ufo', f_snow: 'snowball', f_dance: 'floor', f_golf: 'club', f_shade: 'oath' }, FLAT = { f_petal: ['petal', [0xff8fb6, 0xffb7d0, 0xffe3ec]], f_bolt: ['bolt', [0xffffff, 0x8fc0ff, 0x3d7bff]], f_hole: ['star', [0xb45cff, 0xffffff, 0x7a5cff]], k_conf: ['bit', PARTY], k_heart: ['heart', [0xff3d6a, 0xff8fb6, 0xffffff]], k_snow: ['snow', [0xffffff, 0x9fe4ff]], k_bubble: ['bubble', [0xbfeaff, 0xe8d8ff]], k_skull: ['skull', [0xffffff, 0xc8b8ff]], k_petal: ['petal', [0xff8fb6, 0xffb7d0]], k_star: ['star', [0xffffff, 0xb9a8ff, 0x9ad0ff]], k_fire: ['flame', [0xff3a10, 0xff6a1a, 0xff9a4a]], k_works: ['star', PARTY], k_bolt: ['bolt', [0xffffff, 0x6ab8ff]], k_nova: ['star', [0x24e0c4, 0xb45cff, 0xffffff]] };
+const FIN = { f_tomb: 'tomb', f_gift: 'gift', f_ice: 'ice', f_piano: 'piano', f_rocket: 'rocket', f_ufo: 'ufo', f_snow: 'snowball', f_dance: 'floor', f_golf: 'club', f_shade: 'oath' }, FLAT = { f_combo: ['star', [0xffffff, 0xff3a5c, 0x4a8bff, 0xff9ab0]], f_petal: ['petal', [0xff8fb6, 0xffb7d0, 0xffe3ec]], f_bolt: ['bolt', [0xffffff, 0x8fc0ff, 0x3d7bff]], f_hole: ['star', [0xb45cff, 0xffffff, 0x7a5cff]], k_conf: ['bit', PARTY], k_heart: ['heart', [0xff3d6a, 0xff8fb6, 0xffffff]], k_snow: ['snow', [0xffffff, 0x9fe4ff]], k_bubble: ['bubble', [0xbfeaff, 0xe8d8ff]], k_skull: ['skull', [0xffffff, 0xc8b8ff]], k_petal: ['petal', [0xff8fb6, 0xffb7d0]], k_star: ['star', [0xffffff, 0xb9a8ff, 0x9ad0ff]], k_fire: ['flame', [0xff3a10, 0xff6a1a, 0xff9a4a]], k_works: ['star', PARTY], k_bolt: ['bolt', [0xffffff, 0x6ab8ff]], k_nova: ['star', [0x24e0c4, 0xb45cff, 0xffffff]] };
 function flat(id, trail) {
   const c = document.createElement('canvas'); c.width = c.height = SIZE; const g = c.getContext('2d'), M = SIZE / 2; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   if (trail) { for (let i = 11; i >= 0; i--) { const [k, o] = trail[i % trail.length], u = i / 11, C = o.hue ? PARTY : Array.isArray(o.c) ? o.c : [o.c || 0xffffff]; stamp(g, k, 34 + u * 112, 140 - u * 92 + Math.sin(u * 7) * 16, 20 + 34 * u, C[i % C.length], k === 'flame' || k === 'note' || k === 'heart' ? 0.2 : r() * 5, 0.35 + 0.65 * u); } return c; }
