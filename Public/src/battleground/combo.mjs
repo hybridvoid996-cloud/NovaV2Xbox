@@ -4,7 +4,7 @@
 //   Combo        the film the two people it's about see instead. While it's out in space the camera only sees layer 1, so the arena isn't
 //                drawn at all. How it all looks is in combo-fx.mjs
 import * as THREE from '/vendor/three/three.module.min.js';
-import { Back, Sprites, Streaks, Lens, Zig, White, Blocks, K } from './combo-fx.mjs?v=2';
+import { Back, Sprites, Streaks, Lens, Zig, White, Blocks, K } from './combo-fx.mjs?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); }, out = (v) => 1 - (1 - c01(v)) ** 3, mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
 const fr = (v) => v - Math.floor(v), on = (t, a, b, q = 0.1) => ez((t - a) / q) * (1 - ez((t - b) / q)), arm = (A, x, y, z, b) => { A.x = x; A.y = y; A.z = z; A.b = b; };
@@ -138,7 +138,7 @@ export class Combo {
     } else if (t < T.behind) {                  // head first at you, looking up at the last moment
       const v = t - T.front, w = ez((t - T.whip + 0.04) / 0.18), k = ez((v - 0.25) / 0.6), a = w * 1.7, r = mix(8.2, 5.2, ez(v / 0.95)); part(2, -w * 3.6, mix(0.34, 0.2, k)); U.dark.value = 0.35 + 0.5 * k; rush(40, 1.5, 0, 1, 1.1);
       shot('e', W(A, S(a) * r, mix(2.3, 1.7, k), Math.cos(a) * r).add(J(0.08, 0.02)), W(A, -w * 3.4, mix(0.5, 0.95, k), 0.4 + w).add(J(0.05)), mix(60, 66, k), 0.03 * S(t * 2) - 0.34 * w); L.rad = 0.14 * jit; L.dx = 0.16 * w * jit; L.glow = 0.9; L.vig = 0.3;
-      white = 0.5 * (1 - ez(v / 0.5)); wc = [0.6, 0.62, 0.74]; hemi = [0.42, 0.5, 0.78, 0.75]; key = [0.8, 0.88, 1, 1.5 - 0.5 * k]; kd = V(0.5, 1, 0.6); rim = [0.55, 0.78, 1, 6]; rd = V(0, 1.1, -0.9); fire(-1.3, -2.6, -2, -2.1, 5, 1.5, 6); fire(1.3, -2.6, -2, -1.04, 5, 1.5, 6); rocks(6, 1.1, 0.42, [0, 2, -30], 6);
+      white = 0.5 * (1 - ez(v / 0.5)); wc = [0.6, 0.62, 0.74]; hemi = [0.42, 0.5, 0.78, 0.75]; key = [0.8, 0.88, 1, 1.5 - 0.5 * k]; kd = V(0.5, 1, 0.6); rim = [0.55, 0.78, 1, 6]; rd = V(0, 1.1, -0.9); fire(-1.3, -2.6, -2, -2.1, 5, 1.5, 6); fire(1.3, -2.6, -2, -1.04, 5, 1.5, 6); rocks(6, 0.9, 0.42, [0, 2, -30], 9.5);
     } else if (t < T.hole) {                    // from behind
       const v = t - T.behind, red = ez((v - 0.16) / 0.2); part(2, 0.05, 0.12 - v * 0.1); U.dark.value = 0.6 + 0.2 * v; rush(46, 1.6, 0, 1, 1.25); shot('f', W(A, 0.6 - v, 1.3 - v * 0.3, -5.4 - v * 4.4).add(J(0.07, 0.03)), W(A, 0, 0.75, 0).add(J(0.05)), 64, -0.12 + v * 0.24); L.rad = 0.14 * jit; L.dx = 0.12 * (1 - ez(v / 0.12)) * jit; L.glow = 0.9; L.vig = 0.3;
       hemi = [mix(0.4, 0.95, red), mix(0.5, 0.2, red), mix(0.8, 0.26, red), 0.9]; key = [mix(0.75, 1, red), mix(0.85, 0.3, red), mix(1, 0.34, red), 1.1]; kd = V(-0.5, 1, -0.8); rim = [mix(0.5, 1, red), mix(0.8, 0.6, red), mix(1, 0.6, red), 5]; rd = V(0.2, 0.8, 1); fire(-0.7, -2.9, 0.8, -1.9, 4.6, 1.5, 6); fire(0.8, -2.9, 0.8, -1.2, 4.6, 1.5, 6); s.add(K.GLEAM, -5.4, 1.3, 2, 0.2, 4.4 * red, 4.4 * red, 0xffb0d0, 1);
@@ -165,7 +165,7 @@ export class Combo {
     } else {                                    // back in the arena
       space = false; const v = t - T.land; shot('l', W(G, -1.6 + v * 1.2, 3.1 + 0.4 * v, -12.4 - v * 1.4).add(J(0.03, 0.5 * Math.exp(-v * 7))), W(G, 0, 3.5, 4).add(J(0, 0.12 * Math.exp(-v * 7))), 56 - 3 * ez(v / 0.5), 0.03 * (1 - v)); L = this.look = { glow: 0.35 + 0.5 * Math.exp(-v * 6), th: 0.72, rad: 0.5 * Math.exp(-v * 9) * jit, cy: -0.1, vig: 0.3, wash: (1 - ez(v / 0.3)) * (calm ? 0.4 : 0.85) };
     }
-    if (calm) { white *= 0.45; L.ink = 0; } if (t >= T.gone && t < T.land) white = 1;
+    L.glow *= 0.55; if (calm) { white *= 0.45; L.ink = 0; } if (t >= T.gone && t < T.land) white = 1;
     if (space) {
       const g = this.set; g.position.copy(at); g.rotation.y = x.yaw; this.blocks.m.visible = !!lay; if (lay) this.blocks.lay(lay); s.done(); this.white.set(white, ...wc); this.hemi.color.setRGB(hemi[0], hemi[1], hemi[2]); this.hemi.intensity = hemi[3]; for (const [l, q, d] of [[this.key, key, kd], [this.rim, rim, rd]]) { l.color.setRGB(q[0], q[1], q[2]); l.intensity = q[3]; l.position.copy(W(at, d.x * 10, d.y * 10, d.z * 10)); l.target.position.copy(at); l.target.updateMatrixWorld(); } this.see(x.a, who === 1); this.see(x.d, who === 2);
     }

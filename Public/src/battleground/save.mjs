@@ -1,5 +1,5 @@
 // Your progress, your Battle Coins and your settings. Saved in this browser.
-import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf, onSale } from './items.mjs?v=8';
+import { EMOTES, ALL, byId, TITLES, SEASON, rewardAt, DAILY, SEASONAL, EARN, priceOf, onSale } from './items.mjs?v=9';
 const KEY = 'nbg.save', FIGHTER_IDS = ['dragon', 'garoku', 'gale', 'ember', 'rift', 'water', 'stone', 'rusty'];
 export const DEFAULTS = {
   autoRun: false, holdPunch: true, cooldowns: true, shiftLock: true,

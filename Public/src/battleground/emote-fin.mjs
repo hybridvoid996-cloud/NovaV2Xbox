@@ -4,7 +4,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 import { PROPS } from './props.mjs?v=6';
 import { PARTY } from './fx-show.mjs?v=3';
 import { sign } from './shade-film.mjs?v=2';
-import { play as combo, COMBO, T as COMBO_T } from './combo.mjs?v=2';
+import { play as combo, COMBO, T as COMBO_T } from './combo.mjs?v=3';
+import { play as boxed, BOXED, T as BOXED_T } from './boxed.mjs?v=2';
 import { dump } from './emote-fx.mjs?v=7';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = Math.sin, TAU = Math.PI * 2, UP = V(0, 1, 0), c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); };
@@ -91,6 +92,8 @@ const ACT = {
     c.shades.film.step(x, t); } },
   // Wombo Combo: you blast off into the sky and land on them. All of it is in combo.mjs
   f_combo: { dur: COMBO_T.end, near: COMBO.near, go: combo },
+  // Boxed Up: a cube that swallows them. All of it is in boxed.mjs
+  f_boxed: { dur: BOXED_T.end, near: BOXED.near, close: BOXED.close, go: boxed },
   f_dance: { dur: 5.4, near: 6, tune: 'dj', go(x, c, t) {
     if (!x.g) { x.g = x.put('floor'); x.g.rotation.y = x.yaw; } const b = t * 128 / 60, en = ez((t - 5) / 0.35); x.g.position.copy(x.p).addScaledVector(x.f, -3); x.g.position.y += -0.3 * (1 - ez(t / 0.25)) - 0.4 * en; x.g.scale.set(pop(t), 1, pop(t));
     x.stand = true; x.lie = 1 - ez((t - 0.3) / 0.4); x.off.y = 0.25 + (t > 0.7 ? 0.45 * Math.abs(S(b * Math.PI)) : 0); x.bz = t > 0.7 ? S(b * Math.PI / 2) * 0.3 : 0; x.yawAdd = t > 0.7 ? S(b * Math.PI / 4) * 0.8 : 0;
@@ -130,7 +133,7 @@ class Fin {
 export class Finishers {
   // c = the same helpers emote-fx.mjs gets, and: ground(x, z), here(d) = are they still in the game
   constructor(c) { this.c = c; this.on = []; }
-  near(id) { return ACT[id].near || 7; }
+  near(id) { const A = ACT[id]; return this.c.room() && A.close || A.near || 7; }      // close = for the shop, where they both have to fit in the window
   // may this one be shown off on right now?
   ok(d) { return d && d.ko > 0 && !d.shown && !d.show && !d.locked && !d.move && d.f.root.visible; }
   start(a, d, id, yaw) { if (!ACT[id] || d.show || this.on.length >= 4) return null; const x = new Fin(this, a, d, id, yaw); this.on.push(x); return x; }

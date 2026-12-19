@@ -1,6 +1,7 @@
 // Emotes: each one is a little function that poses the body for time t (seconds). dur = how long it lasts; no dur = until you move.
 // Directions are the same as in anims.mjs: -x swings a limb forward and up, arms go outward with +z (left) / -z (right), b bends.
-import { COMBO } from './combo.mjs?v=2';
+import { COMBO } from './combo.mjs?v=3';
+import { BOXED } from './boxed.mjs?v=2';
 
 const S = Math.sin, c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ez = (v) => { v = c01(v); return v * v * (3 - 2 * v); }, hold = (t, a, b, c) => ez(t / a) * (1 - ez((t - b) / c));
 const UP = -Math.PI / 2;      // arm turned so the elbow folds upward
@@ -114,5 +115,6 @@ export const POSES = {
     arm(P.armR, -1.15 * w - 1.5 * p - (1.5 + j) * o - 2 * g, 0, (0.75 - 1.5 * ez((t - 0.3) / 0.25)) * w - 0.05 * p - (0.2 + j) * o - 0.1 * g, 0.5 * w + 0.15 * p + 0.04 * o + 1.5 * g); arm(P.armL, 0.22 * k, 0, 0.2 * k, 0.25 * k);
     P.torso.y = (0.3 - 0.6 * ez((t - 0.3) / 0.25)) * w - 0.2 * p - 0.28 * o; P.torso.x = 0.1 * o - 0.1 * g; P.head.x = 0.22 * k * (1 - o) - 0.04 * o; P.head.y = 0.2 * o; P.legL.x = -0.25 * k; P.legR.x = 0.3 * k; P.bob = -0.14 * k - 0.1 * o; } },
   f_combo: { dur: 14, snap: 10.9, f: (P, t) => COMBO.pose(P, t) },
+  f_boxed: { dur: 13.4, snap: 11.95, f: (P, t) => BOXED.pose(P, t) },
   f_dance: { dur: 5.4, snap: 0.7, f(P, t) { const b = t * 128 / 60, i = Math.floor(b), v = ez((b - i) / 0.25), u = S(Math.PI * (b % 1)), s = S(b * Math.PI / 2); if (b > 9.6) { const d = ez((b - 9.6) / 0.35); arm(P.armR, -2.9 * d, 0, -0.35 * d, 0.05); arm(P.armL, 0.2 * d, 0, 0.6 * d, 1.75 * d); P.torso.z = 0.16 * d; P.head.x = -0.35 * d; P.legL.z = 0.4 * d; P.legR.z = -0.1; P.bob = -0.22 * d; return; } const sp = b > 7 && b < 8.2 ? ez((b - 7) / 1.1) * TAU : 0; P.by = sp; P.sx = s * 0.6; P.bob = -0.32 * (1 - u); const L = i % 2, A = L ? P.armL : P.armR, O = L ? P.armR : P.armL, d = L ? 1 : -1; arm(A, 0, 0, d * (1 + 1.4 * v), 0.3); arm(O, -0.6, 0, -d * 0.2, 1.7); P.torso.z = -s * 0.2; P.torso.y = d * 0.3 * v; (L ? P.legL : P.legR).z = d * (0.15 + 0.5 * u); (L ? P.legR : P.legL).z = -d * 0.12; P.head.z = s * 0.15; } },
 };
