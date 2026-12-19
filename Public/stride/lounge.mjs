@@ -5,12 +5,23 @@ import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
-const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
-const modeOutfits={solo:['drift','ramirez'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
-const isDrop=id=>id==='solo'||id==='squads';
+const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
+const modeOutfits={solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
+const isDrop=id=>['solo','duos','trios','squads'].includes(id);
 // Party records only know the older modes, so battle royale travels beside them.
 const packMode=id=>isDrop(id)?{mode:'pit',drop:id}:{mode:id,drop:null};
 const readMode=p=>isDrop(p?.drop)?p.drop:p?.mode;
+// What the mode screen says about each mode.
+const modeInfo={
+ solo:{short:'Solo',kind:'Battle Royale',size:1,about:'Drop from the battle bus onto a huge island with 29 others. Open chests, break anything for materials, build, and stay inside the storm. The last one standing wins.'},
+ duos:{short:'Duos',kind:'Battle Royale',size:2,about:'You and one partner against 14 other pairs. Play with a friend from your party, or get paired with another player or a bot. Pick your partner up when they get knocked down. The last duo standing wins.'},
+ trios:{short:'Trios',kind:'Battle Royale',size:3,about:'Ten teams of three on one island. A friend in your party lands on your team, and other players or bots fill the rest. Pick up teammates who get knocked down. The last trio standing wins.'},
+ squads:{short:'Squads',kind:'Battle Royale',size:4,about:'The same island in teams of four. Friends in your party join your squad and bots fill the empty spots. Pick up teammates who get knocked down. The last squad standing wins.'},
+ duel:{short:'1v1',kind:'Duel',size:2,about:'One opponent, two facing ramps and endless materials. Build, edit and fight. You come back right after every elimination.'},
+ pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Up to 8 players in one arena with every weapon unlocked. Everyone is against everyone, and you jump back in seconds after you go down.'},
+ grass:{short:'Playground',kind:'Private',size:1,about:'Your own field with unlimited materials and no one shooting at you. Practice building, editing and aiming, alone or with a friend.'}
+};
+const people=n=>'<svg viewBox="0 0 '+(n*9+7)+' 20" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<circle cx="'+(8+i*9)+'" cy="5.5" r="4"/><path d="M'+(2.5+i*9)+' 19v-4a5.5 5.5 0 0 1 11 0v4z"/>').join('')+'</svg>';
 function modeArt(id,root){
  root.dataset.id=id;
  root.replaceChildren(...modeOutfits[id].map(outfit=>{const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp?v=2';return portrait}));
@@ -69,7 +80,7 @@ export function lounge(dialog){
  screen=title;drawer.dataset.view=title;drawer.hidden=false;const exit=button('×',close);exit.setAttribute('aria-label','Close');drawer.replaceChildren(exit,el('h2',title))
  }
  function setMode(id){
- if(peer&&id==='solo')id='squads';
+ if(peer&&id==='solo')id='duos';
  mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'Party match':id==='grass'?'Private':'Public';
  $('modeNote').textContent=modes[id][1];
  if(dialog.dataset.mode!==id){dialog.dataset.mode=id;modeArt(id,$('modeFace'))}
@@ -287,38 +298,62 @@ export function lounge(dialog){
  }
  $('party').onclick=friends;
  $('social').onclick=friends;
- $('terrain').onclick=()=>{
- if(peer&&!leader)return alertUser('The party host picks the mode');
- panel('Choose mode');
- drawer.append(el('p','Pick where to drop in. Your outfit and loadout come with you.'));
- for(const [id,[title,desc]] of Object.entries(modes)){
- const b=button(title,async()=>{
- setMode(id);close();
+ // One tile per mode. Picking a tile shows it on the right, Accept makes it yours.
+ async function chooseMode(id){
+ setMode(id);close();$('ready').focus({preventScroll:true});
  try{
  if(leader)await db.update('parties/'+db.uid,packMode(mode));
  // Friends who haven't answered yet should see the new mode.
  for(const [friend,at] of sent)await db.set('invites/'+friend+'/'+db.uid,{...inviteData(),at})
  }catch{alertUser('Could not change the party mode')}
- });
- b.className='modeCard '+id;b.setAttribute('aria-current',String(id===mode));
- const art=el('div','');art.className='modeArt';art.setAttribute('aria-hidden','true');
- modeArt(id,art);
- b.prepend(art);b.append(el('small',desc));drawer.append(b);
- if(id==='grass'){const alone=el('div','Opens right away');alone.className='modeRoster';b.append(alone);continue}
- const info=el('div','Checking public rooms…');info.className='modeRoster';b.append(info);
+ }
+ $('terrain').onclick=()=>{
+ if(peer&&!leader)return alertUser('The party host picks the mode');
+ panel('Choose mode');
+ const board=el('div',''),about=el('section',''),name=el('h3',''),text=el('p',''),rooms=el('p',''),accept=button('Accept',()=>chooseMode(picked)),foot=el('footer','');
+ board.className='modeBoard';board.setAttribute('role','radiogroup');board.setAttribute('aria-label','Game modes');about.className='modeAbout';about.setAttribute('aria-live','polite');rooms.className='modeRooms';accept.className='modeAccept';
+ about.append(name,text,rooms,accept);
+ const tiles=new Map(),news=new Map();let picked=mode;
+ const pick=(id,focus)=>{
+ picked=id;for(const [key,tile] of tiles){const on=key===id;tile.setAttribute('aria-checked',String(on));tile.tabIndex=on?0:-1}
+ name.textContent=modes[id][0];text.textContent=modeInfo[id].about;rooms.textContent=news.get(id)||'';rooms.hidden=!news.get(id);
+ if(focus)tiles.get(id).focus({preventScroll:true})
+ };
+ const tell=(id,line)=>{news.set(id,line);if(id===picked&&screen==='Choose mode'){rooms.textContent=line;rooms.hidden=!line}};
+ for(const id of Object.keys(modes)){
+ const info=modeInfo[id],tile=button('',()=>pick(id,true)),art=el('div',''),label=el('span','');
+ tile.className='modeTile';tile.dataset.mode=id;tile.setAttribute('role','radio');tile.setAttribute('aria-label',modes[id][0]);
+ art.className='modeArt';art.setAttribute('aria-hidden','true');modeArt(id,art);
+ const sub=el('small','');sub.innerHTML=people(info.size);sub.append(info.kind);label.className='modeName';label.append(el('b',info.short),sub);
+ tile.append(art,label);tile.ondblclick=()=>chooseMode(id);
+ // Solo has one seat, so a party can't take it.
+ if(peer&&id==='solo'){tile.disabled=true;tile.title='Leave your party to play solo'}
+ tiles.set(id,tile);board.append(tile)
+ }
+ board.onkeydown=e=>{
+ if(e.key==='Enter'){e.preventDefault();return chooseMode(picked)}
+ const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!step)return;e.preventDefault();
+ const open=[...tiles].filter(([,tile])=>!tile.disabled).map(([id])=>id);pick(open[(open.indexOf(picked)+step+open.length)%open.length],true)
+ };
+ const yes=button('',()=>chooseMode(picked)),no=button('',close);yes.append(el('kbd','Enter'),'Accept');no.append(el('kbd','Esc'),'Cancel');foot.className='modeFoot';foot.append(yes,no);
+ drawer.replaceChildren(el('h2','Choose mode'),board,about,foot);
+ pick(mode,true);
+ for(const id of Object.keys(modes)){
+ if(id==='grass'){tell(id,'Opens right away');continue}
+ tell(id,'Checking public rooms…');
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
-   if(!b.isConnected||drawer.hidden)return;
-   const rooms=new Map(),cap=isDrop(id)?15:id==='duel'?2:8,start={duel:'RD0',pit:'RP0',solo:'RS0',squads:'RQ0'}[id];
+   if(!board.isConnected||drawer.hidden)return;
+   const found=new Map(),cap=isDrop(id)?15:id==='duel'?2:8,start={duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
    for(let n=0;n<12;n++){
      const code=start+String(n).padStart(2,'0');
      rosterStops.push(watchRoomPlayers(code,players=>{
-       rooms.set(n,players);
-       const rows=[...rooms].filter(([,p])=>p?.length).sort(([a],[b])=>a-b);
-       info.textContent=rows.length?rows.map(([i,p])=>'Room '+(i+1)+'  ·  '+p.length+'/'+cap+'  ·  '+p.join(', ')).join('\n'):
-         rooms.size<12?'Checking public rooms…':[...rooms.values()].includes(null)?(isDrop(id)?'Bots are ready to play':'Room list unavailable'):isDrop(id)?'0 waiting  ·  Bots fill the island':'0 playing  ·  Start a room';
+       found.set(n,players);
+       const rows=[...found].filter(([,p])=>p?.length).sort(([a],[b])=>a-b);
+       tell(id,rows.length?rows.map(([i,p])=>'Room '+(i+1)+'  ·  '+p.length+'/'+cap+'  ·  '+p.join(', ')).join('\n'):
+         found.size<12?'Checking public rooms…':[...found.values()].includes(null)?(isDrop(id)?'Bots are ready to play':'Room list unavailable'):isDrop(id)?'0 waiting  ·  Bots fill the island':'0 playing  ·  Start a room');
      }));
    }
- }).catch(()=>{info.textContent=isDrop(id)?'Bots are ready to play':'Room list unavailable'});
+ }).catch(()=>tell(id,isDrop(id)?'Bots are ready to play':'Room list unavailable'));
  }
  };
  $('career').onclick=()=>{
@@ -400,7 +435,7 @@ export function lounge(dialog){
  // With invites out, open our own room so a friend can drop straight in.
  const warming=!!sent.size&&!peer;
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=1');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=2');
  await Promise.race([connected,new Promise(ok=>setTimeout(ok,6000))]);
  try{
  if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');

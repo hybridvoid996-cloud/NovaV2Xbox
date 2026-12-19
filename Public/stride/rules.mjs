@@ -3,7 +3,9 @@
 // screens agree without sending it over the network.
 import { seeded, places, clamp } from "./isle.mjs?v=2";
 const { hypot, sin, cos, PI, floor, min } = Math;
-export const CROWD = 30, SQUAD = 4, STACK = 500;
+export const CROWD = 30, STACK = 500;
+// How many people share a team in each battle royale mode.
+export const teamSizes = { solo: 1, duos: 2, trios: 3, squads: 4 };
 export const ammoNames = { light: "Light ammo", medium: "Medium ammo", shells: "Shells", heavy: "Heavy ammo" };
 // Same order as the weapon list in loadout.mjs.
 export const guns = [
@@ -110,23 +112,23 @@ export function botNames(seed) {
 }
 // players: [{id, party}]. Friends stay together, strangers fill the gaps and
 // bots take every seat that is left. Returns id -> team, bots included.
-export function seats(players, squads) {
+export function seats(players, size = 1) {
   const teams = {}, real = [...players].sort((a, b) => a.id < b.id ? -1 : 1);
   const bots = Array.from({ length: Math.max(0, CROWD - real.length) }, (_, i) => "b" + i);
-  if (!squads) { [...real.map((p) => p.id), ...bots].forEach((id, i) => teams[id] = i); return teams; }
+  if (size < 2) { [...real.map((p) => p.id), ...bots].forEach((id, i) => teams[id] = i); return teams; }
   const groups = [];
   for (const p of real.filter((p) => p.party)) {
-    let g = groups.find((g) => g.party === p.party && g.ids.length < SQUAD);
+    let g = groups.find((g) => g.party === p.party && g.ids.length < size);
     if (!g) groups.push(g = { party: p.party, ids: [] });
     g.ids.push(p.id);
   }
   for (const p of real.filter((p) => !p.party)) {
-    let g = groups.find((g) => g.ids.length < SQUAD);
+    let g = groups.find((g) => g.ids.length < size);
     if (!g) groups.push(g = { ids: [] });
     g.ids.push(p.id);
   }
   for (const id of bots) {
-    let g = groups.find((g) => g.ids.length < SQUAD);
+    let g = groups.find((g) => g.ids.length < size);
     if (!g) groups.push(g = { ids: [] });
     g.ids.push(id);
   }

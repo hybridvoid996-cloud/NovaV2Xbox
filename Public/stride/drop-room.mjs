@@ -1,15 +1,17 @@
 import {joinPark} from '../src/hoops/net-fire.mjs?v=drop1';
+import {teamSizes} from './rules.mjs?v=4';
 // Rooms for the battle royale. Everyone in a room shares one match. The room
 // host starts it and runs the bots; if they leave, someone else takes over.
 export const WAIT=45,ROOMS=12,SEATS=15;
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
-export const roomCode=(mode,i)=>(mode==='squads'?'RQ0':'RS0')+String(i).padStart(2,'0');
-const newMatch=(now,squads,wait=WAIT)=>({kind:'drop',id:1+Math.floor(Math.random()*2e9),squads,start:now+wait*1000});
+const codes={solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'};
+export const roomCode=(mode,i)=>codes[mode]+String(i).padStart(2,'0');
+const newMatch=(now,mode,wait=WAIT)=>({kind:'drop',id:1+Math.floor(Math.random()*2e9),size:teamSizes[mode],start:now+wait*1000});
 export const joinable=(match,now,spare=3500)=>match?.kind==='drop'&&match.start-now>spare&&!match.teams;
 
 // No connection needed: you against bots.
 export function localRoom(mode,name){
- let state=newMatch(Date.now(),mode==='squads',14);
+ let state=newMatch(Date.now(),mode,14);
  const me={id:'me',name};
  return {local:true,id:'me',now:Date.now,get host(){return true},hostId:'me',players:()=>[me],get state(){return state},setState(v){state=v},
   shift(ms){state={...state,start:state.start+ms}},update(){},send(){},stream(){},shout(){},on:{},close(){}}
@@ -65,7 +67,7 @@ async function open(code,mode,name,party,join,spare){
  const until=Date.now()+7000;
  while(Date.now()<until){
   const others=players.some(p=>p.id!==channel.id);
-  if(!others&&channel.isHost){room.setState(newMatch(room.now(),mode==='squads'));return room}
+  if(!others&&channel.isHost){room.setState(newMatch(room.now(),mode));return room}
   if(others&&channel.isHost&&!joinable(state,room.now(),spare)){await pause(300);if(!players.some(p=>p.id!==channel.id))continue;break}
   if(others&&state){if(joinable(state,room.now(),spare))return room;break}
   await Promise.race([new Promise(ok=>wake=ok),pause(250)])

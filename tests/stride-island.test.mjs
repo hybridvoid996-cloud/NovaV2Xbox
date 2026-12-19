@@ -6,7 +6,7 @@ import {isle,places,camp,LIMIT,SEA} from '../Public/stride/isle.mjs?v=2';
 import * as R from '../Public/stride/rules.mjs?v=1';
 import {herd,trail} from '../Public/stride/bots.mjs?v=1';
 import {_useFirebase} from '../Public/src/hoops/net-fire.mjs?v=drop1';
-import {dropRoom,joinable,localRoom} from '../Public/stride/drop-room.mjs?v=1';
+import {dropRoom,joinable,localRoom,roomCode} from '../Public/stride/drop-room.mjs?v=1';
 
 const world=isle(),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 // The bots only need damage and fire rate from the weapon list.
@@ -60,20 +60,29 @@ test('healing and shields',()=>{
  assert.deepEqual(R.hurt(100,30,50),{health:80,shield:0});assert.deepEqual(R.hurt(100,30,50,true),{health:50,shield:30});
  assert.equal(R.falloff(3,31),0);assert.ok(R.falloff(3,4)>R.falloff(3,20));
 });
+test('duos and trios fill every team exactly and keep a party together',()=>{
+ for(const [mode,size] of [['duos',2],['trios',3]]){
+  assert.equal(R.teamSizes[mode],size);
+  const teams=R.seats([{id:'a',party:'x'},{id:'m'},{id:'z',party:'x'}],size),count={};for(const t of Object.values(teams))count[t]=(count[t]||0)+1;
+  assert.equal(teams.a,teams.z);assert.equal(teams.m===teams.a,size===3);assert.equal(Object.keys(teams).length,30);assert.deepEqual([...new Set(Object.values(count))],[size]);
+  const r=localRoom(mode,'Me');assert.equal(r.state.size,size);
+ }
+ assert.equal(new Set(Object.keys(R.teamSizes).map(m=>roomCode(m,3))).size,4);
+});
 test('bots fill empty seats: solo mixes, squads keep friends together',()=>{
- const solo=R.seats([{id:'a'},{id:'b'}],false);
+ const solo=R.seats([{id:'a'},{id:'b'}],1);
  assert.equal(Object.keys(solo).length,30);assert.equal(new Set(Object.values(solo)).size,30);
- const alone=R.seats([{id:'a'}],true),mates=Object.keys(alone).filter(id=>alone[id]===alone.a);
+ const alone=R.seats([{id:'a'}],4),mates=Object.keys(alone).filter(id=>alone[id]===alone.a);
  assert.equal(mates.length,4);assert.ok(mates.slice(1).every(id=>id.startsWith('b')));
- const people=[{id:'p1',party:'x'},{id:'p2'},{id:'p3',party:'y'},{id:'p4',party:'x'},{id:'p5',party:'y'}],sq=R.seats(people,true);
+ const people=[{id:'p1',party:'x'},{id:'p2'},{id:'p3',party:'y'},{id:'p4',party:'x'},{id:'p5',party:'y'}],sq=R.seats(people,4);
  assert.equal(sq.p1,sq.p4);assert.equal(sq.p3,sq.p5);assert.notEqual(sq.p1,sq.p3);
  const size={};for(const t of Object.values(sq))size[t]=(size[t]||0)+1;assert.ok(Object.values(size).every(n=>n<=4));assert.equal(Object.keys(sq).length,30);
- assert.deepEqual(sq,R.seats([...people].reverse(),true));
+ assert.deepEqual(sq,R.seats([...people].reverse(),4));
 });
-function play(seed,squads){
+function play(seed,size){
  const full=new Set(world.chests.filter(c=>R.chestThere(seed,c)).map(c=>c.i)),loose=new Map();
  for(const f of world.floorLoot){const item=R.floorItem(seed,f.i);if(item)loose.set('f'+f.i,{i:'f'+f.i,x:f.x,y:f.y,z:f.z,item})}
- const path=R.route(seed),rings=R.storm(seed),teams=R.seats([],squads);let t=0,list=[],drums=0,out=0,armed=0;
+ const path=R.route(seed),rings=R.storm(seed),teams=R.seats([],size);let t=0,list=[],drums=0,out=0,armed=0;
  const hooks={everyone:()=>list,zone:()=>R.stormAt(rings,t-path.seconds*.75),unopened:i=>full.has(i),open:i=>{full.delete(i);drums++},
   loose:(x,z,r)=>[...loose.values()].filter(i=>Math.abs(i.x-x)<r&&Math.abs(i.z-z)<r),grab:id=>{const it=loose.get(id);loose.delete(id);return it?.item},blocked:()=>null,smash(){},
   shoot(b,p,amount,hit){if(hit)flock.harm(p.id,amount,b.id)},wall(){},revived:m=>flock.raise(m.id),down(){},out(){out++}};
@@ -92,11 +101,11 @@ function play(seed,squads){
  return {t,drums,out,armed};
 }
 test('a bots only match finds weapons and ends with one team',()=>{
- for(const [seed,squads] of [[11,false],[12,true]]){
-  const r=play(seed,squads);
+ for(const [seed,size] of [[11,1],[13,2],[14,3],[12,4]]){
+  const r=play(seed,size);
   assert.ok(r.t>150&&r.t<560,'lasted '+r.t);assert.ok(r.drums>25,'drums '+r.drums);
   // Bots roll real dice. Over 40 matches solo always reached 1; one unlucky squad can drag squads to about .8.
-  assert.ok(r.armed>(squads?.7:.9),'armed '+r.armed);assert.ok(r.out>=26);
+  assert.ok(r.armed>(size>1?.7:.9),'armed '+r.armed);assert.ok(r.out>=26);
  }
 });
 
@@ -121,11 +130,11 @@ test('real players share a match, friends follow, hosts hand over and started ma
  const join=async(uid,options,mode='squads')=>{_useFirebase({auth:{currentUser:{uid}},db:{},fb,now:Date.now});const r=await dropRoom(mode,uid,{look:async code=>read('novaHoops/rooms/'+code+'/here'),...options});rooms.push(r);return r};
  t.after(()=>{for(const r of rooms)r.close()});
  const a=await join('alpha',{party:'alpha'});
- assert.equal(a.host,true);assert.equal(a.state.squads,true);assert.ok(joinable(a.state,Date.now()));
+ assert.equal(a.host,true);assert.equal(a.state.size,4);assert.ok(joinable(a.state,Date.now()));
  const b=await join('bravo',{party:'alpha',follow:'alpha'}),c=await join('charlie');
  await wait(350);
  assert.equal(b.state.id,a.state.id);assert.equal(c.state.id,a.state.id);assert.equal(a.players().length,3);
- const teams=R.seats(a.players(),true);assert.equal(teams[a.id],teams[b.id]);
+ const teams=R.seats(a.players(),4);assert.equal(teams[a.id],teams[b.id]);
  const got=[];b.on.message=(m,from)=>got.push([m.k||m.t,from]);let moved;b.on.move=(id,p)=>moved=[id,p[0]];
  a.shout({k:'chest',i:4});a.send(b.id,{k:'hurt',amount:9});a.stream(b.id,{b:[[0]]});a.update([12.5]);
  await wait(250);

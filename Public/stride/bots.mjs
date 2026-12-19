@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=2";
-import { guns, supplies, use, hurt, falloff, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=3";
+import { guns, supplies, use, hurt, falloff, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=4";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;

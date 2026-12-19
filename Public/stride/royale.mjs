@@ -15,9 +15,9 @@ import { trinket, iconOf } from "./goods.mjs?v=85";
 import { glider, gliderIds } from "./gliders.mjs?v=85";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=3";
+import * as R from "./rules.mjs?v=4";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
-import { herd } from "./bots.mjs?v=3";
+import { herd } from "./bots.mjs?v=4";
 import { wreck } from "./wreck.mjs?v=1";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
@@ -35,7 +35,7 @@ export function newKit() {
 }
 
 export function battle({ game, scene, runner, builds, practice, wardrobe, kit, gear, doll, equip }) {
-  const room = game.room, squads = room.state.squads, rand = Math.random;
+  const room = game.room, size = room.state.size || 1, squads = size > 1, crew = ["", "", "duo", "trio", "squad"][size], rand = Math.random;
   const world = isle(), ground = atlas(world), picture = mapPicture(world, ground), view = isleView(scene, world, ground), rubble = wreck(scene, world);
   const loader = new GLTFLoader(), sky = new V();
   runner.limit = LIMIT;
@@ -214,7 +214,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const spot_ = place || ranking(), foe = people.get(me.hitBy), stat = (n, text) => { const s = el("span"); el("b", "", String(n), s); el("i", "", text, s); return s; };
     const art = el("div", "art"); art.innerHTML = won ? victoryArt() : placeArt(spot_); art.setAttribute("role", "img"); art.setAttribute("aria-label", won ? "Number 1. Victory Royale" : "You placed number " + spot_);
     const stats = el("div", "stats"); stats.append(stat(me.kills, me.kills === 1 ? "Elimination" : "Eliminations"), stat(clock(max(0, (room.now() - began) / 1000)), "Survived"), stat(won ? "+" + me.kills * 100 : R.CROWD, won ? "XP earned" : "Players"));
-    results.replaceChildren(art, el("small", "", won ? squads ? "Your squad is the last one standing" : "You are the last one standing" : out ? "Your squad is still in it" : foe && foe !== me ? "Eliminated by " + called(foe) : "The storm got you"), stats);
+    results.replaceChildren(art, el("small", "", won ? squads ? "Your " + crew + " is the last one standing" : "You are the last one standing" : out ? "Your " + crew + " is still in it" : foe && foe !== me ? "Eliminated by " + called(foe) : "The storm got you"), stats);
     const row = el("div", "choices", undefined, results);
     if (!won && !over) row.append(button("Watch next", () => next(1)));
     row.append(button("Play again", async () => { try { sessionStorage.setItem("royale-again", game.mode); } catch {} await game.leave(); location.reload(); }), button("Back to lobby", async () => { await game.leave(); location.reload(); }));
@@ -385,7 +385,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   };
   function launch() {
     liftoff = true; began = room.now(); matchId = room.state.id; rings = R.storm(matchId); path = R.route(matchId);
-    const teams = room.state.teams || R.seats(room.players(), squads);
+    const teams = room.state.teams || R.seats(room.players(), size);
     for (const p of people.values()) { p.team = teams[p.id] ?? 900 + (p.i ?? 99); p.health = 100; p.shield = 0; p.down = p.dead = false; }
     for (const id in teams) if (id.startsWith("b")) { const p = person(id, +id.slice(1)); p.team = teams[id]; }
     builds.reset(); full.clear(); tins.clear(); for (const it of [...loose.keys()]) lift(it);
@@ -704,20 +704,20 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   let lastTick = performance.now();
   function advance(dt) {
     frame++; const s = t();
-    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: R.seats(room.players(), squads) }); } else if (flock) flock = null;
+    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: R.seats(room.players(), size) }); } else if (flock) flock = null;
     if (!liftoff && s >= 0 && (room.state.teams || s > 3)) launch();
     guide(dt); weather(dt);
     if (liftoff && !over) {
       const z = zone(), stage = z.stage + (z.closing ? "c" : "w");
       if (stage !== stageWas && s > path.seconds * .75) { stageWas = stage; if (!me.dead && z.stage < R.stages.length) announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
-      if (squads && !saidTeam && s > 5) { saidTeam = true; const list_ = mates().map(called); if (list_.length) announce("Your squad", list_.join("  ·  "), 4); }
+      if (squads && !saidTeam && s > 5) { saidTeam = true; const list_ = mates().map(called); if (list_.length) announce("Your " + crew, list_.join("  ·  "), 4); }
     }
   }
   // Menus and hidden tabs must not freeze the match for everybody else.
   setInterval(() => { const now = performance.now(), gap = (now - lastTick) / 1000; if (gap < .4 || room.local) return; lastTick = now; advance(min(gap, 1.2)); publish(0, 0); }, 250);
 
   vitals(); pockets(); roster(); view.stock(new Set(), new Set());
-  announce("Welcome to Driftmoor", squads ? "Squads of four · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
+  announce("Welcome to Driftmoor", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
   return {
     fps, yaw: atan2(camp.x - me.x, camp.z - me.z), world, view, state: { me, people, loose, full, get flock() { return flock; }, get over() { return over; }, launch, hurtMe, zone, t },
     get dead() { return me.dead; },

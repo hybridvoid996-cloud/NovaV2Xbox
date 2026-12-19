@@ -6,10 +6,10 @@ import { loadout, items } from "./loadout.mjs?v=85";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-85";
-import { locker } from "./locker.mjs?v=85";
+import { locker } from "./locker.mjs?v=87";
 import { island } from "./island.mjs?v=81";
 import { starPractice } from "./stars.mjs?v=85";
-import { pack } from "./pack.mjs?v=1";
+import { pack } from "./pack.mjs?v=2";
 import { builder } from "./build.mjs?v=85";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
@@ -93,8 +93,8 @@ await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimation
 resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
-const dropping=game.mode==="solo"||game.mode==="squads";
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=3':'./arena.mjs?v=85');
+const dropping=["solo","duos","trios","squads"].includes(game.mode);
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=4':'./arena.mjs?v=85');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 const video=prefs;
@@ -129,7 +129,7 @@ const builds = builder(scene, runner, $("#buildbar"), (action = "place") => {
 const equipment = new T.Group();
 doll.actor.add(equipment);
 const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null);
-document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",squads:"Battle Royale · Squads"})[game.mode];
+document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
 const field=dropping?null:arena(scene,game.mode,builds);
 const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field);
 const binds = bindings();

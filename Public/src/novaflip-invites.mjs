@@ -9,7 +9,7 @@ const GAMES=[
  {root:'novaWeed',page:'novaweed',name:'Nova Weed',store:'novaweed-join',action:'novaWeedJoin',icon:'🌿',text:code=>'Join their session '+code+' and build an empire together in Nova City.'}
 ];
 const shown=new Set();let stop=[];
-const ROYALE_MODES={duel:'1v1',pit:'The Pit',grass:'Playground',solo:'Battle Royale Solo',squads:'Battle Royale Squads'};
+const ROYALE_MODES={duel:'1v1',pit:'The Pit',grass:'Playground',solo:'Battle Royale Solo',duos:'Battle Royale Duos',trios:'Battle Royale Trios',squads:'Battle Royale Squads'};
 // Royale invites carry a mode instead of a room code, and the lobby joins by friend id.
 async function royaleInvite(game,from,inv){
  const mode=ROYALE_MODES[inv.drop]?inv.drop:inv.mode;
