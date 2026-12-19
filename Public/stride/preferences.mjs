@@ -1,125 +1,122 @@
 import {reward} from "./wallet.mjs";
-export const padDefaults={mouseX:100,mouseY:100,ads:65,invert:false,pad:"Builder Pro",stick:5,aim:3,dead:15,padBuild:125,padEdit:125,flip:false,instant:true};
-const controlsKey="nova.stride.controls.v1";
-const controlDefaults={lookSpeed:100,gearSpeed:100,editSpeed:100,buildSpeed:100,releaseEdit:true,turbo:true,quickReset:true,steadyCamera:true,allowSlide:false};
-const toggle=[false,true],speed=[25,200,5],stick=[1,10,1];
-const sections=[
-["Display","M2 3h20v14H2z M12 17v4 M7 21h10",[
-["Window mode","window",["Windowed","Fullscreen"],"Use the entire screen or return to your browser window."],
-["Quality preset","quality",["Auto","Low","Medium","High","Epic"],"Auto adjusts grass, resolution and shadows to keep your frame rate stable."],
-["Frame rate limit","limit",[0,30,60,90,120,144,165,240],"Choose a frame cap. A lower cap can help a laptop run cooler."],
-["Brightness","brightness",[80,120,5],"Adjust the brightness of the game world."],
-["Show FPS","fps",toggle,"Show the current frame rate during a match."]]],
-["Game","M4 4h16v16H4z M4 12h16 M12 4v16",[
-["Sprint by default","sprint",toggle,"Sprint while moving. Hold Shift to walk instead."],
-["Slide","allowSlide",toggle,"Crouch while sprinting to slide."],
-["Steady camera","steadyCamera",toggle,"Reduce vertical camera movement on slopes."],
-["Turbo building","turbo",toggle,"Keep placing pieces while holding the build button."],
-["Edit on release","releaseEdit",toggle,"Confirm an edit when you release the selection button."],
-["Quick reset","quickReset",toggle,"Scroll down to reset a targeted edit."]]],
-["Mouse","M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0z M12 2v7",[
-["Horizontal sensitivity","mouseX",speed,"Scale left and right mouse movement."],
-["Vertical sensitivity","mouseY",speed,"Scale up and down mouse movement."],
-["Targeting sensitivity","ads",speed,"Scale mouse speed while aiming down sights."],
-["Look speed","lookSpeed",speed,"Adjust camera speed with the pickaxe equipped."],
-["Weapon speed","gearSpeed",speed,"Adjust camera speed while carrying a weapon."],
-["Building sensitivity","buildSpeed",speed,"Adjust mouse speed when placing structures."],
-["Editing sensitivity","editSpeed",speed,"Adjust mouse speed while selecting tiles."],
-["Invert vertical look","invert",toggle,"Reverse up and down mouse movement."]]],
-["Controller","M6 5h12q3 0 4 12q0 5-6-1H8q-6 6-6 1Q3 5 6 5z M6 10h4 M8 8v4 M16 11h1 M18 9h1",[
-["Control layout","pad",["Builder Pro","Standard","Off"],"B toggles build mode. Builder Pro uses RT wall, LT stairs, RB floor and LB cone. Standard cycles pieces with the bumpers and places with RT."],
-["Build immediately","instant",toggle,"Builder Pro places the piece as you press its button. Turn off to select first and press again to place."],
-["Look sensitivity","stick",stick,"Right stick turning speed."],
-["Aim sensitivity","aim",stick,"Right stick speed while holding LT to aim."],
-["Stick dead zone","dead",[5,35,1],"Increase if the character or camera moves on its own."],
-["Build multiplier","padBuild",speed,"Adjust stick speed while placing pieces."],
-["Edit multiplier","padEdit",speed,"Adjust stick speed in the edit grid."],
-["Invert vertical look","flip",toggle,"Reverse right stick vertical movement."]]]
-];
-import {bindings} from "./bindings.mjs?v=69";
-export function lobbySettings(video,defaults,dialog){
- const box=document.createElement("dialog");
+import {bindings} from "./bindings.mjs?v=81";
+import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=80";
+// Options worth seeing before you go back to the match.
+const pictured=new Set(["brightness","contrast","colorBlind","colorStrength","centerDot","crossColor","crossSize","crossOpacity"]);
+let box;
+export const settingsOpen=()=>!!box?.open;
+export let openSettings=()=>{};
+export function lobbySettings(){
+ box=document.createElement("dialog");
  box.id="royalePrefs";box.setAttribute("aria-label","Nova Royale settings");
  document.body.append(box);
- box.innerHTML='<nav></nav><div class="rpContent"><div class="rpList"></div><aside><small></small><h2></h2><p></p><div></div></aside></div><div class="rpActions"><span role="status"></span><button>Reset tab</button><button>Done</button></div>';
- const [nav,,actions]=box.children,list=box.querySelector(".rpList"),help=box.querySelector("aside"),status=actions.firstChild;
- let page=0,controls={};
- const save=()=>{
-   try{localStorage.setItem("royale.display",JSON.stringify({...video,movementVersion:2}));localStorage.setItem(controlsKey,JSON.stringify(controls));status.textContent="Saved automatically"}
-   catch{status.textContent="Saved for this session only"}
+ box.innerHTML='<div class="rpTop"><strong>Settings</strong><kbd>Q</kbd><nav></nav><kbd>E</kbd></div><div class="rpContent"><div class="rpList"></div><aside><small></small><h2></h2><p></p><figure hidden><div class="scene"></div><div class="cross"><svg viewBox="-26 -26 52 52" aria-hidden="true"><path d="M-13 0h-7M13 0h7M0 -13v-7M0 13v7"/></svg></div></figure><div class="note"></div></aside></div><div class="rpActions"><span role="status"></span><button>Reset tab</button><button>Done</button></div>';
+ const [head,,actions]=box.children,nav=head.querySelector("nav"),list=box.querySelector(".rpList"),help=box.querySelector("aside"),status=actions.firstChild;
+ const [crumb,heading,text,figure,note]=help.children;
+ let page=0,painters=[];
+ const dpr=()=>devicePixelRatio;
+ const paint=()=>{
+  for(const fn of painters)fn();
+  styleCrosshair(figure.lastChild);
+  figure.firstChild.style.filter=pictureFilter()
  };
- const source=k=>Object.hasOwn(controlDefaults,k)?controls:video;
+ const read=(key,values)=>key==="window"?(document.fullscreenElement?values[1]:values[0]):graphicsKeys.includes(key)?graphics(prefs,runtime.tier,dpr())[key]:prefs[key];
  function render(){
-  const [title,,rows]=sections[page];
+  const {title,rows,note:extra=""}=sections[page];
   [...nav.children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
-  list.innerHTML="<h1>"+title+"</h1>";
-  help.firstChild.textContent="Nova Royale   /   "+title;
-  help.lastChild.textContent=page===3?"A Jump   ·   X Reload   ·   Y Pickaxe\nLS Sprint   ·   RS Crouch   ·   D-pad up Edit\nRT Select   ·   RB Reset   ·   D-pad up Confirm\nLB / RB Cycle weapons   ·   Menu Settings":"";
-  rows.forEach(([label,key,values,desc],i)=>{
-   const row=document.createElement("div"),slider=values.length===3&&typeof values[0]==="number";
-   row.className="rpRow";
-   row.innerHTML="<b>"+label+"</b>";
-   const explain=()=>{help.children[1].textContent=label;help.children[2].textContent=desc};
-   row.onpointerenter=row.onfocusin=explain;if(!i)explain();
-   const read=()=>key==="window"?(document.fullscreenElement?values[1]:values[0]):source(key)[key];
-   const arg=document.createElement(slider?"input":"button");
-   arg.setAttribute("aria-label",label);
-   const output=document.createElement("output");
-   const update=()=>{
-    const v=read();
-    if(slider){arg.value=v;output.textContent=v+(values===stick?"":"%")}
-    else arg.textContent=typeof v==="boolean"?v?"On":"Off":v||"Unlimited";
+  nav.children[page].scrollIntoView({block:"nearest",inline:"center"});
+  list.replaceChildren();painters=[];
+  crumb.textContent=title;note.textContent=extra;
+  let first;
+  for(const entry of rows){
+   if(typeof entry==="string"){const h=document.createElement("h3");h.textContent=entry;list.append(h);continue}
+   const [label,key,values,,desc,names]=entry;
+   const row=document.createElement("div"),name=document.createElement("b");
+   row.className="rpRow";row.dataset.key=key;name.textContent=label;row.append(name);
+   const explain=()=>{
+    list.querySelector(".now")?.classList.remove("now");row.classList.add("now");
+    heading.textContent=label;text.textContent=desc;figure.hidden=!pictured.has(key)
    };
+   row.onpointerenter=row.onfocusin=explain;
    async function change(v){
     if(key==="window"){
      try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
      catch{status.textContent="Fullscreen unavailable in this browser"}
-    }else{source(key)[key]=v;save()}
-    update();
+    }else status.textContent=put(key,v,dpr())?"Saved automatically":"Saved for this session only";
+    paint()
    }
-   if(slider){
-    arg.type="range";[arg.min,arg.max,arg.step]=values;
-    arg.oninput=()=>change(+arg.value);row.append(arg,output);
+   if(isSlider(values)){
+    const bar=document.createElement("input"),box=document.createElement("input");
+    bar.type="range";box.type="number";
+    for(const input of [bar,box]){[input.min,input.max,input.step]=values;input.setAttribute("aria-label",label+(input===box?", type a value":""))}
+    bar.oninput=()=>change(+bar.value);
+    box.onchange=()=>{
+     const [low,high,step]=values,v=Number(box.value);
+     change(box.value!==""&&Number.isFinite(v)?Math.min(high,Math.max(low,Math.round(v/step)*step)):prefs[key]);
+    };
+    box.onkeydown=e=>{if(e.key==="Enter")box.blur()};
+    painters.push(()=>{
+     const v=read(key,values);bar.value=v;box.value=v;
+     bar.style.setProperty("--fill",(v-values[0])/(values[1]-values[0])*100+"%")
+    });
+    row.append(bar,box)
    }else{
-    const cycle=d=>change(values[(values.indexOf(read())+d+values.length)%values.length]);
-    for(const d of [-1,0,1]){
-     const b=d?document.createElement("button"):arg;
-     if(d){b.textContent=d<0?"‹":"›";b.setAttribute("aria-label",(d<0?"Previous ":"Next ")+label)}
-     b.onclick=()=>cycle(d||1);row.append(b)
+    const arg=document.createElement("button");arg.setAttribute("aria-label",label);
+    const show=v=>typeof v==="boolean"&&!names?v?"On":"Off":names?names[values.indexOf(v)]:v;
+    painters.push(()=>{const v=read(key,values);arg.textContent=show(v);if(values===toggle)arg.setAttribute("aria-pressed",String(v))});
+    if(values===toggle){
+     row.classList.add("switch");arg.onclick=()=>change(!read(key,values));row.append(arg)
+    }else{
+     const cycle=d=>change(values[(values.indexOf(read(key,values))+d+values.length)%values.length]);
+     for(const d of [-1,0,1]){
+      const b=d?document.createElement("button"):arg;
+      if(d){b.textContent=d<0?"‹":"›";b.setAttribute("aria-label",(d<0?"Previous ":"Next ")+label)}
+      b.onclick=()=>cycle(d||1);row.append(b)
+     }
     }
    }
-   update();list.append(row);
-  });
-  list.scrollTop=0;
+   list.append(row);first??=explain
+  }
+  paint();first();list.scrollTop=0
  }
- sections.forEach(([title,path],i)=>{
+ sections.forEach(({title,icon},i)=>{
   const b=document.createElement("button");
-  b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+title;
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icon+'"/></svg><span>'+title+'</span>';
+  b.title=title;b.setAttribute("aria-label",title);
   b.onclick=()=>{page=i;render()};nav.append(b)
  });
  actions.children[1].onclick=()=>{
-  for(const [,k] of sections[page][2])if(k!=="window")source(k)[k]=controlDefaults[k]??defaults[k];
-  save();render()
+  for(const [,key] of sections[page].rows.filter(Array.isArray))if(key!=="window")prefs[key]=defaults[key];
+  status.textContent=save()?"This tab is back to its defaults":"Saved for this session only";render()
  };
  const keys=document.createElement("button");
- keys.textContent="Keyboard binds";
+ keys.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 6h20v12H2z M6 10h1 M10 10h1 M14 10h1 M18 10h1 M7 14h10"/></svg><span>Key binds</span>';
+ keys.title="Key binds";keys.setAttribute("aria-label","Key binds");
  nav.append(keys);
  keys.onclick=()=>{
-   bindings();
-   const options=document.getElementById("options"),panel=document.getElementById("bindingPanel");
-   const oldResume=document.getElementById("resume").onclick;
-   options.classList.add("onlyBinds");panel.open=true;
-   document.getElementById("resume").onclick=()=>options.close();
-   options.addEventListener("close",()=>{options.classList.remove("onlyBinds");document.getElementById("resume").onclick=oldResume},{once:true});
-   options.showModal();
+  bindings();
+  const options=document.getElementById("options"),panel=document.getElementById("bindingPanel"),title=document.getElementById("settingsTitle"),resume=document.getElementById("resume");
+  const before=[title.textContent,resume.textContent,resume.onclick];
+  title.textContent="Keyboard binds";resume.textContent="Done";resume.onclick=()=>options.close();
+  options.classList.add("onlyBinds");panel.open=true;
+  options.addEventListener("close",()=>{
+   options.classList.remove("onlyBinds");panel.open=false;
+   [title.textContent,resume.textContent,resume.onclick]=before
+  },{once:true});
+  options.showModal()
  };
  actions.lastChild.onclick=()=>box.close();
- document.addEventListener("fullscreenchange",()=>{if(box.open&&page===0)render()});
- document.getElementById("display").onclick=()=>{
-  controls={...controlDefaults};
-  try{Object.assign(controls,JSON.parse(localStorage.getItem(controlsKey)))}catch{}
-  page=0;status.textContent="Changes apply in your next match";render();box.showModal()
+ box.addEventListener("keydown",e=>{
+  if(e.repeat||e.target.type==="number"||!["KeyQ","KeyE"].includes(e.code))return;
+  e.preventDefault();
+  page=(page+(e.code==="KeyE"?1:-1)+sections.length)%sections.length;render();nav.children[page].focus()
+ });
+ document.addEventListener("fullscreenchange",()=>{if(box.open)paint()});
+ openSettings=onClose=>{
+  page=0;status.textContent="Changes save automatically";box.showModal();render();
+  if(onClose)box.addEventListener("close",onClose,{once:true})
  };
+ document.getElementById("display").onclick=()=>openSettings();
  const funds=document.getElementById("earnBucks");
  funds.onclick=()=>{
   const info=document.createElement("dialog");info.id="earnInfo";

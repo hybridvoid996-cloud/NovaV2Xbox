@@ -1,4 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
+import { prefs } from "./settings.mjs?v=80";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -131,8 +132,27 @@ export function starPractice(scene, currentDoll, shimmer) {
   const path = new T.Line3(),
     nearest = new V(),
     shaft = new V();
+  // One volume control per kind of sound, all feeding the main volume.
+  const buses={};
+  let away=false;
+  function bus(name){
+    if(!audio)return null;
+    if(!buses.main){buses.main=audio.createGain();buses.main.connect(audio.destination)}
+    if(!buses[name]){buses[name]=audio.createGain();buses[name].connect(buses.main)}
+    mix();
+    return buses[name];
+  }
+  function mix(){
+    if(!buses.main)return;
+    buses.main.gain.value=away&&!prefs.background?0:prefs.volume/100;
+    for(const [name,key] of Object.entries({guns:"volGuns",build:"volBuild",tools:"volTools",others:"volOthers"}))
+      if(buses[name])buses[name].gain.value=prefs[key]/100;
+  }
+  addEventListener("royaleSettings",mix);
+  addEventListener("blur",()=>{away=true;mix()});
+  addEventListener("focus",()=>{away=false;mix()});
   let noise;
-  function swish(length, high, low, level) {
+  function swish(length, high, low, level, out=bus("tools")) {
     if (!audio) return;
     if (!noise) {
       noise = audio.createBuffer(
@@ -155,11 +175,11 @@ export function starPractice(scene, currentDoll, shimmer) {
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(level, now + length * 0.25);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-    source.connect(filter).connect(gain).connect(audio.destination);
+    source.connect(filter).connect(gain).connect(out);
     source.start(now);
     source.stop(now + length);
   }
-  function sound(frequency, end, length, volume) {
+  function sound(frequency, end, length, volume, out=bus("tools")) {
     if (!audio) return;
     const oscillator = audio.createOscillator(),
       gain = audio.createGain(),
@@ -169,7 +189,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(volume, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-    oscillator.connect(gain).connect(audio.destination);
+    oscillator.connect(gain).connect(out);
     oscillator.start(now);
     oscillator.stop(now + length);
   }
@@ -207,6 +227,11 @@ export function starPractice(scene, currentDoll, shimmer) {
         swish(0.09, 6800, 510, 0.4);
         sound(150, 43, 0.15, 0.13);
         sound(1240, 420, 0.077, 0.04);
+        // A clean hit on the weak spot rings.
+        if (builds.critical) {
+          sound(1180, 1760, 0.22, 0.09);
+          sound(2360, 2640, 0.3, 0.035);
+        }
       }
     }
     previous = t;
@@ -297,11 +322,11 @@ export function starPractice(scene, currentDoll, shimmer) {
         }
         result = { damage, left: nearestStar.hp, point: end };
       }
-      sound(570, 105, 0.095, 0.04);
+      if(audio)sound(570, 105, 0.095, 0.04, bus("guns"));
       if (result) {
         elapsed = 0;
         burst.position.copy(result.point);
-        sound(result.left ? 740 : 1020, 1680, 0.16, 0.04);
+        if(audio)sound(result.left ? 740 : 1020, 1680, 0.16, 0.04, bus("guns"));
       }
       return result;
     },
@@ -320,14 +345,31 @@ export function starPractice(scene, currentDoll, shimmer) {
         sound(1360, 2150, 0.18, 0.016);
         sound(2970, 3950, 0.11, 0.012);
       } else if (action === "edit") {
-        swish(0.17, 4800, 1300, 0.17);
-        sound(760, 280, 0.074, 0.038);
-        sound(1850, 2450, 0.09, 0.016);
+        const out=bus("build");
+        swish(0.17, 4800, 1300, 0.17, out);
+        sound(760, 280, 0.074, 0.038, out);
+        sound(1850, 2450, 0.09, 0.016, out);
       } else {
-        swish(0.12, 3500, 710, 0.2);
-        sound(202, 62, 0.12, 0.07);
-        sound(980, 310, 0.045, 0.016);
+        const out=bus("build");
+        swish(0.12, 3500, 710, 0.2, out);
+        sound(202, 62, 0.12, 0.07, out);
+        sound(980, 310, 0.045, 0.016, out);
       }
+    },
+    // Another player's shot, placed where it happened.
+    hear(point, camera, wide) {
+      this.onHear?.(point);
+      if (!audio || !prefs.volOthers || !prefs.volume) return;
+      const place = point.clone().applyMatrix4(camera.matrixWorldInverse);
+      const panner = new PannerNode(audio, {
+        panningModel: prefs.headphones ? "HRTF" : "equalpower",
+        distanceModel: "inverse", refDistance: 7, rolloffFactor: 1.1,
+        positionX: place.x, positionY: place.y, positionZ: place.z,
+      });
+      panner.connect(bus("others"));
+      sound(wide ? 300 : 570, wide ? 60 : 105, wide ? 0.2 : 0.095, 0.16, panner);
+      swish(wide ? 0.22 : 0.1, 2600, 300, wide ? 0.34 : 0.2, panner);
+      setTimeout(() => panner.disconnect(), 900);
     },
     enableSound() {
       if (window.AudioContext) {

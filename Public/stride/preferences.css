@@ -39,10 +39,11 @@ body.padLook.editing #sight{display:block;visibility:visible}
 }
 .padLook #buildbar [data-bind^=Digit],.padLook :is(#focus,#editTools) kbd{font-size:0}
 .padLook #buildbar [data-bind^=Digit]::before,.padLook :is(#focus,#editTools) kbd::before{font:bold 12px Arial;content:"RT"}
-.padLook.proBinds [data-type="1"] span::before{content:"RB"!important}
-.padLook.proBinds [data-type="2"] span::before{content:"LT"!important}
-.padLook.proBinds [data-type="3"] span::before{content:"LB"!important}
+.padLook.proBinds [data-type="1"] kbd::before{content:"RB"!important}
+.padLook.proBinds [data-type="2"] kbd::before{content:"LT"!important}
+.padLook.proBinds [data-type="3"] kbd::before{content:"LB"!important}
 body.padLook :is(#focus,#editTools) kbd::before{content:"D↑"}
 body.padLook #resetEdit kbd::before{content:"RB"}
 body.padLook.editing #editTools :is(kbd,.resetKeys kbd){font-size:0}
 body.padLook #editTools .resetKeys svg,.padLook #buildbar output,.padLook #buildbar div{display:none}
+.padLook #quickbar :is(.weapons,#bag,#build) kbd{display:none}

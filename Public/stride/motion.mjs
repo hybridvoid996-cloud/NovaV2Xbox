@@ -161,17 +161,17 @@ export class Runner {
       n = hypot(x, z),
       active = n > 0.05;
     const slideStart =
-      input.allowSlide && low && !this.lastSlide && this.grounded && this.speed > 4.8;
+      input.allowSlide && low && !this.lastSlide && this.grounded && this.speed > 3.9;
     this.lastSlide = low;
     if (slideStart) {
-      this.slide = 0.94;
+      this.slide = 1.05;
       this.vel.multiplyScalar(1.14);
     }
     if (!input.allowSlide || !low || input.jump) this.slide = 0;
     this.slide = max(0, this.slide - dt);
     const sprint = fast && z > 0.2 && !low && !slow && !builds?.active && !builds?.editing;
     // Four world units per floor. Stay at a controllable pace during edits.
-    const top = low ? 2.05 : slow ? 2.2 : sprint ? 5.15 : z < 0 ? 3.15 : 3.65;
+    const top = low ? 2.4 : slow ? 2.2 : sprint ? 5.95 : z < 0 ? 3.6 : 4.3;
     const right = x / max(n, 1),
       fwd = z / max(n, 1);
     const ax = cos(yaw) * right + sin(yaw) * fwd,
@@ -186,7 +186,7 @@ export class Runner {
       // Brake faster on reversals without accelerating diagonal inputs.
       const reverse = this.vel.x * ax + this.vel.z * az < 0;
       const acceleration = this.grounded
-        ? (!active ? 92 : reverse ? 105 : 53)
+        ? (!active ? 92 : reverse ? 118 : 62)
         : (!active ? 3 : reverse ? 52 : 26);
       const change = min(
         1,
@@ -232,7 +232,8 @@ export class Runner {
       this.coyote = 0;
       // Follow the last push-off through the jump, even when swapping tools.
       this.leadFoot = this.phase < 0.5 ? -1 : 1;
-      this.vy = 7.25;
+      // A full sprint carries a little extra height into the jump.
+      this.vy = this.speed > 5.2 ? 7.7 : 7.25;
       this.grounded = false;
       this.jumpTime = 0;
       this.land = 0;
@@ -317,12 +318,12 @@ export class Runner {
     this.lift = ease(this.lift, this.slide ? 1 : 0, 19, dt);
     this.air = ease(this.air, this.grounded ? 0 : 1, 20, dt);
     this.stride = ease(this.stride, clamp(this.gaitSpeed / 1.65), 20, dt);
-    this.run = ease(this.run, clamp((this.gaitSpeed - 2.2) / 2.95)*(1-this.duck), 13, dt);
+    this.run = ease(this.run, clamp((this.gaitSpeed - 2.2) / 3.75)*(1-this.duck), 13, dt);
     // Walk through the planted leg, bound into a jog, and quicken the
     // shorter crouch steps without restarting the current foot cycle.
-    const pace = T.MathUtils.smoothstep(this.gaitSpeed,2.2,3.65);
+    const pace = T.MathUtils.smoothstep(this.gaitSpeed,2.2,4.3);
     const upright = 1.15 + .42*pace - pace*(.115*this.strafe+.135*this.backpedal)
-      + .245 * max(0,this.gaitSpeed-3.65);
+      + .2 * max(0,this.gaitSpeed-4.3);
     this.frequency = T.MathUtils.lerp(upright,1.08-.105*this.strafe+.03*this.backpedal,this.duck);
     this.phase =
       (this.phase +
@@ -1134,7 +1135,7 @@ export function rig(model, wand) {
       center.y += pump*(carryY-.042*drive*shoulders);
       center.z += pump*carryZ;
       const baseAngle =
-        0.48 -
+        0.5 -
         0.074 * travel +
         0.085 * abs(r.lean) +
         0.093 * sway +
@@ -1143,7 +1144,7 @@ export function rig(model, wand) {
         0.07 * air -
         .066 * duck +
         0.014 * sin(r.t * 2.9);
-      const angle = T.MathUtils.lerp(baseAngle,carryPitch,pump);
+      const angle = T.MathUtils.lerp(baseAngle,carryPitch+.04,pump);
       const axis = new V(
         -cos(angle),
         sin(angle),

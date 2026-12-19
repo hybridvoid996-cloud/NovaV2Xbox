@@ -1,6 +1,6 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
-import { prepareSkin, prepareTool, skins, tools } from "./outfits.mjs?v=53";
+import { prepareSkin, prepareTool, restPose, skins, tools } from "./outfits.mjs?v=82";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {
   catalog.set(id, { type, id, name, file, price, parts });
@@ -96,7 +96,13 @@ function extract(model, parts) {
 }
 // Static exports use the starter's joint hierarchy. Weight vertices against the
 // two closest limb segments in the rest pose, keeping each side independent.
-async function fitBody(loader, group) {
+// Shoulder, elbow, wrist and knuckles of bodies whose arms hang lower than the
+// starter's, as [x, y] on the left side once the body is 1.68 tall.
+const hangingArms = {
+  drift: [[0.155, 1.307], [0.247, 1.092], [0.361, 0.873], [0.375, 0.79]],
+  ikonik: [[0.187, 1.307], [0.27, 1.115], [0.329, 0.918], [0.338, 0.83]],
+};
+async function fitBody(loader, group, id) {
   const template = prepareSkin(
     await source(loader, "./ramirez.glb"),
     "ramirez",
@@ -109,10 +115,32 @@ async function fitBody(loader, group) {
   template.traverse((o) => {
     if (o.isMesh) o.visible = false;
   });
-  const sk = new T.Skeleton(bones),
-    segments = [];
   const pos = (b) => b.getWorldPosition(new T.Vector3());
   const joint = (k) => bones.find((b) => b.name.replace(/_0\d+$/, "") === k);
+  if (hangingArms[id])
+    for (const side of ["l", "r"]) {
+      const arm = ["upperarm", "lowerarm", "hand", "middle_01"].map((k) =>
+        joint(k + "_" + side),
+      );
+      const goal = hangingArms[id].map(
+        ([x, y], i) => new T.Vector3(side === "l" ? x : -x, y, pos(arm[i]).z),
+      );
+      for (let i = 0; i < 3; i++) {
+        const bone = arm[i],
+          turn = new T.Quaternion().setFromUnitVectors(
+            pos(arm[i + 1]).sub(pos(bone)).normalize(),
+            goal[i + 1].clone().sub(goal[i]).normalize(),
+          ),
+          world = turn.multiply(bone.getWorldQuaternion(new T.Quaternion()));
+        bone.position.copy(bone.parent.worldToLocal(goal[i].clone()));
+        bone.quaternion
+          .copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert())
+          .multiply(world);
+        bone.updateMatrixWorld(true);
+      }
+    }
+  const sk = new T.Skeleton(bones),
+    segments = [];
   function chain(...keys) {
     for (let i = 1; i < keys.length; i++) {
       const a = joint(keys[i - 1]),
@@ -137,7 +165,11 @@ async function fitBody(loader, group) {
     h = box.max.y - box.min.y;
   const v = new T.Vector3(),
     tmp = new T.Vector3();
+  const limb = segments.map(([i]) => /arm_|hand_|thigh_|calf_|foot_/.test(bones[i].name)),
+    reachable = segments.map(([i]) => /arm_|hand_/.test(bones[i].name));
   for (const mesh of group.children) {
+    // Long hair follows the head and back, never an arm or a leg.
+    const hair = /FaceAcc|Hair/.test(mesh.material.name);
     const geo = mesh.geometry
       .translate(0, -box.min.y, 0)
       .scale(1.68 / h, 1.68 / h, 1.68 / h);
@@ -150,7 +182,11 @@ async function fitBody(loader, group) {
         second = Infinity,
         a = 0,
         b = 0;
-      for (const [id, line] of segments) {
+      // Straps and fingers beside the hips belong to whichever they hang from.
+      const noArm = v.y < 0.83 && Math.abs(v.x) < 0.22 + (0.83 - v.y) * 0.28,
+        armOnly = !noArm && v.y > 0.45 && Math.abs(v.x) > 0.26;
+      for (const [k, [id, line]] of segments.entries()) {
+        if (hair ? limb[k] : reachable[k] ? noArm : armOnly) continue;
         const d = line.closestPointToPoint(v, true, tmp).distanceToSquared(v);
         if (d < first) {
           second = first;
@@ -179,6 +215,33 @@ async function fitBody(loader, group) {
   }
   return prepareSkin(root, "custom");
 }
+// Where both hands close, every tool needs its handle on the same upright line.
+// Each entry moves, tilts or shrinks a model whose handle starts elsewhere.
+const holds = {
+  ninja: { at: [0, 0, 0.134], tilt: -0.329 },
+  "jax-axe": { at: [0.082, 0, 0.023] },
+  "mira-axe": { at: [0, 0, -0.014] },
+  "raven-axe": { at: [-0.04, 0.06, 0.137], size: 0.62 },
+  "rumi-axe": { at: [0, 0.18, 0] },
+};
+function hold(id, model) {
+  const grip = new T.Group(),
+    { at = [0, 0, 0], tilt = 0, size = 1 } = holds[id] ?? {};
+  grip.add(model);
+  grip.position.fromArray(at);
+  grip.rotation.x = tilt;
+  grip.scale.setScalar(size);
+  if (id !== "raven-axe") return grip;
+  // The claw is a glove with nothing to grab, so mount it on a short shaft.
+  const tool = new T.Group(),
+    shaft = new T.Mesh(
+      new T.CylinderGeometry(0.02, 0.023, 0.56, 12),
+      new T.MeshStandardMaterial({ color: 0x3b3157, roughness: 0.7 }),
+    );
+  shaft.position.set(0.013, -0.4, 0.07);
+  shaft.castShadow = true;
+  return tool.add(grip, shaft);
+}
 export async function cosmetic(loader, id) {
   const { file, type, parts } = catalog.get(id);
   if (id === "none") return null;
@@ -191,8 +254,7 @@ export async function cosmetic(loader, id) {
   // Jax is already upright. Resetting the bind pose collapses the right shoulder.
   if (id === "jax") return prepareSkin(model, id);
   if (type === "skin" && ![6, 8, 14, 16, 17, 18].includes(file)) {
-    model.updateMatrixWorld(true);
-    model.getObjectByProperty("isSkinnedMesh", true).skeleton.pose();
+    restPose(model);
     if (file !== 11) model.rotation.x = Math.PI / 2;
     else
       model.traverse((o) => {
@@ -204,7 +266,7 @@ export async function cosmetic(loader, id) {
     return prepareSkin(model, id);
   }
   const group = extract(model, parts);
-  if (type === "skin") return fitBody(loader, group);
+  if (type === "skin") return fitBody(loader, group, id);
   if (type === "tool" && [2, 15, 18].includes(file))
     group.rotation.y = Math.PI / 2;
   if (id === "bass") group.rotation.z = 0.9;
@@ -218,8 +280,15 @@ export async function cosmetic(loader, id) {
   group.scale.setScalar(scale);
   group.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
   if (type === "tool") group.position.add(new T.Vector3(0.013, -0.12, 0.07));
-  group.children.forEach((o) => (o.castShadow = true));
-  return group;
+  for (const o of group.children) {
+    o.castShadow = true;
+    // Bare metal renders black here without a reflection map.
+    if (o.material.metalness > 0.45) {
+      o.material.metalness = 0.3;
+      o.material.roughness = Math.min(o.material.roughness, 0.55);
+    }
+  }
+  return type === "tool" ? hold(id, group) : group;
 }
 export function wear(doll, pack) {
   doll.actor.getObjectByName("novaPack")?.removeFromParent();

@@ -1,27 +1,39 @@
+import {prefs} from "./settings.mjs?v=80";
+// Stick travel past the dead zone, from 0 to 1, with the chosen response curve.
+export function travel(x,y,zone,curve="Linear"){
+  const r=Math.hypot(x,y),d=zone/100;
+  if(r<=d)return [0,0];
+  let out=(Math.min(1,r)-d)/(1-d);
+  if(curve==="Exponential")out=out**2.2;
+  return [x/r*out,y/r*out]
+}
+export function rumble(ms,strength){
+  if(!prefs.vibrate||!document.body.classList.contains("padLook"))return;
+  const pad=navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
+  pad?.vibrationActuator?.playEffect?.("dual-rumble",{duration:ms,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*1.4)})?.catch(()=>{})
+}
 export function controller(){
- let prev=[],piece=0,trigger=-1,aiming=false,editing=false,shooting=false;
+ let prev=[],piece=0,trigger=-1,aimed=false,editing=false,shooting=false;
  return function poll(pad,v,dt,ctx){
   const state={x:0,z:0,fast:false,low:false,turn:0,tilt:0,center:false};
-  const buttons=pad?.buttons.map(b=>b.pressed)??[];
+  const buttons=pad?.buttons.map((b,i)=>i===6||i===7?b.value>v.trigger/100:b.pressed)??[];
   const hit=i=>buttons[i]&&!prev[i];
-  if(aiming&&!buttons[6]){ctx.aim(false);aiming=false}
+  if(aimed&&!buttons[6]){ctx.aim(false);aimed=false}
   if(shooting&&!buttons[7]){ctx.fire(false);shooting=false}
   if(trigger>=0&&!buttons[trigger]){ctx.hold(false);trigger=-1}
   if(editing&&!buttons[7]){ctx.paint(false,!!pad);editing=false}
   if(!pad){prev=[];return state}
-  const stick=(i)=>{
-    const x=pad.axes[i]||0,y=pad.axes[i+1]||0,r=Math.hypot(x,y),d=v.dead/100;
-    const scale=r>d?(Math.min(1,r)-d)/((1-d)*r):0;
-    return [x*scale,y*scale]
-  };
-  const [x,y]=stick(0),[rx,ry]=stick(2);
+  const [x,y]=travel(pad.axes[0]||0,pad.axes[1]||0,v.deadL),[rx,ry]=travel(pad.axes[2]||0,pad.axes[3]||0,v.deadR,v.curve);
   state.x=-x;state.z=-y;state.fast=buttons[10];state.low=buttons[11];
   state.center=!!(rx||ry||buttons.some(Boolean)||x||y);
-  const speed=dt*.65*(ctx.editing?v.stick*v.padEdit/100:ctx.building?v.stick*v.padBuild/100:buttons[6]?v.aim:v.stick);
-  state.turn=-rx*speed;state.tilt=ry*speed*.72*(v.flip?-1:1);
+  const aiming=buttons[6]&&!ctx.building&&!ctx.editing;
+  const scale=dt*.65*(ctx.editing?v.padEdit/100:ctx.building?v.padBuild/100:1);
+  const boost=!aiming&&Math.abs(rx)>.94?1+v.boost/100:1;
+  state.turn=-rx*scale*boost*(aiming?v.aim:v.stick);
+  state.tilt=ry*scale*.72*(aiming?v.aimY:v.stickY)*(v.flip?-1:1);
   if(hit(9))ctx.menu();
   else if(hit(12))ctx.edit();
-  else if(hit(1))ctx.mode(ctx.building?null:piece);
+  else if(hit(1))ctx.mode(ctx.building?null:(piece=v.resetBuild?0:piece));
   else if(hit(3))ctx.swap();
   else if(ctx.editing){
     if(hit(5))ctx.reset();
@@ -43,7 +55,7 @@ export function controller(){
   }else{
     if(hit(4)||hit(5))ctx.cycle(hit(5)?1:-1);
     if(hit(2))ctx.reload();
-    if(hit(6)){ctx.aim(true);aiming=true}
+    if(hit(6)){ctx.aim(true);aimed=true}
     if(hit(7)){ctx.fire(true);shooting=true}
   }
   if(hit(0))ctx.jump();

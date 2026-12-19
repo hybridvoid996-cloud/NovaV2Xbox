@@ -90,7 +90,7 @@ test("holding ramp while running builds one continuous staircase", (t) => {
     player.step(1 / 120, { yaw: 0, x: 0, z: 1 }, builds);
   }
   assert.ok(player.pos.y > 9);
-  assert.equal(builds.count, 5);
+  assert.equal(builds.count, 6);
 });
 
 test("a 256-level stack keeps its base, accepts undo and collapses when cut", t=>{
@@ -275,7 +275,7 @@ test("wood and brick previews become solid without replacing the build or losing
           new T.Vector3(0, 1, 2),
           32,
         );
-        assert.equal(hit.left, 268);
+        assert.equal(hit.left, timber ? 58 : 67);
       }
       player.t += 1.25;
       if(timber){
@@ -292,10 +292,70 @@ test("wood and brick previews become solid without replacing the build or losing
           new T.Vector3(0, 1, 2),
           32,
         );
-        assert.equal(hit.left, 236);
+        assert.equal(hit.left, timber ? 68 : 58);
       }
     }
   }
+});
+
+test("a new piece hardens over time and keeps the damage it took", t => {
+  const { player, builds } = setup(t);
+  const shot = amount => builds.pulse(new T.Vector3(0, 1, -6), new T.Vector3(0, 1, 2), amount);
+  for (const [timber, start, full, seconds] of [[true, 90, 150, 4], [false, 99, 300, 11]]) {
+    builds.reset();
+    builds.timber = timber;
+    builds.select(0);
+    builds.place(0, .13, .45);
+    assert.equal(shot(10).left, start - 10);
+    player.t += seconds / 2;
+    builds.update(0, null, .13, .45);
+    assert.ok(Math.abs(shot(0).left - (start + full) / 2 + 10) <= 1);
+    player.t += seconds;
+    builds.update(0, null, .13, .45);
+    assert.equal(shot(0).left, full - 10);
+  }
+});
+
+test("a friend's new wall hardens here too, but an old damaged one does not", t => {
+  const { player, builds } = setup(t);
+  const wall = { type: 0, dir: 0, lane: 0, x: 0, y: 0, z: -4, mask: [], wood: true };
+  const left = () => builds.pulse(new T.Vector3(0, 1, -6), new T.Vector3(0, 1, 2), 0).left;
+  for (const [hp, expected] of [[90, 150], [40, 40]]) {
+    builds.receive({ ...wall, hp });
+    player.t += 5;
+    builds.update(0, null, .13, .45);
+    assert.equal(left(), expected);
+    builds.receive({ ...wall, hp, removed: true });
+  }
+});
+
+test("the pickaxe deals 50, or 100 when aimed at the weak spot", t => {
+  const { scene, player, builds } = setup(t);
+  builds.receive({ type: 0, dir: 0, lane: 0, x: 0, y: 0, z: -4, hp: 300, mask: [], wood: false });
+  player.pos.set(0, 0, -5.2);
+  const camera = new T.PerspectiveCamera(53, 1.6, .04, 250);
+  const look = point => {
+    camera.position.set(0, 1.4, -7.5);
+    camera.lookAt(point);
+    camera.updateMatrixWorld(true);
+    builds.update(0, camera, .1, .3);
+  };
+  const path = new T.Line3(new T.Vector3(0, 1.2, -5), new T.Vector3(0, 1.2, -3.6));
+  const left = () => builds.pulse(new T.Vector3(0, 1, -6), new T.Vector3(0, 1, 2), 0).left;
+  look(new T.Vector3(0, 1.2, -4));
+  assert.ok(builds.strike(path, .3));
+  assert.equal(builds.critical, false);
+  assert.equal(left(), 250);
+  look(new T.Vector3(0, 1.2, -4));
+  const spot = scene.children.find(o => o.children[0]?.geometry.type === "RingGeometry");
+  assert.ok(spot, "weak spot is shown");
+  look(spot.position.clone());
+  builds.strike(path, .3);
+  assert.equal(builds.critical, true);
+  assert.equal(left(), 150);
+  player.t += 3;
+  look(new T.Vector3(0, 1.2, -4));
+  assert.ok(!spot.parent, "it goes away when ignored");
 });
 
 test("arcade damage stops at the first build, respects range and removes depleted pieces", (t) => {
@@ -309,12 +369,12 @@ test("arcade damage stops at the first build, respects range and removes deplete
     end = new T.Vector3(0, 1, 9);
   assert.equal(builds.pulse(start, new T.Vector3(0, 1, -5), 32), undefined);
   const hit = builds.pulse(start, end, 32);
-  assert.equal(hit.left, 268);
+  assert.equal(hit.left, 58);
   assert.ok(hit.point.z < 0);
-  assert.equal(builds.pulse(start, end, 300).damage, 268);
+  assert.equal(builds.pulse(start, end, 300).damage, 58);
   assert.equal(builds.count, 1);
   const second = builds.pulse(start, end, 50);
-  assert.equal(second.left, 250);
+  assert.equal(second.left, 40);
   assert.ok(second.point.z > 0);
   builds.undo();
   assert.equal(builds.count, 0);
@@ -705,7 +765,7 @@ test("a running double edit targets the cone through the new opening and clears 
   t.after(()=>{delete globalThis.innerWidth;delete globalThis.innerHeight});
   builds.select(2);
   builds.place(0,.13,.32);
-  run(player,builds,134);
+  run(player,builds,114);
   for(const type of [1,3]){
     builds.select(type);
     builds.place(0,-.58,.32);
@@ -726,7 +786,7 @@ test("a running double edit targets the cone through the new opening and clears 
     }
     assert.equal(builds.selectedCount,2);
     builds.finishEdit(true);
-    run(player,builds,25);
+    run(player,builds,21);
   }
   run(player,builds,30);
   assert.ok(player.pos.z>-.95 && player.pos.y>2.25);
@@ -774,7 +834,7 @@ test("fast floor and cone switches keep both pieces together across the ramp mid
 test("one floor click during a cone jump lands on the wall tops, even off center", t=>{
   const {builds,player,scene}=setup(t);
   const step=jump=>player.step(1/120,{yaw:0,x:0,z:0,jump},builds);
-  for(const [x,ticks] of [[0,136],[.38,136],[-.6,136],[0,180]]) for(const delay of [0,1,18,44,52]){
+  for(const [x,ticks] of [[0,116],[.38,116],[-.6,116],[0,153]]) for(const delay of [0,1,18,44,52]){
     builds.reset();
     player.reset();
     player.pos.x=x;

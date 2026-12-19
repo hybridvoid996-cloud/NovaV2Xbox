@@ -1,9 +1,10 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
+import {prefs} from "./settings.mjs?v=80";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-58';
-import {items} from './loadout.mjs?v=68';
+import {Runner,rig} from './motion.mjs?v=freebuild-81';
+import {items} from './loadout.mjs?v=81';
 import {flashPoint} from './magazine.mjs?v=44';
 import {propGeometry} from './props.mjs';
 import {shotEffects} from './shots.mjs?v=68';
@@ -97,13 +98,32 @@ function badge(id){
 }
 export function match(game,scene,runner,builds,practice,wardrobe,field){
  const fps=badge('frameRate'),room=game.room;
+ const health=badge('royaleHealth');
+ health.setAttribute('role','img');
+ health.innerHTML='<div class="shield"><svg viewBox="0 0 20 20"><path d="M10 1 17 4v6c0 5-4 8-7 9-3-1-7-4-7-9V4z"/></svg><i></i><b></b></div><div class="life"><svg viewBox="0 0 20 20"><path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/></svg><i></i><b></b></div>';
+ // 200 points in total: the first half is health, anything above it is shield.
+ function showHealth(total){
+ const parts=[Math.max(0,total-100),Math.min(100,total)];
+ [...health.children].forEach((bar,i)=>{bar.style.setProperty('--fill',parts[i]+'%');bar.lastChild.textContent=parts[i]});
+ health.classList.toggle('low',total<=50);
+ health.setAttribute('aria-label','Shield '+parts[0]+', health '+parts[1])
+ }
+ showHealth(200);
  const count=badge('royalePlayerCount');count.textContent='1 player';
  if(!room)return {fps,yaw:0,tick(){}};
  const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
- const health=badge('royaleHealth'),marker=badge('royaleHit'),spectate=badge('royaleKillCam');
- health.innerHTML='<span>HEALTH</span><b>200 / 200</b><progress max="200" value="200" aria-label="Health"></progress>';
- const meter=health.querySelector('progress'),value=health.querySelector('b');
- function healthChanged(){meter.value=hp;value.textContent=hp+' / 200';health.classList.toggle('low',hp<=50)}
+ const marker=badge('royaleHit'),spectate=badge('royaleKillCam');
+ const damageEdge=badge('royaleDamageEdge');
+ damageEdge.setAttribute('aria-hidden','true');
+ let fadeDamage;
+ function showIncomingHit(){
+   dispatchEvent(new Event('royaleHurt'));
+   if(!prefs.damageFlash)return;
+   damageEdge.classList.add('active');
+   clearTimeout(fadeDamage);
+   fadeDamage=setTimeout(()=>damageEdge.classList.remove('active'),180);
+ }
+ const healthChanged=()=>showHealth(hp);
  marker.hidden=spectate.hidden=true;
  let death=null,markerUntil=0;
  const focus=new V(),cameraGoal=new V(),screen=new V();
@@ -111,6 +131,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const write=(p,v)=>db.set(base+'/'+p,v).catch(()=>feed.textContent='Connection interrupted');
  let previousPacket="",published=0;
  let hp=200,kills=0,deaths=0,last=-1,life=crypto.randomUUID(),roster={},stamp=0;
+ const called=id=>prefs.hideNames?'Player':roster[id]?.name||'';
  function spawn(){
  const [x,y,z,yaw]=field.spawn(room.spawn??slot);runner.pos.set(x,y,z);runner.previous.copy(runner.pos);runner.ground=y;runner.vel.set(0,0,0);runner.vy=0;runner.platform=null;
  return yaw
@@ -201,7 +222,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  builds.listen((p,removed=false)=>{
  const {type,x,y,z,dir,lane=0,hp,wood}=p;
  const key=[type,x,Math.round(y/3.05),z].join('_');
- write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp,wood,mask:[...p.mask],removed})})
+ write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,mask:[...p.mask],removed})})
  });
  const seen=new Set();
  db.add(base+'/events',(e,key)=>{
@@ -209,11 +230,11 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
  if(e.ko){kills++;game.record('kills');message('Elimination   +50 V-Bucks   +100 XP');return}
  if(death||e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
- hp=Math.max(0,hp-e.amount);healthChanged();
+ hp=Math.max(0,hp-e.amount);healthChanged();showIncomingHit();
  if(hp<=0){
  deaths++;game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});const killer=String(e.from);
  death={killer,until:performance.now()+2800};spectate.hidden=false;
- spectate.textContent='Eliminated by '+(roster[killer]?.name||'opponent');
+ spectate.textContent='Eliminated by '+(called(killer)||'opponent');
  feed.textContent='';previousPacket='';
 
  }
@@ -240,7 +261,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  }
  }
  const result=original(start,end,amount,build);if(result||!victim)return result;
- marker.hidden=false;marker.textContent='×';markerUntil=performance.now()+170;
+ marker.hidden=!prefs.hitMarker;marker.textContent='×';markerUntil=performance.now()+170;
  send({to:room.public?victim.id:+victim.id,life:victim.p.life,amount});
  return {point:end.clone(),damage:amount,left:Math.max(0,victim.p.hp-amount)}
  }
@@ -282,12 +303,13 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  p.avatar.apply(r,dt,{active:p.building},{held:!!p.model&&!p.building,model:p.model});
  const muzzle=p.model?.root.visible?p.model.root.localToWorld(p.model.muzzle.copy(p.model.tip)):null;
  if(firing){
+   practice.hear(muzzle||firing.start,camera,firing.wide);
    p.effects??=shotEffects(scene);
    p.effects.burst(muzzle||firing.start,firing.end,camera,firing.wide);
    p.fire=null;
  }
  p.effects?.update(firing?0:dt,muzzle||undefined);
- p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);p.tag.hidden=p.hp<=0||screen.z>1||screen.z<0;
+ p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);const named=called(id)||'Player';if(p.tag.textContent!==named)p.tag.textContent=named;p.tag.hidden=!prefs.nameTags||p.hp<=0||screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
  const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');

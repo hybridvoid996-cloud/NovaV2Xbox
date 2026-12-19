@@ -5,19 +5,29 @@ import {ref,onChildAdded,onChildChanged,remove,get} from 'https://www.gstatic.co
 
 const GAMES=[
  {root:'novaFlip',page:'novaflip',name:'Nova Flip',store:'novaflip-join',action:'novaFlipJoin',icon:'✦',text:code=>'Join their room '+code+' and play Nova Flip together.'},
+ {root:'novaRoyale',page:'stride',url:'/stride/index.html',name:'Nova Royale',store:'royale-join',icon:'⛏',life:2*60000},
  {root:'novaWeed',page:'novaweed',name:'Nova Weed',store:'novaweed-join',action:'novaWeedJoin',icon:'🌿',text:code=>'Join their session '+code+' and build an empire together in Nova City.'}
 ];
 const shown=new Set();let stop=[];
+const ROYALE_MODES={duel:'1v1',pit:'The Pit',grass:'Playground'};
+// Royale invites carry a mode instead of a room code, and the lobby joins by friend id.
+async function royaleInvite(game,from,inv){
+ if(!ROYALE_MODES[inv.mode]||window.novaRoyaleOpen)return;
+ let friend={};try{friend=(await get(ref(db,'novaChatV2/profiles/'+from))).val()||{}}catch{}
+ const name=String(friend.displayName||friend.name||'A friend').slice(0,32);
+ window.NovaNotice?.('chat',{sender:game.page+'-'+from,label:'Nova Royale invite',title:name+' invited you to play',text:'Join their '+ROYALE_MODES[inv.mode]+' party. The invite lasts 2 minutes.',art:/^(https:|data:image\/)/.test(friend.photo||'')?friend.photo:'',icon:game.icon,hint:'Click to join',action:()=>open(game,from,from)});
+}
 function open(game,code,from){
  try{sessionStorage.setItem(game.store,code)}catch{}
  const frame=document.getElementById('system');
  if(frame&&new RegExp(game.page+'\\.html').test(frame.getAttribute('src')||'')&&!frame.hidden){frame.contentWindow?.postMessage({novaAction:game.action,code,from},location.origin);try{sessionStorage.removeItem(game.store)}catch{}}
- if(typeof window.openPage==='function')window.openPage(game.page);else location.href='/'+game.page+'.html?room='+encodeURIComponent(code)+'&from='+encodeURIComponent(from);
+ if(typeof window.openPage==='function')window.openPage(game.page);else if(game.url)location.href=game.url;else location.href='/'+game.page+'.html?room='+encodeURIComponent(code)+'&from='+encodeURIComponent(from);
 }
 function notify(game,user,from,inv){
- if(!inv||typeof inv.code!=='string'||!/^[A-Z0-9]{5}$/.test(inv.code))return;
- if(Date.now()-Number(inv.at||0)>10*60000)return;
+ if(!inv||game.root!=='novaRoyale'&&(typeof inv.code!=='string'||!/^[A-Z0-9]{5}$/.test(inv.code)))return;
+ if(Date.now()-Number(inv.at||0)>(game.life||10*60000))return;
  const key=game.root+':'+from+':'+inv.at;if(shown.has(key))return;shown.add(key);
+ if(game.root==='novaRoyale'){void royaleInvite(game,from,inv);return}
  const item={sender:game.page+'-'+from,label:game.name+' invite',title:(inv.name||'A friend')+' invited you to play',text:game.text(inv.code),art:typeof inv.photo==='string'&&/^(https:|data:image\/)/.test(inv.photo)?inv.photo:'',icon:game.icon,hint:'Click to join',action:()=>{remove(ref(db,game.root+'/invites/'+user.uid+'/'+from)).catch(()=>{});open(game,inv.code,from)}};
  if(game.root==='novaFlip'){void flipInvite(game,user,from,inv,item);return}
  if(window.NovaNotice)window.NovaNotice('chat',item);

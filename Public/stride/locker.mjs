@@ -1,11 +1,11 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
-import {items} from "./loadout.mjs?v=57";
+import {items} from "./loadout.mjs?v=81";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-58";
+import { Runner, rig } from "./motion.mjs?v=freebuild-81";
 
-import {prepareSkin,prepareTool} from "./outfits.mjs?v=53";
+import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
   lizard:["#52ddcd","#117285"], dahlia:["#db9dff","#6041ba"], lara:["#ffc680","#a24425"],
@@ -35,16 +35,21 @@ export async function locker(renderer,loader) {
   }
   const cast=new Map(), picks=new Map(), icons=new Map(), buttons=new Map();
   const ids=["ramirez","starter"];
-  let done=0;
+  // Approximate sizes keep the bar honest when the server omits a length.
+  const weight={ramirez:18.3e6,starter:16.4e6}, received={};
   function progress(n){$("loadBar").value=n;$("pct").textContent=n+"%";}
-  progress(10);
+  progress(5);
 
   const check=import("../src/control-client.js").then(m=>m.control("status"))
     .then(status=>status?.owner===true).catch(()=>false);
   const access=Promise.race([check,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
   const loaded=await Promise.allSettled(ids.map(async id=>{
 
-    return loader.loadAsync("./"+id+".glb").finally(()=>progress(10+Math.floor(70*++done/ids.length)));
+    return loader.loadAsync("./"+id+".glb",e=>{
+      received[id]=Math.min(1,e.loaded/(e.lengthComputable&&e.total||weight[id]));
+      const sum=ids.reduce((n,key)=>n+weight[key],0);
+      progress(Math.floor(5+85*ids.reduce((n,key)=>n+weight[key]*(received[key]||0),0)/sum));
+    });
   }));
   const owner=await access;
   for(const [i,result] of loaded.entries()) {
@@ -71,6 +76,7 @@ export async function locker(renderer,loader) {
   const packs=new Map([["none",null]]);
   const types={skin:cast,tool:picks,pack:packs};
   const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling"};
+  const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling"};
   const owned=id=>owner||lounge.owns(id);
   const selection=()=>({skin,tool,pack});
   function restore(){if(original)({skin,tool,pack}=original)}
@@ -87,6 +93,7 @@ export async function locker(renderer,loader) {
         pack:"Pair this back bling with any outfit in your locker."
       }[type];
       dialog.dataset.kind=type;
+      dialog.style.setProperty("--a","var(--a-"+id+")");dialog.style.setProperty("--b","var(--b-"+id+")");
       $("priceTag").textContent="";
       $("buy").textContent="Loading…";
     }
@@ -111,14 +118,40 @@ export async function locker(renderer,loader) {
       if(request===pending)$("deal").textContent="Preview failed. Select again to retry.";
     }
   }
+  const swatch=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+  swatch.canvas.width=swatch.canvas.height=24;
+  function tint(id,img){
+    swatch.clearRect(0,0,24,24);
+    swatch.drawImage(img,0,0,24,24);
+    const px=swatch.getImageData(0,0,24,24).data,color=new T.Color(),hsl={};
+    let x=0,y=0,total=0;
+    for(let i=0;i<px.length;i+=4){
+      if(px[i+3]<160)continue;
+      color.setRGB(px[i]/255,px[i+1]/255,px[i+2]/255).getHSL(hsl);
+      const weight=hsl.s*(1-Math.abs(hsl.l*2-1));
+      x+=Math.cos(hsl.h*Math.PI*2)*weight;y+=Math.sin(hsl.h*Math.PI*2)*weight;total++;
+    }
+    // Grey art has no useful hue, so keep the item type's colour.
+    if(Math.hypot(x,y)/Math.max(1,total)<.035)return;
+    const hue=Math.round(Math.atan2(y,x)*180/Math.PI+360)%360;
+    setColors(id,["hsl("+hue+" 72% 62%)",hue>32&&hue<82?"hsl(18 74% 25%)":"hsl("+(hue+18)%360+" 66% 24%)"]);
+  }
+  function setColors(id,colors){
+    palette[id]=colors;
+    dialog.style.setProperty("--a-"+id,colors[0]);
+    dialog.style.setProperty("--b-"+id,colors[1]);
+    if(active&&(id===skin||id===tool||id===pack))refresh();
+  }
   for(const [id,{name,type}] of catalog){
     const img=new Image();img.alt="";img.draggable=false;
-    if(id!=="none")img.src="./shop/"+id+".webp";
+    if(id!=="none")img.src="./shop/"+id+".webp?v=2";
     icons.set(id,img);
     const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:["#49bcff","#193696"];
     const b=document.createElement("button");
     b.className="kitCard";b.title=name;
-    b.style.setProperty("--shine",colors[0]);b.style.setProperty("--tone",colors[1]);
+    setColors(id,colors);
+    if(id!=="none")img.decode().then(()=>tint(id,img)).catch(()=>{});
+    b.style.setProperty("--shine","var(--a-"+id+")");b.style.setProperty("--tone","var(--b-"+id+")");
     if(id!=="none")b.append(img);
     b.append(document.createElement("span"));
     b.onclick=()=>{if(!busy)previewItem(id)};
@@ -128,12 +161,24 @@ export async function locker(renderer,loader) {
   shelf.id="offers";
   shelf.hidden=true;
   shelf.innerHTML=`<header><button id="storeExit">‹ Lobby</button><strong>Item Shop</strong>
+    <span id="refreshes">Refreshes in <b></b></span>
     <div class="currency"><i>V</i><b id="storeBalance"></b></div></header>
-    <div class="aisle"><h2>Featured <small>✦ Today's picks</small></h2><div id="highlights"></div>
-    <h2>Collection</h2><div id="collection"></div></div>`;
+    <nav id="aisles" aria-label="Shop sections"></nav><div class="aisle"></div>`;
   dialog.append(shelf);
   const tiles=new Map();
-  let previousTile;
+  let previousTile,clock;
+  function countdown(){
+    if(shelf.hidden||!dialog.open){clearInterval(clock);clock=0;return}
+    const left=Math.floor((86400000-Date.now()%86400000)/1000);
+    shelf.querySelector("#refreshes b").textContent=[left/3600,left/60%60,left%60].map(n=>String(Math.floor(n)).padStart(2,"0")).join(":");
+  }
+  const aisle=()=>shelf.querySelector(".aisle");
+  function markAisle(){
+    const top=aisle().scrollTop,end=top+aisle().clientHeight>=aisle().scrollHeight-4;
+    const sections=[...aisle().children];
+    const now=end&&top>0?sections.at(-1):sections.findLast(s=>s.offsetTop<=top+aisle().clientHeight*.35)??sections[0];
+    for(const [i,b] of [...$("aisles").children].entries())b.setAttribute("aria-current",String(sections[i]===now));
+  }
   function populate(){
     // Same daily rotation for everyone, independent of inventory and balance.
     let seed=Math.floor(Date.now()/86400000);
@@ -147,16 +192,25 @@ export async function locker(renderer,loader) {
       return list;
     }
     const skins=shuffled("skin"),tools=shuffled("tool"),packs=shuffled("pack");
-    const lineup=[skins.shift(),tools.shift(),skins.shift(),skins.shift(),packs.shift(),tools.shift(),skins.shift(),...skins,...tools,...packs].filter(Boolean);
+    const featured=[skins.shift(),skins.shift(),skins.shift(),packs.shift(),tools.shift(),skins.shift(),tools.shift()].filter(Boolean);
+    const shelves=[["Featured",featured],["Outfits",skins],["Pickaxes",tools],["Back bling",packs]].filter(([,list])=>list.length);
     tiles.clear();
-    $("highlights").replaceChildren();$("collection").replaceChildren();
-    lineup.forEach(({id,name,type},i)=>{
+    aisle().replaceChildren();$("aisles").replaceChildren();
+    for(const [heading,list] of shelves){
+    const section=document.createElement("section"),h=document.createElement("h2"),row=document.createElement("div"),link=document.createElement("button"),count=document.createElement("i");
+    h.textContent=link.textContent=heading;count.textContent=list.length;link.append(count);
+    row.className="shelf";section.className=heading.toLowerCase().replace(" ","-");
+    section.append(h,row);aisle().append(section);$("aisles").append(link);
+    link.onclick=()=>section.scrollIntoView({behavior:reduced.matches?"auto":"smooth",block:"start"});
+    for(const {id,name,type} of list){
       const b=document.createElement("button");
       b.className="offer "+type;
       const art=icons.get(id).cloneNode();
       const title=document.createElement("strong"),price=document.createElement("small");
       title.textContent=name;
-      b.append(art,title,price);
+      const words=document.createElement("div");words.className="words";words.append(title,price);
+      b.style.setProperty("--a","var(--a-"+id+")");b.style.setProperty("--b","var(--b-"+id+")");
+      b.append(art,words);
       b.onclick=()=>{
         previousTile=b;
         shelf.hidden=true;
@@ -165,8 +219,9 @@ export async function locker(renderer,loader) {
         $("playKit").focus();
       };
       tiles.set(id,price);
-      $(i<7?"highlights":"collection").append(b);
-    });
+      row.append(b);
+    }}
+    aisle().onscroll=markAisle;
   }
   function browse(back=false){
     pending++;
@@ -176,12 +231,14 @@ export async function locker(renderer,loader) {
     shelf.hidden=false;
     updateShop();
     (back?previousTile:$("storeExit")).focus({preventScroll:true});
-    if(!back)shelf.querySelector(".aisle").scrollTop=0;
+    if(!back)aisle().scrollTop=0;
+    markAisle();countdown();
+    clock||=setInterval(countdown,1000);
   }
   $("storeExit").onclick=()=>$("playKit").click();
   function stepOffer(direction){
     if(busy||!shopping||!shelf.hidden)return;
-    const order=[...tiles.values()].map(el=>el.parentElement);
+    const order=[...tiles.values()].map(el=>el.closest(".offer"));
     order[(order.indexOf(previousTile)+direction+order.length)%order.length]?.click();
   }
   $("prevOffer").onclick=()=>stepOffer(-1);
@@ -200,13 +257,15 @@ export async function locker(renderer,loader) {
       if(!b.hidden&&it.type===category)count++;
     }
     $("noResults").hidden=count>0||category in wraps;
+    if(!shopping)$("kitCount").textContent=category in wraps?finishes.length+" wraps":count+(query?" found":" owned");
   }
   $("kitSearch").oninput=filterCards;
   function updateShop(){
     if(shopping){
       $("storeBalance").textContent=lounge.balance().toLocaleString();
       for(const [id,label] of tiles){
-        label.textContent=owned(id)?"Owned":catalog.get(id).price.toLocaleString()+" Ⓥ";
+        label.textContent=owned(id)?"Owned":catalog.get(id).price.toLocaleString();
+        label.closest(".offer").classList.toggle("have",owned(id));
       }
     }
     $("cash").textContent=lounge.balance().toLocaleString();
@@ -219,7 +278,7 @@ export async function locker(renderer,loader) {
     $("buy").hidden=!shopping;
     if(!offer||!shopping)return;
     const {price,name}=catalog.get(offer),cost=owned(offer)?0:price;
-    $("priceTag").textContent=cost?"Ⓥ "+price.toLocaleString():"Owned";
+    $("priceTag").textContent=cost?price.toLocaleString()+" V-Bucks":"Owned";
     $("deal").textContent="";
     $("buy").disabled=busy||cost>lounge.balance();
     $("buy").textContent=busy?"Saving…":cost>lounge.balance()?"Need "+(cost-lounge.balance())+" V":cost?"Buy & equip":"Equip";
@@ -271,6 +330,7 @@ export async function locker(renderer,loader) {
   });
   function refresh(){
     const item=items.find(it=>it.id===category);
+    if(!shopping)$("lockerTitle").textContent=item?item.name:plurals[category];
     for(const [id,b] of slots){
       b.setAttribute("aria-pressed",String(id===category));
       if(id in wraps)colors(b,wraps[id]);
@@ -343,7 +403,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=74");
+  const online=await import("./lounge.mjs?v=82");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>original&&shopping?original:selection();
   const label=document.createElement('span');
@@ -410,9 +470,7 @@ export async function locker(renderer,loader) {
     preview.add(active.actor);
     if(dialog.classList.contains("lobby"))$("portrait").replaceChildren(icons.get(skin).cloneNode());
     for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(id===skin || id===tool || id===pack));
-    const dot=document.createElement("b");
-    dot.textContent=" / ";
-    $("kitNames").replaceChildren(names[category],dot,catalog.get(selection()[category]).name);
+    $("kitNames").textContent=catalog.get(selection()[category])?.name??"";
     stage.style.setProperty("--accent",palette[skin][1]);
     refresh();
     rotation=category==="pack"?Math.PI-.22:-.28;
@@ -425,7 +483,7 @@ export async function locker(renderer,loader) {
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setSize(w,h,false);
     const home=dialog.classList.contains("lobby");
-    const height=prop?Math.max(.8,1.27*h/w):Math.max(1.78,2.35*h/w);
+    const height=prop?Math.max(.8,1.27*h/w):home||shopping||category==="tool"?Math.max(1.78,2.35*h/w):Math.max(1.95,1.4*h/w);
     frame(height*w/h,height,prop?0:height*(home?.434:.41));
     draw(0);
   }
@@ -503,6 +561,14 @@ export async function locker(renderer,loader) {
         function enter(){
           pending++;
           if(shopping){restore();shopping=false;offer=null;dialog.classList.remove("shopping");show()}
+          if(!playing){
+            // The arena, sky and first frame take a moment to compile.
+            $("bootPlace").textContent=$("mode").textContent;
+            $("boot").querySelector("span").textContent="Building the arena";
+            $("boot").querySelector(".hero").src=icons.get(skin).src;
+            $("boot").classList.add("entering");
+            $("boot").hidden=false;
+          }
           if(category!=='skin')chooseCategory('skin');
           active.drawWand();
           playing=true;

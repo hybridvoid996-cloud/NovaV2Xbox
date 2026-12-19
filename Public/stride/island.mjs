@@ -414,10 +414,16 @@ export function island(scene) {
     sun.target.position.set(sx, y, sz);
     sun.position.set(sx - 19, y + 31, sz - 13);
   };
-  update.quality = tier => {
+  const fullTrees=trees.count;
+  let haze=1;
+  function air(){scene.fog.density=(lawn ? 0.0084 : 0.007)*haze}
+  update.quality = ({view,shadows,effects}) => {
     const count = grass.attributes.position.count;
-    grass.setDrawRange(0,3*Math.floor(count*[.12,.38,.75,1][tier]/3));
-    const size=[512,768,1024,1536][tier];
+    grass.setDrawRange(0,3*Math.floor(count*{Low:.12,Medium:.38,High:.75,Epic:1}[effects]/3));
+    haze={Near:1.8,Medium:1.3,Far:1}[view];air();
+    trees.count=Math.floor(fullTrees*{Near:0,Medium:.5,Far:1}[view]);
+    sun.castShadow=shadows!=="Off";
+    const size={Off:512,Medium:768,High:1024,Epic:1536}[shadows];
     if(sun.shadow.mapSize.x!==size){
       sun.shadow.mapSize.set(size,size);
       sun.shadow.map?.dispose();
@@ -426,7 +432,7 @@ export function island(scene) {
   };
   update.toggleFloor = () => {
     lawn = !lawn;
-    setLight();
+    setLight();air();
     ground.material.map = lawn ? tex : concrete;
     slab.material.color.set(lawn ? 0x32412a : 0x272633);
     return lawn;

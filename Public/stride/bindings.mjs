@@ -1,11 +1,11 @@
-import { items } from "./loadout.mjs";
+import { items } from "./loadout.mjs?v=81";
 const groups = {
   Movement: {
     KeyW: "Forward",
     KeyS: "Backward",
     KeyA: "Left",
     KeyD: "Right",
-    ShiftLeft: "Sprint (hold)",
+    ShiftLeft: "Sprint",
     Space: "Jump",
     KeyC: "Crouch / slide",
     Equal: "Auto run",
@@ -13,11 +13,11 @@ const groups = {
   },
   Tools: {
     Digit1: "Pickaxe",
-    KeyE: "Swap wand / last gun",
-    KeyX: "Next gun",
-    KeyF: "Use tool",
+    KeyE: "Pickaxe / last weapon",
+    KeyX: "Next weapon",
+    KeyF: "Use item",
     KeyP: "Practice stars",
-    ...Object.fromEntries(items.map((it) => [it.code, it.name])),
+    ...Object.fromEntries(items.map((it, i) => [it.code, i < 5 ? "Weapon slot " + (i + 1) : "Backpack " + (i - 4)])),
   },
   Build: {
     KeyB: "Toggle building",

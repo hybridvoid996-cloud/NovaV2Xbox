@@ -48,10 +48,7 @@
         background: #e9fdff;
         color: #091030;
       }
-      header,
-      aside,
-      footer,
-      #state {
+      header, aside, #state {
         position: fixed;
         z-index: 2;
       }
@@ -179,29 +176,7 @@
       #focus kbd {
         padding: 1px 5px;
       }
-      footer {
-        bottom: 20px;
-        right: 22px;
-        display: flex;
-        gap: 6px;
-        align-items: flex-end;
-        font-size: 12px;
-      }
-      footer button {
-        border-radius: 3px;
-        min-height: 42px;
-        box-shadow: 0 2px 5px #06093133;
-      }
-      #wand[aria-pressed="true"] {
-        background: linear-gradient(135deg, #8846c6dc, #351876d9);
-        border: 2px solid white;
-      }
-      #wand::before {
-        content: "★";
-        font-size: 17px;
-        margin-right: 7px;
-        color: #ffda45;
-      }
+
       dialog {
         max-width: min(460px, 94vw);
         width: 100%;
@@ -254,63 +229,7 @@
       a {
         color: #9fe7ff;
       }
-      #buildbar:not([hidden]) {
-        position: fixed;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-        width: min(465px, 94vw);
-        text-align: center;
-        color: #eaf7ff;
-        background: #07172dea;
-        padding: 12px;
-        border-radius: 12px;
-        box-shadow: 0 6px 25px #03152a55;
-      }
-      #buildbar output,
-      #buildbar div {
-        grid-column: 1/-1;
-      }
-      #buildbar output {
-        padding: 0 0 4px;
-        font-weight: 750;
-      }
-      #buildbar div {
-        font-size: 11px;
-        color: #c8dff7;
-        margin-top: 4px;
-      }
-      #buildbar svg {
-        height: 34px;
-        width: 46px;
-        display: block;
-        margin: 2px auto;
-        stroke: currentColor;
-        fill: none;
-        stroke-width: 1.7;
-        stroke-linejoin: round;
-      }
-      #buildbar button {
-        background: #1e4469;
-        border-color: #6396bc;
-        transition: background 0.14s;
-      }
-      #buildbar button:hover {
-        background: #356289;
-        color: white;
-      }
-      #buildbar button[aria-pressed="true"],
-      #build[aria-pressed="true"] {
-        background: #9becff;
-        color: #081b35;
-        border-color: white;
-      }
-      .building footer {
-        display: none;
-      }
+
       .building canvas {
         cursor: crosshair;
       }
@@ -349,12 +268,7 @@
         border-color: white;
       }
       @media (min-width: 900px) {
-        #buildbar:not([hidden]) {
-          left: auto;
-          right: 22px;
-          transform: none;
-          width: min(410px, 44vw);
-        }
+        
         .building #state {
           left: 24px;
           right: auto;
@@ -366,18 +280,7 @@
           display: none;
         }
       }
-      @media (max-height: 620px) {
-        #buildbar:not([hidden]) {
-          padding: 7px;
-          gap: 3px;
-          bottom: 10px;
-          font-size: 12px;
-        }
-        #buildbar svg {
-          width: 32px;
-          height: 22px;
-        }
-      }
+      
       @media (max-width: 555px) {
         header {
           display: none;
@@ -389,48 +292,11 @@
           gap: 4px;
           font-size: 11px;
         }
-        #buildbar button {
-          padding: 4px 1px;
-          font-size: 11px;
-        }
+        
       }
 
-      #buildbar:not([hidden]) {
-        gap: 4px;
-        background: transparent;
-        box-shadow: none;
-        text-shadow: 0 1px 4px #000;
-        padding: 0;
-        pointer-events: none;
-      }
-      #buildbar button {
-        pointer-events: auto;
-        background: #071e4bad;
-        border: 1px solid #f6fbff8f;
-        font-size: 12px;
-      }
-      #buildbar button[aria-pressed="true"] {
-        background: linear-gradient(#2086d8, #0d4a9b);
-        color: white;
-        border: 2px solid white;
-        transform: translateY(-3px);
-      }
-      #buildbar output,
-      #buildbar div {
-        text-shadow: 0 1px 4px black;
-        color: white;
-      }
-      #buildbar svg {
-        height: 27px;
-      }
       @media (max-width: 899px) {
-        #buildbar:not([hidden]) {
-          left: auto;
-          right: 12px;
-          transform: none;
-          width: min(355px, 52vw);
-        }
-        #buildbar div,
+        
         header small {
           display: none;
         }
@@ -438,18 +304,13 @@
           flex-direction: column;
           align-items: end;
         }
-        aside button,
-        footer button {
+        aside button {
           font-size: 10px;
           padding: 4px 7px;
         }
       }
       @media (max-width: 600px) {
-        #buildbar:not([hidden]) {
-          bottom: 14px;
-          width: 94vw;
-          right: 3vw;
-        }
+        
         header,
         #look {
           display: none;
@@ -457,10 +318,7 @@
         #compass {
           width: 66vw;
         }
-        footer {
-          right: 12px;
-          bottom: 12px;
-        }
+        
       }
       .editing #sight::before {
         inset: -6px;
@@ -500,9 +358,7 @@
           display: none;
         }
       }
-      #editTools,
-      .editing #buildbar:not([hidden]),
-      .editing:not(.locked,.padLook) #sight {
+      #editTools, .editing:not(.locked,.padLook) #sight {
         display: none;
       }
       .editing #editTools {
@@ -590,18 +446,7 @@
           left: 55%;
         }
       }
-      @media (min-width: 761px) {
-        body footer {
-          --slot: clamp(32px, 4.18vw, 64px);
-          bottom: 16px;
-          right: 16px;
-          gap: 3px;
-        }
-        .locked #buildbar div,
-        .locked #loadoutInfo > span {
-          display: none;
-        }
-      }
+      
       @media (max-width: 680px) {
         #tileStatus {
           width: 100%;
@@ -758,9 +603,7 @@
      .layouts {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
       .layouts button {flex:1;padding:10px;background:#18365b;color:white;border:1px solid #84ceff77;border-radius:6px}
       .layouts button:hover {background:#22518b}
-      #buildbar button[data-type]{border-radius:5px;background:linear-gradient(160deg,#1e3957ed,#091526ed);box-shadow:0 3px 10px #0005;transition:transform .09s ease}
-      #buildbar button[data-type][aria-pressed=true]{background:linear-gradient(150deg,#1689df,#104989);border-color:#b5f6ff;box-shadow:0 0 0 1px #43daff,0 4px 12px #00173577;transform:translateY(-5px)}
-      #buildbar [data-bind^=Digit]{font-weight:800;color:#c4f5ff}
+
       .building #sight::before {
         inset:-11px; transform:none; border-radius:50%;
         border:2px solid white; border-block-color:transparent;
@@ -794,9 +637,9 @@
       body:is(.locked,.padLook).editing #editTools .resetKeys kbd {all:unset}
       .locked .resetKeys svg {display:block}
     </style>
-    <link rel="stylesheet" href="./gear.css?v=44" />
-    <link rel="stylesheet" href="./locker.css?v=45" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=75"><link rel="stylesheet" href="./shop.css?v=66"><link rel="stylesheet" href="./preferences.css?v=67"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+    <link rel="stylesheet" href="./gear.css?v=81" />
+    <link rel="stylesheet" href="./locker.css?v=81" />
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=81"><link rel="stylesheet" href="./shop.css?v=78"><link rel="stylesheet" href="./preferences.css?v=81"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=78"><link rel="stylesheet" href="./panels.css?v=81"><link rel="stylesheet" href="./hud.css?v=81"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -827,7 +670,7 @@
           <path d="M2 5h3m5 0h8M2 15h8m5 0h3" />
           <circle cx="7.5" cy="5" r="2.5" />
           <circle cx="12.5" cy="15" r="2.5" /></svg
-        >Settings
+        >Menu
       </button>
     </aside>
     <div id="focus" hidden>
@@ -849,83 +692,54 @@
       <button id="resetEdit"><span class="resetKeys"><kbd data-bind="KeyZ"></kbd><svg aria-label="Right click" width="15" height="20" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="white" stroke-width="1.5"/><path fill="white" d="M9 2Q15 3 15 9H9Z"/><path stroke="white" d="M1 9H15M8 1V9"/></svg></span> Reset</button>
       <button id="cancelEdit"><kbd>Esc</kbd> Cancel</button>
     </section>
-    <section id="buildbar" hidden aria-label="Building">
-      <output></output>
-      <button data-type="0">
-        <svg viewBox="0 0 48 36">
-          <path d="M7 30V6h34v24zM7 14h34M7 22h34M18 6v8m12 0v8m-12 0v8" /></svg
-        ><span data-bind="Digit2"></span> · Wall
-      </button>
-      <button data-type="1">
-        <svg viewBox="0 0 48 36">
-          <path
-            d="M3 22 21 9l24 5-17 14zM3 22v4l25 6 17-14v-4M12 15l24 6M33 11 15 25"
-          /></svg
-        ><span data-bind="Digit3"></span> · Floor
-      </button>
-      <button data-type="2">
-        <svg viewBox="0 0 48 36">
-          <path
-            d="M3 26 21 5l24 4-17 22zM3 26v4l25 5 17-22V9M8 20l24 5M12 15l24 5M16 10l24 5"
-          /></svg
-        ><span data-bind="Digit4"></span> · Ramp
-      </button>
-      <button data-type="3">
-        <svg viewBox="0 0 48 36">
-          <path
-            d="M3 23 24 4l21 12-17 14zM24 4l4 26M3 23v3l25 7 17-14v-3"
-          /></svg
-        ><span data-bind="Digit5"></span> · Cone
-      </button>
-      <div>
-        <span id="aimHint">Capture mouse</span> ·
-        <span data-bind="KeyT"></span> rotate ·
-        <span data-bind="KeyG"></span> edit ·
-        <span data-bind="KeyZ"></span> undo ·
-        <span data-bind="KeyB"></span> exit
-      </div>
-    </section>
     <div id="damage" aria-live="polite"></div>
-    <footer>
-      <div id="ammo"><em></em><b></b><small></small><i></i></div>
-      <div id="loadoutInfo">
-        <strong id="itemTitle"></strong
-        ><span
-          ><span data-bind="KeyE"></span> swap ·
-          <span data-bind="KeyX"></span> next ·
-          <span data-bind="KeyP"></span> stars</span
-        >
+    <div id="quickbar">
+      <div id="held"><div><strong id="itemTitle"></strong><em id="itemKind"></em></div><div id="ammo"><em></em><b></b><small></small><i></i></div></div>
+      <div class="weapons"><button id="wand" class="slot" aria-pressed="true" title="Pickaxe" aria-label="Pickaxe"><kbd data-bind="Digit1"></kbd></button><div id="gear"></div></div>
+      <div class="pieces">
+        <div id="bag" aria-label="Backpack"></div>
+        <button id="build" aria-pressed="false" title="Build" aria-label="Build"><kbd data-bind="KeyB"></kbd></button>
+        <section id="buildbar" aria-label="Building">
+          <output></output>
+          <button data-type="0" aria-label="Wall" title="Wall"><kbd data-bind="Digit2"></kbd><svg viewBox="0 0 48 40"><path class="face" d="M7 6h34v28H7z"/><path d="M7 6h34v28H7zM7 15.300h34M7 24.600h34M18.300 6v28M29.600 6v28"/></svg></button>
+          <button data-type="1" aria-label="Floor" title="Floor"><kbd data-bind="Digit3"></kbd><svg viewBox="0 0 48 40"><path class="face" d="M24 8 45 20 24 32 3 20z"/><path d="M24 8 45 20 24 32 3 20zM13.500 14l21 12M34.500 14l-21 12"/></svg></button>
+          <button data-type="2" aria-label="Stairs" title="Stairs"><kbd data-bind="Digit4"></kbd><svg viewBox="0 0 48 40"><path class="face" d="M5 35V28h10v-7h9v-7h9V7h10v28z"/><path d="M5 35V28h10v-7h9v-7h9V7h10v28z"/></svg></button>
+          <button data-type="3" aria-label="Roof" title="Roof"><kbd data-bind="Digit5"></kbd><svg viewBox="0 0 48 40"><path class="face" d="M24 5 45 26 24 36 3 26z"/><path d="M24 5 45 26 24 36 3 26zM24 5v31"/></svg></button>
+        </section>
+        <div id="mats" aria-label="Material">
+          <button data-wood="1" title="Wood" aria-label="Wood"><svg viewBox="0 0 24 24"><path d="M3 8 15 3l6 4-12 5zM3 8v6l6 4v-6zM9 18l12-5V7"/></svg><b>∞</b></button>
+          <button data-wood="" title="Brick" aria-label="Brick"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6"/></svg><b>∞</b></button>
+        </div>
       </div>
-      <button
-        id="wand"
-        aria-pressed="true"
-        title="Pickaxe"
-        aria-label="Pickaxe"
-      >
-        <span data-bind="Digit1"></span>
-      </button>
-      <div id="gear"></div>
-      <button id="build" aria-pressed="false" title="Build" aria-label="Build">
-        <svg
-          viewBox="0 0 32 32"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            d="m3 10 11-5 15 5v16l-15-5-11 5ZM14 5v16m6-14v16M6 13l5-2m-5 7 5-2"
-          /></svg
-        ><span data-bind="KeyB"></span>
-      </button>
-    </footer>
-    <div id="boot" role="status"><strong>NOVA <i>ROYALE</i></strong><span>Loading Nova Royale Data…</span><div class="meter"><b id="pct">0%</b><progress id="loadBar" max="100" value="0"></progress></div></div>
+      <span id="aimHint" hidden></span>
+    </div>
+    <div id="boot" role="status"><div class="sky"></div><img class="hero" src="./shop/ramirez.webp" alt=""><div class="shade"></div><div class="snow"></div>
+      <div class="copy"><p class="place" id="bootPlace"></p><strong>Nova <i>Royale</i></strong><p class="tip" id="bootTip" aria-live="off"></p></div>
+      <div class="meter"><span>Loading outfits</span><b id="pct">0%</b><progress id="loadBar" max="100" value="0"></progress></div></div>
+    <script>
+      {
+        const tips=[
+          ["Swap materials","Right click with a blueprint out to switch between wood and brick."],
+          ["Turn your ramp","Press the reload key while building to rotate the piece you are holding."],
+          ["Keep climbing","Hold left click with the ramp selected and run. The stairs keep extending."],
+          ["Fast edits","Drag across the tiles and let go. The edit confirms by itself."],
+          ["Undo an edit","Scroll down while looking at an edited wall to close it again."],
+          ["Slide","Crouch while running to slide and keep your speed."],
+          ["Jump further","Jump at a full sprint for a little more height."]
+        ];
+        let i=Math.floor(Math.random()*tips.length);
+        const boot=document.getElementById("boot"),tip=document.getElementById("bootTip");
+        const next=()=>{if(boot.hidden)return;const [head,text]=tips[i++%tips.length],b=document.createElement("b");b.textContent=head;tip.replaceChildren(b,text)};
+        next();setInterval(next,5200);
+      }
+    </script>
     <dialog id="options" aria-labelledby="settingsTitle">
       <div class="settingsHead">
-        <strong id="settingsTitle">SETTINGS</strong
+        <strong id="settingsTitle">Menu</strong
         ><span id="saveStatus" role="status">Saved on this device</span>
       </div>
-      <div class="settingsBody"><section id="video"></section>
-        <button id="changeKit">Change skin &amp; pickaxe <span aria-hidden="true">→</span></button>
+      <div class="settingsBody"><button id="openPrefs">Settings <span aria-hidden="true">→</span></button>
+        <button id="changeKit">Locker <span aria-hidden="true">→</span></button>
         <details id="bindingPanel">
           <summary>Keybinds</summary>
           <p>
@@ -935,91 +749,6 @@
           <div class="layouts"><button data-layout="fast">Default · Z X C V</button><button data-layout="classic">Classic · 2 3 4 5</button></div>
           <div id="bindList"></div>
         </details>
-        <fieldset>
-          <legend>Movement</legend>
-          <label><span>Steady camera<em>No stride bob or automatic ramp tilt.</em></span><input id="steadyCamera" type="checkbox" role="switch"></label>
-          <label><span>Slide while sprinting<em>Off keeps the classic crouch at any speed.</em></span><input id="allowSlide" type="checkbox" role="switch"></label>
-        </fieldset>
-        <fieldset>
-          <legend>Building</legend>
-          <label><span>Quick reset<em>Scroll down to restore an edit.</em></span><input id="quickReset" type="checkbox" role="switch"></label>
-          <label
-            ><span
-              >Wood builds<em>Turn off to place brick pieces instead.</em></span
-            >
-            <input id="timber" type="checkbox" role="switch"
-          /></label>
-          <label
-            ><span
-              >Keep mouse captured<em
-            >Keep turning after switching to the pickaxe. Esc releases the
-                cursor.</em
-              ></span
-            >
-            <input id="stayLocked" type="checkbox" role="switch"
-          /></label>
-          <label
-            ><span
-              >Edit on release<em
-                >Release the mouse to confirm selected tiles. Turn off to
-                confirm with <span data-bind="KeyG"></span> or Enter.</em
-              ></span
-            ><input id="releaseEdit" type="checkbox" role="switch"
-          /></label>
-          <label
-            ><span
-              >Turbo build<em
-                >Hold the left mouse button to keep placing pieces.</em
-              ></span
-            ><input id="turbo" type="checkbox" role="switch"
-          /></label>
-          <label
-            ><span
-              >Capture mouse automatically<em
-                >Lock the cursor when you build, edit, or equip a gun.</em
-              ></span
-            ><input id="autoLock" type="checkbox" role="switch"
-          /></label>
-        </fieldset>
-        <fieldset>
-          <legend>Mouse sensitivity</legend>
-          <label
-            ><span>Guns</span
-            ><input
-              type="range"
-              id="gearSpeed"
-              min="25"
-              max="200"
-              step="5" /><output for="gearSpeed"></output
-          ></label>
-          <label
-            ><span>Look</span
-            ><input
-              type="range"
-              id="lookSpeed"
-              min="25"
-              max="200"
-              step="5" /><output for="lookSpeed"></output
-          ></label>
-          <label
-            ><span>Building</span
-            ><input
-              type="range"
-              id="buildSpeed"
-              min="25"
-              max="200"
-              step="5" /><output for="buildSpeed"></output
-          ></label>
-          <label
-            ><span>Editing</span
-            ><input
-              type="range"
-              id="editSpeed"
-              min="25"
-              max="200"
-              step="5" /><output for="editSpeed"></output
-          ></label>
-        </fieldset>
         <details>
           <summary>Controls &amp; shortcuts</summary>
           <div id="controls">
@@ -1094,30 +823,31 @@
         </details>
       </div>
       <div class="settingsActions">
-        <button id="leaveMatch">Lobby</button><button id="defaults">Restore defaults</button
+        <button id="leaveMatch">Back to lobby</button><button id="defaults">Reset all settings</button
         ><button id="resume" autofocus>Resume</button>
       </div>
     </dialog>
     <dialog id="locker" aria-labelledby="lockerTitle">
       <section id="hall" aria-label="Nova Royale lobby">
 
-<nav><button disabled>Lobby</button><button id="outfits">Locker</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
-<button class="currency" id="earnBucks" title="How to earn V-Bucks"><i>V</i><b id="bucks">0</b> V-Bucks</button><div class="season"><h2>SEASON 01</h2>
-<div class="rank"><div id="portrait"></div><div>LEVEL <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
+<nav><div class="logo">Nova<i>Royale</i></div><button disabled>Lobby</button><button id="outfits">Locker</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
+<button class="currency" id="earnBucks" title="How to earn V-Bucks"><i>V</i><b id="bucks">0</b> V-Bucks</button><div class="season"><h2>Season 1</h2>
+<div class="rank"><div id="portrait"></div><div>Level <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
 <h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
 </div>
 <div class="tag"><strong id="alias"></strong><br><small>In lobby</small></div>
-<div class="queue"><h3 id="privacy">PRIVATE</h3><small>GAME MODE</small><div id="mode">Playground</div><button id="terrain">Change mode</button><button id="ready">READY</button></div>
+<div class="queue"><div class="modeFace"><div class="modeArt" id="modeFace" aria-hidden="true"></div><h3 id="privacy">Private</h3><button id="terrain">Change mode</button><div class="words"><div id="mode">Playground</div><small id="modeNote"></small></div></div><button id="ready">Play</button></div>
 <div id="notice" role="status"></div><div id="drawer" hidden></div><div id="partyRoster" aria-label="Party members"></div><button id="party">＋ Invite friend</button>
 
 </section><button id="prevOffer" aria-label="Previous item">‹</button><button id="nextOffer" aria-label="Next item">›</button><div class="kitLayout">
         <div class="kitChoices">
-          <div class="kitBrand">NOVA ROYALE <i></i> LOADOUT</div>
-          <h1 id="lockerTitle">Locker</h1>
-          <div id="shopInfo"><div class="currency"><i>V</i><b id="cash"></b> V-Bucks</div>Royale only · +50 per elimination</div><div class="kitLabel">Gear</div><div id="equipped"></div>
-<div class="kitLabel">Wraps</div><div id="wrapSlots"></div>
+          <div class="kitBrand">Locker</div>
+          
+          <div id="shopInfo"><div class="currency"><i>V</i><b id="cash"></b> V-Bucks</div>Royale only · +50 per elimination</div><div id="rail"><div class="kitLabel">Loadout</div><div id="equipped"></div>
+<div class="kitLabel">Weapon wraps</div><div id="wrapSlots"></div></div>
+<div id="kitHead"><h1 id="lockerTitle">Locker</h1><span id="kitCount"></span><input id="kitSearch" type="search" autocomplete="off" placeholder="Search your locker" aria-label="Search your locker"></div>
 <div id="finishTitle" class="kitLabel">Finish</div><div id="finishes"></div>
-<input id="kitSearch" type="search" autocomplete="off" placeholder="Search your locker" aria-label="Search your locker"><p hidden id="noResults">No matching items</p><div class="kitLabel" id="skinLabel">Outfits</div>
+<p hidden id="noResults">No matching items</p><div class="kitLabel" id="skinLabel">Outfits</div>
           <div id="skinCards" role="group" aria-labelledby="skinLabel"></div>
           <div class="kitLabel" id="toolLabel">Harvesting tools</div>
           <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
@@ -1141,7 +871,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-75").catch((e) => {
+      import("./main.mjs?v=freebuild-82").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

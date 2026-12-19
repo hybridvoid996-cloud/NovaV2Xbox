@@ -1,0 +1,97 @@
+/* Match HUD: hotbar, build bar, health and edit prompts. */
+#quickbar,#royaleHealth{--common:#8b95a5;--uncommon:#4fb52b;--rare:#1f8fe8;--epic:#a53cea;--legendary:#ec8a24;font:800 13px/1 Inter,"Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 3px #02081a}
+#quickbar{--slot:clamp(38px,4.5vw,66px);position:fixed;z-index:2;right:clamp(8px,1.7vw,26px);bottom:clamp(8px,2.2vh,24px);display:grid;justify-items:end;gap:clamp(16px,2.5vh,22px);pointer-events:none}
+#quickbar button{position:relative;min-height:0;margin:0;padding:0;color:#fff;font:inherit;pointer-events:auto}
+#quickbar kbd{position:absolute;z-index:2;left:50%;top:-9px;transform:translateX(-50%);min-width:17px;box-sizing:border-box;padding:3px 5px;border:0;border-radius:4px;background:#060c1bed;box-shadow:none;color:#fff;font:800 11px/1 Inter,sans-serif;text-align:center;text-shadow:none;white-space:nowrap;opacity:1}
+
+/* Weapons */
+#quickbar .weapons,#gear{display:flex;align-items:end;gap:5px}
+#quickbar .weapons{gap:13px}
+#quickbar .slot{--rarity:var(--common);width:var(--slot);height:var(--slot);display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--rarity) 75%,#fff 10%);border-radius:7px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--rarity) 88%,#fff),color-mix(in srgb,var(--rarity) 60%,#050b20) 78%);box-shadow:0 3px 9px #0005;transition:width .11s,height .11s,transform .11s,opacity .11s}
+[data-rarity=Uncommon]{--rarity:var(--uncommon)!important}
+[data-rarity=Rare]{--rarity:var(--rare)!important}
+[data-rarity=Epic]{--rarity:var(--epic)!important}
+[data-rarity=Legendary]{--rarity:var(--legendary)!important}
+#quickbar .slot img{width:100%;height:100%;object-fit:contain;transform:rotate(-24deg) scale(1.28);filter:drop-shadow(0 3px 2px #0009) brightness(1.3);pointer-events:none}
+#quickbar #wand img{width:88%;height:88%;transform:none}
+#quickbar #wand:not([aria-pressed=true]){border-color:#ffffff4d}
+#quickbar #wand{--rarity:#7fa4dd;background:radial-gradient(circle at 50% 40%,#4a618a,#131d38 80%)}
+#quickbar .slot b{position:absolute;right:4px;bottom:3px;font:800 clamp(11px,1vw,14px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#quickbar .slot:hover{filter:brightness(1.15)}
+#quickbar .slot[aria-pressed=true]{border:3px solid #fff;transform:translateY(-7px) scale(1.08);box-shadow:0 5px 14px #0007,0 0 14px color-mix(in srgb,var(--rarity) 60%,transparent)}
+
+/* Name and ammo of the item in hand */
+#held{display:flex;align-items:end;justify-content:end;gap:22px;min-height:34px;text-align:right}
+#held>div:first-child{--rarity:var(--common);display:grid;gap:4px;opacity:0}
+#itemTitle{font:900 clamp(16px,1.6vw,23px)/1 Inter,sans-serif;letter-spacing:-.03em;font-style:normal;text-transform:none}
+#itemKind{font:800 12px/1 Inter,sans-serif;font-style:normal;color:color-mix(in srgb,var(--rarity) 62%,#fff)}
+#ammo{display:none;position:relative;align-items:baseline;gap:8px;padding-bottom:6px;font-variant-numeric:tabular-nums}
+.armed:not(.building) #ammo{display:flex}
+#ammo b{font:900 clamp(26px,2.7vw,38px)/1 Inter,sans-serif;letter-spacing:-.04em}
+#ammo small{margin:0;color:#ccd9f2;font:800 24px/1 Inter,sans-serif;letter-spacing:0}
+#ammo small::before{content:"|";margin-right:8px;opacity:.55}
+#ammo em{font:800 12px/1 Inter,sans-serif;color:#ffe07a}
+#ammo i{position:absolute;left:0;bottom:0;width:100%;height:3px;border-radius:2px;background:#fff;transform-origin:right}
+
+/* Build pieces, backpack and materials share the lower row */
+#quickbar .pieces{display:flex;align-items:end;gap:13px;--piece:calc(var(--slot)*.6)}
+#bag{display:flex;gap:4px}
+#quickbar #bag .slot{width:var(--piece);height:var(--piece);border-width:1px;opacity:.82}
+#quickbar #bag .slot b{display:none}
+#quickbar #build{width:0;height:var(--piece);border:0;background:none;box-shadow:none}
+#quickbar #build kbd{top:50%;left:auto;right:-2px;transform:translateY(-50%)}
+#buildbar{position:relative;display:flex;align-items:end;gap:4px}
+#buildbar[hidden]{display:flex}
+#buildbar output{display:none}
+#quickbar #buildbar button{width:var(--piece);height:var(--piece);display:grid;place-items:center;border:2px solid #9cc9ff66;border-radius:7px;background:linear-gradient(160deg,#1c4f92d9,#0b2350e6);box-shadow:0 3px 9px #0004;transition:width .11s,height .11s,transform .11s,background .11s}
+#quickbar #buildbar button:hover{filter:brightness(1.2)}
+#buildbar svg{width:72%;fill:none;stroke:#e9f5ff;stroke-width:2.2;stroke-linejoin:round}
+#buildbar .face{fill:#6db7ff55;stroke:none}
+body:not(.building) #buildbar kbd{opacity:.85;font-size:10px;top:-8px;padding:2px 4px}
+.building #quickbar .pieces{--piece:calc(var(--slot)*1.08)}
+.building #quickbar .weapons{--slot:clamp(26px,2.9vw,42px)}
+.building #quickbar .weapons .slot{opacity:.8}
+.building #quickbar .weapons .slot[aria-pressed=true]{transform:none;border:2px solid #fff6;box-shadow:none}
+.building #quickbar .weapons .slot b{display:none}
+.building #bag,.building #held{display:none}
+.building #quickbar #buildbar button[aria-pressed=true]{border:3px solid #fff;background:linear-gradient(160deg,#4fc1ff,#1766e4);transform:translateY(-7px) scale(1.06);box-shadow:0 5px 14px #0007,0 0 16px #3fa9ff99}
+.building #buildbar button[aria-pressed=true] svg{stroke:#fff}
+.building #buildbar button[aria-pressed=true] .face{fill:#ffffff59}
+#mats{display:none;gap:4px}
+.building #mats{display:grid}
+#quickbar #mats button{display:flex;align-items:center;gap:6px;width:56px;height:calc(var(--piece)*.5 - 2px);padding:0 7px;border:2px solid transparent;border-radius:6px;background:#071431b8;opacity:.62}
+#quickbar #mats button[aria-pressed=true]{opacity:1;border-color:#fff;background:#12305fe6}
+#mats svg{width:19px;fill:none;stroke:#ffbe7d;stroke-width:2;stroke-linejoin:round}
+#mats button:last-child svg{stroke:#ff9078}
+#mats b{font:800 21px/1 Inter,sans-serif}
+
+/* Shield over health */
+#royaleHealth{position:fixed;z-index:4;left:clamp(8px,1.7vw,26px);bottom:clamp(8px,2.2vh,24px);width:clamp(170px,23vw,330px);display:grid;gap:5px;pointer-events:none}
+#royaleHealth>div{display:grid;grid-template-columns:20px 1fr 2.2em;align-items:center;gap:9px}
+#royaleHealth svg{width:18px;fill:var(--bar);filter:drop-shadow(0 1px 2px #02081a)}
+#royaleHealth i{box-sizing:border-box;height:clamp(13px,2vh,18px);border-radius:3px;border:2px solid #050c1eb3;background:linear-gradient(90deg,var(--bar) var(--fill),#0a1734b3 var(--fill))}
+#royaleHealth b{font:900 clamp(15px,1.4vw,20px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#royaleHealth .shield{--bar:#35b5ff}
+#royaleHealth .life{--bar:#46dc4b}
+#royaleHealth.low .life{--bar:#ff5a4d}
+
+/* Structure health and edit prompts beside the crosshair */
+#focus#focus{left:calc(50% + 58px);top:calc(50% + 20px);width:148px;transform:none;text-align:left;text-transform:none}
+#focus#focus b{box-sizing:border-box;margin:0 0 7px;padding:2px 7px;border:2px solid #050c1eb3;border-radius:3px;background:linear-gradient(90deg,#46dc4b var(--hp),#0a1734b3 var(--hp));font:900 12px/1.15 Inter,sans-serif;text-align:right;box-shadow:none}
+#focus#focus span:not([hidden]){display:flex;justify-content:start;align-items:center;gap:7px;font:800 14px/1 Inter,sans-serif}
+body :is(#focus,#editTools)>:is(span,button) kbd{box-sizing:border-box;min-width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:5px;background:#fff;color:#0b1530;font:900 13px/1 Inter,sans-serif;text-shadow:none;opacity:1}
+body:is(.locked,.padLook).editing #editTools#editTools{left:calc(50% + 58px);top:calc(50% + 20px);bottom:auto;transform:none;display:grid;gap:8px;justify-items:start}
+body:is(.locked,.padLook).editing #editTools#editTools :is(#confirmEdit,#resetEdit){display:flex;align-items:center;gap:7px;padding:0;min-height:24px;font:800 14px/1 Inter,sans-serif;text-transform:none;text-shadow:0 1px 3px #02081a}
+body:is(.locked,.padLook).editing #editTools#editTools :is(#confirmEdit>kbd,.resetKeys){display:flex;align-items:center;justify-content:center;gap:5px;margin:0;padding:0 5px;min-width:24px;height:24px;box-sizing:border-box;border:0;border-radius:5px;background:#fff;color:#0b1530;font:900 13px/1 Inter,sans-serif;box-shadow:none;text-shadow:none}
+body.locked #editTools#editTools .resetKeys kbd{all:unset}
+body.locked:not(.padLook) #editTools#editTools .resetKeys svg{display:block;height:16px;filter:invert(1)}
+
+body.padLook.editing #editTools#editTools :is(#confirmEdit>kbd,.resetKeys kbd){font-size:0}
+
+@media(max-width:700px){
+ #quickbar{--slot:min(48px,11.5vw)}
+ #bag,#held>div:first-child{display:none}
+ #royaleHealth{bottom:auto;top:96px;width:150px}
+}
+@media(max-height:520px){#quickbar{--slot:38px}}
+@media(prefers-reduced-motion:reduce){#quickbar :is(.slot,#buildbar button){transition:none}}

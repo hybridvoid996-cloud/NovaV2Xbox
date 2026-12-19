@@ -1,45 +1,28 @@
-import {lobbySettings,padDefaults} from "./preferences.mjs?v=69";
+import {lobbySettings} from "./preferences.mjs?v=81";
+import {prefs} from "./settings.mjs?v=80";
+import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
 const modes={duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
-const initialVideo={...padDefaults,quality:'Auto',fps:false,brightness:100,sprint:false,limit:0};
-export const video={...initialVideo};
-export function defaultsVideo(){
- Object.assign(video,initialVideo);
- try{localStorage.removeItem('royale.display')}catch{}
- settings($('video'));window.dispatchEvent(new Event('royaleQuality'))
+const modeOutfits={duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
+function modeArt(id,root){
+ root.dataset.id=id;
+ root.replaceChildren(...modeOutfits[id].map(outfit=>{const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp?v=2';return portrait}));
+ return root
 }
-try{
- const saved=JSON.parse(localStorage.getItem('royale.display'));
- // Old saves included auto-sprint even if only brightness was changed.
- if(saved?.movementVersion!==2 && saved)delete saved.sprint;
- Object.assign(video,saved);
-}catch{}
 function el(tag,text,action){
  const node=document.createElement(tag);node.textContent=text;
  if(action)node.onclick=action;return node
 }
 const button=(text,fn)=>el('button',text,fn);
-function settings(panel){
- panel.replaceChildren();
- for(const [label,key,values] of [['Quality','quality',['Low','Medium','High','Epic','Auto']],['Frame limit','limit',[0,30,60,90,120,144,165,240]],['Brightness','brightness',[80,85,90,95,100,105,110,115,120]],['Show FPS','fps',[false,true]],['Sprint by default','sprint',[false,true]]]){
- const row=el('div','');row.className='adjust';row.append(el('strong',label));
- for(const v of values){
- const b=button(typeof v==='boolean'?v?'On':'Off':v||'Off',()=>{
- video[key]=v;try{localStorage.setItem('royale.display',JSON.stringify({...video,movementVersion:2}))}catch{}
- settings(panel);window.dispatchEvent(new Event('royaleQuality'))
- });
- b.setAttribute('aria-pressed',String(video[key]===v));row.append(b)
- }
- panel.append(row)
- }
- panel.append(el('p','Auto balances resolution, shadows and grass detail using your frame rate. Hold Shift to sprint. Sprint by default reverses this. Building and editing use normal speed.'))
-}
 export function lounge(dialog){
  let friendsReady=false;
- let db,mode='grass',peer='',leader=false,waiting='',busy=false,screen='',stopParty,friendNames={},pictures={},pending={},msgTimer;
+ let db,mode='grass',peer='',leader=false,busy=false,screen='',stopParty,friendNames={},pictures={},pending={},msgTimer;
+ // Friend id -> when we invited them. Several invites can be out at once; the first to accept joins.
+ const sent=new Map(),presence={},hidden={};
+ let search='',presenceOn=false,mateSkin='';
  const drawer=$('drawer'), ready=$('ready'),notice=$('notice');
  const game={name:'',room:null,mode,record,leave};
  let syncCareer=false;
@@ -72,27 +55,38 @@ export function lounge(dialog){
  if(syncCareer)db.update('career/'+db.uid,stats).catch(()=>{syncCareer=false})
  }
  }
+ const shownName=()=>prefs.anonymous?'Anonymous':game.name||'Player';
  function alertUser(text){clearTimeout(msgTimer);notice.textContent=text;msgTimer=setTimeout(()=>notice.textContent='',5500)}
  let rosterStops=[];
  function stopRosters(){for(const stop of rosterStops)stop();rosterStops=[]}
- function close(){stopRosters();screen='';drawer.hidden=true}
+ function close(){stopRosters();screen='';drawer.hidden=true;drawer.removeAttribute('data-view')}
+ dialog.addEventListener('cancel',()=>{if(dialog.classList.contains('lobby')&&screen)close()});
  function panel(title){stopRosters();
- screen=title;drawer.hidden=false;drawer.replaceChildren(button('×',close),el('h2',title))
+ screen=title;drawer.dataset.view=title;drawer.hidden=false;const exit=button('×',close);exit.setAttribute('aria-label','Close');drawer.replaceChildren(exit,el('h2',title))
  }
  function setMode(id){
- mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'PARTY MATCH':id==='grass'?'PRIVATE':'PUBLIC';
+ mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'Party match':id==='grass'?'Private':'Public';
+ $('modeNote').textContent=modes[id][1];
+ if(dialog.dataset.mode!==id){dialog.dataset.mode=id;modeArt(id,$('modeFace'))}
  }
- function partyNames(){
- const names=[game.name||'You'];
- if(peer)names.push(friendNames[peer]||'Friend');
- return names;
+ function face(name,photo,state){
+ const node=el('i',(name||'?').slice(0,1).toUpperCase());node.className='face';
+ if(photo){
+ const img=new Image();img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src=photo;
+ img.onerror=()=>img.remove();node.append(img)
  }
+ if(state)node.dataset.state=state;
+ return node
+ }
+ const nameFor=id=>friendNames[id]||'Friend';
  function party(){
  if(!peer)game.showTeammate?.(null);
- $('partyRoster').textContent=partyNames().join('  •  ')+(waiting?'  ·  Invited '+(friendNames[waiting]||'friend'):'');
- $('party').textContent=peer?('● '+(friendNames[peer]||'Friend')+' · Leave party'):'＋ Invite friend';
+ const others=peer?[nameFor(peer)]:[...sent.keys()].map(id=>'Waiting for '+nameFor(id));
+ $('partyRoster').textContent=[game.name||'You',...others].join('  •  ');
+ $('party').textContent=peer?nameFor(peer)+' is in your party':sent.size?'Invites sent':'＋ Invite friend';
  ready.disabled=busy||!!peer&&!leader;
- ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':waiting&&mode==='duel'?'Free build while waiting':'Ready';
+ ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':sent.size?'Play while you wait':'Play';
+ ready.classList.toggle('long',ready.textContent.length>8);
  setMode(mode)
  }
  game.publishKit=async ({skin,tool,pack})=>{
@@ -101,89 +95,211 @@ export function lounge(dialog){
    try{await db.update('parties/'+(leader?db.uid:peer),{[prefix+'Skin']:skin,[prefix+'Tool']:tool,[prefix+'Pack']:pack})}
    catch{alertUser('Could not update party outfit')}
  };
+ async function unsend(ids=[...sent.keys()]){
+ for(const id of ids)sent.delete(id);
+ await Promise.all(ids.map(id=>db.set('invites/'+id+'/'+db.uid,null).catch(()=>{})))
+ }
  function disband(){
  if(db&&peer)db.set('parties/'+(leader?db.uid:peer),null).catch(()=>{});
- stopParty?.();peer=waiting='';leader=false;party()
+ if(db)unsend();
+ stopParty?.();stopParty=null;peer='';leader=false;party();refreshFriends()
  }
- function watchParty(host,other){
+ function watchParty(host){
  stopParty?.();
+ const hosting=host===db.uid;
  stopParty=db.watch('parties/'+host,p=>{
- if(p.guest!==(host===db.uid?other:db.uid)){
- if(peer){peer='';waiting='';leader=false;party();alertUser('Party closed')}return
+ const other=hosting?p.guest:p.guest===db.uid?host:'';
+ if(!other){
+ if(peer){alertUser(nameFor(peer)+' left the party');peer='';leader=false;party();refreshFriends()}
+ return
  }
- if(host===db.uid&&!peer)db.disconnect('parties/'+host).catch(()=>{});
- if(!peer)alertUser((friendNames[other]||'Friend')+' joined your party');
+ if(!peer){
+ if(hosting){
+ db.disconnect('parties/'+host).catch(()=>{});
+ sent.delete(other);unsend();
+ }
+ alertUser(hosting?nameFor(other)+' joined your party':'You joined '+nameFor(other)+'’s party')
+ }
  const joining=peer!==other;
- const startWarmup=host===db.uid && !peer && busy && game.room?.slot===0;
- peer=other;leader=host===db.uid;game.showTeammate?.(peer,friendNames[peer]||'Friend',leader?p.guestSkin:p.hostSkin,leader?p.guestTool:p.hostTool,leader?p.guestPack:p.hostPack);waiting='';setMode(p.mode in modes?p.mode:'grass');party();if(joining)close();
+ const startWarmup=hosting&&!peer&&busy&&game.room?.slot===0;
+ peer=other;leader=hosting;mateSkin=hosting?p.guestSkin:p.hostSkin;
+ game.showTeammate?.(peer,nameFor(peer),leader?p.guestSkin:p.hostSkin,leader?p.guestTool:p.hostTool,leader?p.guestPack:p.hostPack);
+ setMode(p.mode in modes?p.mode:'grass');party();if(joining)close();else refreshFriends();
  if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
  if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
- },()=>{if(peer===other){peer=waiting='';leader=false;party()}alertUser('Party unavailable')})
+ },()=>{if(peer){peer='';leader=false;party();alertUser('Party unavailable')}})
  }
- function friends(){
- panel('Nova friends');
- const team=el('section','');team.className='socialParty';
- team.append(el('small','YOUR PARTY'),el('strong',partyNames().join('  •  ')));drawer.append(team);
- const sections=new Map();
- const section=title=>{if(!sections.has(title)){const group=el('section','');group.className='socialGroup';group.append(el('h3',title));drawer.append(group);sections.set(title,group)}return sections.get(title)};
- if(!db){drawer.append(el('p','Sign in to Nova to invite friends.'));return}
- if(!friendsReady){drawer.append(el("p","Loading friends…"));return}
- if(!Object.keys(friendNames).length)drawer.append(el('p','No Nova friends found.'));
- for(const [id,name] of Object.entries(friendNames).sort(([a],[b])=>Number(!!pending[b])-Number(!!pending[a])||friendNames[a].localeCompare(friendNames[b]))){
- const row=el('div','');row.className='pal';const avatar=el('i',name.slice(0,1)),label=el('b',name);
- if(pictures[id]){
- const img=new Image();img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src=pictures[id];
- img.onerror=()=>img.remove();avatar.append(img)
- }
- label.append(el('small',peer===id?'In your party':pending[id]?.at>db.now()-120000?'Wants to play '+(modes[pending[id].mode]?.[0]||''):'Nova friend'));
- row.append(avatar,label);
- const invite=pending[id];
- if(invite&&invite.at>db.now()-120000&&!peer){
- row.append(button('Accept',async()=>{
+ const inviteData=()=>({at:db.now(),mode,...game.equippedKit?.()});
+ async function invite(id){
+ if(peer)return;
+ const first=!sent.size;
+ sent.set(id,db.now());party();refreshFriends();
  try{
- await db.set('parties/'+id,{guest:db.uid,mode:invite.mode,at:db.now(),hostSkin:invite.skin||'ramirez',hostTool:invite.tool||'starter',hostPack:invite.pack||'none',guestSkin:game.equippedKit?.().skin||'ramirez',guestTool:game.equippedKit?.().tool||'starter',guestPack:game.equippedKit?.().pack||'none'});
- watchParty(id,id);db.disconnect('parties/'+id).catch(()=>{});
- await db.set('invites/'+db.uid+'/'+id,null);
- if(!busy&&invite.mode==='duel'){
- const seat=await db.get('rooms/'+id+'/seats/0');
- if(!busy&&seat?.uid===id&&seat.at>=invite.at&&seat.at>db.now()-30000){peer=id;leader=false;setMode('duel');readyGuest()}
+ if(first){
+ // Clear a party left behind by a closed tab, or nobody could join this one.
+ await db.set('parties/'+db.uid,null);
+ watchParty(db.uid)
  }
- }catch{alertUser('Invite expired or party full')}
- }),button('Decline',()=>db.set('invites/'+db.uid+'/'+id,null)))
- }else if(!peer){
- const b=button(waiting===id?'Sent':'Invite',async()=>{
- if(waiting||peer)return;
- waiting=id;party();b.disabled=true;
- try{
- await db.set('invites/'+id+'/'+db.uid,{at:db.now(),mode,...game.equippedKit?.()});
- watchParty(db.uid,id);
- const unsubscribe=db.watch('invites/'+id+'/'+db.uid,v=>{
- if(!v.at)unsubscribe();
- if(!v.at&&waiting===id&&!peer)db.get('parties/'+db.uid).then(p=>{
- if(!p&&waiting===id){waiting='';alertUser('Invitation declined');if(screen==='Nova friends')friends()}
+ await db.set('invites/'+id+'/'+db.uid,inviteData());
+ db.disconnect('invites/'+id+'/'+db.uid).catch(()=>{});
+ const stop=db.watch('invites/'+id+'/'+db.uid,v=>{
+ if(v.at)return;
+ setTimeout(()=>stop());
+ if(!sent.has(id))return;
+ // Accepting also clears the invite, so check the party before calling it a no.
+ db.get('parties/'+db.uid).then(p=>{
+ if(p?.guest===id||!sent.has(id))return;
+ sent.delete(id);alertUser(nameFor(id)+' can’t play right now');party();refreshFriends()
  }).catch(()=>{})
  },()=>{});
- alertUser('Invite sent to '+name);if(screen==='Nova friends')friends()
- }catch{if(waiting===id)waiting='';party();if(screen==='Nova friends')friends();alertUser('Could not send invite')}
- });b.disabled=!!waiting;row.append(b)
+ alertUser('Invite sent to '+nameFor(id))
+ }catch{sent.delete(id);alertUser('Could not send the invite. Try again.')}
+ party();refreshFriends()
  }
- section(invite&&invite.at>db.now()-120000?"Invitations":peer===id?"Party members":"Nova friends").append(row)
+ const decline=id=>{delete pending[id];showInvite();refreshFriends();db.set('invites/'+db.uid+'/'+id,null).catch(()=>{})};
+ async function accept(id){
+ const offer=pending[id];
+ if(!live(offer,db.now()))return alertUser('That invite ran out. Ask '+nameFor(id)+' for a new one.');
+ if(busy){
+ // A match is running, so go back to the lobby and join from there.
+ try{sessionStorage.setItem('royale-join',id)}catch{}
+ await leave();location.reload();return
  }
- if(waiting)drawer.append(button('Cancel invite',async()=>{await db.set('invites/'+waiting+'/'+db.uid,null);disband();friends()}))
+ for(let i=0;i<3&&!dialog.classList.contains('lobby');i++)$('playKit').click();
+ try{
+ if(peer)disband();else await unsend();
+ const kit=game.equippedKit?.()||{};
+ await db.set('parties/'+id,{guest:db.uid,mode:offer.mode,at:db.now(),hostSkin:offer.skin||'ramirez',hostTool:offer.tool||'starter',hostPack:offer.pack||'none',guestSkin:kit.skin||'ramirez',guestTool:kit.tool||'starter',guestPack:kit.pack||'none'});
+ watchParty(id);db.disconnect('parties/'+id).catch(()=>{});
+ decline(id);
+ // Their match may already be open while they wait for us.
+ const seat=await db.get('rooms/'+id+'/seats/0');
+ if(!busy&&seat?.uid===id&&seat.at>=offer.at&&seat.at>db.now()-30000){peer=id;leader=false;setMode(offer.mode);readyGuest()}
+ }catch{alertUser('Could not join. The party may be full or closed.')}
  }
- $('party').onclick=()=>peer?disband():friends();
+ const inviteCard=el('section','');inviteCard.id='inviteCard';inviteCard.hidden=true;inviteCard.setAttribute('role','alertdialog');
+ const openInvites=()=>db&&prefs.invites?Object.keys(pending).filter(id=>friendNames[id]&&live(pending[id],db.now())):[];
+ const dismissed=new Set();
+ function showInvite(){
+ const id=openInvites().find(id=>!dismissed.has(id+pending[id].at));
+ inviteCard.hidden=!id||screen==='Friends';
+ if(inviteCard.hidden)return;
+ const key=id+pending[id].at;
+ const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
+ if(inviteCard.parentNode!==host)host.append(inviteCard);
+ if(inviteCard.dataset.key===key)return;
+ inviteCard.dataset.key=key;
+ const art=el('div','');art.className='modeArt';art.dataset.id=pending[id].mode;
+ const words=el('div','');words.className='words';
+ words.append(el('strong',nameFor(id)+' invited you'),el('small',modes[pending[id].mode]?.[0]||'Nova Royale'));
+ const clock=el('time','');clock.dataset.at=pending[id].at;words.append(clock);
+ const hide=button('×',()=>{dismissed.add(key);showInvite()});hide.className='hide';hide.setAttribute('aria-label','Hide invite');
+ const yes=button(busy?'Leave and join':'Join',()=>{dismissed.add(key);inviteCard.hidden=true;accept(id)});yes.className='yes';
+ inviteCard.setAttribute('aria-label',nameFor(id)+' invited you to play');
+ inviteCard.replaceChildren(art,face(nameFor(id),pictures[id]),words,yes,button('Decline',()=>decline(id)),hide)
+ }
+ function tick(){
+ if(!db)return;
+ const now=db.now();
+ for(const [id,at] of sent)if(!live({at},now)){
+ unsend([id]);alertUser(nameFor(id)+' didn’t answer');party();refreshFriends()
+ }
+ for(const id in pending)if(!live(pending[id],now)){delete pending[id];badge();showInvite();refreshFriends()}
+ for(const clock of document.querySelectorAll('#drawer time,#inviteCard time'))clock.textContent=timeLeft(clock.dataset.at,now)
+ }
+ setInterval(tick,1000);
+ addEventListener('royaleSettings',()=>{badge();showInvite()});
+ function badge(){const count=openInvites().length;$('social').dataset.count=count||''}
+ function watchPresence(){
+ if(presenceOn||!db)return;
+ presenceOn=true;
+ for(const id in friendNames)watchFriend(id)
+ }
+ let presenceTimer;
+ function watchFriend(id){
+ db.watch('/novaChatV2/presence/'+id,v=>{
+ presence[id]=v;clearTimeout(presenceTimer);presenceTimer=setTimeout(refreshFriends,60)
+ },()=>{})
+ }
+ function friendRow(id,info){
+ const row=el('div',''),label=el('b',nameFor(id)),offer=pending[id];row.className='pal';
+ label.append(el('small',offer?'Wants to play '+(modes[offer.mode]?.[0]||'with you'):info.text));
+ row.append(face(nameFor(id),pictures[id],info.state),label);
+ const clock=at=>{const t=el('time',timeLeft(at,db.now()));t.dataset.at=at;return t};
+ if(offer){
+ const yes=button('Join',()=>accept(id));yes.className='yes';
+ label.lastChild.append('  ',clock(offer.at));
+ row.append(yes,button('Decline',()=>decline(id)))
+ }else if(!peer&&sent.has(id)){
+ label.lastChild.replaceChildren('Invite sent  ',clock(sent.get(id)));
+ row.append(button('Cancel',async()=>{await unsend([id]);party();refreshFriends()}))
+ }else if(!peer){
+ const b=button('Invite',()=>invite(id));b.className='invite';b.setAttribute('aria-label','Invite '+nameFor(id));row.append(b)
+ }
+ return row
+ }
+ function paintFriends(){
+ const body=$('friendList');if(!body)return;
+ const scroll=drawer.scrollTop;
+ const team=el('section','');team.className='squad';
+ const me=el('div','');me.className='mate';
+ const mine=game.equippedKit?.().skin||'ramirez',portrait=new Image();portrait.alt='';portrait.src='./shop/'+mine+'.webp?v=2';
+ me.append(portrait,el('b',game.name||'You'),el('small',peer&&!leader?'Member':'Party leader'));
+ const mate=el('div','');mate.className=peer?'mate':'mate empty';
+ if(peer){const look=new Image();look.alt='';look.src='./shop/'+(catalog.get(mateSkin)?.type==='skin'?mateSkin:'ramirez')+'.webp?v=2';mate.append(look,el('b',nameFor(peer)),el('small',leader?'Member':'Party leader'))}
+ else mate.append(el('b',sent.size?'Waiting…':'Open spot'),el('small',sent.size?'First to accept joins':'Invite a friend below'));
+ team.append(me,mate);
+ if(peer)team.append(button('Leave party',disband));
+ body.replaceChildren(team);
+ const note=text=>body.append(el('p',text));
+ if(!db)return note('Sign in to Nova to see your friends and invite them.');
+ if(!friendsReady)return note('Loading friends…');
+ const ids=Object.keys(friendNames);
+ if(!ids.length)return note('No friends yet. Add people in Nova Chat and they’ll show up here.');
+ const now=db.now(),groups={Invites:[],'In Nova Royale':[],Online:[],Offline:[]};
+ const q=search.trim().toLowerCase();
+ for(const id of ids.sort((a,b)=>friendNames[a].localeCompare(friendNames[b]))){
+ if(id===peer||q&&!friendNames[id].toLowerCase().includes(q))continue;
+ const info=friendState(presence[id],hidden[id],now);
+ groups[live(pending[id],now)?'Invites':['In Nova Royale','Online','Offline'][info.rank]].push(friendRow(id,info))
+ }
+ for(const [title,rows] of Object.entries(groups)){
+ if(!rows.length)continue;
+ const group=el('section','');group.className='friendGroup';
+ group.append(el('h3',title+' ('+rows.length+')'),...rows);body.append(group)
+ }
+ if(q&&!Object.values(groups).some(rows=>rows.length))note('No friends match “'+search.trim()+'”.');
+ drawer.scrollTop=scroll
+ }
+ function refreshFriends(){if(screen==='Friends')paintFriends()}
+ function friends(){
+ panel('Friends');search='';watchPresence();showInvite();
+ if(db){
+ const find=el('input','');find.type='search';find.placeholder='Search friends';find.setAttribute('aria-label','Search friends');find.autocomplete='off';
+ find.oninput=()=>{search=find.value;paintFriends()};drawer.append(find)
+ }
+ const body=el('div','');body.id='friendList';drawer.append(body);paintFriends()
+ }
+ $('party').onclick=friends;
  $('social').onclick=friends;
  $('terrain').onclick=()=>{
  if(peer&&!leader)return alertUser('The party host picks the mode');
  panel('Choose mode');
+ drawer.append(el('p','Pick where to drop in. Your outfit and loadout come with you.'));
  for(const [id,[title,desc]] of Object.entries(modes)){
- const b=button(title,async()=>{setMode(id);close();if(leader)await db.set('parties/'+db.uid+'/mode',id)});
- b.className='modeCard '+id;
+ const b=button(title,async()=>{
+ setMode(id);close();
+ try{
+ if(leader)await db.set('parties/'+db.uid+'/mode',id);
+ // Friends who haven't answered yet should see the new mode.
+ for(const [friend,at] of sent)await db.set('invites/'+friend+'/'+db.uid,{...inviteData(),at})
+ }catch{alertUser('Could not change the party mode')}
+ });
+ b.className='modeCard '+id;b.setAttribute('aria-current',String(id===mode));
  const art=el('div','');art.className='modeArt';art.setAttribute('aria-hidden','true');
- const outfits={duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
- for(const outfit of outfits[id]){const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp';art.append(portrait)}
+ modeArt(id,art);
  b.prepend(art);b.append(el('small',desc));drawer.append(b);
- if(id==='grass')continue;
+ if(id==='grass'){const alone=el('div','Opens right away');alone.className='modeRoster';b.append(alone);continue}
  const info=el('div','Checking public rooms…');info.className='modeRoster';b.append(info);
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
    if(!b.isConnected||drawer.hidden)return;
@@ -200,8 +316,32 @@ export function lounge(dialog){
  }).catch(()=>{info.textContent='Room list unavailable'});
  }
  };
- $('career').onclick=()=>{panel('Career');for(const [k,v] of Object.entries({...stats,'K/D':(stats.kills/Math.max(1,stats.deaths)).toFixed(2)}))drawer.append(el('p',k.toUpperCase()+'   /   '+v));drawer.append(el('small','50 V-Bucks + 100 XP per elimination • 1,000 XP per level'))};
- lobbySettings(video,initialVideo,dialog);
+ $('career').onclick=()=>{
+ panel('Career');
+ const kit=game.equippedKit?.()||{skin:'ramirez'},xp=stats.kills*100,level=1+Math.floor(xp/1000);
+ const card=el('section','');card.className='playerCard';
+ const art=new Image();art.alt='';art.src='./shop/'+kit.skin+'.webp?v=2';
+ const who=el('div','');who.append(el('strong',game.name||'Guest'),el('small','Wearing '+(catalog.get(kit.skin)?.name||'Ramirez')));
+ card.append(art,who);
+ const progress=el('section','');progress.className='levelCard';
+ const bar=el('progress','');bar.max=1000;bar.value=xp%1000;bar.setAttribute('aria-label','Level progress');
+ progress.append(el('b',String(level)),el('strong','Level '+level),bar,el('small',(1000-xp%1000)+' XP to level '+(level+1)+'. Each elimination gives 100 XP and 50 V-Bucks.'));
+ const board=el('section','');board.className='statBoard';
+ const per=stats.matches?(stats.kills/stats.matches).toFixed(1):'0.0';
+ for(const [name,value] of [['Eliminations',stats.kills],['K/D',(stats.kills/Math.max(1,stats.deaths)).toFixed(2)],['Sessions played',stats.matches],['Eliminated',stats.deaths],['Elims per session',per],['V-Bucks',game.balance()]]){
+ const tile=el('div','');tile.append(el('b',value.toLocaleString()),el('small',name));board.append(tile)
+ }
+ const closet=el('section','');closet.className='collection';closet.append(el('h3','Collection'));
+ for(const [type,name] of [['skin','Outfits'],['tool','Pickaxes'],['pack','Back bling']]){
+ const items=[...catalog].filter(([id,item])=>item.type===type&&id!=='none'),have=items.filter(([id])=>game.owns(id)).length;
+ const row=el('div',''),meter=el('progress','');meter.max=items.length;meter.value=have;meter.setAttribute('aria-label',name+' collected');
+ row.append(el('b',name),el('small',have+' of '+items.length),meter);closet.append(row)
+ }
+ closet.append(button('Open Item Shop',()=>{close();$('market').click()}));
+ drawer.append(card,progress,board,closet);
+ if(!db)drawer.append(el('p','Sign in to Nova to save your career and play online.'))
+ };
+ lobbySettings();
  record();party();
  const connected=connect().catch(()=>null);
  connected.then(async link=>{
@@ -215,19 +355,32 @@ export function lounge(dialog){
  let cached;try{cached=JSON.parse(localStorage.getItem('royale.stats.'+uid))}catch{}
  for(const k of Object.keys(stats))stats[k]=Math.max(stats[k],Number(saved?.[k])||0,Number(cached?.[k])||0);
  record();
- const ids=Object.keys(await db.get('/novaChatV2/friends/'+uid)||{});
- await Promise.all(ids.map(async id=>{
- const friend=await profile(id).catch(()=>({}));
- friendNames[id]=nameOf(friend);
- if(/^(https:\/\/|data:image\/)/.test(friend.photo||''))pictures[id]=friend.photo
+ try{
+ if(window.top!==window){window.top.novaRoyaleOpen=true;addEventListener('pagehide',()=>{try{window.top.novaRoyaleOpen=false}catch{}})}
+ }catch{}
+ let joinFrom='';
+ try{joinFrom=sessionStorage.getItem('royale-join')||'';sessionStorage.removeItem('royale-join')}catch{}
+ const addFriends=ids=>Promise.all(ids.map(async id=>{
+ const friend=await profile(id);
+ friendNames[id]=nameOf(friend);hidden[id]=friend.status==='offline';
+ if(/^(https:\/\/|data:image\/)/.test(friend.photo||''))pictures[id]=friend.photo;
+ if(presenceOn)watchFriend(id)
  }));
- friendsReady=true;if(screen==="Nova friends")friends();
+ await addFriends(Object.keys(await db.get('/novaChatV2/friends/'+uid)||{}));
+ friendsReady=true;refreshFriends();
+ // New friends can be invited without reloading the game.
+ db.watch('/novaChatV2/friends/'+uid,async v=>{
+ for(const id in friendNames)if(!v[id]){delete friendNames[id];delete pictures[id]}
+ const added=Object.keys(v).filter(id=>!friendNames[id]);
+ if(added.length)await addFriends(added);
+ badge();refreshFriends()
+ },()=>{});
  db.watch('invites/'+uid,v=>{
- pending=v;
- const invites=Object.keys(v).filter(id=>friendNames[id]&&v[id].at>db.now()-120000);const from=invites[0];
- $('social').textContent=from?'Friends • '+invites.length:'Friends';
- if(from&&!peer&&dialog.open&&dialog.classList.contains('lobby')){alertUser(friendNames[from]+' invited you');friends()}
- else if(screen==='Nova friends')friends()
+ pending=v;badge();showInvite();refreshFriends();
+ if(!joinFrom)return;
+ const id=joinFrom;joinFrom='';
+ if(live(pending[id],db.now())&&friendNames[id]){dismissed.add(id+pending[id].at);showInvite();accept(id)}
+ else alertUser('That invite ran out. Ask for a new one.')
  },()=>alertUser('Invites unavailable'))
  }).catch(()=>alertUser('Offline • solo Playground available'));
  let beat,exitPath,enter;
@@ -239,14 +392,14 @@ export function lounge(dialog){
  async function join(){
  if(busy)return;busy=true;party();
  try{
- const warming=!!waiting && mode==="duel";
- if(waiting&&!warming)throw Error("Cancel your invite or wait for a reply");
+ // With invites out, open our own room so a friend can drop straight in.
+ const warming=!!sent.size&&!peer;
  if(mode!=='grass'||peer){
  await connected;
  if(!db)throw Error('Sign in to Nova for multiplayer');
  if(!peer&&!warming){
  const {publicRoom}=await import('./public-room.mjs?v=52');
- game.room=await publicRoom(mode,game.name||'Player');
+ game.room=await publicRoom(mode,shownName());
  }else{
  const hosting=leader||warming;
  const path='rooms/'+(hosting?db.uid:peer),slot=hosting?0:1;
@@ -254,7 +407,7 @@ export function lounge(dialog){
  const session=hosting?crypto.randomUUID():seats[0]?.session;
  if(!session)throw Error('The host left the party');
  const seat=path+'/seats/'+slot;
- const renew=()=>db.set(seat,{session,uid:db.uid,name:game.name||'Player',at:db.now()});
+ const renew=()=>db.set(seat,{session,uid:db.uid,name:shownName(),at:db.now()});
  await renew();exitPath=seat;await db.disconnect(seat);
  beat=setInterval(()=>renew().catch(()=>clearInterval(beat)),10000);
  game.room={path,slot,db,peer,session};
@@ -262,7 +415,7 @@ export function lounge(dialog){
  }
  record('matches')
  }
- close();settings($('video'));enter()
+ close();enter()
  }catch(e){if(exitPath)await leave();busy=false;party();alertUser(e.message.slice(0,90))}
  }
  function readyGuest(){if(enter)join()}

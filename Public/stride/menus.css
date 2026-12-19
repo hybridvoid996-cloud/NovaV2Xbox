@@ -1,0 +1,185 @@
+/* Item Shop, Locker and mode picker. Tile colours come from each item's own art. */
+#locker#locker{--mint:#5dffc9;--amber:#ffc44a;--ink:#050b1f;--line:#a9c8ff2e;--ui:Inter,"Segoe UI",sans-serif}
+#locker#locker :is(strong,small,h1,h2,h3){font-style:normal;text-shadow:none;text-transform:none}
+
+/* ---------- Item Shop ---------- */
+#offers:not([hidden]){position:absolute;inset:0;z-index:20;display:grid;grid-template:auto 1fr/clamp(150px,15vw,250px) 1fr;
+  background:radial-gradient(ellipse at 70% -10%,#2f6ff0,transparent 60%),linear-gradient(#0f2a78,#081540);
+  color:#fff;font:600 clamp(12px,1.75vh,20px)/1.3 var(--ui);letter-spacing:0}
+#offers header{position:static;grid-column:1/-1;display:flex;align-items:center;gap:1.4em;width:auto;height:auto;padding:1.7vh 3vw;transform:none;text-shadow:none;pointer-events:auto;z-index:1}
+#offers #storeExit{border:1px solid var(--line);border-radius:99px;background:#050b1f80;color:#fff;font:700 1em var(--ui);padding:.5em 1.1em}
+#offers #storeExit:hover{background:#fff;color:var(--ink)}
+#offers header strong{font:900 1.95em/1 var(--ui);letter-spacing:-.05em;transform:none}
+#offers #refreshes{color:#bfd3ff;font-variant-numeric:tabular-nums}
+#offers #refreshes b{color:#fff}
+#offers .currency{margin-left:auto;border:1px solid var(--line);border-radius:99px;background:#050b1f80;font:800 1.05em var(--ui);padding:.35em 1em .35em .4em}
+#offers #aisles{display:flex;flex-direction:column;gap:.3em;padding:2vh 0 0 3vw;position:static;width:auto;height:auto;background:none}
+#offers #aisles button{display:flex;justify-content:space-between;padding:.62em .9em;border:0;border-radius:10px;background:none;color:#bfd3ff;font:700 1em var(--ui);text-align:left}
+#offers #aisles button i{font-style:normal;opacity:.6;font-weight:600}
+#offers #aisles button:hover{background:#ffffff1c;color:#fff}
+#offers #aisles button[aria-current=true]{background:#fff;color:var(--ink)}
+#offers .aisle{position:relative;overflow:auto;scrollbar-width:thin;scrollbar-color:#8db4ff #0000;padding:0 3vw 6vh 2vw}
+#offers .aisle section{margin:0 0 4.5vh;scroll-margin-top:1vh}
+#offers h2{margin:1.6vh 0 1.5vh;font:900 1.65em/1.1 var(--ui);letter-spacing:-.045em}
+#offers .shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:34vh;gap:clamp(8px,.9vw,16px)}
+#offers .featured .shelf{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:29vh}
+#offers .featured .offer{grid-column:span 2}
+#offers .featured .offer:first-child{grid-column:span 3;grid-row:span 2}
+#offers .featured .offer:nth-child(2){grid-column:span 2;grid-row:span 2}
+#offers .featured .offer:nth-child(n+3){grid-column:span 3}
+#offers .featured .offer:nth-child(n+5){grid-column:span 2}
+#offers .featured .offer:nth-child(n+5):nth-child(odd){grid-column:span 3}
+#offers .offer{position:relative;isolation:isolate;overflow:hidden;min-width:0;padding:0;border:0;border-radius:12px;color:#fff;text-align:left;
+  background:radial-gradient(ellipse at 50% 38%,var(--a),var(--b) 82%);font:inherit;transition:transform .18s cubic-bezier(.16,1,.3,1)}
+#offers .offer img{position:absolute;z-index:-1;inset:4% 6% 17%;width:88%;height:79%;object-fit:contain;filter:drop-shadow(0 6px 8px #0006);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+#offers .offer.skin img{inset:4% 0 auto;width:100%;height:96%;object-fit:cover;object-position:50% 0;mask-image:linear-gradient(#000 66%,transparent 97%)}
+#offers .featured .offer.skin:is(:nth-child(3),:nth-child(5)) img{object-fit:contain;height:128%}
+#offers .offer::before{content:"";position:absolute;z-index:-1;inset:46% 0 0;background:linear-gradient(transparent,#0008 60%,#000b)}
+#offers .offer .words{position:absolute;left:1em;right:1em;bottom:.8em}
+#offers .offer strong{display:block;font:800 1.12em/1.15 var(--ui);letter-spacing:-.025em;overflow-wrap:anywhere}
+#offers .featured .offer:nth-child(-n+2) strong{font-size:1.9em;font-weight:900;letter-spacing:-.05em}
+#offers .offer small{display:flex;align-items:center;gap:.4em;margin-top:.3em;font:800 1em var(--ui);letter-spacing:0;color:#fff}
+#offers .offer small::before{content:"V";display:grid;place-items:center;width:1.35em;height:1.35em;border-radius:50%;background:#1565c5;border:1px solid #bfeaff;font:900 .78em var(--ui)}
+#offers .offer.have small{color:var(--mint)}
+#offers .offer.have small::before{content:"✓";background:#0b5a48;border-color:var(--mint)}
+#offers .offer:is(:hover,:focus-visible){outline:3px solid #fff;outline-offset:0;transform:translateY(-4px)}
+#offers .offer:is(:hover,:focus-visible) img{transform:scale(1.05)}
+
+/* Item page */
+#locker#locker.shopping:not(.lobby){background:radial-gradient(ellipse at 70% 42%,var(--a,#4c7df0),var(--b,#101e57) 72%)}
+#locker#locker.shopping::before{display:none}
+#locker#locker.shopping:not(.lobby) .kitLayout{position:absolute;inset:0;width:auto;height:100%;margin:0;display:grid;grid-template-columns:40% 60%;max-width:none}
+#locker#locker.shopping:not(.lobby) .kitChoices{align-self:center;padding:0 0 0 7vw;max-height:none}
+#locker#locker.shopping #shopInfo{height:9vh;padding:0 3vw;background:none;font:600 clamp(12px,1.75vh,18px) var(--ui);color:#e6eeff}
+#locker#locker.shopping #shopInfo .currency{border:1px solid var(--line);border-radius:99px;background:#050b1f80;font:800 1.05em var(--ui);padding:.35em 1em .35em .4em}
+#locker#locker.shopping :is(#itemDetail,#purchase){background:none;box-shadow:none}
+#locker#locker.shopping #detailArt{display:none}
+#locker#locker.shopping :is(.detailHead,#detailText){padding:0;border:0;background:none;text-transform:none}
+#locker#locker.shopping .detailHead small{display:inline-block;padding:.3em .8em;border-radius:99px;background:#050b1f80;color:#fff;font:800 clamp(11px,1.6vh,17px) var(--ui);letter-spacing:0}
+#locker#locker.shopping .detailHead strong{margin:.22em 0 .2em;font:900 clamp(32px,7.6vh,92px)/.95 var(--ui);letter-spacing:-.06em;transform:none;text-wrap:balance}
+#locker#locker.shopping #detailText{min-height:0;max-width:26em;color:#e3ebff;font:500 clamp(13px,2vh,21px)/1.45 var(--ui)}
+#locker#locker.shopping #purchase{display:block;padding:3.4vh 0 0;text-align:left;font:600 clamp(12px,1.8vh,18px) var(--ui)}
+#locker#locker.shopping #priceTag{justify-self:start;text-align:left;color:#fff;margin:0 0 .45em;font:900 clamp(22px,3.7vh,42px)/1 var(--ui);letter-spacing:-.04em;transform:none}
+#locker#locker.shopping #deal:not(:empty){display:block;margin-bottom:.8em}
+#locker#locker.shopping #buy{min-width:min(100%,17em);padding:.62em 1.4em;border:0;border-radius:12px;transform:none;background:linear-gradient(#ffd565,#ffae2b);color:#1b1230;font:900 clamp(17px,2.7vh,30px)/1.2 var(--ui);letter-spacing:-.03em;text-transform:none}
+#locker#locker.shopping #buy:hover:enabled{background:#fff}
+#locker#locker.shopping #buy:disabled{background:#050b1f80;color:#d4e0ff}
+#locker#locker.shopping #kitStage{height:100%;min-height:0}
+#locker#locker.shopping:not(.lobby) .kitBase{bottom:9%;width:min(58%,66vh);height:8%;border:0;border-radius:50%;background:radial-gradient(ellipse,#ffffff70,transparent 68%);box-shadow:none}
+#locker#locker.shopping .kitCaption{inset:auto 0 3%;text-align:center}
+#locker#locker.shopping .kitCaption span{justify-content:center;color:#fff}
+#locker#locker.shopping :is(#prevOffer,#nextOffer){top:50%;display:grid;place-items:center;width:1.5em;height:1.5em;padding:0 0 .1em;border-radius:50%;background:#050b1f66;color:#fff;font:600 4.4vh/1 var(--ui);transform:translateY(-50%)}
+#locker#locker.shopping #prevOffer{left:2vw}#locker#locker.shopping #nextOffer{right:2vw}
+#locker#locker.shopping :is(#prevOffer,#nextOffer):hover{background:#fff;color:var(--ink)}
+#locker#locker.browsing :is(#prevOffer,#nextOffer){display:none}
+
+/* ---------- Locker ---------- */
+#locker#locker:not(.shopping):not(.lobby){background:radial-gradient(ellipse at 82% 45%,#3c7bf5,transparent 46%),linear-gradient(100deg,#0a1850,#102c86);font:600 clamp(12px,1.75vh,19px)/1.3 var(--ui)}
+#locker#locker:not(.shopping):not(.lobby)::before{display:none}
+#locker#locker:not(.shopping):not(.lobby) .kitLayout{position:absolute;inset:0;width:auto;height:100%;margin:0;max-width:none;display:grid;grid-template-columns:64% 36%}
+#locker#locker:not(.shopping):not(.lobby) .kitChoices{grid-column:1;grid-row:1;display:grid;box-sizing:border-box;height:100%;max-height:none;min-height:0;overflow:hidden;padding:0 1vw 3vh 3vw;
+  grid-template:9.5vh auto minmax(0,1fr) auto/clamp(210px,19vw,330px) minmax(0,1fr);column-gap:2vw;
+  grid-template-areas:"brand brand" "rail head" "rail cards" "rail foot"}
+#locker#locker:not(.shopping):not(.lobby) #kitStage{grid-column:2;grid-row:1;height:100%;min-height:0}
+#locker#locker:not(.shopping):not(.lobby) .kitBrand{grid-area:brand;display:flex;align-items:center;color:#fff;font:900 1.95em var(--ui);letter-spacing:-.05em;text-transform:none}
+#locker#locker:not(.shopping) .kitBrand i{display:none}
+#locker.shopping .kitBrand{display:none}
+#locker#locker:not(.shopping) #rail{grid-area:rail;min-height:0;overflow:auto;scrollbar-width:none}
+#locker#locker:not(.shopping) #rail .kitLabel{display:block;margin:0 0 .7em;color:#bfd3ff;font:700 1em var(--ui);letter-spacing:0;text-transform:none;text-shadow:none}
+#locker#locker:not(.shopping) #rail #equipped+.kitLabel{margin-top:1.6em}
+#locker#locker #rail .kitLabel::after{display:none}
+#locker#locker:not(.shopping) #equipped{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#locker#locker:not(.shopping) #wrapSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#locker#locker:not(.shopping) #rail button{position:relative;border:0;border-radius:10px;overflow:hidden;color:#fff;font:700 .92em var(--ui);letter-spacing:-.01em;text-transform:none;text-shadow:0 1px 4px #000a;box-shadow:none;transition:transform .15s}
+#locker#locker:not(.shopping) #equipped button{height:17vh;padding:0 0 .55em}
+#locker#locker:not(.shopping) #equipped button:first-child{grid-row:span 2;height:calc(34vh + 8px)}
+#locker#locker:not(.shopping) #equipped button:first-child img{object-fit:cover;object-position:50% 0}
+#locker#locker:not(.shopping) #wrapSlots button{height:8.6vh;background:var(--paint,#1c3d94)}
+#locker#locker:not(.shopping) #wrapSlots button::after{content:attr(title);position:absolute;left:.7em;bottom:.35em;font-size:.86em}
+#locker#locker:not(.shopping) #wrapSlots img{height:6vh;margin-top:-1.6vh}
+#locker#locker:not(.shopping) #rail button:hover{transform:scale(1.025);filter:none}
+#locker#locker:not(.shopping) #rail button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px;box-shadow:none}
+#locker#locker:not(.shopping) #kitHead{grid-area:head;display:flex;align-items:center;gap:1em;margin-bottom:1.8vh}
+#locker#locker:not(.shopping):not(.lobby) #lockerTitle{display:block;position:static;margin:0;font:900 1.65em/1.1 var(--ui);letter-spacing:-.045em;transform:none;white-space:nowrap}
+#kitCount{color:#bfd3ff;white-space:nowrap}
+#locker#locker:not(.shopping) #kitSearch{margin:0 0 0 auto;width:min(46%,20em);padding:.6em 1.1em;border:1px solid var(--line);border-radius:99px;background:#050b1f66;color:#fff;font:600 1em var(--ui)}
+#locker.shopping :is(#kitHead,#rail){display:none!important}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#finishes,#noResults){grid-area:cards;align-self:start;max-height:100%;margin:0}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#finishes){display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(104px,10.4vw,190px),1fr));gap:10px;overflow:auto;box-sizing:border-box;padding:4px;scrollbar-width:thin;scrollbar-color:#8db4ff #0000}
+#locker#locker:not(.shopping) #finishTitle{display:none}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards) button.kitCard{height:auto;min-height:0;aspect-ratio:.86;border:0;border-radius:12px;box-shadow:none;background:radial-gradient(ellipse at 50% 35%,var(--shine),var(--tone) 85%);transition:transform .15s}
+#locker#locker:not(.shopping) button.kitCard::before{display:none}
+#locker#locker:not(.shopping) button.kitCard img{position:absolute;inset:4% 0 auto;width:100%;height:84%;object-fit:contain;filter:drop-shadow(0 4px 5px #0005)}
+#locker#locker:not(.shopping) #skinCards button.kitCard img{height:96%;object-fit:cover;object-position:50% 0;mask-image:linear-gradient(#000 66%,transparent 97%)}
+#locker#locker:not(.shopping) button.kitCard span{position:absolute;inset:auto 0 0;padding:2.2em .75em .6em;border:0;background:linear-gradient(transparent,#000b);color:#fff;text-align:left;font:700 .95em/1.15 var(--ui);letter-spacing:-.01em;text-transform:none}
+#locker#locker:not(.shopping) button.kitCard:hover{transform:translateY(-3px);filter:none}
+#locker#locker:not(.shopping) :is(button.kitCard,#finishes button)[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px;box-shadow:none}
+#locker#locker:not(.shopping) button.kitCard[aria-pressed=true]::after{content:"✓";position:absolute;top:.55em;right:.55em;inset-inline-start:auto;bottom:auto;display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;clip-path:none;background:#fff;color:var(--ink);font:900 .9em var(--ui)}
+#locker#locker:not(.shopping) #finishes button{height:17vh;display:flex;align-items:flex-end;padding:.75em .85em;border:0;border-radius:12px;font:800 1em var(--ui);letter-spacing:-.01em;text-transform:none}
+#locker#locker:not(.shopping):not(.lobby) #playKit{grid-area:foot;justify-self:end;width:auto;height:auto;margin:1.6vh 0 0;padding:.62em 1.5em;border:0;border-radius:12px;box-shadow:none;transform:none;background:linear-gradient(#ffd565,#ffae2b);color:#1b1230;font:900 1.4em/1.2 var(--ui);letter-spacing:-.03em;text-transform:none}
+#locker#locker:not(.lobby) #playKit svg{width:1.1em}
+#locker#locker.shopping #playKit{height:auto;right:3vw;bottom:3vh;padding:.6em 1.2em;border:1px solid var(--line);border-radius:99px;box-shadow:none;transform:none;background:#050b1f80;color:#fff;font:700 clamp(13px,1.9vh,20px) var(--ui);letter-spacing:0;text-transform:none}
+#locker#locker.shopping #playKit:hover{background:#fff;color:var(--ink)}
+#locker#locker:not(.shopping):not(.lobby) .kitBase{bottom:9%;width:min(72%,54vh);height:8%;border:0;box-shadow:none;background:radial-gradient(ellipse,#ffffff66,transparent 68%)}
+#locker#locker:not(.shopping):not(.lobby) .kitCaption{left:0;right:0;bottom:3%;text-align:center}
+#locker#locker:not(.lobby) #kitNames{display:inline-block;min-width:0;padding:0;border:0;background:none;transform:none;color:#fff;font:900 clamp(17px,2.8vh,32px)/1.15 var(--ui);letter-spacing:-.045em;text-transform:none}
+#locker#locker.shopping #kitNames{display:none}
+#locker#locker:not(.lobby) #kitNames b{display:none}
+#locker#locker:not(.shopping):not(.lobby) .kitCaption span{justify-content:center;color:#cfdcff;font:600 clamp(11px,1.6vh,16px) var(--ui)}
+
+/* ---------- Game modes ---------- */
+.modeArt[data-id=duel]{--pic:url(mode-duel.webp)}
+.modeArt[data-id=pit]{--pic:url(mode-pit.webp)}
+.modeArt[data-id=grass]{--pic:url(mode-grass.webp)}
+#locker#locker.lobby .modeFace .modeArt::before,#locker#locker #hall .modeCard .modeArt::before{opacity:1;background:var(--pic) 50% 55%/cover}
+#locker#locker.lobby #hall #drawer[data-view="Choose mode"]:not([hidden]){inset:0;width:100%;box-sizing:border-box;border:0;box-shadow:none;padding:3.2vh 4vw 4vh;
+  background:radial-gradient(ellipse at 50% -20%,#2f6ff0,transparent 60%),linear-gradient(#0f2a78,#071238);
+  display:grid;grid-template:auto auto minmax(0,1fr)/repeat(3,minmax(0,1fr));column-gap:1.4vw;animation:none}
+#locker#locker #hall #drawer[data-view="Choose mode"] h2{grid-row:1;grid-column:1/3;padding:0;font:900 clamp(26px,5vh,56px)/1.05 var(--ui);letter-spacing:-.06em}
+#locker#locker #hall #drawer[data-view="Choose mode"]>button:first-child{grid-row:1;grid-column:3;justify-self:end;align-self:start;width:2em;height:2em;padding:0;border-radius:50%;border:1px solid var(--line);background:#050b1f80;font:600 1.5em/1 var(--ui)}
+#locker#locker #hall #drawer[data-view="Choose mode"]>p{grid-row:2;grid-column:1/-1;padding:.5em 0 2.4vh;border:0;color:#bfd3ff;font:500 1.08em var(--ui)}
+#locker#locker #hall #drawer[data-view="Choose mode"] .modeCard{grid-row:3;position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;height:100%;min-height:0;margin:0;padding:1.5em;border:0;border-radius:18px;overflow:hidden;box-shadow:none;background:#0a173f;text-align:left;font:900 2.1em/1.05 var(--ui);letter-spacing:-.055em;filter:none;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+#locker#locker #hall #drawer .modeCard:is(:hover,:focus-visible){background:#0a173f!important;color:#fff;outline:4px solid #fff;outline-offset:0;transform:translateY(-6px);filter:none}
+#locker#locker #hall #drawer .modeCard[aria-current=true]::after{content:"Selected";position:absolute;top:1.6em;left:1.7em;padding:.38em .9em;border-radius:99px;background:var(--mint);color:var(--ink);font:800 .44em var(--ui);letter-spacing:0;text-shadow:none}
+#locker#locker #hall .modeCard .modeArt{inset:0;z-index:-1;mask-image:none;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+#locker#locker #hall .modeCard:hover .modeArt{transform:scale(1.04)}
+#locker#locker #hall .modeCard .modeArt::after{content:"";position:absolute;inset:46% 0 0;background:linear-gradient(transparent,#050b1fd9 52%,#050b1f 82%)}
+#locker#locker #hall .modeCard .modeArt img{width:80%;height:68%;right:-16%;bottom:12%;filter:drop-shadow(0 8px 12px #0008);mask-image:linear-gradient(#000 66%,transparent 97%)}
+#locker#locker #hall .modeCard .modeArt img:first-child{right:35%;bottom:14%;height:66%}
+#locker#locker #hall .modeCard .modeArt img:nth-child(3){right:10%;bottom:4%;height:64%}
+#locker#locker #hall #drawer .modeCard small{margin:.5em 0 0;color:#dbe6ff;font:600 .5em/1.35 var(--ui)}
+#locker#locker #hall #drawer .modeRoster{margin-top:1em;padding:0;border:0;max-height:5.6em;overflow:hidden;color:var(--mint);font:700 .44em/1.4 var(--ui);letter-spacing:0}
+
+@media(max-width:780px),(max-aspect-ratio:1/1){
+  #offers:not([hidden]){grid-template:auto auto 1fr/1fr}
+  #offers header{gap:.7em;flex-wrap:wrap}
+  #offers #refreshes{order:5}
+  #offers #aisles{flex-direction:row;overflow:auto;padding:0 3vw;scrollbar-width:none}
+  #offers #aisles button{white-space:nowrap;gap:.5em}
+  #offers .aisle{padding:0 3vw 6vh}
+  #offers .shelf,#offers .featured .shelf{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:26vh}
+  #offers#offers .featured .offer:nth-child(n){grid-column:auto;grid-row:auto}
+  #offers#offers .featured .offer.offer:first-child{grid-column:1/-1;grid-row:span 2}
+  #locker#locker.shopping:not(.lobby) .kitLayout{grid-template:48% 1fr/1fr}
+  #locker#locker.shopping #kitStage{grid-row:1}
+  #locker#locker.shopping :is(#prevOffer,#nextOffer){top:28%}
+  #locker#locker.shopping:not(.lobby) .kitChoices{align-self:start;padding:0 6vw}
+  #locker#locker:not(.shopping):not(.lobby) .kitLayout{grid-template:34% 1fr/1fr}
+  #locker#locker:not(.shopping):not(.lobby) #kitStage{grid-column:1;grid-row:1}
+  #locker#locker:not(.shopping):not(.lobby) .kitChoices{grid-row:2;grid-column:1;padding:0 4vw 2vh;grid-template:auto auto minmax(0,1fr) auto/1fr;grid-template-areas:"rail" "head" "cards" "foot"}
+  #locker#locker:not(.shopping):not(.lobby) .kitBrand{display:none}
+  #locker#locker:not(.shopping) #rail{display:flex;gap:8px;padding:8px 0}
+  #locker#locker:not(.shopping) #rail .kitLabel{display:none}
+  #locker#locker:not(.shopping) :is(#equipped,#wrapSlots){display:flex;flex:none}
+  #locker#locker:not(.shopping) #equipped button:nth-child(n){width:76px;height:76px;font-size:11px}
+  #locker#locker:not(.shopping) #wrapSlots button{width:96px;height:76px}
+  #locker#locker.lobby #hall #drawer[data-view="Choose mode"]:not([hidden]){grid-template:auto auto/1fr auto;grid-auto-rows:27vh;gap:1.4vh}
+  #locker#locker #hall #drawer[data-view="Choose mode"] h2{grid-column:1}
+  #locker#locker #hall #drawer[data-view="Choose mode"]>button:first-child{grid-column:2}
+  #locker#locker #hall #drawer[data-view="Choose mode"] .modeCard{grid-row:auto;grid-column:1/-1;padding:1.1em}
+  #locker#locker #hall .modeCard .modeArt img:nth-child(n){width:38%;height:88%;bottom:2%;right:-3%}
+  #locker#locker #hall .modeCard .modeArt img:first-child{right:24%}
+  #locker#locker #hall .modeCard .modeArt img:nth-child(3){right:11%}
+  #locker#locker #hall .modeCard .modeArt::after{inset:0;background:linear-gradient(90deg,#050b1fd9 10%,transparent 62%)}
+}
+@media(prefers-reduced-motion:reduce){#offers *,#hall .modeCard,#hall .modeArt{transition:none!important}}

@@ -99,8 +99,7 @@
 .kitCaption svg {width:1.6em}
 #changeKit {display:flex;justify-content:space-between;width:100%;padding:10px 12px;margin:4px 0 10px;background:#2661b2;color:white}
 #changeKit:hover {background:#3379db}
-footer #wand::before {display:none}
-footer #wand img {height:100%;width:100%;object-fit:contain;transform:none;filter:drop-shadow(0 2px 3px #08123399)}
+
 @media (max-height:550px) and (min-width:651px) {
   .kitChoices {--unit:10px;padding:12px 0 12px 5%}
   #locker h1 {font-size:9vh;margin-bottom:0}

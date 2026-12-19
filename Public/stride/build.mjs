@@ -26,7 +26,11 @@ export function validEdit(type, tiles) {
   return type === 2 && ids.every((v,i) => !i || adjacent(v,ids[i-1]));
 }
 const names = ["Wall", "Floor", "Ramp", "Cone"];
-const durability = [300, 280, 280, 280];
+// Walls are a little tougher than the rest, and brick beats wood. A new
+// piece starts weak and hardens while it is being built.
+const strength = (type, wood) => (wood ? 150 : 300) - (type ? (wood ? 10 : 20) : 0);
+const fresh = (type, wood) => Math.round(strength(type, wood) * (wood ? .6 : .33));
+const buildSeconds = wood => wood ? 4 : 11;
 // Coordinates are in wall space. Mirroring x preserves the same clearance
 // curve on either hand. Upper cuts narrow upwards, lower cuts flare out.
 const cuts = new Map();
@@ -288,7 +292,7 @@ export function builder(scene, runner, hud, onPlace) {
     if(m.timberProgress && timberPool.length<12) timberPool.push(m);
     else m.dispose();
   }
-  function assembling(p, duration = p.wood ? 2.65 : 0.56) {
+  function assembling(p, duration = p.wood ? 1.5 : 0.56) {
     formingPieces.add(p);
     p.started = runner.t;
     p.duration = duration;
@@ -395,9 +399,10 @@ export function builder(scene, runner, hud, onPlace) {
     opacity: 0.73,
   });
   const cut = new T.MeshBasicMaterial({
-    color: 0xaaa39f,
+    color: 0x0b1a33,
     transparent: true,
-    opacity: 0.96,
+    opacity: 0.3,
+    depthWrite: false,
   });
   // Paint the border on each face so depth sorting can never hide it
   // behind an adjacent transparent tile, including overhead floor edits.
@@ -433,7 +438,7 @@ export function builder(scene, runner, hud, onPlace) {
     hoverCut = cut.clone();
   hoverCut.defines=cut.defines;
   hoverBlue.color.setHex(0x36ceff);
-  hoverCut.color.setHex(0xbec8da);
+  hoverCut.color.setHex(0x5d7fb5);
   for (const m of [editBlue, cut, hoverBlue, hoverCut])
     m.onBeforeCompile = editShader;
   const preview = new T.Group();
@@ -867,7 +872,9 @@ export function builder(scene, runner, hud, onPlace) {
           ? wallMat
           : masonry;
     p.forming = assembling(p);
-    p.hp = p.maxHp = durability[p.type];
+    p.maxHp = strength(p.type, p.wood);
+    p.hp = fresh(p.type, p.wood);
+    harden(p, p.maxHp - p.hp);
     p.originalDir = p.dir;
     version++;
     draw(p, root);
@@ -1260,7 +1267,6 @@ export function builder(scene, runner, hud, onPlace) {
     }
   }
 
-  let plan = null;
   function update(
     yaw,
     camera,
@@ -1270,10 +1276,10 @@ export function builder(scene, runner, hud, onPlace) {
     keyName = (code) => code.slice(-1),
   ) {
     collapse();
-    plan = null;
+    hardenAll();
+    if (camera) { view = camera; drawWeakSpot(); }
     if (active) {
       const p = candidate(yaw, pitch, shoulder);
-      if (!editing && !p.reason) plan = p.type;
       const signature =
         key(p) +
         "/" +
@@ -1288,7 +1294,7 @@ export function builder(scene, runner, hud, onPlace) {
         releaseEdit +
         "/" +
         turbo +
-        keyName("KeyG");
+        keyName("KeyG") + timber;
       if (last !== signature) {
         last = signature;
         const blocked = !!p.reason && p.reason !== "Already placed";
@@ -1297,23 +1303,7 @@ export function builder(scene, runner, hud, onPlace) {
         roofGrid.color.copy(grid.color);
         outline.color.setHex(blocked ? 0xffafa2 : 0xbbf4ff);
         if (preview.visible) draw(p, preview, true);
-        hint.textContent = editing
-          ? (editing.type === 2 ? "Arrow: full · Drag along a side: half" : "Drag tiles") +
-            (releaseEdit
-              ? " · Release to confirm"
-              : " · " + keyName("KeyG") + " to confirm")
-          : (p.reason === "Already placed"
-              ? type === 2 && turbo
-                ? "Ramp   ·   Hold left click to extend"
-                : names[type] + "   ·   " + keyName("KeyG") + " to edit"
-              : p.reason ||
-                names[type] +
-                  (turbo
-                    ? "   ·   Left click to place, hold to repeat"
-                    : "   ·   Left click to place")) +
-            "   /   " +
-            pieces.size +
-            " built · ∞";
+        hint.textContent = names[type];
       }
     }
     for (const p of formingPieces) {
@@ -1605,16 +1595,87 @@ export function builder(scene, runner, hud, onPlace) {
     if (time >= 0.245 && forward > 0.29) contact = segment(origin, path.end);
     contact ??= segment(path.start, path.end);
     if (!contact) return;
-    return damage(contact, 100).point;
+    critical=false;
+    if(view){
+      aimRay.setFromCamera(pointer.set(0,0),view);
+      critical=weak?.p===contact.p && aimRay.ray.distanceToPoint(weak.point)<.25;
+    }
+    hitKey=key(contact.p);
+    hitUntil=runner.t+1.5;
+    const result=damage(contact,critical ? 100 : 50);
+    weak=null;
+    if(result.left && view){
+      aimRay.far=12;
+      showWeakSpot(contact.p,aimRay.intersectObject(contact.p.root,true)[0]?.point ?? contact.point);
+    }
+    return result.point;
+  }
+  const hardening=new Set();
+  function harden(p,left){
+    p.toGain=left;
+    p.gainedAt=runner.t;
+    if(left>0)hardening.add(p);
+  }
+  function hardenAll(){
+    for(const p of hardening){
+      const gain=min(p.toGain,(p.maxHp-fresh(p.type,p.wood))/buildSeconds(p.wood)*(runner.t-p.gainedAt));
+      p.gainedAt=runner.t;
+      p.hp+=gain;
+      p.toGain-=gain;
+      if(p.toGain<=.001 || pieces.get(key(p))!==p){
+        p.toGain=0;
+        p.hp=round(p.hp);
+        hardening.delete(p);
+      }
+    }
+  }
+  // After a pickaxe hit, a weak spot shows up nearby. Aim the next swing at
+  // it for double damage.
+  let weak=null, view=null, critical=false;
+  const target=new T.Group(), targetInk=new T.MeshBasicMaterial({
+    color:0x5fe1ff,transparent:true,depthTest:false,depthWrite:false});
+  for(const [inner,outer] of [[.125,.155],[0,.045]])
+    target.add(new T.Mesh(new T.RingGeometry(inner,outer,36),targetInk));
+  for(let i=0;i<4;i++){
+    const tick=new T.Mesh(new T.PlaneGeometry(.022,.07),targetInk);
+    tick.position.set(.175*sin(i*PI/2),.175*cos(i*PI/2),0);
+    tick.rotation.z=-i*PI/2;
+    target.add(tick);
+  }
+  target.traverse(o=>o.renderOrder=7);
+  const sideways=new V(), upward=new V(), spot=new V();
+  function showWeakSpot(p,near){
+    sideways.setFromMatrixColumn(view.matrixWorld,0);
+    upward.setFromMatrixColumn(view.matrixWorld,1);
+    weak=null;
+    for(let i=0;i<14 && !weak;i++){
+      const a=Math.random()*2*PI, r=.38+.42*Math.random();
+      spot.copy(near).addScaledVector(sideways,r*cos(a)).addScaledVector(upward,r*sin(a));
+      aimRay.ray.origin.copy(view.position);
+      aimRay.ray.direction.copy(spot).sub(view.position).normalize();
+      aimRay.far=12;
+      const hit=aimRay.intersectObject(p.root,true)[0];
+      if(hit && hit.point.distanceTo(near)<1.2)weak={p,point:hit.point.clone(),start:runner.t};
+    }
+  }
+  function drawWeakSpot(){
+    if(weak && (runner.t-weak.start>2.4 || pieces.get(key(weak.p))!==weak.p))weak=null;
+    if(!weak || active){scene.remove(target);return}
+    if(!target.parent)scene.add(target);
+    const t=runner.t-weak.start;
+    target.position.copy(weak.point);
+    target.quaternion.copy(view.quaternion);
+    target.scale.setScalar(1+.9*max(0,1-t/.16)+.06*sin(t*9));
+    targetInk.opacity=min(1,(2.4-t)/.35);
   }
   let hitKey, hitUntil = 0;
   function damage(contact, amount) {
     const { p, point } = contact;
-    const dealt = Math.min(p.hp, amount);
-    p.hp -= dealt;
+    const dealt = Math.min(Math.ceil(p.hp), amount);
+    p.hp = max(0, p.hp - dealt);
     p.replica=false;
     if (p.hp <= 0) fracture(p);else broadcast(p);
-    return { point, damage: dealt, left: p.hp };
+    return { point, damage: dealt, left: Math.ceil(p.hp) };
   }
   return {
     set anchor(fn){anchor=fn},
@@ -1631,16 +1692,15 @@ export function builder(scene, runner, hud, onPlace) {
       if(old===editing&&old)finishEdit(false);
       if(old){releaseAssembly(old);scene.remove(old.root);for(let i=history.length-1;i>=0;i--)if(history[i].p===old)history.splice(i,1)}
       ;[p.dx,p.dz]=step(dir);
-      p.maxHp=durability[type];p.hp=min(p.maxHp,max(1,hp));
+      p.maxHp=strength(type,p.wood);p.hp=min(p.maxHp,max(1,hp));
+      // A piece seen for the first time at its starting health is still going up.
+      harden(p,old ? old.toGain||0 : p.hp===fresh(type,p.wood) ? p.maxHp-p.hp : 0);
       p.surface=p.wood?wood:type===3?roofMat:type===0?wallMat:masonry;
       p.root=new T.Group();p.born=runner.t;
       draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);version++;registerSupport(p);
     },
     set timber(value) {
       timber = value;
-    },
-    get plan() {
-      return plan === null ? null : durability[plan];
     },
     focus,
     get recentHit() {
@@ -1657,6 +1717,7 @@ export function builder(scene, runner, hud, onPlace) {
     },
     cameraReach,
     strike,
+    get critical() { return critical; },
     get version() {
       return version;
     },
@@ -1700,6 +1761,9 @@ export function builder(scene, runner, hud, onPlace) {
       }
       pieces.clear();
       groundedJoints.clear();
+      hardening.clear();
+      weak=null;
+      scene.remove(target);
       local.length=0;
       shards.length=debris.count=0;
       scene.remove(debris);

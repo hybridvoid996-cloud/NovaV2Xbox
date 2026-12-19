@@ -1,13 +1,15 @@
-import {controller} from "./controller.mjs?v=67";
-import { bindings } from "./bindings.mjs?v=69";
-import { loadout, items } from "./loadout.mjs?v=68";
+import {controller,rumble} from "./controller.mjs?v=80";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=80";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=81";
+import { bindings } from "./bindings.mjs?v=81";
+import { loadout, items } from "./loadout.mjs?v=81";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-58";
-import { locker } from "./locker.mjs?v=74";
-import { island } from "./island.mjs?v=freebuild-51";
-import { starPractice } from "./stars.mjs?v=freebuild-41";
-import { builder } from "./build.mjs?v=freebuild-65";
+import { Runner } from "./motion.mjs?v=freebuild-81";
+import { locker } from "./locker.mjs?v=82";
+import { island } from "./island.mjs?v=80";
+import { starPractice } from "./stars.mjs?v=81";
+import { builder } from "./build.mjs?v=freebuild-81";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -24,7 +26,7 @@ for (let i = -9; i <= 33; i++) {
   tick.style.left = i * 42 + "px";
   tape.append(tick);
 }
-let trackedRemote, lastHeading, tracked, trackedHp, trackedEditing, trackedPlan, editStatus;
+let trackedRemote, lastHeading, tracked, trackedHp, trackedEditing, editStatus;
 function hud() {
   const degrees = ((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
   if (degrees !== lastHeading) {
@@ -34,7 +36,8 @@ function hud() {
   }
   const nearby = builds.count ? builds.focus(camera) : null;
   // A gun can hit beyond edit reach. Keep the actual struck piece visible after recoil.
-  const target = (gear.held && !builds.active && builds.recentHit) || nearby;
+  const target = (!builds.active && builds.recentHit) || nearby;
+  const targetHp = target && Math.ceil(target.hp);
   const remote = target !== nearby;
   if (builds.editing) {
     const count = builds.selectedCount;
@@ -48,36 +51,26 @@ function hud() {
   if (
     remote === trackedRemote &&
     target === tracked &&
-    target?.hp === trackedHp &&
-    trackedEditing === builds.editing &&
-    trackedPlan === builds.plan
+    targetHp === trackedHp &&
+    trackedEditing === builds.editing
   )
     return;
   trackedRemote = remote;
   actionHint.hidden = remote;
   tracked = target;
-  trackedHp = target?.hp;
+  trackedHp = targetHp;
   trackedEditing = builds.editing;
-  trackedPlan = builds.plan;
   document.body.classList.toggle("editing", trackedEditing);
-  focusBar.hidden = trackedEditing || (!target && !trackedPlan);
-  if (!target && trackedPlan) {
-    health.textContent = trackedPlan + " HP";
-    health.style.setProperty("--hp", "0%");
-    actionHint.innerHTML =
-      '<kbd>Left click</kbd> Build &nbsp; <kbd data-bind="KeyG">' +
-      binds.name("KeyG") +
-      "</kbd> Edit";
-  }
+  focusBar.hidden = trackedEditing || !target;
   if (!target) return;
-  health.textContent = target.hp + " / " + target.maxHp;
-  health.style.setProperty("--hp", (target.hp / target.maxHp) * 100 + "%");
+  health.textContent = targetHp + " / " + target.maxHp;
+  health.style.setProperty("--hp", (targetHp / target.maxHp) * 100 + "%");
   actionHint.innerHTML =
     '<kbd data-bind="KeyG">' + binds.name("KeyG") + "</kbd> Edit";
 }
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(53, 1, 0.04, 250);
-const renderer = new T.WebGLRenderer({ antialias: true, alpha:true });
+  camera = new T.PerspectiveCamera(verticalFov(prefs.fov), 1, 0.04, 250);
+const renderer = new T.WebGLRenderer({ antialias: prefs.antialias, alpha:true });
 const picker=$("#locker");
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -94,10 +87,12 @@ addEventListener("resize", resize);
 const loader = new GLTFLoader();
 const wardrobe=await locker(renderer,loader);
 let doll=await wardrobe.choose();
+// Let the loading screen paint before the scene setup holds the main thread.
+await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))),new Promise(done=>setTimeout(done,150))]);
 resize();
 const game=wardrobe.lounge;
-const {arena,match}=await import('./arena.mjs?v=75');
-const {video,defaultsVideo}=await import('./lounge.mjs?v=74');
+const {arena,match}=await import('./arena.mjs?v=81');
+const video=prefs;
 const world = island(scene);
 if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
@@ -179,7 +174,7 @@ let interval = 0,
   grounded = true;
 function trail(dt) {
   interval -= dt;
-  if (runner.grounded && (!grounded || (runner.speed > 5.7 && interval < 0))) {
+  if (video.effects!=="Low" && runner.grounded && (!grounded || (runner.speed > 5.7 && interval < 0))) {
     const count = !grounded ? 8 : runner.slide ? 3 : 1;
     for (let i = 0; i < count && cloud.length < 28; i++) {
       const p = runner.pos.clone().addScaledVector(runner.vel, -0.047);
@@ -214,7 +209,7 @@ function setAutoRun(on){
 }
 const keys = new Set(),
   canvas = renderer.domElement;
-const cameraDistance = 2.23, shoulderHeight = 1.245, initialPitch = 0.095;
+const cameraDistance = 2.62, buildDistance = 3.02, sprintFov = 5, shoulderHeight = 1.245, initialPitch = 0.095;
 let yaw = online.yaw,
   pitch = initialPitch,
   jump = false,
@@ -227,62 +222,28 @@ let targets = false,
 const locked = () => document.pointerLockElement === canvas;
 const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
 let rightStart = null;
-const prefsKey = "nova.stride.controls.v1";
-const defaults = {
-  releaseEdit: true,
-  autoLock: true,
-  stayLocked: true,
-  steadyCamera: true,
-  allowSlide: false,
-  quickReset: true,
-  timber: true,
-  turbo: true,
-  lookSpeed: 100,
-  buildSpeed: 100,
-  editSpeed: 100,
-  gearSpeed: 100,
-};
-let prefs = { ...defaults };
-try {
-  const stored = JSON.parse(localStorage.getItem(prefsKey));
-  for (const key of Object.keys(defaults)) {
-    const value = stored?.[key];
-    if (typeof value === typeof defaults[key])
-      prefs[key] =
-        typeof value === "number" ? T.MathUtils.clamp(value, 25, 200) : value;
-  }
-} catch {}
-function syncSettings(save = true) {
+const mats = document.querySelectorAll("#mats button");
+for (const button of mats) button.onclick = () => { prefs.timber = !!button.dataset.wood; syncSettings(); };
+function syncSettings(write = true) {
   builds.timber = prefs.timber;
-  for (const key of Object.keys(defaults)) {
-    const field = document.getElementById(key);
-    if (field.type === "checkbox") field.checked = prefs[key];
-    else {
-      field.value = prefs[key];
-      field.nextElementSibling.textContent = prefs[key] + "%";
-    }
-  }
+  for (const button of mats) button.setAttribute("aria-pressed", String(!!button.dataset.wood === prefs.timber));
   $("#release").textContent = prefs.releaseEdit
     ? "Edit on release"
     : "Manual confirm";
   $("#release").setAttribute("aria-pressed", String(prefs.releaseEdit));
-  if (save) {
-    try {
-      localStorage.setItem(prefsKey, JSON.stringify(prefs));
-    } catch {
-      $("#saveStatus").textContent = "Saved for this session only";
-    }
-  }
+  if (write) save();
 }
-$("#options").oninput = ({ target }) => {
-  if (!Object.hasOwn(defaults, target.id)) return;
-  prefs[target.id] =
-    target.type === "checkbox" ? target.checked : target.valueAsNumber;
-  syncSettings();
-};
-$("#defaults").onclick = () => {
-  prefs = { ...defaults };
-  defaultsVideo();
+let sure;
+$("#defaults").onclick = (e) => {
+  // This clears every tab and the keybinds, so ask for a second click.
+  const button = e.currentTarget, done = () => { clearTimeout(sure); sure = 0; button.textContent = "Reset all settings"; };
+  if (!sure) {
+    button.textContent = "Click again to reset";
+    sure = setTimeout(done, 3500);
+    return;
+  }
+  done();
+  Object.assign(prefs, defaults);
   binds.reset();
   syncSettings();
 };
@@ -338,8 +299,10 @@ function swing() {
   // Buffer one follow-up so a fast double click still plays both arcs.
   queued = swingPickaxe() ? 0 : 0.65;
 }
+let lastPiece = 0;
 function buildMode(i, keepCapture = false) {
   gear.cancel();
+  if (i !== null) lastPiece = i;
   const entering = !builds.active && i !== null;
   if (builds.editing && prefs.releaseEdit && builds.edited) builds.finishEdit(true);
   const continueBuilding =
@@ -367,7 +330,7 @@ function buildMode(i, keepCapture = false) {
   )
     releaseMouse();
 }
-$("#build").onclick = () => buildMode(builds.active ? null : 0);
+$("#build").onclick = () => buildMode(builds.active ? null : prefs.resetBuild ? 0 : lastPiece);
 document
   .querySelectorAll("[data-type]")
   .forEach((button, i) => (button.onclick = () => buildMode(i)));
@@ -391,6 +354,11 @@ $("#info").onclick = () => {
   releaseMouse();
   menu.showModal();
 };
+$("#openPrefs").onclick = () => {
+  menu.close();
+  openSettings(() => menu.showModal());
+};
+const paused = () => menu.open || settingsOpen();
 $("#resume").onclick = () => {
   menu.close();
   if (resumeLock && (!resumeAuto || prefs.autoLock)) captureMouse(resumeAuto);
@@ -434,7 +402,12 @@ function captureMouse(auto = false, allowRetry = auto) {
   canvas.focus({ preventScroll: true });
   if (!canvas.requestPointerLock) return captureFailed();
   try {
-    canvas.requestPointerLock()?.catch(captureFailed);
+    // Not every browser can skip the system's mouse acceleration.
+    if (prefs.rawMouse)
+      canvas.requestPointerLock({ unadjustedMovement: true })
+        ?.catch((error) => error.name === "NotSupportedError" ? canvas.requestPointerLock() : Promise.reject(error))
+        ?.catch(captureFailed);
+    else canvas.requestPointerLock()?.catch(captureFailed);
   } catch {
     captureFailed();
   }
@@ -494,9 +467,9 @@ function equip(index) {
   }
 }
 $("#wand").onclick = () => equip(-1);
-$("#gear").onclick = (e) => {
+$("#bag").onclick = $("#gear").onclick = (e) => {
   const button = e.target.closest("[data-slot]");
-  if (button) equip(Number(button.dataset.slot));
+  if (button) equip(gear.pick(Number(button.dataset.slot)));
 };
 function editAction(){
     if(builds.editing)return finishEdit(true);
@@ -522,7 +495,7 @@ function editAction(){
 }
 function keyDown(e) {
   if(online.dead)return;
-  if (picker.open || menu.open || e.metaKey) return;
+  if (picker.open || paused() || e.metaKey) return;
   document.body.classList.remove("padLook");
   if(e.ctrlKey){
     if(binds.translate("ControlLeft")!=="KeyC" || (e.code!=="ControlLeft"&&!keys.has("KeyC")))return;
@@ -547,7 +520,7 @@ function keyDown(e) {
     targets = !targets;
     firstGear = false;
   }
-  if (code === "KeyB") buildMode(builds.active ? null : 0);
+  if (code === "KeyB") buildMode(builds.active ? null : prefs.resetBuild ? 0 : lastPiece);
   if (/^Digit[2-5]$/.test(code)) buildMode(Number(code.slice(-1)) - 2);
   if (code === "Escape" && (locked() || requesting)) {
     releaseMouse();
@@ -560,6 +533,11 @@ function keyDown(e) {
   if (builds.editing && code === "KeyH") toggleRelease();
   if(code==="KeyG" || (builds.editing && code==="Enter")){e.preventDefault();editAction()}
   if (code === "KeyT") builds.rotate();
+  // The reload key turns the piece while a blueprint is out.
+  if (code === "KeyR" && builds.active) {
+    if (!builds.editing) builds.rotate();
+    return;
+  }
   if (code === "KeyZ") {
     if (builds.editing) restorePiece();
     else if (builds.active || builds.canUndoEdit) builds.undo();
@@ -570,9 +548,9 @@ function keyDown(e) {
   if (code === "Digit1") equip(-1);
   if (code === "KeyE")
     equip(gear.selected < 0 || builds.active ? gear.last : -1);
-  if (code === "KeyX") equip((gear.selected + 1) % items.length);
+  if (code === "KeyX") equip(gear.beside(1));
   const item = items.findIndex((it) => it.code === code);
-  if (item >= 0) equip(item);
+  if (item >= 0) equip(gear.pick(item));
   if (code === "KeyR") {
     if (gear.selected>=0 && !builds.active && !e.shiftKey) return gear.reload();
     keys.delete("KeyF");
@@ -625,11 +603,14 @@ function captureDrag(e) {
     if (!["InvalidStateError","NotFoundError"].includes(error.name)) throw error;
   }
 }
+// With toggle targeting, the second press lets go instead of the release.
+function aimPress() { gear.focused = prefs.toggleAim ? !gear.focused : true; }
+function aimRelease() { if (!prefs.toggleAim) gear.focused = false; }
 canvas.onpointerdown = (e) => {
   if(online.dead)return;
   if (sideButton(e)) return;
   if(e.pointerType==="mouse" && e.button===0 && !locked() && prefs.autoLock){usingPad=false;captureMouse(true)}
-  if (gear.held && e.button === 2) gear.focused = true;
+  if (gear.held && e.button === 2) aimPress();
   if (!builds.active && gear.selected >= 0 && e.button === 0) {
     if (!locked()) captureDrag(e);
     lockedSwing = true;
@@ -644,6 +625,11 @@ canvas.onpointerdown = (e) => {
       drag = true;
       captureDrag(e);
     }
+    return;
+  }
+  if (builds.active && !builds.editing && e.button === 2 && locked()) {
+    prefs.timber = !prefs.timber;
+    syncSettings();
     return;
   }
   if (builds.active && e.button === 0) {
@@ -687,7 +673,7 @@ canvas.onpointerdown = (e) => {
 canvas.onpointerup = (e) => {
   if (sideButton(e)) return;
   if (e.button === 2 && gear.focused) {
-    gear.focused = false;
+    aimRelease();
     if (!locked()) drag = false;
     return;
   }
@@ -707,7 +693,7 @@ canvas.onpointerup = (e) => {
 };
 canvas.onlostpointercapture = () => {
   if (locked()) return;
-  gear.focused = false;
+  aimRelease();
   placing = lockedSwing = painting = false;
   drag = false;
   clickStart = null;
@@ -722,7 +708,7 @@ canvas.addEventListener("mousedown", (e) => {
     swing();
   }
   if (e.button === 2) {
-    gear.focused = true;
+    aimPress();
     if (!locked()) drag = true;
   }
 });
@@ -730,7 +716,7 @@ document.addEventListener("mouseup", (e) => {
   if (!gear.held || !e.buttons) return;
   if (e.button === 0) lockedSwing = false;
   if (e.button === 2) {
-    gear.focused = false;
+    aimRelease();
     drag = false;
   }
 });
@@ -805,7 +791,7 @@ document.addEventListener("mousemove", (e) => {
 });
 let lastReset = -Infinity;
 canvas.onwheel = (e) => {
-  if (menu.open || e.ctrlKey) return;
+  if (paused() || e.ctrlKey) return;
   e.preventDefault();
   if (prefs.quickReset && !e.altKey) {
     if (e.deltaY <= 0 || e.timeStamp - lastReset < 180) return;
@@ -832,18 +818,48 @@ document.addEventListener("visibilitychange",()=>{
   last=performance.now();
   debt=0;
 });
-let autoTier=2,elapsed=0,frames=0,stable=0,ceilingTier=3;
+let elapsed=0,frames=0,stable=0,ceilingTier=3;
 function quality(){
- const tier=({Low:0,Medium:1,High:2,Epic:3})[video.quality]??autoTier;
- const scale=[.65,.85,1,1.35][tier];
- world.quality(tier);
- const label=document.querySelector("#video .adjust button:last-child");
- if(label)label.textContent=video.quality==="Auto"?"Auto · "+["Low","Medium","High","Epic"][tier]:"Auto";
- renderer.setPixelRatio(Math.min(devicePixelRatio,scale));
- renderer.shadowMap.enabled=scale>=.85;
- canvas.style.filter=video.brightness===100?'':'brightness('+video.brightness+'%)'
+ const detail=graphics(prefs,runtime.tier,devicePixelRatio);
+ world.quality(detail);
+ const ratio=Math.min(devicePixelRatio,1.35)*detail.res/100;
+ if(renderer.getPixelRatio()!==ratio){
+  // Resizing clears the picture, so draw it again in case the match is paused.
+  renderer.setPixelRatio(ratio);renderer.render(scene,camera)
+ }
+ renderer.shadowMap.enabled=detail.shadows!=="Off";
+ canvas.style.filter=pictureFilter()
 }
-addEventListener('royaleQuality',quality);addEventListener('resize',()=>{if(!picker.open)quality()});quality();
+// The settings screen can change anything at any time, even mid match.
+function applySettings(){
+ quality();syncSettings(false);
+ styleCrosshair($("#sight"));
+ const body=document.body;
+ body.style.setProperty("--hud",prefs.hudScale/100);
+ for(const [key,name] of Object.entries({compass:"noCompass",slots:"noSlots",hints:"noHints",buildHealth:"noBuildHealth"}))body.classList.toggle(name,!prefs[key]);
+}
+addEventListener("royaleSettings",applySettings);addEventListener('resize',()=>{if(!picker.open)quality()});applySettings();
+gear.onFire=item=>rumble(item.wide?140:70,item.wide?.8:.35);
+addEventListener("royaleHurt",()=>rumble(180,.6));
+const soundMark=document.createElement("div");soundMark.id="soundMark";soundMark.hidden=true;document.body.append(soundMark);
+let soundTimer;
+practice.onHear=point=>{
+ if(!prefs.showSounds)return;
+ const p=point.clone().applyMatrix4(camera.matrixWorldInverse);
+ soundMark.style.rotate=Math.atan2(p.x,-p.z)+"rad";
+ soundMark.style.opacity=T.MathUtils.clamp(1.15-p.length()/70,.35,1);
+ soundMark.hidden=false;clearTimeout(soundTimer);soundTimer=setTimeout(()=>soundMark.hidden=true,650)
+};
+// Toggles flip on the press, so one key can work as hold or as switch.
+let sprintOn=false,crouchOn=false,sprintWas=false,crouchWas=false;
+function stance(sprintKey,crouchKey,moving){
+ if(sprintKey&&!sprintWas){sprintOn=prefs.toggleSprint&&!sprintOn;crouchOn=false}
+ if(crouchKey&&!crouchWas){crouchOn=prefs.toggleCrouch&&!crouchOn;if(crouchOn)sprintOn=false}
+ if(!moving)sprintOn=false;
+ if(jump)crouchOn=false;
+ sprintWas=sprintKey;crouchWas=crouchKey;
+ return {sprint:prefs.toggleSprint?sprintOn:sprintKey,crouch:prefs.toggleCrouch?crouchOn:crouchKey}
+}
 const pollPad=controller();
 let usingPad=false;
 const commands={
@@ -851,8 +867,8 @@ const commands={
   mode:buildMode,edit:editAction,reset:restorePiece,rotate:()=>builds.rotate(),
   menu:()=>$("#info").click(),jump:()=>jump=true,
   swap:()=>equip(gear.selected<0||builds.active?gear.last:-1),
-  cycle:d=>equip(gear.selected<0?(d>0?0:items.length-1):(gear.selected+d+items.length)%items.length),
-  reload:()=>{if(gear.held)gear.reload()},aim:v=>gear.focused=v,
+  cycle:d=>equip(gear.beside(d)),
+  reload:()=>{if(gear.held)gear.reload()},aim:v=>v?aimPress():aimRelease(),
   fire:v=>{lockedSwing=v;if(v)swing()},
   hold:v=>placing=v,place:()=>{placing=true;place()},
   paint:(v,confirm)=>{
@@ -865,7 +881,7 @@ function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
   last = ms;
-  if (picker.open || menu.open || document.hidden) {
+  if (picker.open || paused() || document.hidden) {
     requestAnimationFrame(frame);
     return;
   }
@@ -880,7 +896,7 @@ function frame(ms) {
   usingPad=true;
   const stick=pollPad(pad,video,dt,commands);
   usingPad=false;
-  if(menu.open){requestAnimationFrame(frame);return}
+  if(paused()){requestAnimationFrame(frame);return}
   if(stick.center)document.body.classList.add("padLook");
   if(!pad)document.body.classList.remove("padLook");
   document.body.classList.toggle("proBinds",video.pad==="Builder Pro");
@@ -893,21 +909,24 @@ function frame(ms) {
     if(video.quality==='Auto'){
       const target=Math.min(video.limit||60,60);
       stable=rate<target*.75?Math.min(-1,stable-1):rate>target*.95?Math.max(1,stable+1):0;
-      if(stable<=-2&&autoTier>0){
-        ceilingTier=--autoTier;stable=0;quality();
-      }else if(stable>=6&&autoTier<ceilingTier){
-        autoTier++;stable=0;quality();
+      if(stable<=-2&&runtime.tier>0){
+        ceilingTier=--runtime.tier;stable=0;quality();
+      }else if(stable>=6&&runtime.tier<ceilingTier){
+        runtime.tier++;stable=0;quality();
       }
     }
     elapsed=frames=0;
   }
+  const moveX=stick.x || held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
+    moveZ=stick.z || (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown");
+  const body=stance(!!(stick.fast||held("ShiftLeft", "ShiftRight")),!!(stick.low||held("KeyC")),!!(moveX||moveZ));
   Object.assign(input, {
     yaw,
-    x: stick.x || held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
-    z: stick.z || (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown"),
-    fast: autoRun || !!(stick.fast||held("ShiftLeft", "ShiftRight")) !== video.sprint,
+    x: moveX,
+    z: moveZ,
+    fast: autoRun || body.sprint !== video.sprint,
     slow: held("KeyQ"),
-    low: stick.low||held("KeyC"),
+    low: body.crouch,
     allowSlide: prefs.allowSlide,
   });
   debt += dt;
@@ -996,6 +1015,8 @@ function frame(ms) {
     builds,
   );
   online.tick(dt,yaw,builds.active,camera,gear,swingSequence);
+  gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView:0);
+  gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
   const label = $("#state b");
   const action = builds.editing
@@ -1017,7 +1038,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 const pivot = new T.Vector3();
-let boomDistance = Infinity;
+let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0;
 let stairOffset=0, stairTarget=0, stairFocus=null;
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const stair=builds.editingRamp ? builds.focus(camera) : null;
@@ -1041,7 +1062,13 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   pivot.set(pos.x, aim.y, pos.z);
   if (offset)
     aim.lerpVectors(pivot, aim, builds.cameraReach(pivot, aim) / offset);
-  const distance = cameraDistance;
+  // Step back to see the piece being placed, and widen during a sprint.
+  if(dt)boomLength+=((builds.active?buildDistance:cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
+  if(dt){
+    const fast=runner.speed>5.2 && !builds.active && !gear.focused ? 1 : 0;
+    sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
+  }
+  const distance = boomLength;
   camera.position
     .set(-forward * Math.cos(tilt), Math.sin(tilt), -right * Math.cos(tilt))
     .multiplyScalar(distance)

@@ -70,7 +70,7 @@ test("classic crouch blends from sprint without sliding and reverses smoothly",(
     assert.ok(p.duck<midway&&p.duck>midway-.1);
     for(let i=0;i<30;i++)p.step(1/120,{...input,low:true});
     assert.equal(p.duck,1);
-    assert.equal(p.speed,2.05);
+    assert.equal(p.speed,2.4);
     for(let i=0;i<30;i++)p.step(1/120,input);
     assert.equal(p.duck,0);
   }
@@ -274,11 +274,11 @@ test("Lara fits the existing walking, crouch, swing and building poses",async t=
 test("classic movement keeps normal, sprint, precision and build speeds distinct",()=>{
   for(const [x,z] of [[0,1],[1,1],[-1,1],[1,0],[-1,0],[1,-1],[-1,-1],[0,-1]]){
     for(const [keys,active,expected] of [
-      [{},false,z<0?3.15:3.65],
-      [{fast:true},false,z>0?5.15:z<0?3.15:3.65],
-      [{fast:true},true,z<0?3.15:3.65],
+      [{},false,z<0?3.6:4.3],
+      [{fast:true},false,z>0?5.95:z<0?3.6:4.3],
+      [{fast:true},true,z<0?3.6:4.3],
       [{slow:true},false,2.2],
-      [{low:true},false,2.05],
+      [{low:true},false,2.4],
     ]){
       const p=new Runner();
       for(let i=0;i<120;i++)p.step(1/120,{yaw:0,x,z,...keys},{active,resolve:()=>Infinity});
