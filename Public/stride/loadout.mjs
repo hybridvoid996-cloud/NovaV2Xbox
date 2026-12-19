@@ -1,8 +1,8 @@
 import { paint } from "./wraps.mjs";
-import { prefs } from "./settings.mjs?v=80";
+import { prefs } from "./settings.mjs?v=84";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=57";
-import { magazine, flashPoint } from "./magazine.mjs?v=44";
+import { magazine, flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 
 // Each miniature has a different authored origin and scale. Anchor positions
@@ -119,18 +119,23 @@ export const items = [
   left: new T.Vector3(0, y2 * size, (x2 - 0.5) * size),
 }));
 
-export function loadout(loader, actor, scene, practice, builds, wraps={}) {
+// With a kit (battle royale) the hotbar only holds what has been picked up.
+// A kit token is a weapon index, or the weapon count plus a supply index.
+export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=null) {
+  const all = kit ? [...items, ...kit.goods] : items;
   const ui = document.querySelector("#gear"),
     title = document.querySelector("#itemTitle"),
     hit = document.querySelector("#damage");
   const kind = document.querySelector("#itemKind"), bag = document.querySelector("#bag"),
     wandSlot = document.querySelector("#wand"), mags = items.map(item => magazine(item.id));
-  let order = items.map((_, i) => i);
+  let selected = -1, order = items.map((_, i) => i);
+  // Remember the arrangement, but never one with a weapon missing from it.
+  const keep = () => { if (!order.includes(null)) try { localStorage.setItem("royale.hotbar", JSON.stringify(order)); } catch {} };
   try {
     const saved = JSON.parse(localStorage.getItem("royale.hotbar"));
     if (Array.isArray(saved) && [...saved].sort((a, b) => a - b).join() === order.join()) order = saved;
   } catch {}
-  const slots = items.map((item, i) => {
+  const slots = (kit ? items.slice(0, barSize) : items).map((item, i) => {
     const b = document.createElement("button");
     b.dataset.slot = i;
     b.type = "button";
@@ -139,13 +144,28 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     (i < barSize ? ui : bag).append(b);
     return b;
   });
+  const tokenAt = i => { const s = kit.slots[i]; return s ? s.kind === "gun" ? s.index : items.length + s.index : null; };
+  const where = token => kit.slots.findIndex((_, i) => tokenAt(i) === token);
   function stock() {
+    if (kit) return slots.forEach((b, i) => {
+      const s = kit.slots[i], item = s && all[tokenAt(i)], img = b.querySelector("img");
+      b.classList.toggle("bare", !s);
+      b.setAttribute("aria-pressed", String(!!s && tokenAt(i) === selected));
+      b.dataset.rarity = item?.rarity || "";
+      b.setAttribute("aria-label", item?.name || "Empty slot");
+      b.title = item ? item.name + (item.note ? " · " + item.note : "") : "Empty slot";
+      img.hidden = !s; img.src = s ? item.icon || "./gear/" + item.id + ".png" : "data:,";
+      b.lastChild.textContent = s ? s.kind === "gun" ? mags[s.index].ammo : s.n : "";
+    });
     slots.forEach((b, i) => {
-      const item = items[order[i]];
+      const item = items[order[i]], img = b.querySelector("img");
+      b.classList.toggle("bare", !item); img.hidden = !item;
+      b.setAttribute("aria-pressed", String(!!item && order[i] === selected));
+      if (!item) { b.dataset.rarity = ""; b.title = "Empty slot"; b.setAttribute("aria-label", "Empty slot"); img.src = "data:,"; b.lastChild.textContent = ""; return; }
       b.dataset.rarity = item.rarity;
       b.setAttribute("aria-label", item.name);
       b.title = item.name + " · " + item.damage + " damage";
-      b.querySelector("img").src = "./gear/" + item.id + ".png";
+      img.src = "./gear/" + item.id + ".png";
       b.lastChild.textContent = mags[order[i]].ammo;
     });
   }
@@ -155,8 +175,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     hint=document.querySelector("#ammo em"), bar=document.querySelector("#ammo i"),
     sight=document.querySelector("#sight svg"), path=sight.querySelector("path");
   let lastLabel="";
-  let selected = -1,
-    last = 0,
+  let last = 0,
     shown = null,
     request = 0,
     cooldown = 0,
@@ -169,7 +188,24 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     dir = new T.Vector3(),
     end = new T.Vector3(),
     start = new T.Vector3();
+  let channel = 0;
+  if (kit) {
+    kit.refresh = stock;
+    kit.mags = mags;
+    mags.forEach((mag, i) => {
+      mag.reserve = () => kit.ammo[kit.guns[i].ammo];
+      mag.draw = n => { const got = Math.min(n, mag.reserve()); kit.ammo[kit.guns[i].ammo] -= got; return got; };
+    });
+  }
   function fetchProp(item) {
+    if (item.model && !cache.has(item.id)) {
+      const root = new T.Group();
+      root.add(item.model());
+      root.visible = false;
+      actor.add(root);
+      cache.set(item.id, Promise.resolve({ root, item, rise: 0, pulse: 0, aim: 0, tip: new T.Vector3(),
+        mag: { path: "M-9 0H9 M0 -9V9", fov: 46, progress: 0, capacity: 1, get ammo() { return kit.slots[where(all.indexOf(item))]?.n || 0; }, tick() {}, reload() {} } }));
+    }
     if (!cache.has(item.id)) {
       cache.set(
         item.id,
@@ -203,16 +239,18 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
       { opacity: 1, offset: .86 }, { opacity: 0 }], { duration: 2900, fill: "forwards" });
   }
   function display() {
-    const it = items[selected];
+    const it = all[selected];
     wandSlot.setAttribute("aria-pressed", String(!it));
     slots.forEach((slot, i) =>
-      slot.setAttribute("aria-pressed", String(selected >= 0 && order[i] === selected)),
+      slot.setAttribute("aria-pressed", String(selected >= 0 && (kit ? tokenAt(i) : order[i]) === selected)),
     );
-    name(it ? it.name : wandSlot.title, it ? it.rarity + " " + it.kind : "Harvesting tool", it?.rarity);
+    name(it ? it.name : wandSlot.title, it ? it.note || it.rarity + " " + it.kind : "Harvesting tool", it?.rarity);
     document.body.classList.toggle("armed", !!it);
+    document.body.classList.toggle("healing", !!it?.model);
   }
   async function select(index) {
     if(shown)shown.mag.progress=0;
+    channel=0;
     lastLabel="";
     selected = index;
     if (index >= 0) last = index;
@@ -221,14 +259,14 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     const ticket = ++request;
     display();
     if (index < 0) return;
-    const item = items[index];
+    const item = all[index];
     if (shown?.item !== item) kind.textContent = "Loading…";
     try {
       const next = await fetchProp(item);
       if (ticket !== request) return;
       if (shown) shown.root.visible = false;
       shown = next;
-      paint(next.root.children[0],wraps[item.id]);
+      if(!item.model)paint(next.root.children[0],wraps[item.id]);
       path.setAttribute("d",shown.mag.path);
       shown.rise = shown.pulse = 0;
       display();
@@ -257,11 +295,21 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
         1 - Math.exp(-dt * (aimed ? 24 : 9)),
       );
     }
+    // Healing takes a moment. Putting the item away or shooting stops it.
+    if (shown?.item.model) {
+      if (this.held && pending && !channel && kit.ready(shown.item)) channel = .0001;
+      pending = false;
+      if (channel && this.held) {
+        channel += dt;
+        if (channel >= shown.item.seconds) { channel = 0; kit.used(shown.item); }
+      } else channel = 0;
+      kit.progress(channel / (shown.item.seconds || 1), shown.item);
+    } else if (kit) kit.progress(0);
     if (
       pending &&
       !builds.active &&
       selected >= 0 &&
-      shown?.item === items[selected] &&
+      shown?.item === all[selected] &&
       shown.mag.ammo && !shown.mag.progress &&
       !cooldown
     ) {
@@ -272,8 +320,8 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
       shown.pulse = 1;
       camera.getWorldDirection(dir);
       origin.copy(camera.position);
-      end.copy(origin).addScaledVector(dir, 90);
-      const result = practice.pulse(origin, end, item.damage, builds);
+      end.copy(origin).addScaledVector(dir, kit ? kit.guns[selected].reach : 90);
+      const result = practice.pulse(origin, end, item.damage, builds, selected);
       this.onFire?.(item);
       if (result) {
         end.copy(result.point);
@@ -303,12 +351,13 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     }
     if(this.held){
       const {mag,pulse,root,tip}=shown;
-      const label=mag.progress?"Reloading":mag.ammo<mag.capacity?this.reloadKey+" reload":"";
-      const signature=shown.item.id+label+mag.ammo;
+      const label=shown.item.model?"Hold fire to use":mag.progress?"Reloading":kit&&!mag.ammo&&!mag.reserve()?"Out of ammo":mag.ammo<mag.capacity&&(!kit||mag.reserve())?this.reloadKey+" reload":"";
+      const signature=shown.item.id+label+mag.ammo+(kit?"/"+mag.reserve?.():"");
       if(signature!==lastLabel){
         count.textContent=mag.ammo;
-        max.textContent="∞";
-        slots[order.indexOf(selected)].lastChild.textContent=mag.ammo;
+        max.textContent=kit?mag.reserve?.()??"":"∞";
+        const slot=slots[kit?where(selected):order.indexOf(selected)];
+        if(slot)slot.lastChild.textContent=mag.ammo;
         hint.textContent=label;
         lastLabel=signature;
       }
@@ -325,11 +374,13 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     // Which weapon a hotbar key holds. A backpack key trades places with
     // the weapon in hand, so pressing it again puts everything back.
     pick(position) {
+      if (kit) return position < barSize ? tokenAt(position) : null;
       if (position >= barSize) {
-        const hand = Math.max(0, order.indexOf(selected >= 0 ? selected : last));
+        if (order[position] === null) return null;
+        const hand = Math.max(0, order.slice(0, barSize).includes(null) ? order.indexOf(null) : order.indexOf(selected >= 0 ? selected : last));
         const to = hand < barSize ? hand : 0;
         [order[to], order[position]] = [order[position], order[to]];
-        try { localStorage.setItem("royale.hotbar", JSON.stringify(order)); } catch {}
+        keep();
         stock();
         position = to;
       }
@@ -337,8 +388,17 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
     },
     // Scroll through the five hotbar weapons.
     beside(step) {
+      if (kit) {
+        const at = selected < 0 ? (step > 0 ? -1 : barSize) : where(selected);
+        for (let n = 1; n <= barSize; n++) { const token = tokenAt((at + step * n + barSize * 4) % barSize); if (token !== null) return token; }
+        return -1;
+      }
       const at = order.indexOf(selected);
-      return order[at < 0 ? (step > 0 ? 0 : barSize - 1) : (at + step + barSize) % barSize];
+      for (let n = 0; n < barSize; n++) {
+        const to = order[((at < 0 ? (step > 0 ? 0 : barSize - 1) : at + step) + n * step + barSize * 4) % barSize];
+        if (to !== null) return to;
+      }
+      return -1;
     },
     reload(){
       if(!this.held)return;
@@ -346,7 +406,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
       shown.mag.reload();
     },
     preparePose(dt,camera){
-      const target=this.held && this.focused && !shown.mag.progress?shown.mag.fov:(this.hipFov??53);
+      const target=this.held && this.focused && !shown.item.model && !shown.mag.progress?shown.mag.fov:(this.hipFov??53);
       if(camera.fov!==target){
         camera.fov=T.MathUtils.lerp(camera.fov,target,1-Math.exp(-16*dt));
         if(Math.abs(camera.fov-target)<.02)camera.fov=target;
@@ -363,19 +423,28 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}) {
       return selected;
     },
     get last() {
+      if (kit ? where(last) < 0 : !order.includes(last)) return this.beside(1);
       return last;
     },
     get held() {
-      return selected >= 0 && shown?.item === items[selected] && !builds.active;
+      return selected >= 0 && !!shown && shown.item === all[selected] && !builds.active;
     },
     get model() {
       return shown;
     },
+    get using() { return channel > 0; },
+    // The inventory rearranges these. A null is a slot you emptied.
+    get order() { return order; }, mags,
+    swap(a, b) { [order[a], order[b]] = [order[b], order[a]]; keep(); stock(); },
+    put(at, index) { order[at] = index; keep(); stock(); },
+    refill() { for (let i = 0; i < items.length; i++) if (!order.includes(i)) order[order.indexOf(null)] = i; stock(); },
+    kit,
     focused: false,
     sprinting: false,
     cancel() {
       if(shown)shown.mag.progress=0;
       pending = false;
+      channel = 0;
       this.focused = false;
     },
     use() {

@@ -1,4 +1,4 @@
-import {prefs} from "./settings.mjs?v=80";
+import {prefs} from "./settings.mjs?v=84";
 // Stick travel past the dead zone, from 0 to 1, with the chosen response curve.
 export function travel(x,y,zone,curve="Linear"){
   const r=Math.hypot(x,y),d=zone/100;
@@ -31,6 +31,7 @@ export function controller(){
   const boost=!aiming&&Math.abs(rx)>.94?1+v.boost/100:1;
   state.turn=-rx*scale*boost*(aiming?v.aim:v.stick);
   state.tilt=ry*scale*.72*(aiming?v.aimY:v.stickY)*(v.flip?-1:1);
+  if(hit(8))ctx.map?.();
   if(hit(9))ctx.menu();
   else if(hit(12))ctx.edit();
   else if(hit(1))ctx.mode(ctx.building?null:(piece=v.resetBuild?0:piece));

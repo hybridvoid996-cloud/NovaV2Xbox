@@ -1,7 +1,8 @@
 import * as T from "/vendor/three/three.module.min.js";
 
 export const edge = 64;
-export function island(scene) {
+// The battle royale island brings its own ground, so it only borrows the sky.
+export function island(scene, open = false) {
   let seed = 129;
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -18,7 +19,7 @@ export function island(scene) {
   const sky = new T.Mesh(
     new T.SphereGeometry(170, 64, 32),
     new T.ShaderMaterial({
-      uniforms: { noiseMap: { value: noise }, daylight: { value: true } },
+      uniforms: { noiseMap: { value: noise }, daylight: { value: true }, open: { value: open } },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `
@@ -29,6 +30,7 @@ export function island(scene) {
       varying vec3 v;
       uniform sampler2D noiseMap;
       uniform bool daylight;
+      uniform bool open;
       float clouds(vec2 p){
         float n=0.;float a=.5;
         for(int i=0;i<7;i++){ n+=a*texture2D(noiseMap,p).r; p=mat2(1.78,-1.01,1.01,1.78)*p; a*=.513;}
@@ -47,7 +49,7 @@ export function island(scene) {
           blue=mix(blue,mix(vec3(.49,.69,1.),vec3(1.,.98,.97),smoothstep(.53,.71,puff)),bank);
           float sun=max(0.,dot(d,normalize(vec3(-19.,31.,-13.))));
           blue+=vec3(1.,.92,.71)*(.42*pow(sun,18.)+smoothstep(.999,.9996,sun));
-          gl_FragColor=vec4(mix(vec3(.016,.31,.55),blue,smoothstep(-.145,.0,d.y)),1.);
+          gl_FragColor=vec4(mix(open?horizon:vec3(.016,.31,.55),blue,smoothstep(-.145,.0,d.y)),1.);
           #include <colorspace_fragment>
           return;
         }
@@ -298,14 +300,24 @@ export function island(scene) {
   }
   trees.count = count;
   scene.add(trees);
+  if (open) {
+    for (const part of [ground, slab, hills, sea, trees]) part.removeFromParent();
+    Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, far: 190 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = 0.05;
+  }
   function setLight() {
     sky.material.uniforms.daylight.value = lawn;
     stars.visible = !lawn;
     hills.visible = sea.visible = trees.visible = lawn;
     scene.fog.color.set(lawn ? 0x99d4ff : 0x352f56);
+    // Let the sea melt into the horizon.
+    if (open) scene.fog.color.setRGB(0.49, 0.87, 1);
     scene.fog.density = lawn ? 0.0084 : 0.007;
     rim.color.set(lawn ? 0x89cdff : 0x9981ff);
     sun.intensity = lawn ? 2.55 : 2.03;
+    // The big island gets a warmer sun and a bright, saturated sky.
+    if (open) { sun.color.set(0xfff0c9); sun.intensity = 2.8; rim.intensity = 0.7; }
   }
   setLight();
 
@@ -395,10 +407,10 @@ export function island(scene) {
   const blades = new T.Mesh(grass, mat);
   blades.receiveShadow = true;
   blades.frustumCulled = false;
-  scene.add(blades);
+  if (!open) scene.add(blades);
   let version = -1;
   const update = (runner, camera, builds) => {
-    if (version !== builds.version) {
+    if (!open && version !== builds.version) {
       version = builds.version;
       builds.groundCover(cover.image.data);
       cover.needsUpdate = true;
@@ -412,15 +424,16 @@ export function island(scene) {
     const sx = Math.round(x * 4) / 4,
       sz = Math.round(z * 4) / 4;
     sun.target.position.set(sx, y, sz);
-    sun.position.set(sx - 19, y + 31, sz - 13);
+    if (open) sun.position.set(sx - 46, y + 75, sz - 31);
+    else sun.position.set(sx - 19, y + 31, sz - 13);
   };
   const fullTrees=trees.count;
   let haze=1;
-  function air(){scene.fog.density=(lawn ? 0.0084 : 0.007)*haze}
+  function air(){scene.fog.density=(open ? 0.0017 : lawn ? 0.0084 : 0.007)*haze}
   update.quality = ({view,shadows,effects}) => {
     const count = grass.attributes.position.count;
     grass.setDrawRange(0,3*Math.floor(count*{Low:.12,Medium:.38,High:.75,Epic:1}[effects]/3));
-    haze={Near:1.8,Medium:1.3,Far:1}[view];air();
+    haze={Near:open?2.6:1.8,Medium:open?1.6:1.3,Far:1}[view];air();
     trees.count=Math.floor(fullTrees*{Near:0,Medium:.5,Far:1}[view]);
     sun.castShadow=shadows!=="Off";
     const size={Off:512,Medium:768,High:1024,Epic:1536}[shadows];

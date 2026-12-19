@@ -639,7 +639,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=81"><link rel="stylesheet" href="./shop.css?v=78"><link rel="stylesheet" href="./preferences.css?v=81"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=78"><link rel="stylesheet" href="./panels.css?v=81"><link rel="stylesheet" href="./hud.css?v=81"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=81"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=81"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=83"><link rel="stylesheet" href="./panels.css?v=81"><link rel="stylesheet" href="./hud.css?v=82"><link rel="stylesheet" href="./isle.css?v=5"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -650,6 +650,7 @@
       <button id="floor" title="Switch baseplate">
         <span data-bind="KeyM"></span> · <span id="surface">Grass</span>
       </button>
+      <button id="pack" title="Inventory"><span data-bind="Tab"></span> · Inventory</button>
       <button id="look">L · Capture mouse</button>
       <button
         id="info"
@@ -707,8 +708,9 @@
           <button data-type="3" aria-label="Roof" title="Roof"><kbd data-bind="Digit5"></kbd><svg viewBox="0 0 48 40"><path class="face" d="M24 5 45 26 24 36 3 26z"/><path d="M24 5 45 26 24 36 3 26zM24 5v31"/></svg></button>
         </section>
         <div id="mats" aria-label="Material">
-          <button data-wood="1" title="Wood" aria-label="Wood"><svg viewBox="0 0 24 24"><path d="M3 8 15 3l6 4-12 5zM3 8v6l6 4v-6zM9 18l12-5V7"/></svg><b>∞</b></button>
-          <button data-wood="" title="Brick" aria-label="Brick"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6"/></svg><b>∞</b></button>
+          <button data-stuff="wood" title="Wood" aria-label="Wood"><img src="./gear/wood.webp" alt=""><b>∞</b></button>
+          <button data-stuff="brick" title="Brick" aria-label="Brick"><img src="./gear/brick.webp" alt=""><b>∞</b></button>
+          <button data-stuff="metal" title="Metal" aria-label="Metal"><img src="./gear/metal.webp" alt=""><b>∞</b></button>
         </div>
       </div>
       <span id="aimHint" hidden></span>
@@ -719,7 +721,10 @@
     <script>
       {
         const tips=[
-          ["Swap materials","Right click with a blueprint out to switch between wood and brick."],
+          ["Search the drums","Salvage drums hold a gun, its ammo and something to heal with."],
+          ["Two layers","Shield soaks up damage before your health does. The storm ignores it."],
+          ["Gather","Swing your pickaxe at trees, rocks and walls to collect materials."],
+          ["Swap materials","Right click with a blueprint out to switch between wood, brick and metal."],
           ["Turn your ramp","Press the reload key while building to rotate the piece you are holding."],
           ["Keep climbing","Hold left click with the ramp selected and run. The stairs keep extending."],
           ["Fast edits","Drag across the tiles and let go. The edit confirms by itself."],
@@ -764,6 +769,8 @@
             ><span>Jump / crouch</span>
             <b><span data-bind="Equal"></span></b><span>Toggle auto run</span>
             <b><span data-bind="KeyQ"></span></b><span>Hold to walk</span>
+            <b><span data-bind="KeyE"></span></b><span>Battle Royale: open, pick up, revive</span>
+            <b>Tab / J</b><span>Battle Royale: map / drop item in hand</span>
             <b><span data-bind="KeyL"></span></b
             ><span>Capture mouse · Esc releases</span>
             <b
@@ -852,6 +859,7 @@
           <div class="kitLabel" id="toolLabel">Harvesting tools</div>
           <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
           <div class="kitLabel" id="packLabel">Back bling</div><div id="packCards"></div>
+          <div class="kitLabel" id="gliderLabel">Gliders</div><div id="gliderCards"></div>
           <div id="itemDetail">
             <div id="detailArt"></div>
             <div class="detailHead"><small id="detailType"></small><strong id="detailTitle"></strong></div>
@@ -871,7 +879,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-82").catch((e) => {
+      import("./main.mjs?v=freebuild-86").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

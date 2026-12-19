@@ -86,7 +86,7 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
         for(let i=1;i<13;i++){
           const t=i/13, x=side*(half-width*t);
           const joint=x+side*.028*Math.sin(i*7);
-          stick(x,start,joint,railY(joint),.17+.024*Math.cos(i*4),0,
+          stick(x,start,joint,railY(joint),.284+.012*Math.cos(i*4),0,
             .12+.68*((i*5)%13)/13,.104);
         }
         const join=-side*.23;
@@ -97,9 +97,9 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
         spans(3,row=>solid(col,row),(start,end)=>{
           for(let j=0;j<4;j++){
             const i=col*4+j,x=-half+(i+.5)*width/12;
-            const lean=.037*Math.sin(3.73*i+.7);
+            const lean=.011*Math.sin(3.73*i+.7);
             stick(x-lean,start*dy+.04,x+lean,end*dy-.04,
-              .212+.026*Math.cos(i*5.2),0,.1+.67*((i*5)%12)/12,.105);
+              .312+.012*Math.cos(i*5.2),.012*Math.sin(i*2.9),.1+.67*((i*5)%12)/12,.105);
           }
         });
       }

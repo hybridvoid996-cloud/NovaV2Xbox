@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=80";
+import { prefs } from "./settings.mjs?v=84";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -329,6 +329,26 @@ export function starPractice(scene, currentDoll, shimmer) {
         if(audio)sound(result.left ? 740 : 1020, 1680, 0.16, 0.04, bus("guns"));
       }
       return result;
+    },
+    // Pickaxe against a tree, a rock or a wall of the island.
+    thud(soft) {
+      swish(0.09, soft ? 2400 : 6800, soft ? 300 : 510, 0.36);
+      sound(soft ? 190 : 330, soft ? 60 : 120, 0.14, 0.12);
+    },
+    // Something gave way: a low boom with a crackle that fits the material.
+    crack(stuff, far = 0) {
+      const k = 1 / (1 + far * .09), [high, low, tone] = { wood: [1900, 240, 170], brick: [1100, 120, 110], metal: [5200, 900, 420] }[stuff];
+      swish(.34, high, low, .6 * k); sound(tone, tone * .28, .3, .16 * k); setTimeout(() => swish(.2, high * 1.5, low * 1.6, .34 * k), 70);
+      if (stuff === "metal") sound(1310, 640, .4, .05 * k);
+    },
+    // Weak points ring higher the longer you keep hitting them.
+    ring(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); },
+    // The glitter of a chest close by, and the fanfare when it opens.
+    glitter(k) { const f = [1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)]; sound(f, f * 1.01, .5, .02 * k); },
+    fanfare() { swish(.5, 700, 5200, .22); [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => { sound(f, f * 1.005, .42, .06); sound(f * 2, f * 2, .3, .02); }, 90 + i * 70)); },
+    chime(up) {
+      sound(up ? 520 : 760, up ? 1040 : 380, 0.22, 0.07);
+      if (up) sound(1040, 1560, 0.3, 0.035);
     },
     resetHealth() {
       for (const t of targets) {

@@ -1,0 +1,83 @@
+// Gliders: how each model hangs over a player, opens, and moves in the air.
+// The models are player supplied and credited in shop/credits.md.
+import * as T from "/vendor/three/three.module.min.js";
+import { cosmetic } from "./catalog.mjs";
+const V = T.Vector3, Q = T.Quaternion, { sin, cos, PI, max } = Math;
+const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
+
+// Sizes are in the body's own space, where a person is 1.69 tall. The grip is
+// where the left hand closes, with the bar it closes around.
+const rigs = {
+  "default-glider": { size: .0094, grip: [.3, 1.83, .16], at: [0, 2.16, -.28], bar: [-.35, -.2, .9],
+    move(b, t, open, lean) {
+      const fold = 1 - open, shake = .05 * sin(t * 11) * (.4 + fold);
+      b("Wing_Base_l", Z, 1.25 * fold + .075 * sin(t * 2.1) + lean * .22); b("Wing_Base_r", Z, -1.25 * fold - .075 * sin(t * 2.1) + lean * .22);
+      b("Wing_Flap_l", X, .16 * sin(t * 3) + lean * .9); b("Wing_Flap_r", X, .16 * sin(t * 3) - lean * .9);
+      for (const [n, k] of [["Parachute_Front_l", 0], ["Parachute_Front_r", 1.2], ["Parachute_Back_l", 2], ["Parachute_Back_r", 3.1]]) b(n, X, shake + .13 * sin(t * 4.2 + k) + fold * .5);
+    } },
+  "og-glider": { size: 1.16, grip: [.48, 1.8, .1], at: [0, 2.26, .37], bar: [1, 0, .1],
+    move(b, t, open, lean) {
+      b("parachute_corner_F_L", X, .17 * sin(t * 5)); b("parachute_corner_F_R", X, .17 * sin(t * 5 + 1)); b("parachute_corner_B_L", X, .17 * sin(t * 5 + 2)); b("parachute_corner_B_R", X, .17 * sin(t * 5 + 3));
+      b("Wing_L", Z, 1.1 * (1 - open) + .1 * sin(t * 2.4) + lean * .3); b("Wing_R", Z, -1.1 * (1 - open) - .1 * sin(t * 2.4) + lean * .3);
+      b("Door_L", Z, .5 * (1 - open)); b("Door_R", Z, -.5 * (1 - open));
+    } },
+  "chicken-glider": { size: 1.22, grip: [.46, 1.82, .1], at: [0, 2.23, .38], bar: [.9, 0, -.42],
+    move(b, t, open, lean) {
+      const beat = t * 7.5, flap = sin(beat), late = sin(beat - .75), tip = sin(beat - 1.4), fold = 1 - open;
+      b("wing_01_l", Z, -.34 * flap + fold); b("wing_01_r", Z, .34 * flap - fold);
+      b("wing_02_l", Z, -.26 * late); b("wing_02_r", Z, .26 * late);
+      b("wing_03_l", Z, -.2 * tip); b("wing_03_r", Z, .2 * tip);
+      b("neck_01", X, .1 * sin(beat - .4)); b("head", Y, .35 * sin(t * 1.7) - lean * .6); b("beak_bot_01", X, -.18 * max(0, sin(t * 3.1)));
+      for (const k of "ABCDE") b("tail" + k + "_01", X, .13 * sin(t * 8 + k.charCodeAt(0)));
+      b("hairA_01", X, .2 * sin(beat)); b("hairB_01", X, .2 * sin(beat - .4)); b("hairC_01", X, .2 * sin(beat - .8));
+    } },
+  // Too big to hang from, so you ride it.
+  "cerberus-glider": { size: .0118, ride: true, grip: [.2, 1.23, .36], at: [0, .52, .7], bar: [.6, .1, .75],
+    move(b, t, open, lean) {
+      const run = t * 7, front = sin(run), rear = sin(run + 2.4);
+      for (const [s, k] of [["l", 0], ["r", .55]]) {
+        const a = sin(run + k), c = sin(run + 2.4 + k);
+        b("upperarm_" + s, X, .55 * a); b("lowerarm_" + s, X, .35 + .4 * sin(run + k - .9)); b("paw_" + s, X, .3 * sin(run + k - 1.6));
+        b("thigh_" + s, X, .5 * c); b("calf_" + s, X, -.25 + .4 * sin(run + 1.5 + k)); b("foot_" + s, X, .3 * sin(run + .9 + k));
+      }
+      b("midBack", X, .06 * front); b("lowerBack", X, .08 * rear); b("neckBase", X, -.08 * front);
+      for (const [s, k] of [["c", 0], ["l", 1.4], ["r", 2.7]]) { b("neck_01_" + s, Y, .12 * sin(t * 1.9 + k) - lean * .4); b("head_" + s, X, .1 * sin(run + k)); b("jaw_" + s, X, -.16 - .16 * sin(t * 4.2 + k * 2)); }
+      b("tail_01", Y, .3 * sin(t * 5)); b("tail_02", Y, .3 * sin(t * 5 - .7)); b("tail_03", Y, .3 * sin(t * 5 - 1.4));
+    } },
+};
+export const gliderIds = Object.keys(rigs);
+
+// One glider for one person. pose(time, 0 packed … 1 open, lean) moves it.
+export async function glider(loader, id) {
+  const spec = rigs[id] || rigs["default-glider"], model = await cosmetic(loader, rigs[id] ? id : "default-glider");
+  const root = new T.Group(), holder = new T.Group(), bones = new Map();
+  model.updateMatrixWorld(true);
+  model.traverse((o) => {
+    if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; }
+    if (!o.isBone) return;
+    const above = o.parent.getWorldQuaternion(new Q());
+    bones.set(o.name.replace(/_\d+$/, ""), { o, rest: o.quaternion.clone(), above, below: above.clone().invert() });
+  });
+  // The models face away from the way a player faces.
+  holder.rotation.y = PI; holder.scale.setScalar(spec.size); holder.add(model);
+  root.add(holder); root.position.fromArray(spec.at); root.visible = false;
+  const turn = new Q(), used = new Map();
+  // Turn a joint around the glider's own left, up or forward line.
+  const b = (name, axis, angle) => { const j = bones.get(name); if (!j) return; used.set(name, j); j.o.quaternion.copy(j.below).multiply(turn.setFromAxisAngle(axis, angle)).multiply(j.above).multiply(j.rest); };
+  const grip = new V().fromArray(spec.grip), bar = new V().fromArray(spec.bar).normalize();
+  return {
+    id, root, ride: !!spec.ride, grip, bar,
+    pose(t, open, lean = 0) {
+      root.visible = open > .01; if (!root.visible) return;
+      // A quick pop with a little overshoot, then a slow float.
+      const k = open < 1 ? 1 + 2.3 * (open - 1) ** 3 + 1.3 * (open - 1) ** 2 : 1;
+      root.scale.setScalar(Math.max(.05, k));
+      const drop = Math.max(0, 1 - open) ** 2;
+      root.position.set(spec.at[0], spec.at[1] + .03 * sin(t * 1.7) * Number(!spec.ride) - .7 * drop, spec.at[2] - .45 * drop);
+      // It leaves your back edge first, then catches the air.
+      root.rotation.set(.05 * sin(t * 1.3) - 1.2 * drop, spec.ride ? 0 : .04 * sin(t * .8), -lean * (spec.ride ? .15 : .3) + .04 * sin(t * 1.1));
+      spec.move(b, t, Math.min(1, open), lean);
+    },
+    dispose() { root.removeFromParent(); },
+  };
+}

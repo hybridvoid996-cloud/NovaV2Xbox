@@ -35,7 +35,7 @@ export const sections=[
 'Building',
 ['Reset building choice','resetBuild',toggle,true,'Always start with a wall when you enter build mode. Turn off to return to your last piece.'],
 ['Turbo building','turbo',toggle,true,'Keep placing pieces while holding the build button.'],
-['Starting material','timber',[true,false],true,'The material you build with. Right click swaps it during a match.',['Wood','Brick']],
+['Starting material','timber',[true,false,'metal'],true,'The material you build with. Right click swaps it during a match.',['Wood','Brick','Metal']],
 'Editing',
 ['Confirm edit on release','releaseEdit',toggle,true,'Confirm an edit when you let go of the select button.'],
 ['Scroll wheel reset','quickReset',toggle,true,'Scroll down to reset the edit you are looking at.'],

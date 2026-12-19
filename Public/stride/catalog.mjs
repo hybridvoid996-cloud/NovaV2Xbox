@@ -49,6 +49,10 @@ add("tool", "jax-axe", "Jax Hammer", 15, 400, [28]);
 add("tool", "mira-axe", "Mira Blade", 16, 400, [0]);
 add("tool", "raven-axe", "Raven Claw", 17, 400, [15]);
 add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
+add("glider", "default-glider", "Default Glider", "default-glider", 0);
+add("glider", "og-glider", "OG Glider", "og-glider", 0);
+add("glider", "chicken-glider", "Chicken Glider", "chicken-glider", 800);
+add("glider", "cerberus-glider", "Cerberus Glider", "cerberus-glider", 800);
 add("pack", "none", "No backpack", null, 0);
 add("pack", "medkit", "Medkit", 0, 250);
 add("pack", "jax-pack", "Jax Pack", 15, 250, [27]);
@@ -249,6 +253,8 @@ export async function cosmetic(loader, id) {
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",
   );
+  // Gliders keep their joints, so gliders.mjs can move them.
+  if (type === "glider") return model;
   if (file === null)
     return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
   // Jax is already upright. Resetting the bind pose collapses the right shoulder.

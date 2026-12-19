@@ -1,6 +1,6 @@
 import {reward} from "./wallet.mjs";
-import {bindings} from "./bindings.mjs?v=81";
-import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=80";
+import {bindings} from "./bindings.mjs?v=86";
+import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=84";
 // Options worth seeing before you go back to the match.
 const pictured=new Set(["brightness","contrast","colorBlind","colorStrength","centerDot","crossColor","crossSize","crossOpacity"]);
 let box;

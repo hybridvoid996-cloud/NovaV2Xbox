@@ -8,7 +8,7 @@
   scrollbar-color: #5ab6ec #102b66;
   padding: 2vh 2vw 2vh 1vw;
 }
-#locker :is(#skinCards, #toolCards, #packCards) {
+#locker :is(#skinCards, #toolCards, #packCards, #gliderCards) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -18,7 +18,7 @@
   scrollbar-color: #6ed6ff #102a68;
   padding: 4px;
 }
-#locker :is(#skinCards, #toolCards, #packCards) button.kitCard {
+#locker :is(#skinCards, #toolCards, #packCards, #gliderCards) button.kitCard {
   height: 16vh;
   min-height: 82px;
   border-radius: 4px;
@@ -40,7 +40,7 @@
 #locker.shopping :is(#wrapSlots, #finishes, .kitLabel, .kitBrand) {
   display: none;
 }
-#locker.shopping :is(#skinCards, #toolCards, #packCards) {
+#locker.shopping :is(#skinCards, #toolCards, #packCards, #gliderCards) {
   max-height: 43vh;
   margin-top: 1.4vh;
 }
@@ -131,7 +131,7 @@
 }
 #locker.browsing .kitLayout{visibility:hidden}
 #locker:not(.shopping) :is(#itemDetail,#prevOffer,#nextOffer,#purchase),
-#locker.shopping :is(#equipped,#kitSearch,#skinCards,#packCards,#toolCards,#lockerTitle,#kitNames,#noResults),
+#locker.shopping :is(#equipped,#kitSearch,#skinCards,#packCards,#toolCards,#gliderCards,#lockerTitle,#kitNames,#noResults),
 #locker.browsing :is(#prevOffer,#nextOffer){display:none}
 #locker.shopping{--stripe:#b858fc;--shade:#6323bf;background:radial-gradient(ellipse at 66% 25%,#81b6ec,#436eb6 55%,#162b6a)}
 #locker[data-kind=tool]{--stripe:#19e6ff;--shade:#0062cf}
@@ -164,8 +164,8 @@
 #locker:not(.shopping) #equipped button{height:11vh;border-radius:6px}
 #locker #wrapSlots{margin:1.25vh 0}
 #locker #wrapSlots img{height:6vh}
-#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards){grid-template-columns:repeat(5,minmax(0,1fr));max-height:42vh;gap:8px}
-#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards) button.kitCard{height:13vh;border-radius:8px;min-height:64px}
+#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards){grid-template-columns:repeat(5,minmax(0,1fr));max-height:42vh;gap:8px}
+#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards) button.kitCard{height:13vh;border-radius:8px;min-height:64px}
 #locker:not(.shopping) .kitCard span{font-size:clamp(11px,1.65vh,18px);padding:.16em}
 @media(min-width:651px){
  #locker.shopping:not(.lobby) .kitLayout{width:84%;grid-template-columns:42% 58%;height:92%;margin-top:6vh}
@@ -178,5 +178,5 @@
  #locker.shopping #kitStage{height:36vh;min-height:130px}
  #locker.shopping #shopInfo{font-size:10px}
  #locker.shopping .kitCaption{display:none}
- #locker:not(.shopping) :is(#skinCards,#toolCards,#packCards){grid-template-columns:repeat(4,1fr)}
+ #locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards){grid-template-columns:repeat(4,1fr)}
 }

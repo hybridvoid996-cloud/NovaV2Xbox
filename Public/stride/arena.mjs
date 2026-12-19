@@ -1,11 +1,11 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
-import {prefs} from "./settings.mjs?v=80";
+import {prefs} from "./settings.mjs?v=84";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-81';
-import {items} from './loadout.mjs?v=81';
-import {flashPoint} from './magazine.mjs?v=44';
+import {Runner,rig} from './motion.mjs?v=freebuild-85';
+import {items} from './loadout.mjs?v=85';
+import {flashPoint} from './magazine.mjs?v=46';
 import {propGeometry} from './props.mjs';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
@@ -220,9 +220,9 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  const sync=v=>{if(!v||v.author===db.uid)return;try{builds.receive(JSON.parse(v.j))}catch{}};
  db.add(base+'/pieces',sync,error);db.change(base+'/pieces',sync,error);
  builds.listen((p,removed=false)=>{
- const {type,x,y,z,dir,lane=0,hp,wood}=p;
+ const {type,x,y,z,dir,lane=0,hp,wood,metal}=p;
  const key=[type,x,Math.round(y/3.05),z].join('_');
- write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,mask:[...p.mask],removed})})
+ write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,metal:metal||undefined,mask:[...p.mask],removed})})
  });
  const seen=new Set();
  db.add(base+'/events',(e,key)=>{

@@ -10,6 +10,7 @@ const {GLTFLoader}=await import("/vendor/three/addons/loaders/GLTFLoader.js");
 const T=await import("/vendor/three/three.module.min.js");
 const {Runner,rig}=await import("../Public/stride/motion.mjs");
 const {catalog,cosmetic}=await import("../Public/stride/catalog.mjs");
+const {glider,gliderIds}=await import("../Public/stride/gliders.mjs");
 hooks.deregister();
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1});
@@ -70,5 +71,35 @@ for(const id of ids("tool"))test(id+" puts its handle where both hands close",as
     assert.ok(hits.length,"the hand closes on the handle");
     const middle=(Math.max(...hits)+Math.min(...hits))/2;
     assert.ok(Math.abs(middle-center[axis])<.045,axis+" is off by "+(middle-center[axis]).toFixed(3));
+  }
+});
+
+test("the two regular gliders are free and the two animals cost 800",()=>{
+  assert.deepEqual(ids("glider").map(id=>[id,catalog.get(id).price]),[["default-glider",0],["og-glider",0],["chicken-glider",800],["cerberus-glider",800]]);
+});
+
+test("every glider opens, moves in the air and puts the handles in both hands",async()=>{
+  assert.deepEqual(gliderIds,ids("glider"));
+  for(const id of gliderIds){
+    const wing=await glider(loader,id), model=await cosmetic(loader,"ramirez"), doll=rig(model,new T.Group()), player=new Runner();
+    doll.actor.add(wing.root);
+    wing.pose(0,0);
+    assert.equal(wing.root.visible,false,id+" is packed away until it opens");
+    const joints=()=>{const out=[];wing.root.traverse(o=>{if(o.isBone)out.push(...o.quaternion.toArray())});return out};
+    wing.pose(1,1);const before=joints();wing.pose(1.2,1);const after=joints();
+    assert.equal(wing.root.visible,true);
+    assert.ok(after.every(Number.isFinite));
+    assert.ok(before.some((n,i)=>Math.abs(n-after[i])>.01),id+" moves in the air");
+    wing.root.updateMatrixWorld(true);
+    const tall=new T.Box3().setFromObject(wing.root,true).getSize(new T.Vector3());
+    assert.ok(Math.max(...tall.toArray())>1.4&&Math.max(...tall.toArray())<4.2,id+" is "+tall.toArray().map(n=>n.toFixed(1)));
+    player.sky={open:1,steep:0,hold:wing};
+    doll.apply(player,1/60);doll.actor.updateMatrixWorld(true);
+    assert.equal(doll.wand.visible,false,"the pickaxe is put away");
+    for(const [side,sign] of [["l",1],["r",-1]]){
+      let hand;model.traverse(o=>{if(o.isBone&&o.name.replace(/_0\d+$/,"")==="hand_"+side)hand=doll.actor.worldToLocal(o.getWorldPosition(new T.Vector3()))});
+      const grip=wing.grip.clone();grip.x*=sign;
+      assert.ok(hand.distanceTo(grip)<.2,id+" "+side+" hand is "+hand.distanceTo(grip).toFixed(2)+" from its handle");
+    }
   }
 });

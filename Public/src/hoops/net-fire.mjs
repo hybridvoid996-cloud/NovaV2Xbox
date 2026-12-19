@@ -173,7 +173,7 @@ export async function joinPark({name,courtSizes,on,room=PUBLIC_ROOM,max=MAX_PLAY
  timers.push(setInterval(()=>pushSlow(false),1000));
  on.status?.(label+' · connected');emitWorld();
 
- return {id:myId,room,get isHost(){return isHost},get count(){return [...here.keys()].filter(isLive).length},
+ return {id:myId,room,now,get isHost(){return isHost},get count(){return [...here.keys()].filter(isLive).length},
   update(p){Object.assign(me,p)},
   court(op,court,spot){toServer({t:'court',op,court,spot})},
   relay(to,data){if(!to||to===myId)return;const k=data?.m?.t||data?.m?.k,drop=(data?.t==='game'&&(k==='p'||k==='g'))||(data?.t==='team'&&(k==='p'||k==='s'));

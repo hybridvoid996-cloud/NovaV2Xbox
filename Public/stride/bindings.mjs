@@ -1,4 +1,4 @@
-import { items } from "./loadout.mjs?v=81";
+import { items } from "./loadout.mjs?v=85";
 const groups = {
   Movement: {
     KeyW: "Forward",
@@ -13,7 +13,7 @@ const groups = {
   },
   Tools: {
     Digit1: "Pickaxe",
-    KeyE: "Pickaxe / last weapon",
+    KeyE: "Interact / last weapon",
     KeyX: "Next weapon",
     KeyF: "Use item",
     KeyP: "Practice stars",
@@ -30,7 +30,7 @@ const groups = {
     KeyH: "Toggle edit on release",
     KeyT: "Rotate ramp",
   },
-  Other: { KeyL: "Mouse capture", KeyM: "Change ground", KeyR: "Reset field" },
+  Other: { Tab: "Inventory", KeyL: "Mouse capture", KeyM: "Map / change ground", KeyR: "Reset field" },
 };
 const ids = Object.values(groups).flatMap((g) => Object.keys(g));
 const normalize = (key) => (key === "ShiftRight" ? "ShiftLeft" : key);
@@ -69,6 +69,8 @@ export function restoreLayout(saved) {
   // Versioned saves are explicit player choices, even if they match an old preset.
   const explicit=saved.version===2;
   const map={...(explicit?saved.keys:saved)};
+  // The inventory key came later. Older saves get a free key for it.
+  if(!Object.hasOwn(map,"Tab"))map.Tab=["Tab","KeyO","Backquote","CapsLock",...ids].find(key=>!Object.values(map).includes(key));
   if(!explicit){
     if(ids.every(id=>map[id]===previousDefault[id]))return layout();
     if(!Object.hasOwn(map,"Equal")){

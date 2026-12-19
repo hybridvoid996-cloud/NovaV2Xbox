@@ -1,0 +1,188 @@
+/* Battle royale HUD: map, feed, squad, pickups and results. */
+#islePanel,#isleFeed,#isleBanner,#islePrompt,#isleSquad,#isleAmmo,#isleRing,#isleChart,#isleResults{--mint:#8ffbe0;position:fixed;z-index:4;color:#fff;font:700 14px/1.2 Inter,"Segoe UI",sans-serif;text-shadow:0 1px 3px #02081a;pointer-events:none}
+:is(#islePrompt,#isleRing,#isleChart,#isleResults)[hidden]{display:none!important}
+body.dropping aside{top:62px;left:22px;right:auto}
+body.dropping #frameRate{top:100px;left:24px}
+body.dropping #arenaFeed,body.dropping #arenaStats{display:none}
+
+#islePanel{right:clamp(8px,1.4vw,22px);top:14px;width:clamp(132px,14vw,212px)}
+#islePanel canvas{width:100%;aspect-ratio:1;border:3px solid #0b1530;border-radius:14px;box-shadow:0 4px 14px #0006}
+.tally{display:flex;gap:5px;margin-top:6px}
+.tally span{flex:1;min-width:0;padding:6px 2px;border-radius:7px;background:#0b1530d1;text-align:center;font:800 clamp(10px,.85vw,13px)/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tally[data-state=closing] span:first-child{background:#7b2ff7}
+.tally[data-state=camp] span:first-child{background:#1d7f78}
+
+#isleFeed{left:22px;top:31%;display:grid;gap:4px;justify-items:start;max-width:min(330px,40vw)}
+#isleFeed p{margin:0;padding:5px 10px;border-radius:6px;background:#0b1530b8;font-weight:600;animation:isleIn .2s ease-out}
+#isleFeed p.mine{background:#ffb45eeb;color:#241203;text-shadow:none;font-weight:800}
+@keyframes isleIn{from{transform:translateX(-16px);opacity:0}}
+
+#isleBanner{left:50%;top:15%;transform:translate(-50%,-10px);display:grid;justify-items:center;gap:6px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;max-width:90vw}
+#isleBanner.on{opacity:1;transform:translate(-50%,0)}
+#isleBanner strong{font:900 clamp(21px,2.6vw,38px)/1.05 Inter,sans-serif;letter-spacing:-.05em;font-style:normal}
+#isleBanner small{letter-spacing:0;text-transform:none;color:#fff;font:700 clamp(12px,1.1vw,16px)/1.2 Inter,sans-serif}
+#isleBanner small:empty{display:none}
+
+#islePrompt{--rarity:#fff;left:calc(50% + 44px);top:calc(50% + 34px);display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:9px;background:#0b1530d9;border-left:4px solid var(--rarity);white-space:nowrap}
+#islePrompt[data-rarity=Uncommon]{--rarity:#5fd13a!important}
+#islePrompt[data-rarity=Rare]{--rarity:#36a0ff!important}
+#islePrompt[data-rarity=Epic]{--rarity:#b55cff!important}
+#islePrompt[data-rarity=Legendary]{--rarity:#ffa03a!important}
+#islePrompt kbd{min-width:26px;height:26px;box-sizing:border-box;display:grid;place-items:center;padding:0 7px;border:0;border-radius:6px;background:#fff;color:#0b1530;font:900 14px/1 Inter,sans-serif;text-shadow:none}
+
+#isleSquad{left:clamp(8px,1.7vw,26px);bottom:calc(clamp(8px,2.2vh,24px) + 92px);display:grid;gap:7px;width:clamp(120px,12vw,170px)}
+#isleSquad:empty{display:none}
+#isleSquad>div{display:grid;gap:3px}
+#isleSquad b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#isleSquad span{display:grid;gap:2px}
+#isleSquad i{height:5px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--w),#0a1734b3 var(--w))}
+#isleSquad .sh{--c:#35b5ff}#isleSquad .hp{--c:#46dc4b}
+#isleSquad .down b{color:#ff8d7d}#isleSquad .down b::after{content:" · knocked"}
+#isleSquad .down .hp{--c:#ff5a4d}
+#isleSquad .dead{opacity:.45}#isleSquad .dead b{text-decoration:line-through}
+
+#isleAmmo{left:clamp(8px,1.7vw,26px);bottom:calc(clamp(8px,2.2vh,24px) + 52px);display:flex;gap:6px}
+#isleAmmo span{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;background:#0b1530c4;font-size:0}
+#isleAmmo span[hidden]{display:none}
+#isleAmmo i{width:9px;height:13px;border-radius:3px 3px 1px 1px;background:var(--c,#d8a640)}
+#isleAmmo .medium{--c:#8fb866}#isleAmmo .shells{--c:#e0695a}#isleAmmo .heavy{--c:#6f9add}
+#isleAmmo b{font:800 13px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#isleAmmo::after{content:attr(data-gain);position:fixed;left:calc(50% + 48px);top:calc(50% - 42px);font:900 17px/1 Inter,sans-serif;opacity:0;transition:opacity .2s}
+#isleAmmo.gain::after{opacity:1}
+/* Materials are limited here, so their count stays on screen. */
+body.dropping #quickbar #mats{display:grid;grid-auto-flow:row}
+body.dropping #quickbar #mats button{width:66px;height:22px}
+body.dropping #quickbar #mats b{font-size:15px}
+body.dropping #quickbar #mats .bump{transform:scale(1.12)}
+body.dropping #quickbar .slot.bare{background:#0b153080;border:1px solid #ffffff40;box-shadow:none}
+body.dropping #quickbar .slot.bare img{visibility:hidden}
+body.dropping #bag{display:none}
+.healing:not(.building) #ammo{display:none!important}
+
+#isleRing{left:50%;top:calc(50% + 70px);transform:translateX(-50%);display:grid;justify-items:center;gap:6px}
+#isleRing svg{width:52px;transform:rotate(-90deg);fill:none;stroke:#0b1530c9;stroke-width:8}
+#isleRing circle+circle{stroke:#fff;stroke-width:5;stroke-dasharray:var(--p,0) 1;stroke-linecap:butt}
+
+#isleChart{inset:0;display:grid;place-content:center;justify-items:center;background:#071026b8}
+#isleChart canvas{grid-row:2;width:min(82vh,88vw);height:auto;border-radius:20px;box-shadow:0 20px 70px #000a}
+#isleChart p{justify-self:start;margin:0 0 10px;font:900 clamp(22px,4vh,40px)/1 Inter,sans-serif;letter-spacing:-.06em}
+
+#staticHaze{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,#6a22e040,#3a0a9ac4)}
+#staticHaze.on{opacity:1}
+
+#isleResults{z-index:8;left:0;right:0;top:0;height:100%;display:grid;grid-template-rows:auto auto auto 1fr;justify-items:center;gap:10px;padding:6vh 3vw 3vh;box-sizing:border-box;text-align:center;background:linear-gradient(#071a4a99,#071a4a26 45%,transparent 70%)}
+#isleResults .art{width:min(760px,88vw)}
+#isleResults .art svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 10px 14px #0007)}
+#isleResults .art .plate{animation:plate .42s cubic-bezier(.2,1.5,.4,1) both;transform-origin:50% 60%}
+#isleResults .art .words{animation:words .4s .16s cubic-bezier(.2,1.7,.4,1) both;transform-origin:60% 50%}
+#isleResults .art .rank{animation:rank .5s .34s cubic-bezier(.2,1.9,.4,1) both;transform-box:fill-box;transform-origin:center}
+#isleResults .art .glint{animation:glint 2.6s 1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes plate{from{transform:scaleX(.1) rotate(-9deg);opacity:0}}
+@keyframes words{from{transform:scale(2.1);opacity:0}}
+@keyframes rank{from{transform:scale(3) rotate(-22deg);opacity:0}}
+@keyframes glint{0%,100%{transform:scale(.7) rotate(0);opacity:.75}50%{transform:scale(1.25) rotate(45deg);opacity:1}}
+#isleResults small{letter-spacing:0;text-transform:none;color:#fff;font:800 clamp(16px,1.7vw,23px)/1.2 Inter,sans-serif}
+#isleResults .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#isleResults .stats span{display:grid;gap:3px;min-width:112px;padding:10px 16px;background:#0b2563d9;transform:skewX(-8deg)}
+#isleResults .stats b{font:900 26px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;transform:skewX(8deg)}
+#isleResults .stats i{font:700 13px/1 Inter,sans-serif;color:#bfd8ff;transform:skewX(8deg)}
+#isleResults .choices{align-self:end;justify-self:end;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+#isleResults button{min-height:48px;padding:0 22px;border:0;border-radius:6px;background:#0f2f78e6;color:#fff;font:900 16px/1 Inter,sans-serif}
+#isleResults button:first-child{background:linear-gradient(#ffe95c,#ffc01f);color:#15204a}
+#isleResults button:is(:hover,:focus-visible){background:#fff;color:#0b1530;outline:0}
+body:has(#isleResults:not([hidden])) #quickbar{visibility:hidden}
+
+@media(max-width:700px){#isleFeed{top:40%}#isleSquad{bottom:auto;top:160px}#isleAmmo{bottom:auto;top:134px}#islePrompt{left:50%;transform:translateX(-50%);top:62%}}
+@media(prefers-reduced-motion:reduce){#isleBanner,#staticHaze{transition:none}#isleFeed p,#isleResults .art *{animation:none!important}}
+
+/* Inventory */
+#isleBag{--line:#ffffff24;position:fixed;inset:0;z-index:7;color:#fff;font:700 16px/1.25 Inter,"Segoe UI",sans-serif;background:linear-gradient(90deg,#04102c8c,#04102c1f 42%,#04102c52 60%);cursor:default;user-select:none;animation:bagIn .16s ease-out}
+#isleBag[hidden],#isleBag [hidden]{display:none!important}
+@keyframes bagIn{from{opacity:0}}
+@keyframes bagSide{from{transform:translateX(36px)}}
+.bagOpen :is(#quickbar,#focus,#sight,#isleAmmo,#islePrompt,#compass,#islePanel,#royalePlayerCount),body.bagOpen>:is(header,aside){visibility:hidden!important}
+#isleBag [data-rarity]{--tone:#97a5bb;--deep:#4a5870}
+#isleBag [data-rarity=Uncommon]{--tone:#58bd27;--deep:#1f6f0d}
+#isleBag [data-rarity=Rare]{--tone:#2d9af4;--deep:#0c4b9b}
+#isleBag [data-rarity=Epic]{--tone:#b054f5;--deep:#5c1c9b}
+#isleBag [data-rarity=Legendary]{--tone:#f49a2e;--deep:#a04a08}
+#isleBag .card{position:absolute;left:clamp(14px,3vw,52px);top:clamp(20px,9vh,96px);width:min(370px,38vw);overflow:hidden;border-radius:10px;background:#071230e8;box-shadow:0 16px 44px #0008}
+#isleBag .card header{position:relative;inset:auto;width:auto;box-sizing:border-box;min-height:176px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:16px 18px 14px;overflow:hidden;background:radial-gradient(circle at 60% 34%,#ffffff4d,transparent 58%),linear-gradient(160deg,var(--tone),var(--deep))}
+#isleBag .card header img{position:absolute;left:8%;top:8px;width:84%;height:104px;object-fit:contain;filter:drop-shadow(0 8px 7px #0007)}
+#isleBag .card small{position:relative;font-size:14px;color:#ffffffe6;letter-spacing:0;text-transform:none;text-shadow:0 1px 2px #0006}
+#isleBag .card strong{position:relative;font:900 29px/1.05 Inter,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 3px #0005}
+#isleBag .stars{position:absolute;right:16px;bottom:17px;font:400 15px/1 sans-serif;letter-spacing:1px;text-shadow:0 1px 2px #0006}
+#isleBag .card p{margin:0;padding:14px 18px 4px;color:#cfdefa;font-weight:600}
+#isleBag dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0;padding:14px 18px 18px}
+#isleBag :is(dt,dd){margin:0;padding:3px 0 0}
+#isleBag dt{color:#b9cbed;font-weight:600}
+#isleBag dd{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+#isleBag .gauge{grid-column:1/-1;height:5px;margin-bottom:4px;border-radius:3px;background:linear-gradient(var(--tone),var(--tone)) 0 0/calc(var(--fill)*100%) 100% no-repeat #ffffff1f}
+#isleBag .side{position:absolute;right:0;top:0;bottom:0;width:min(620px,52vw);box-sizing:border-box;display:flex;flex-direction:column;padding:clamp(16px,4vh,40px) clamp(14px,2.4vw,38px) clamp(14px,2.6vh,28px);overflow:auto;background:linear-gradient(90deg,#071230d9,#0a1a44f2);box-shadow:-18px 0 50px #0005;animation:bagSide .2s cubic-bezier(.2,.8,.3,1)}
+#isleBag h1{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 4px;font:900 clamp(26px,2.7vw,38px)/1 Inter,sans-serif;letter-spacing:-.035em}
+#isleBag h1 span{font:800 17px/1 Inter,sans-serif;letter-spacing:0;color:#a9c1ee;font-variant-numeric:tabular-nums}
+#isleBag h2{margin:clamp(12px,2.6vh,24px) 0 9px;font:800 17px/1 Inter,sans-serif;letter-spacing:0;color:#cfe0ff}
+#isleBag .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+#isleBag .tile{position:relative;aspect-ratio:1;min-width:0;padding:0;border:2px solid #ffffff3d;border-radius:8px;background:radial-gradient(circle at 50% 36%,#8fa3c4,#3b4c70);color:#fff;font:inherit;cursor:grab;touch-action:none;transition:transform .1s,box-shadow .1s}
+#isleBag .gear .tile:not(.none){background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--tone) 78%,#fff),var(--tone) 46%,var(--deep));border-color:color-mix(in srgb,var(--tone) 70%,#fff)}
+#isleBag .tile.none{background:#ffffff12;border-color:#ffffff24;cursor:default}
+#isleBag .tile.none img{opacity:.3;filter:grayscale(1)}
+#isleBag .tile img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 4px #0006)}
+#isleBag .gear .tile img:not(.flat){transform:rotate(-22deg) scale(1.34)}
+#isleBag .tile b.endless.endless{font-size:30px;bottom:1px}
+#isleBag .tile b{position:absolute;right:7px;bottom:5px;font:900 clamp(15px,1.4vw,21px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 4px #04102c,0 2px 2px #04102c}
+#isleBag .tile kbd{position:absolute;left:5px;top:5px;min-width:21px;height:21px;padding:0 5px;font-size:12px;background:#050c1fd9;color:#fff}
+#isleBag .tile:not(.none):is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:0 7px 16px #0006;outline:0}
+#isleBag .tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#isleBag .tiles .tile.tile[aria-pressed=true]{border:3px solid #ffe24a;box-shadow:0 0 0 2px #ffe24a4d,0 6px 20px #0006}
+#isleBag .tile.over{border-color:#fff!important;box-shadow:0 0 0 3px #ffffff80!important}
+#isleBag .split{display:flex;align-items:center;gap:12px;margin-top:16px;padding:11px 14px;border-radius:9px;background:#040c22}
+#isleBag .split label{flex:1;display:flex;align-items:center;gap:10px}
+#isleBag .split input{flex:1;min-width:0;accent-color:#ffe24a}
+#isleBag .split output{min-width:2.4em;font-weight:900;font-variant-numeric:tabular-nums}
+#isleBag .split button{min-height:40px;padding:0 18px;border:0;border-radius:7px;background:#ffe24a;color:#14204a;font:900 15px/1 Inter,sans-serif;white-space:nowrap}
+#isleBag .tip{margin:auto 0 0;padding-top:16px;color:#a9c1ee;font:600 14px/1.4 Inter,sans-serif}
+#isleBag .keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#isleBag .keys button{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 15px 0 7px;border:0;border-radius:8px;background:#ffffff1c;color:#fff;font:800 15px/1 Inter,sans-serif;cursor:pointer}
+#isleBag .keys button:last-child{margin-left:auto}
+#isleBag .keys button:disabled{opacity:.4;cursor:default}
+#isleBag .keys button:is(:hover,:focus-visible):not(:disabled){background:#fff;color:#0b1530;outline:0}
+#isleBag kbd{min-width:26px;height:28px;box-sizing:border-box;display:grid;place-items:center;padding:0 7px;border:0;border-radius:5px;background:#fff;color:#0b1530;font:900 14px/1 Inter,sans-serif;text-shadow:none;box-shadow:none}
+#isleBag .keys button:is(:hover,:focus-visible):not(:disabled) kbd{background:#0b1530;color:#fff}
+#isleBag .ghost{position:fixed;left:0;top:0;width:88px;height:88px;object-fit:contain;pointer-events:none;z-index:2;filter:drop-shadow(0 9px 8px #0008)}
+#quickbar .slot.bare{background:#0b153080;border:1px solid #ffffff40;box-shadow:none}
+#quickbar .slot.bare img{visibility:hidden}
+@media(max-height:760px){#isleBag .tiles{grid-template-columns:repeat(5,minmax(0,11vh))}#isleBag .card header{min-height:132px}#isleBag .card header img{height:70px}#isleBag dl{gap:2px 12px;padding:9px 18px 12px}}
+@media(max-width:800px){#isleBag{overflow:auto}#isleBag :is(.card,.side){position:static;width:auto;border-radius:0}#isleBag .side{overflow:visible}}
+@media(prefers-reduced-motion:reduce){#isleBag,#isleBag .side{animation:none}}
+
+/* Map markers */
+.isleMark{--c:#ffd84a;position:fixed;left:0;top:0;z-index:3;display:grid;justify-items:center;pointer-events:none;color:#fff;font:900 13px/1 Inter,sans-serif;text-shadow:0 0 3px #04102c,0 1px 2px #04102c}
+.isleMark[hidden]{display:none}
+.isleMark svg{width:30px;fill:var(--c);stroke:#0b1530;stroke-width:2;filter:drop-shadow(0 2px 3px #0007)}
+.isleMark small{font:700 12px/1.2 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#fff}
+#compass .pin{position:absolute;left:50%;bottom:5px;width:11px;height:11px;margin-left:-5.5px;background:var(--c);border:2px solid #0b1530;border-radius:50% 50% 50% 0}
+#isleChart:not([hidden]){pointer-events:auto;cursor:crosshair}
+#isleChart small{grid-row:3;margin-top:10px;font:700 15px/1.2 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#fff}
+
+/* Resource and ammo pictures */
+#isleAmmo span{padding:2px 8px 2px 4px;gap:3px}
+#isleAmmo img{width:27px;height:27px;object-fit:contain}
+#quickbar #mats img{width:27px;height:27px;margin:-4px 0 -4px -4px;object-fit:contain}
+body.dropping #quickbar #mats button{width:78px;height:25px}
+#quickbar #gear .slot img[src*=".webp"]{inset:9%;width:82%;height:82%;transform:none;object-fit:contain}
+
+/* Health of whatever you hit, and materials flying into your pockets. */
+#isleHealth{--hp:1;position:fixed;z-index:4;left:50%;top:calc(50% + 116px);width:170px;height:17px;margin-left:-85px;border:2px solid #0b1530d9;border-radius:4px;background:#16203ccc;overflow:hidden;pointer-events:none;color:#fff;box-shadow:0 2px 8px #0005}
+#isleHealth[hidden]{display:none}
+#isleHealth i,#isleHealth em{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--hp));transition:transform .12s ease-out}
+#isleHealth i{z-index:1;background:linear-gradient(#8cf04e,#4cc42c)}
+#isleHealth em{background:#fff;transition:transform .45s .12s ease-in}
+#isleHealth b{position:absolute;z-index:2;inset:0;display:grid;place-items:center;font:800 11px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000c}
+#isleHealth.hit{animation:isleJolt .16s ease-out}
+@keyframes isleJolt{30%{transform:scale(1.08,1.3)}}
+#isleHaul{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#isleHaul img{position:absolute;left:0;top:0;width:48px;height:48px;filter:drop-shadow(0 3px 5px #0007)}
+#isleHaul b{position:absolute;left:0;top:0;color:#fff;font:900 22px/1 Inter,sans-serif;letter-spacing:-.03em;text-shadow:0 2px 0 #0b1530,0 0 8px #0008}
+#isleHaul b.big{color:#7fe6ff}
+body.dropping #quickbar #mats button{transition:transform .1s}

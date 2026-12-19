@@ -1,10 +1,11 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
-import {items} from "./loadout.mjs?v=81";
+import {items} from "./loadout.mjs?v=85";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-81";
+import { Runner, rig } from "./motion.mjs?v=freebuild-85";
 
+import {glider as makeGlider} from "./gliders.mjs?v=85";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
@@ -42,7 +43,9 @@ export async function locker(renderer,loader) {
 
   const check=import("../src/control-client.js").then(m=>m.control("status"))
     .then(status=>status?.owner===true).catch(()=>false);
-  const access=Promise.race([check,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
+  // A copy running on this computer is for testing, so everything is unlocked.
+  const testing=["localhost","127.0.0.1"].includes(location.hostname);
+  const access=testing||Promise.race([check,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
   const loaded=await Promise.allSettled(ids.map(async id=>{
 
     return loader.loadAsync("./"+id+".glb",e=>{
@@ -72,14 +75,17 @@ export async function locker(renderer,loader) {
   let tool=picks.has(saved.tool)?saved.tool:picks.keys().next().value;
   let active,rotation,drag,animation,playing=false;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  let glider="default-glider",unfold=1;
   let pack="none",pending=0,offer=null,shopping=false,busy=false,original;
   const packs=new Map([["none",null]]);
-  const types={skin:cast,tool:picks,pack:packs};
-  const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling"};
-  const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling"};
+  const gliders=new Map();
+  const types={skin:cast,tool:picks,pack:packs,glider:gliders};
+  const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling",glider:"Glider"};
+  const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling",glider:"Gliders"};
+  const build=async(id,type)=>{const m=type==="glider"?await makeGlider(loader,id):await cosmetic(loader,id);return type==="skin"?rig(m,new T.Group()):m};
   const owned=id=>owner||lounge.owns(id);
-  const selection=()=>({skin,tool,pack});
-  function restore(){if(original)({skin,tool,pack}=original)}
+  const selection=()=>({skin,tool,pack,glider});
+  function restore(){if(original)({skin,tool,pack,glider}=original)}
   async function previewItem(id){
     const request=++pending;
     const {type,name}=catalog.get(id),models=types[type];
@@ -90,7 +96,8 @@ export async function locker(renderer,loader) {
       $("detailText").textContent={
         skin:"Wear this outfit across all Nova Royale modes.",
         tool:"Equip this harvesting tool with any outfit.",
-        pack:"Pair this back bling with any outfit in your locker."
+        pack:"Pair this back bling with any outfit in your locker.",
+        glider:"Ride it down from the battle bus in Solo and Squads."
       }[type];
       dialog.dataset.kind=type;
       dialog.style.setProperty("--a","var(--a-"+id+")");dialog.style.setProperty("--b","var(--b-"+id+")");
@@ -102,15 +109,16 @@ export async function locker(renderer,loader) {
     $("deal").textContent="Loading "+name+"…";
     try{
       if(!models.has(id)){
-        const m=await cosmetic(loader,id);
+        const m=await build(id,type);
         if(request!==pending)return;
-        models.set(id,type==="skin"?rig(m,new T.Group()):m);
+        models.set(id,m);
       }
       if(request!==pending)return;
       if(shopping)restore();
       if(type==="skin")skin=id;
       if(type==="tool")tool=id;
       if(type==="pack")pack=id;
+      if(type==="glider")glider=id;
       offer=id;
       show();fit();updateShop();
     }catch(e){
@@ -140,13 +148,13 @@ export async function locker(renderer,loader) {
     palette[id]=colors;
     dialog.style.setProperty("--a-"+id,colors[0]);
     dialog.style.setProperty("--b-"+id,colors[1]);
-    if(active&&(id===skin||id===tool||id===pack))refresh();
+    if(active&&Object.values(selection()).includes(id))refresh();
   }
   for(const [id,{name,type}] of catalog){
     const img=new Image();img.alt="";img.draggable=false;
     if(id!=="none")img.src="./shop/"+id+".webp?v=2";
     icons.set(id,img);
-    const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:["#49bcff","#193696"];
+    const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:["#49bcff","#193696"];
     const b=document.createElement("button");
     b.className="kitCard";b.title=name;
     setColors(id,colors);
@@ -191,9 +199,9 @@ export async function locker(renderer,loader) {
       }
       return list;
     }
-    const skins=shuffled("skin"),tools=shuffled("tool"),packs=shuffled("pack");
+    const skins=shuffled("skin"),tools=shuffled("tool"),packs=shuffled("pack"),wings=shuffled("glider");
     const featured=[skins.shift(),skins.shift(),skins.shift(),packs.shift(),tools.shift(),skins.shift(),tools.shift()].filter(Boolean);
-    const shelves=[["Featured",featured],["Outfits",skins],["Pickaxes",tools],["Back bling",packs]].filter(([,list])=>list.length);
+    const shelves=[["Featured",featured],["Outfits",skins],["Pickaxes",tools],["Back bling",packs],["Gliders",wings]].filter(([,list])=>list.length);
     tiles.clear();
     aisle().replaceChildren();$("aisles").replaceChildren();
     for(const [heading,list] of shelves){
@@ -309,7 +317,7 @@ export async function locker(renderer,loader) {
     slots.set(id,b);
   }
   button("equipped","skin","Outfit");
-  button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");
+  button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");button("equipped","glider","Glider");
   for(const {id,name} of items){
     wraps[id]=Number.isInteger(saved.wraps?.[id])&&finishes[saved.wraps[id]]?saved.wraps[id]:0;
     const img=new Image();
@@ -340,7 +348,7 @@ export async function locker(renderer,loader) {
         b.style.background="radial-gradient("+palette[selected].join(",")+")";
       }
     }
-    for(const id of ["skin","tool","pack"]){
+    for(const id of ["skin","tool","pack","glider"]){
       $(id+"Cards").hidden=$(id+"Label").hidden=category!==id;
     }
     $("finishes").hidden=$("finishTitle").hidden=!item;
@@ -352,6 +360,13 @@ export async function locker(renderer,loader) {
       stage.style.setProperty("--accent",finishes[wraps[category]][1]);
     }
   }
+  // The equipped glider loads the first time it is looked at.
+  async function loadGlider(){
+    const id=glider;
+    if(gliders.has(id))return;
+    try{const m=await build(id,"glider");if(!gliders.has(id))gliders.set(id,m);if(category==="glider"&&glider===id&&dialog.open){show();fit()}}
+    catch(error){console.warn("Could not load "+id,error)}
+  }
   async function chooseCategory(id,chosen){
     if(busy)return;
     pending++;offer=null;$("deal").textContent="";$("buy").disabled=true;
@@ -362,7 +377,7 @@ export async function locker(renderer,loader) {
     if(!shopping)filterCards();
     if(prop)preview.remove(prop);
     prop=null;
-    if(!(id in wraps)){show();fit();if(shopping&&shelf.hidden)previewItem(chosen??[...catalog.values()].find(it=>it.type===id&&it.price).id);return}
+    if(!(id in wraps)){show();fit();if(id==="glider")loadGlider();if(shopping&&shelf.hidden)previewItem(chosen??[...catalog.values()].find(it=>it.type===id&&it.price).id);return}
     preview.remove(active.actor);
     refresh();
     draw(0);
@@ -403,9 +418,9 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=82");
+  const online=await import("./lounge.mjs?v=84");
   const lounge=online.lounge(dialog);
-  lounge.equippedKit=()=>original&&shopping?original:selection();
+  lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
   label.className='mateName';label.hidden=true;stage.append(label);
   const mateRunner=new Runner(),anchor=new T.Vector3();
@@ -443,14 +458,14 @@ export async function locker(renderer,loader) {
     await Promise.all(Object.entries(types).map(async ([type,models])=>{
       const id=data[type];
       if(catalog.get(id)?.type!==type||!owned(id)||id===next[type])return;
+      if(type==="glider"){next.glider=id;return}
       try{
-        const m=await cosmetic(loader,id);
-        models.set(id,type==="skin"?rig(m,new T.Group()):m);
+        models.set(id,await build(id,type));
         next[type]=id;
       }catch(error){console.warn("Could not restore "+id,error)}
     }));
     if(playing||shopping||pending!==request&&offer)return;
-    ({skin,tool,pack}=next);
+    ({skin,tool,pack,glider}=next);
     if(active&&!prop){show();fit()}
 
   };
@@ -464,16 +479,20 @@ export async function locker(renderer,loader) {
     if(active.actor.userData.pack!==pack){wear(active,packs.get(pack));active.actor.userData.pack=pack}
     active.actor.visible=true;
     active.cancel();
+    const wing=category==="glider"&&!dialog.classList.contains("lobby")&&gliders.get(glider);
+    for(const g of gliders.values())if(g!==wing)g.dispose();
+    runner.sky=wing?{open:1,steep:0,hold:wing}:null;
+    if(wing){if(wing.root.parent!==active.actor)active.actor.add(wing.root);unfold=reduced.matches?1:0}
     active.drawWand();
     if(category!=="tool"&&!dialog.classList.contains("lobby"))active.toggle();
     active.apply(runner,1);
     preview.add(active.actor);
     if(dialog.classList.contains("lobby"))$("portrait").replaceChildren(icons.get(skin).cloneNode());
-    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(id===skin || id===tool || id===pack));
+    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(Object.values(selection()).includes(id)));
     $("kitNames").textContent=catalog.get(selection()[category])?.name??"";
     stage.style.setProperty("--accent",palette[skin][1]);
     refresh();
-    rotation=category==="pack"?Math.PI-.22:-.28;
+    rotation=category==="pack"?Math.PI-.22:wing?-.5:-.28;
     draw(0);
   }
   function fit(){
@@ -483,14 +502,17 @@ export async function locker(renderer,loader) {
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setSize(w,h,false);
     const home=dialog.classList.contains("lobby");
-    const height=prop?Math.max(.8,1.27*h/w):home||shopping||category==="tool"?Math.max(1.78,2.35*h/w):Math.max(1.95,1.4*h/w);
-    frame(height*w/h,height,prop?0:height*(home?.434:.41));
+    const wing=runner.sky?.hold;
+    const height=wing?Math.max(wing.ride?2.9:3.5,(wing.ride?3:4)*h/w):prop?Math.max(.8,1.27*h/w):home||shopping||category==="tool"?Math.max(1.78,2.35*h/w):Math.max(1.95,1.4*h/w);
+    frame(height*w/h,height,wing?wing.ride?.95:1.46:prop?0:height*(home?.434:.41));
     draw(0);
   }
   function draw(dt){
     if(!active)return;
     runner.t+=dt;
     if(prop)prop.rotation.y=rotation;
+    unfold=Math.min(1,unfold+dt*2.4);
+    if(runner.sky){runner.sky.open=1;runner.sky.hold.pose(runner.t,Math.max(.02,unfold))}
     active.apply(runner,dt);
     if(category!=="tool"&&!dialog.classList.contains("lobby"))active.wand.visible=false;
     active.actor.rotation.y=rotation;
@@ -531,7 +553,7 @@ export async function locker(renderer,loader) {
   dialog.oncancel=e=>{e.preventDefault();if(!dialog.classList.contains("lobby"))$("playKit").click()};
   const slot=$("wand");
   return {
-    picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},wraps,
+    picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},get glider(){return glider},wraps,
     choose(){
       $("playKit").firstChild.textContent=playing?"Equip ":"Back to lobby ";
       stage.insertBefore(canvas,pad);
@@ -564,7 +586,7 @@ export async function locker(renderer,loader) {
           if(!playing){
             // The arena, sky and first frame take a moment to compile.
             $("bootPlace").textContent=$("mode").textContent;
-            $("boot").querySelector("span").textContent="Building the arena";
+            $("boot").querySelector("span").textContent=["solo","squads"].includes(lounge.mode)?"Raising the island":"Building the arena";
             $("boot").querySelector(".hero").src=icons.get(skin).src;
             $("boot").classList.add("entering");
             $("boot").hidden=false;

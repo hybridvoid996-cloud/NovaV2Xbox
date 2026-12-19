@@ -301,7 +301,7 @@ test("wood and brick previews become solid without replacing the build or losing
 test("a new piece hardens over time and keeps the damage it took", t => {
   const { player, builds } = setup(t);
   const shot = amount => builds.pulse(new T.Vector3(0, 1, -6), new T.Vector3(0, 1, 2), amount);
-  for (const [timber, start, full, seconds] of [[true, 90, 150, 4], [false, 99, 300, 11]]) {
+  for (const [timber, start, full, seconds] of [[true, 90, 150, 4], [false, 99, 300, 11], ["metal", 110, 500, 20]]) {
     builds.reset();
     builds.timber = timber;
     builds.select(0);
@@ -934,4 +934,13 @@ test("a ramp, cone or floor follows the opening beyond a diagonal wall edit",t=>
     builds.place(0,.85,.327);
     assert.deepEqual(placed,[[type,0,0,-2]]);
   }
+});
+test("older saved keys keep working and gain an inventory key", () => {
+  const { Tab, ...before } = layout();
+  assert.equal(Tab, "Tab");
+  assert.deepEqual(restoreLayout({ version: 2, keys: before }), layout());
+  // Someone already using Tab for something else keeps it there.
+  const taken = restoreLayout({ version: 2, keys: { ...before, KeyP: "Tab" } });
+  assert.equal(taken.KeyP, "Tab");
+  assert.equal(new Set(Object.values(taken)).size, Object.keys(taken).length);
 });

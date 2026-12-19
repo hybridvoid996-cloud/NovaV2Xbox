@@ -9,13 +9,14 @@ const GAMES=[
  {root:'novaWeed',page:'novaweed',name:'Nova Weed',store:'novaweed-join',action:'novaWeedJoin',icon:'🌿',text:code=>'Join their session '+code+' and build an empire together in Nova City.'}
 ];
 const shown=new Set();let stop=[];
-const ROYALE_MODES={duel:'1v1',pit:'The Pit',grass:'Playground'};
+const ROYALE_MODES={duel:'1v1',pit:'The Pit',grass:'Playground',solo:'Battle Royale Solo',squads:'Battle Royale Squads'};
 // Royale invites carry a mode instead of a room code, and the lobby joins by friend id.
 async function royaleInvite(game,from,inv){
- if(!ROYALE_MODES[inv.mode]||window.novaRoyaleOpen)return;
+ const mode=ROYALE_MODES[inv.drop]?inv.drop:inv.mode;
+ if(!ROYALE_MODES[mode]||window.novaRoyaleOpen)return;
  let friend={};try{friend=(await get(ref(db,'novaChatV2/profiles/'+from))).val()||{}}catch{}
  const name=String(friend.displayName||friend.name||'A friend').slice(0,32);
- window.NovaNotice?.('chat',{sender:game.page+'-'+from,label:'Nova Royale invite',title:name+' invited you to play',text:'Join their '+ROYALE_MODES[inv.mode]+' party. The invite lasts 2 minutes.',art:/^(https:|data:image\/)/.test(friend.photo||'')?friend.photo:'',icon:game.icon,hint:'Click to join',action:()=>open(game,from,from)});
+ window.NovaNotice?.('chat',{sender:game.page+'-'+from,label:'Nova Royale invite',title:name+' invited you to play',text:'Join their '+ROYALE_MODES[mode]+' party. The invite lasts 2 minutes.',art:/^(https:|data:image\/)/.test(friend.photo||'')?friend.photo:'',icon:game.icon,hint:'Click to join',action:()=>open(game,from,from)});
 }
 function open(game,code,from){
  try{sessionStorage.setItem(game.store,code)}catch{}

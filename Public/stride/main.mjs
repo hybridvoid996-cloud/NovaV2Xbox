@@ -1,15 +1,16 @@
-import {controller,rumble} from "./controller.mjs?v=80";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=80";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=81";
-import { bindings } from "./bindings.mjs?v=81";
-import { loadout, items } from "./loadout.mjs?v=81";
+import {controller,rumble} from "./controller.mjs?v=84";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=84";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=84";
+import { bindings } from "./bindings.mjs?v=86";
+import { loadout, items } from "./loadout.mjs?v=85";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-81";
-import { locker } from "./locker.mjs?v=82";
-import { island } from "./island.mjs?v=80";
-import { starPractice } from "./stars.mjs?v=81";
-import { builder } from "./build.mjs?v=freebuild-81";
+import { Runner } from "./motion.mjs?v=freebuild-85";
+import { locker } from "./locker.mjs?v=85";
+import { island } from "./island.mjs?v=81";
+import { starPractice } from "./stars.mjs?v=85";
+import { pack } from "./pack.mjs?v=1";
+import { builder } from "./build.mjs?v=85";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -91,10 +92,14 @@ let doll=await wardrobe.choose();
 await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))),new Promise(done=>setTimeout(done,150))]);
 resize();
 const game=wardrobe.lounge;
-const {arena,match}=await import('./arena.mjs?v=81');
+// Battle royale runs on its own island. The other modes share the small field.
+const dropping=game.mode==="solo"||game.mode==="squads";
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=3':'./arena.mjs?v=85');
+document.body.classList.toggle("dropping",dropping);
+if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 const video=prefs;
-const world = island(scene);
-if(game.mode!=="grass"){world.toggleFloor();$("#surface").textContent="Tile";}
+const world = island(scene, dropping);
+if(game.mode!=="grass"&&!dropping){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
 const runner = new Runner();
 scene.add(doll.actor);
@@ -123,11 +128,24 @@ const builds = builder(scene, runner, $("#buildbar"), (action = "place") => {
 });
 const equipment = new T.Group();
 doll.actor.add(equipment);
-const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps);
-document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground"})[game.mode];
-const field=arena(scene,game.mode,builds);
-const online=match(game,scene,runner,builds,practice,wardrobe,field);
+const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null);
+document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",squads:"Battle Royale · Squads"})[game.mode];
+const field=dropping?null:arena(scene,game.mode,builds);
+const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field);
 const binds = bindings();
+let bagged=null;
+{
+  // Maps and the inventory need the mouse. Give it back when they close.
+  let recapture=false;
+  const onPanel=open=>{
+    if(open){recapture||=locked()||requesting;gear.cancel();releaseMouse()}
+    else {if(recapture&&!online.dead)captureMouse(true);recapture=false}
+  };
+  const useKey=()=>binds.name("KeyE"),closeKey=code=>binds.translate(code)==="Tab";
+  if(dropping)Object.assign(online,{interactKey:useKey,bagKey:closeKey,onPanel});
+  else bagged=pack({scene,runner,gear,builds,practice,equip:i=>equip(i),panel:onPanel,closeKey,useKey,floats:game.mode==="grass"});
+  $("#pack").onclick=()=>{$("#pack").blur();openBag()};
+}
 const glints = [
   [0.19, 0.54],
   [-0.15, 0.43],
@@ -223,10 +241,11 @@ const locked = () => document.pointerLockElement === canvas;
 const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
 let rightStart = null;
 const mats = document.querySelectorAll("#mats button");
-for (const button of mats) button.onclick = () => { prefs.timber = !!button.dataset.wood; syncSettings(); };
+const stuff = { wood: true, brick: false, metal: "metal" };
+for (const button of mats) button.onclick = () => { prefs.timber = stuff[button.dataset.stuff]; syncSettings(); };
 function syncSettings(write = true) {
   builds.timber = prefs.timber;
-  for (const button of mats) button.setAttribute("aria-pressed", String(!!button.dataset.wood === prefs.timber));
+  for (const button of mats) button.setAttribute("aria-pressed", String(stuff[button.dataset.stuff] === prefs.timber));
   $("#release").textContent = prefs.releaseEdit
     ? "Edit on release"
     : "Manual confirm";
@@ -289,6 +308,7 @@ function swingPickaxe(){
   return true;
 }
 function swing() {
+  if(online.locked)return;
   if (gear.selected >= 0) {
     practice.enableSound();
     gear.use();
@@ -301,6 +321,7 @@ function swing() {
 }
 let lastPiece = 0;
 function buildMode(i, keepCapture = false) {
+  if(online.locked&&i!==null)return;
   gear.cancel();
   if (i !== null) lastPiece = i;
   const entering = !builds.active && i !== null;
@@ -445,6 +466,8 @@ document.addEventListener("pointerlockchange", () => {
 });
 
 function equip(index) {
+  // Empty hotbar slots do nothing.
+  if(index===null||online.locked&&index!==-1)return;
   gear.cancel();
   const previous = gear.selected;
   if (previous === index && !builds.active && gear.held) return;
@@ -472,6 +495,7 @@ $("#bag").onclick = $("#gear").onclick = (e) => {
   if (button) equip(gear.pick(Number(button.dataset.slot)));
 };
 function editAction(){
+    if(online.locked&&!builds.editing)return;
     if(builds.editing)return finishEdit(true);
     const heldBuild = placing;
     const wasTool = !builds.active;
@@ -493,6 +517,7 @@ function editAction(){
       if (wasTool && prefs.autoLock) captureMouse(true);
     }
 }
+function openBag(){if(online.dead)return;if(dropping)return online.bag();keys.clear();bagged.toggle()}
 function keyDown(e) {
   if(online.dead)return;
   if (picker.open || paused() || e.metaKey) return;
@@ -515,6 +540,14 @@ function keyDown(e) {
   if(["KeyW","KeyS","ArrowUp","ArrowDown","Escape"].includes(code))setAutoRun(false);
   keys.add(code);
   if (code === "KeyL") mouseLook();
+  if(code==="Tab")return openBag();
+  if(code==="KeyE"&&bagged?.interact())return;
+  if(dropping){
+    if(code==="KeyM")return online.map();
+    if(code==="KeyN")return online.ping(camera);
+    if(code==="KeyJ")return online.discard();
+    if(code==="KeyE"&&online.interact())return;
+  }
   if (code === "KeyM" && !game.room) $("#floor").click();
   if (code === "KeyP") {
     targets = !targets;
@@ -559,6 +592,7 @@ function keyDown(e) {
     runner.reset();
     practice.resetHealth();
     gear.cancel();
+    bagged?.restore();
     builds.reset();
     buildMode(null);
     queued = 0;
@@ -609,6 +643,7 @@ function aimRelease() { if (!prefs.toggleAim) gear.focused = false; }
 canvas.onpointerdown = (e) => {
   if(online.dead)return;
   if (sideButton(e)) return;
+  if(dropping&&e.button===1){e.preventDefault();return online.ping(camera)}
   if(e.pointerType==="mouse" && e.button===0 && !locked() && prefs.autoLock){usingPad=false;captureMouse(true)}
   if (gear.held && e.button === 2) aimPress();
   if (!builds.active && gear.selected >= 0 && e.button === 0) {
@@ -628,7 +663,8 @@ canvas.onpointerdown = (e) => {
     return;
   }
   if (builds.active && !builds.editing && e.button === 2 && locked()) {
-    prefs.timber = !prefs.timber;
+    const order = [true, false, "metal"];
+    prefs.timber = order[(order.indexOf(prefs.timber) + 1) % 3];
     syncSettings();
     return;
   }
@@ -821,7 +857,7 @@ document.addEventListener("visibilitychange",()=>{
 let elapsed=0,frames=0,stable=0,ceilingTier=3;
 function quality(){
  const detail=graphics(prefs,runtime.tier,devicePixelRatio);
- world.quality(detail);
+ world.quality(detail);online.quality?.(detail);
  const ratio=Math.min(devicePixelRatio,1.35)*detail.res/100;
  if(renderer.getPixelRatio()!==ratio){
   // Resizing clears the picture, so draw it again in case the match is paused.
@@ -868,7 +904,7 @@ const commands={
   menu:()=>$("#info").click(),jump:()=>jump=true,
   swap:()=>equip(gear.selected<0||builds.active?gear.last:-1),
   cycle:d=>equip(gear.beside(d)),
-  reload:()=>{if(gear.held)gear.reload()},aim:v=>v?aimPress():aimRelease(),
+  map:()=>online.map?.(),reload:()=>{if(online.interact?.()||bagged?.interact())return;if(gear.held)gear.reload()},aim:v=>v?aimPress():aimRelease(),
   fire:v=>{lockedSwing=v;if(v)swing()},
   hold:v=>placing=v,place:()=>{placing=true;place()},
   paint:(v,confirm)=>{
@@ -886,11 +922,14 @@ function frame(ms) {
     return;
   }
   if(online.dead){
-    gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
+    bagged?.restore();gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
     doll.actor.visible=false;
     const spawnYaw=online.deathView(dt,camera);
     if(spawnYaw!==null){yaw=spawnYaw;doll.actor.visible=true;doll.actor.position.copy(runner.pos);updateCamera(0,runner.pos)}
-    online.tick(dt,yaw,false,camera,null,swingSequence);renderer.render(scene,camera);requestAnimationFrame(frame);return;
+    online.tick(dt,yaw,false,camera,null,swingSequence);
+    // The sky, sun and shadows follow whoever you are watching.
+    if(dropping)world({pos:camera.position,t:ms/1000},camera,builds);
+    renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
   const pad=video.pad!=="Off" && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
   usingPad=true;
@@ -932,8 +971,9 @@ function frame(ms) {
   debt += dt;
   while (debt >= 1 / 120) {
     input.jump = jump;
-    runner.step(1 / 120, input, builds);
-    field.constrain(runner);
+    const move = dropping ? {...input} : input;
+    if(!online.motion?.(1 / 120, move, runner)) runner.step(1 / 120, move, builds);
+    field?.constrain(runner);
     if (repeating()) place();
     jump = false;
     debt -= 1 / 120;
@@ -969,6 +1009,7 @@ function frame(ms) {
   gear.reloadKey=binds.name("KeyR");
   gear.preparePose(dt,camera);
   doll.apply(runner, dt, builds, gear);
+  online.pose?.(doll);
   // Interpolate only the displayed transform. Placement and collision
   // continue to use the authoritative 120 Hz physics position.
   const visual=doll.actor.position;
@@ -993,7 +1034,11 @@ function frame(ms) {
       runner.lift * 0.19 -
       height) *
     (1 - Math.exp(-dt * (prefs.steadyCamera ? 32 : 16)));
+  // Falling is quick: the camera stays on the player instead of easing after.
+  if(online.boom)height=visual.y+shoulderHeight;
   updateCamera(dt,visual);
+  online.settle?.(doll,dt);
+  if(online.hidden){doll.actor.visible=contact.visible=false}
   world(runner, camera, builds);
   if (builds.editing) {
     const centered=locked()||document.body.classList.contains("padLook");
@@ -1014,10 +1059,11 @@ function frame(ms) {
     !!game.room || builds.active || !targets,
     builds,
   );
-  online.tick(dt,yaw,builds.active,camera,gear,swingSequence);
+  online.tick(dt,yaw,builds.active,camera,gear,swingSequence,buildPitch());
   gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView:0);
   gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
+  bagged?.update(dt);
   const label = $("#state b");
   const action = builds.editing
     ? "Editing"
@@ -1051,7 +1097,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   stairOffset+=(stairTarget-stairOffset)*(1-Math.exp(-24*dt));
   const a = yaw,
     offset = shoulder(),
-    tilt = T.MathUtils.clamp(buildPitch()+stairOffset,-1.22,1.36);
+    tilt = T.MathUtils.clamp(buildPitch()+stairOffset+(online.tilt||0),-1.22,1.36);
   const right = Math.cos(a),
     forward = Math.sin(a);
   aim.set(
@@ -1063,7 +1109,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   if (offset)
     aim.lerpVectors(pivot, aim, builds.cameraReach(pivot, aim) / offset);
   // Step back to see the piece being placed, and widen during a sprint.
-  if(dt)boomLength+=((builds.active?buildDistance:cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
+  if(dt)boomLength+=((online.boom||(builds.active?buildDistance:cameraDistance))-boomLength)*(1-Math.exp(-dt*11));
   if(dt){
     const fast=runner.speed>5.2 && !builds.active && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
@@ -1077,7 +1123,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   // the player's feet. Shorten the arm along the aim line instead.
   const drop = aim.y - camera.position.y;
   const maxDrop = aim.y - pos.y - 0.42;
-  if (drop > maxDrop) camera.position.lerp(aim, 1 - maxDrop / drop);
+  if (drop > maxDrop && !online.hidden) camera.position.lerp(aim, 1 - maxDrop / drop);
   camera.lookAt(aim);
   const reach = builds.cameraReach(aim, camera.position);
   // Retract immediately, ease back out after clearing a corner.
@@ -1087,7 +1133,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
       : boomDistance + (reach - boomDistance) * (1 - Math.exp(-21 * dt));
   const full = camera.position.distanceTo(aim);
   if (boomDistance < full) camera.position.lerp(aim, 1 - boomDistance / full);
-  field.protect?.(camera,aim);
+  (field||online).protect?.(camera,aim);
   doll.actor.visible = camera.position.distanceToSquared(pivot) > 0.095;
   camera.updateMatrixWorld();
 }

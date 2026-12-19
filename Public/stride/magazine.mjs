@@ -15,14 +15,15 @@ const styles={
 export function magazine(id){
   const [capacity,fov,duration,path]=styles[id];
   return {
-    capacity,fov,path,ammo:capacity,progress:0,
+    capacity,fov,path,seconds:duration,ammo:capacity,progress:0,
     reload(){
-      if(this.ammo<capacity && !this.progress)this.progress=.001;
+      if(this.ammo<capacity && !this.progress && (!this.reserve || this.reserve()>0))this.progress=.001;
     },
     tick(dt){
       if(!this.progress)return;
       this.progress+=dt/duration;
-      if(this.progress>=1){this.ammo=capacity;this.progress=0;}
+      // Battle royale draws from the ammo you carry. Other modes never run out.
+      if(this.progress>=1){this.ammo=this.draw?this.ammo+this.draw(capacity-this.ammo):capacity;this.progress=0;}
     }
   };
 }

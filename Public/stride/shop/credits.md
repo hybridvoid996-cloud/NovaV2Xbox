@@ -43,3 +43,16 @@ Textures resized for the browser. Some sets separated and rigged for Nova.
 19 wildcat__fortnite_exclusive_skin_updated.glb {"author":"SketchSupreme (https://sketchfab.com/sketchsupreme)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/wildcat-fortnite-exclusive-skin-updated-78dbd21a2f87420e9a66c50f56d0f635","title":"Wildcat | Fortnite Exclusive Skin (UPDATED)"}
 
 jax.glb {"author":"GatoBugadoBR (https://sketchfab.com/GatoBugadoBR)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/jax-fortnite-skin-c2839a3a04ad404abf28926b65f7cc17","title":"Jax - Fortnite Skin"}
+
+../bus.glb battle_bus.glb {"author":"CoolCat (https://sketchfab.com/coolcatwithglasses)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/battle-bus-1f9603ce57f54f3db1916e65ed355a4b","title":"Battle Bus"} Simplified and textures resized for the browser.
+
+
+default-glider.glb default_glider.glb {"author":"mpolo0604","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","title":"Default glider"} Simplified and textures resized for the browser.
+
+og-glider.glb the_og_glider.glb {"author":"mpolo0604","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","title":"The Og Glider"} Simplified and textures resized for the browser.
+
+chicken-glider.glb fortnite_chicken_glider.glb {"author":"ennana (samierh49)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","title":"fortnite chicken glider"} Simplified and textures resized for the browser.
+
+cerberus-glider.glb fortnite_cerberus_glider_-_custom_texture.glb {"author":"TheBuffalo (matiasjonderdiscord)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","title":"Fortnite Cerberus (Glider) - Custom Texture"} Simplified and textures resized for the browser.
+
+chest.glb fortnite_chest.glb {"author":"Onur (onurpearl)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/fortnite-chest-b1835ce48a2b4e72b005e2707c7a7877","title":"Fortnite Chest"} Split into body and lid, texture resized for the browser.

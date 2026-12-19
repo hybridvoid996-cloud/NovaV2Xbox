@@ -107,6 +107,7 @@ const bodyCycle=poseTrack([
 ],true);
 export class Runner {
   constructor() {
+    this.limit = edge;
     this.reset();
   }
   reset() {
@@ -199,8 +200,8 @@ export class Runner {
     this.pos.addScaledVector(this.vel, dt);
     // Keep both feet on the baseplate.
     for (const axis of ["x", "z"])
-      if (abs(this.pos[axis]) > edge - 0.4) {
-        this.pos[axis] = Math.sign(this.pos[axis]) * (edge - 0.4);
+      if (abs(this.pos[axis]) > this.limit - 0.4) {
+        this.pos[axis] = Math.sign(this.pos[axis]) * (this.limit - 0.4);
         this.vel[axis] = 0;
       }
     // Keep the launch plane across the lip of a ramp. The surface below
@@ -361,6 +362,8 @@ export class Runner {
 // limbs, so aim each segment from its original world direction.
 export function rig(model, wand) {
   const actor = new T.Group();
+  // Turn first, then tip over, so falling leans the way you face.
+  actor.rotation.order = "YXZ";
   actor.add(model, wand);
   const sheet = document.createElement("canvas");
   sheet.width = 384;
@@ -670,6 +673,46 @@ export function rig(model, wand) {
     mark = 0,
     gestureTime = 1,
     confirm = false;
+  // Falling and gliding. The body is posed upright here and tipped over by
+  // air.mjs, so +z is the ground and +y the way you travel while falling.
+  function soar({ sky, t }) {
+    const { open = 0, steep = 0, swing = 0, bank = 0, push = 0, tuck = 0, hold } = sky, mix = T.MathUtils.lerp;
+    const still = 1 - open, ride = !!hold?.ride, hang = ride ? 0 : open, lean = bank;
+    // Wind shakes loose limbs quickly. Slow paddling keeps the balance.
+    const wind = (i) => (sin(t * 17 + i * 2.1) * .03 + sin(t * 10.3 + i * 3.7) * .04) * (1 + steep * .5) * still;
+    const blend3 = (spread, dart, under, ball) => new V(...[0, 1, 2].map((i) => mix(mix(mix(spread[i], dart[i], steep), ball[i], tuck * still), under[i], open)));
+    wand.visible = blueprint.visible = pencil.visible = false;
+    const curl = tuck * still, breathe = .03 * sin(t * 1.9), paddle = sin(t * 2.3);
+    rotate("pelvis", mix(.14 - .12 * steep, 0, open) - swing * .5 * hang, .1 * sin(t * 1.1) * hang + .06 * paddle * still * (1 - steep), lean * .3);
+    rotate("spine_01", mix(-.14 + .12 * steep, ride ? .12 : swing * .16, open) + curl * .5, lean * .15, lean * .28);
+    rotate("spine_03", mix(-.26 + .22 * steep, ride ? .2 : .05 + swing * .2, open) + breathe + curl * .5, -lean * .3 - .05 * paddle * still, lean * .35);
+    rotate("spine_05", mix(-.3 + .24 * steep, ride ? .24 : -.06, open) + curl * .3, -lean * .3, lean * .3);
+    rotate("neck_01", mix(-.4 + .12 * steep, .04 + .1 * push, open) + curl * .8, -lean * .5, lean * .15);
+    rotate("head", mix(-.62 + .2 * steep, ride ? 0 : .14 + .12 * push, open) + .05 * sin(t * 2.2) + curl * .9, -lean * .85 + .14 * sin(t * .8) * hang, lean * .1);
+    for (const a of arms) {
+      const s = a.sign, w = wind(s * 1.7), reach = lean * s, stroke = .13 * sin(t * 2.3 + s * 1.2) * (1 - steep);
+      const upper = blend3([s * .95, .2 + w - reach * .7 + stroke, -.24 + w + reach * .45], [s * (.72 + reach * .5), -.66 + w * .6, -.3 + w * .5], [s * .4, .9, .2], [s * .45, -.55, .8]);
+      const lower = blend3([s * .42, .84 + w * 1.5 - reach * .5 + stroke, -.2 - w * 1.4], [s * (.42 + reach * .4), -.9, -.1 - w], [s * .1, 1, .15], [-s * .3, -.55, .6]);
+      direct(a.arm, a.elbow, upper);
+      direct(a.elbow, a.hand, lower.clone());
+      direct(a.hand, bones["hand_attach_" + a.side] ? "hand_attach_" + a.side : "middle_01_" + a.side, lower.add(new V(s * .16 * still, 0, (-.2 + w * 2) * still)));
+      if (hold && open > .02) {
+        const grip = hold.grip.clone(), bar = hold.bar.clone();
+        if (s < 0) { grip.x *= -1; bar.x *= -1; }
+        if (ride) grip.y += .025 * sin(t * 7); else grip.y += .03 * sin(t * 1.7);
+        // One hand grabs first, the other follows.
+        carryArm(a, grip, ride ? new V(-s * .25, .95, .2).normalize() : new V(-s * Math.abs(bar.x), bar.y, bar.z * s * -Math.sign(bar.x || 1)).normalize(), T.MathUtils.smoothstep(open, s > 0 ? .02 : .25, s > 0 ? .55 : .85), 0);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const side = s > 0 ? "l" : "r", w = wind(s * 2.3 + 5), kick = sin(t * 1.75 + s * 1.45), swim = .16 * sin(t * 2.3 + s * 1.6) * (1 - steep);
+      // Hanging legs trail behind, swing with your weight and slowly cycle.
+      const trail = swing * 1.15 - .05 + .17 * kick, knee = trail - .55 - .28 * kick - .25 * push, out = s * .13 - lean * .75;
+      direct("thigh_" + side, "calf_" + side, blend3([s * .42, -.9, .12 + w + swim - lean * s * .25], [s * .16, -1, -.06 + w * .5], ride ? [s * .8, -.42, .62 + .05 * sin(t * 7)] : [out, -cos(trail), sin(trail)], [s * .28, -.1, 1]));
+      direct("calf_" + side, "foot_" + side, blend3([s * .1, -.52 + w - swim, -.86], [s * .1, -1, -.24 + w], ride ? [s * .12, -.95, -.42 - .06 * sin(t * 7)] : [out * .8, -cos(knee), sin(knee)], [s * .1, -.95, -.35]));
+      rotate("foot_" + side, mix(mix(1.95, 1.5, steep) + w, ride ? .35 : 1.1 + .25 * kick, open), s * .12, 0);
+    }
+  }
   function apply(r, dt = 0, builds, gear) {
     // Temporarily isolate the root from the camera-relative heading.
     actor.scale.setScalar(1);
@@ -1195,6 +1238,7 @@ export function rig(model, wand) {
           -size,
         );
     }
+    if (r.sky) soar(r);
     // Solve the skeleton at native scale, then resize the entire rig together.
     actor.scale.setScalar(actorScale);
     actor.position.copy(r.pos);

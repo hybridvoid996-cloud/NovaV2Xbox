@@ -1,4 +1,4 @@
-import { timberFactory } from "./timber.mjs?v=35";
+import { timberFactory } from "./timber.mjs?v=36";
 import * as T from "/vendor/three/three.module.min.js";
 
 import { edge } from "./island.mjs?v=freebuild-15";
@@ -26,11 +26,14 @@ export function validEdit(type, tiles) {
   return type === 2 && ids.every((v,i) => !i || adjacent(v,ids[i-1]));
 }
 const names = ["Wall", "Floor", "Ramp", "Cone"];
-// Walls are a little tougher than the rest, and brick beats wood. A new
+// A material is true for wood, false for brick or "metal". Walls are a little
+// tougher than the rest. Better materials end stronger but take longer: a new
 // piece starts weak and hardens while it is being built.
-const strength = (type, wood) => (wood ? 150 : 300) - (type ? (wood ? 10 : 20) : 0);
-const fresh = (type, wood) => Math.round(strength(type, wood) * (wood ? .6 : .33));
-const buildSeconds = wood => wood ? 4 : 11;
+const grade = stuff => stuff === "metal" ? 2 : stuff ? 0 : 1;
+const stuffOf = p => p.metal ? "metal" : p.wood;
+const strength = (type, stuff) => [150, 300, 500][grade(stuff)] - (type ? [10, 20, 30][grade(stuff)] : 0);
+const fresh = (type, stuff) => Math.round(strength(type, stuff) * [.6, .33, .22][grade(stuff)]);
+const buildSeconds = stuff => [4, 11, 20][grade(stuff)];
 // Coordinates are in wall space. Mirroring x preserves the same clearance
 // curve on either hand. Upper cuts narrow upwards, lower cuts flare out.
 const cuts = new Map();
@@ -89,100 +92,98 @@ const height = (p, x, z) => {
   return p.y + H * (0.5 + ((x - p.x) * p.dx + (z - p.z) * p.dz) / W);
 };
 
+function canvases(w, h, level = "#808080") {
+  const make = fill => { const el = document.createElement("canvas"); el.width = w; el.height = h; const pen = el.getContext("2d"); pen.fillStyle = fill; pen.fillRect(0, 0, w, h); return pen; };
+  return [make("#8d7a70"), make(level)];
+}
+function finish(pen, bump) {
+  const map = new T.CanvasTexture(pen.canvas), relief = new T.CanvasTexture(bump.canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = relief.anisotropy = 4;
+  return { map, relief };
+}
+function patch(pen, x, y, w, h, r) {
+  pen.beginPath();
+  pen.moveTo(x + r, y); pen.lineTo(x + w - r, y); pen.quadraticCurveTo(x + w, y, x + w, y + r); pen.lineTo(x + w, y + h - r); pen.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  pen.lineTo(x + r, y + h); pen.quadraticCurveTo(x, y + h, x, y + h - r); pen.lineTo(x, y + r); pen.quadraticCurveTo(x, y, x + r, y); pen.closePath();
+}
+// Chunky hand painted bricks: lit from above, worn at the corners.
 function brickMap() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 512;
-  const c = canvas.getContext("2d");
-  c.fillStyle = "#956754";
-  c.fillRect(0, 0, 768, 512);
-  const palette = [
-    "#bd6042",
-    "#d6774c",
-    "#c46943",
-    "#d98657",
-    "#b95639",
-    "#d07445",
-  ];
+  const [c, b] = canvases(768, 512, "#303030");
+  c.fillStyle = "#b7a596"; c.fillRect(0, 0, 768, 512);
+  const palette = ["#c8673f", "#d97d4d", "#bb5836", "#e08b58", "#cf7145", "#b4553a"];
   for (let row = 0; row < 6; row++)
     for (let col = -1; col < 4; col++) {
-      const x = col * 192 + (row % 2) * 96,
-        y = (row * 512) / 6;
-      c.fillStyle = "#f1b489";
-      c.fillRect(x + 3, y + 3, 187, 80);
-      c.fillStyle = palette[(row * 3 + col * 43 + row * col + 99) % 6];
-      c.fillRect(x + 4, y + 7, 185, 75);
-      c.fillStyle = "#6d37252e";
-      c.fillRect(x + 4, y + 74, 185, 8);
-      for (let j = 0; j < 23; j++)
-        c.fillRect(
-          x + 5 + ((j * 29 + row * 13) % 172),
-          y + 7 + ((j * 11) % 66),
-          2 + (j % 9),
-          1,
-        );
+      // The last brick of a shifted row continues as the first, so it tiles.
+      const n = (row * 5 + ((col + 4) % 4) * 43 + row * ((col + 4) % 4)) % 6, x = col * 192 + (row % 2) * 96 + 7, y = row * 512 / 6 + 6, w = 178, h = 73;
+      patch(c, x, y + 4, w, h, 13); c.fillStyle = "#6f4034"; c.fill();
+      patch(c, x, y, w, h, 13); c.fillStyle = palette[n]; c.fill();
+      c.save(); patch(c, x, y, w, h, 13); c.clip();
+      c.fillStyle = "#ffd2a14d"; c.fillRect(x, y, w, 9); c.fillStyle = "#ffe3bd40"; c.fillRect(x, y, 8, h);
+      c.fillStyle = "#5d1e1a33"; c.fillRect(x, y + h - 13, w, 13); c.fillRect(x + w - 9, y, 9, h);
+      for (let j = 0; j < 5; j++) { c.fillStyle = j % 2 ? "#ffcf9c2e" : "#5b1f1a26"; c.beginPath(); c.ellipse(x + 20 + (j * 47 + n * 31) % 140, y + 16 + (j * 23 + n * 11) % 42, 15 + (j * 7 + n * 5) % 19, 5 + j * 1.6, .2 * sin(j + n), 0, 2 * PI); c.fill(); }
+      if (n % 3 === 0) { c.strokeStyle = "#54201b80"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 40 + n * 12, y); c.lineTo(x + 52 + n * 12, y + 20); c.lineTo(x + 44 + n * 12, y + 34); c.stroke(); }
+      c.restore();
+      patch(b, x - 1, y - 1, w + 2, h + 2, 14); b.fillStyle = "#8a8a8a"; b.fill(); patch(b, x + 4, y + 4, w - 8, h - 8, 11); b.fillStyle = ["#e6e6e6", "#d2d2d2", "#f6f6f6"][n % 3]; b.fill();
     }
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  return finish(c, b);
 }
 
-// Bake the grain, knots, bevels and fasteners once, independent of piece count.
-function plankMap() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1024;
-  const pen = canvas.getContext("2d");
-  let seed = 251;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  pen.fillStyle = "#382635";
-  pen.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 12; i++) {
-    const x = (i * 1024) / 12,
-      w = 1024 / 12 - 3;
-    pen.fillStyle = ["#af7848", "#c39160", "#a47043", "#b77f4b", "#bf8956"][
-      i % 5
-    ];
-    pen.fillRect(x, 0, w, 1024);
-    pen.fillStyle = "#60372880";
-    pen.fillRect(x + w - 6, 0, 6, 1024);
-    pen.fillStyle = "#ffe5acb0";
-    pen.fillRect(x, 0, 4, 1024);
-    const knotY = 170 + random() * 664,
-      knotX = x + 22 + random() * 37;
-    for (let j = 0; j < 52; j++) {
-      const u = x + 7 + random() * (w - 15);
-      const start = random() * 1240 - 210,
-        len = 58 + random() * 410;
-      pen.beginPath();
-      for (let y = start; y < start + len; y += 11) {
-        const curl =
-          (u - knotX) *
-          1.2 *
-          Math.exp(-(((y - knotY) / 44) ** 2 + ((u - knotX) / 14) ** 2));
-        pen.lineTo(u + 2 * sin(y / 55 + i) + curl, y);
-      }
-      pen.lineWidth = 0.6 + random() * 3;
-      pen.strokeStyle = j % 3 ? "#58261e36" : "#fff2ab48";
-      pen.stroke();
-    }
-    for (const [cx, cy, r, h] of [
-      [knotX, knotY, 5, 17],
-      [x + 16, 34, 4, 4],
-      [x + w - 17, 984, 4, 4],
-    ]) {
-      pen.fillStyle = "#503127b0";
-      pen.beginPath();
-      pen.ellipse(cx, cy, r, h, 0, 0, 2 * PI);
-      pen.fill();
-      pen.fillStyle = "#ffe3b577";
-      pen.fillRect(cx - 2, cy - h, 4, 2);
+// Steel plates: a bolted frame around pressed ribs.
+function steelMap() {
+  const [c, b] = canvases(512, 512, "#909090");
+  c.fillStyle = "#8ea3ba"; c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9; i++) {
+    // Each rib is drawn as thin strips, darker in the valleys.
+    for (let k = 0; k < 24; k++) {
+      const x = 46 + (i + k / 24) * 46.7, rise = Math.min(1, 1.9 * sin((k + .5) / 24 * PI)), lit = .5 + .5 * Math.cos((k / 24 - .32) * PI * 2), up = Math.round(62 + 165 * rise);
+      c.fillStyle = "rgb(" + [102 + 82 * rise * lit, 122 + 80 * rise * lit, 146 + 74 * rise * lit].map(Math.round) + ")"; c.fillRect(x, 46, 2.4, 420);
+      b.fillStyle = "rgb(" + [up, up, up] + ")"; b.fillRect(x, 46, 2.4, 420);
     }
   }
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+  for (let j = 0; j < 22; j++) { c.fillStyle = j % 3 ? "#eaf4ff1f" : "#2f425b24"; c.beginPath(); c.ellipse(50 + (j * 97) % 410, 60 + (j * 151) % 390, 30 + (j * 13) % 44, 4 + j % 6, -.5, 0, 2 * PI); c.fill(); }
+  for (const pen of [c, b]) {
+    const relief = pen === b;
+    for (const [x, y, w, h] of [[0, 0, 512, 46], [0, 466, 512, 46], [0, 0, 46, 512], [466, 0, 46, 512], [0, 236, 512, 40]]) {
+      pen.fillStyle = relief ? "#fff" : "#a9bccf"; pen.fillRect(x, y, w, h);
+      if (!relief) { pen.fillStyle = "#e3effb99"; pen.fillRect(x, y, w > h ? w : 5, w > h ? 5 : h); pen.fillStyle = "#3b4e6773"; pen.fillRect(w > h ? x : x + w - 5, w > h ? y + h - 5 : y, w > h ? w : 5, w > h ? 5 : h); }
+    }
+    for (let i = 0; i < 8; i++) for (const [x, y] of [[23 + i * 66.6, 23], [23 + i * 66.6, 489], [23, 23 + i * 66.6], [489, 23 + i * 66.6], [23 + i * 66.6, 256]]) {
+      pen.fillStyle = relief ? "#777" : "#52667f"; pen.beginPath(); pen.arc(x + 1, y + 2, 9, 0, 2 * PI); pen.fill();
+      pen.fillStyle = relief ? "#fff" : "#dbe8f5"; pen.beginPath(); pen.arc(x, y, 6.5, 0, 2 * PI); pen.fill();
+    }
+  }
+  return finish(c, b);
+}
+
+// Twelve boards in a row. Each beam in timber.mjs wears one of them.
+function plankMap() {
+  const [pen, b] = canvases(1024, 1024, "#202020");
+  let seed = 251;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  pen.fillStyle = "#5b3421"; pen.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 1024) / 12, w = 1024 / 12 - 3;
+    pen.fillStyle = ["#d79f5c", "#e3b06c", "#c98d4c", "#dba562", "#d09553"][i % 5]; pen.fillRect(x, 0, w, 1024);
+    b.fillStyle = "#b0b0b0"; b.fillRect(x, 0, w, 1024); b.fillStyle = "#e8e8e8"; b.fillRect(x + 7, 0, w - 14, 1024);
+    const knotY = 170 + random() * 664, knotX = x + 26 + random() * 30;
+    // Broad painted bands follow the board and bow around its knot.
+    for (let j = 0; j < 15; j++) {
+      const u = x + 8 + random() * (w - 16), start = random() * 1240 - 210, len = 190 + random() * 520, wide = 2.5 + random() * 6.5;
+      for (const p of [pen, b]) {
+        p.beginPath();
+        for (let y = start; y < start + len; y += 14) p.lineTo(u + 3 * sin(y / 90 + i) + (u - knotX) * 1.1 * Math.exp(-(((y - knotY) / 62) ** 2 + ((u - knotX) / 20) ** 2)), y);
+        p.lineCap = "round"; p.lineWidth = wide;
+        p.strokeStyle = p === b ? "#7070707a" : j % 3 ? "#8c522859" : "#ffe1a15c"; p.stroke();
+      }
+    }
+    for (const [r, h, tone] of [[13, 27, "#a1642f"], [9, 19, "#c5884b"], [5, 11, "#6b3b1f"]]) { pen.fillStyle = tone; pen.beginPath(); pen.ellipse(knotX, knotY, r, h, 0, 0, 2 * PI); pen.fill(); }
+    pen.fillStyle = "#6b3a1d8c"; pen.fillRect(x + w - 8, 0, 8, 1024); pen.fillStyle = "#fff0c4c4"; pen.fillRect(x, 0, 6, 1024);
+    for (const [cx, cy] of [[x + 20, 34], [x + w - 21, 60], [x + 20, 984], [x + w - 21, 958]]) {
+      pen.fillStyle = "#553420"; pen.beginPath(); pen.arc(cx, cy + 2, 7, 0, 2 * PI); pen.fill(); pen.fillStyle = "#b9c0c9"; pen.beginPath(); pen.arc(cx, cy, 5, 0, 2 * PI); pen.fill();
+    }
+  }
+  return finish(pen, b);
 }
 
 // All surfaces use the same world grid for their geometry and collision.
@@ -192,15 +193,23 @@ export function builder(scene, runner, hud, onPlace) {
     ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const box = new T.BoxGeometry(),
-    brick = brickMap();
-  const masonry = new T.MeshStandardMaterial({ map: brick, roughness: 0.91 });
+    { map: brick, relief: brickRelief } = brickMap(), { map: steel, relief: steelRelief } = steelMap(), { map: planks, relief: plankRelief } = plankMap();
+  const masonry = new T.MeshStandardMaterial({ map: brick, bumpMap: brickRelief, bumpScale: 2.2, roughness: 0.91 });
+  const plating = new T.MeshStandardMaterial({ map: steel, bumpMap: steelRelief, bumpScale: 2.4, roughness: .46, metalness: .12 });
+  const girder = new T.MeshStandardMaterial({ color: 0x8fa5bd, roughness: .5, metalness: .12 }), capstone = new T.MeshStandardMaterial({ color: 0xd6c3ab, roughness: .9 });
   let timber = true;
-  const wood = new T.MeshStandardMaterial({ map: plankMap(), roughness: 0.88 });
-  const wallMap = brick.clone();
-  wallMap.wrapS = wallMap.wrapT = T.RepeatWrapping;
-  wallMap.repeat.set(2, 2);
-  wallMap.needsUpdate = true;
-  const wallMat = new T.MeshStandardMaterial({ map: wallMap, roughness: 0.91 });
+  const wood = new T.MeshStandardMaterial({ map: planks, bumpMap: plankRelief, bumpScale: 1.6, roughness: 0.86 });
+  const twice = texture => {
+    const copy = texture.clone();
+    copy.wrapS = copy.wrapT = T.RepeatWrapping;
+    copy.repeat.set(2, 2);
+    copy.needsUpdate = true;
+    return copy;
+  };
+  const wallMat = new T.MeshStandardMaterial({ map: twice(brick), bumpMap: twice(brickRelief), bumpScale: 2.2, roughness: 0.91 });
+  const plateWall = plating.clone();
+  plateWall.map = twice(steel);
+  plateWall.bumpMap = twice(steelRelief);
   // Each edited cell samples its original third of the wall. A window
   // should not cause the surrounding bricks to shrink or change courses.
   const sectors = Array.from({ length: 9 }, (_, i) => {
@@ -219,6 +228,9 @@ export function builder(scene, runner, hud, onPlace) {
   const roofs = new Map(),
     roofMat = masonry.clone();
   roofMat.side = T.DoubleSide;
+  const plateRoof = plating.clone();
+  plateRoof.side = T.DoubleSide;
+  const surfaceOf = p => p.wood ? wood : p.type === 3 ? (p.metal ? plateRoof : roofMat) : p.type === 0 ? (p.metal ? plateWall : wallMat) : p.metal ? plating : masonry;
   function roof(mask) {
     const k = [...mask].sort().join("");
     if (roofs.has(k)) return roofs.get(k);
@@ -349,6 +361,7 @@ export function builder(scene, runner, hud, onPlace) {
     map: stepMap,
     roughness: 0.94,
   });
+  const stepPlate = new T.MeshStandardMaterial({ color: 0xa9bccf, roughness: .5, metalness: .12 });
   const trim = new T.MeshStandardMaterial({ color: 0xd6a570 });
   const grid = new T.MeshBasicMaterial({
     color: 0x398ffc,
@@ -462,7 +475,7 @@ export function builder(scene, runner, hud, onPlace) {
       material === masonry ||
       material === wallMat ||
       material === trim ||
-      material === stepSurface;
+      material === stepSurface || material === stepPlate || material === plating || material === plateWall || material === girder || material === capstone;
     root.add(m);
     return m;
   };
@@ -550,6 +563,12 @@ export function builder(scene, runner, hud, onPlace) {
       } else if (!edit && !p.mask.size) {
         const face = add(root, material, 0, H / 2, 0, W, H, 0.135);
         face.castShadow = face.receiveShadow = !ghost;
+        // Finished brick and metal walls get a solid frame.
+        if (!ghost && !p.forming) {
+          const frame = p.metal ? girder : capstone;
+          for (const y of [.07, H - .07]) add(root, frame, 0, y, 0, W, .14, .185).raycast = () => {};
+          for (const x of [-HALF + .07, HALF - .07]) add(root, frame, x, H / 2, 0, .14, H - .28, .185).raycast = () => {};
+        }
       } else
         for (let i = 0; i < 9; i++) {
           const x = (((i % 3) - 1) * W) / 3,
@@ -600,7 +619,7 @@ export function builder(scene, runner, hud, onPlace) {
         for (let i = 0; i < 14; i++) {
           add(
             root,
-            stepSurface,
+            p.metal ? stepPlate : stepSurface,
             0,
             (H * (i + 0.5)) / 14 - 0.076,
             (W * (i + 0.5)) / 14 - HALF,
@@ -610,7 +629,7 @@ export function builder(scene, runner, hud, onPlace) {
           );
         }
       for (const x of [-1.96, 1.96])
-        add(root, edge, x, H / 2, 0, 0.09, 0.115, len).rotation.x = angle;
+        add(root, p.metal && !ghost ? girder : edge, x, H / 2, 0, 0.09, 0.115, len).rotation.x = angle;
     } else {
       const cap = new T.Mesh(roof(p.mask), ghost ? roofGrid : material);
       cap.castShadow = cap.receiveShadow = !ghost;
@@ -620,7 +639,7 @@ export function builder(scene, runner, hud, onPlace) {
         const axis = end.clone().sub(new V(0, H / 2, 0));
         const seam = add(
           root,
-          edge,
+          p.metal && !ghost ? girder : edge,
           end.x * 0.5,
           H / 4 + end.y * 0.5 + 0.012,
           end.z * 0.5,
@@ -706,7 +725,7 @@ export function builder(scene, runner, hud, onPlace) {
         ) ?? support;
     }
     const base = launch ? min(launch.y, runner.pos.y + 0.2) : runner.ground;
-    let level = max(0, round(base / H));
+    let level = max(0, round(base / H - (terrain && !support ? uphillBias : 0)));
     const onRamp =
       support?.type === 2 &&
       support.x === cx &&
@@ -845,7 +864,7 @@ export function builder(scene, runner, hud, onPlace) {
       ? occupied || liningUp
         ? "Already placed"
         : "Space occupied"
-      : abs(p.x) > edge - HALF || abs(p.z) > edge - HALF
+      : abs(p.x) > (runner.limit ?? edge) - HALF || abs(p.z) > (runner.limit ?? edge) - HALF
         ? "Outside baseplate"
         : "";
     return p;
@@ -862,18 +881,15 @@ export function builder(scene, runner, hud, onPlace) {
       return;
     }
     delete p.jumpBase;
+    // Battle royale charges for each piece and may switch the material.
+    if (pay) { const choice = pay(timber); if (choice === null) return; timber = choice; }
     const root = new T.Group();
-    p.wood = timber;
-    p.surface = p.wood
-      ? wood
-      : p.type === 3
-        ? roofMat
-        : p.type === 0
-          ? wallMat
-          : masonry;
+    p.wood = timber === true;
+    p.metal = timber === "metal";
+    p.surface = surfaceOf(p);
     p.forming = assembling(p);
-    p.maxHp = strength(p.type, p.wood);
-    p.hp = fresh(p.type, p.wood);
+    p.maxHp = strength(p.type, stuffOf(p));
+    p.hp = fresh(p.type, stuffOf(p));
     harden(p, p.maxHp - p.hp);
     p.originalDir = p.dir;
     version++;
@@ -1203,7 +1219,7 @@ export function builder(scene, runner, hud, onPlace) {
     }
   }
   // One reusable draw call, including when an entire tower comes down.
-  const debris=new T.InstancedMesh(box,new T.MeshStandardMaterial({roughness:.93}),288);
+  const debris=new T.InstancedMesh(box,new T.MeshStandardMaterial({roughness:.93}),432);
   debris.frustumCulled=false;
   debris.count=0;
   const shards=[], fragment=new T.Object3D(), tint=new T.Color();
@@ -1219,8 +1235,8 @@ export function builder(scene, runner, hud, onPlace) {
     for(let i=history.length-1;i>=0;i--) if(history[i].p===p) history.splice(i,1);
     version++;
     last="";
-    for(let i=0;i<12;i++){
-      const u=(i%4+.5)/4, v=(Math.floor(i/4)+.5)/3;
+    for(let i=0;i<24;i++){
+      const u=(i%6+.5)/6, v=(Math.floor(i/6)+.5)/4;
       let x=p.x+W*(u-.5), z=p.z+W*(v-.5), y;
       if(p.type===0){
         if(wallGap(p,u*W,v*H-.01,v*H+.01)>0) continue;
@@ -1230,12 +1246,20 @@ export function builder(scene, runner, hud, onPlace) {
       }else y=height(p,x,z);
       if(!Number.isFinite(y)) continue;
       shards.push({x,y,z,start:runner.t,spin:(Math.random()-.5)*13,
-        vx:(Math.random()-.5)*3,vz:(Math.random()-.5)*3,vy:Math.random()*2,
-        wood:p.wood,yaw:p.dir*PI/2,shade:.68+Math.random()*.42});
+        vx:(Math.random()-.5)*4.5,vz:(Math.random()-.5)*4.5,vy:1+Math.random()*3.2,
+        wood:p.wood,metal:p.metal,yaw:p.dir*PI/2,shade:.68+Math.random()*.42});
     }
-    if(shards.length>288) shards.splice(0,shards.length-288);
+    if(shards.length>432) shards.splice(0,shards.length-432);
   }
+  // A piece jolts when it is hit.
+  const knocked=new Set();
   function collapse(){
+    for(const p of knocked){
+      const t=runner.t-p.knock, k=max(0,1-t/.3), wave=k>0 && pieces.get(key(p))===p ? sin(t*42)*k*k*.06 : 0;
+      p.rest??=p.root.position.clone();
+      p.root.position.set(p.rest.x+(p.type===0?p.dx:0)*wave,p.rest.y+(p.type===0?0:wave),p.rest.z+(p.type===0?p.dz:0)*wave);
+      if(!(k>0)){p.root.position.copy(p.rest);p.rest=null;knocked.delete(p);}
+    }
     if(checked!==version) checkSupport();
     if(runner.t>=due){
       due=Infinity;
@@ -1249,14 +1273,14 @@ export function builder(scene, runner, hud, onPlace) {
     let n=0;
     for(const s of shards){
       const t=runner.t-s.start;
-      if(t>=.66 || t<0) continue;
-      const k=1-T.MathUtils.smoothstep(t,.22,.66);
-      fragment.position.set(s.x+s.vx*t,max(.04,s.y+s.vy*t-12*t*t),s.z+s.vz*t);
+      if(t>=1 || t<0) continue;
+      const k=1-T.MathUtils.smoothstep(t,.5,1);
+      fragment.position.set(s.x+s.vx*t,max(.04,s.y+s.vy*t-8*t*t),s.z+s.vz*t);
       fragment.rotation.set(t*s.spin,s.yaw+t*s.vx,t*s.vz*2);
-      fragment.scale.set(s.wood?.24:.53,s.wood?.91:.32,s.wood?.1:.27).multiplyScalar(k);
+      fragment.scale.set(s.wood?.2:.42,s.wood?.8:.26,s.wood?.08:.22).multiplyScalar(k);
       fragment.updateMatrix();
       debris.setMatrixAt(n,fragment.matrix);
-      debris.setColorAt(n,tint.setHex(s.wood?0xc88951:0xb27860).multiplyScalar(s.shade));
+      debris.setColorAt(n,tint.setHex(s.wood?0xd9a25f:s.metal?0x9db1c6:0xc66f48).multiplyScalar(s.shade));
       shards[n++]=s;
     }
     shards.length=debris.count=n;
@@ -1423,7 +1447,7 @@ export function builder(scene, runner, hud, onPlace) {
       r.vel[axis] = 0;
     }
   }
-  let terrain,anchor;
+  let terrain,anchor,pay=null,uphillBias=0;
   function resolve(r, before) {
     // Recheck on physics ticks so a tap works without holding turbo build.
     if(queuedFloor){
@@ -1465,7 +1489,7 @@ export function builder(scene, runner, hud, onPlace) {
     }
     let ground = terrain?.(r,before)??0,
       platform = null,
-      ceiling = Infinity;
+      ceiling = r.overhead ?? Infinity;
     const landing = r.catchSurface;
     if (
       landing &&
@@ -1618,7 +1642,7 @@ export function builder(scene, runner, hud, onPlace) {
   }
   function hardenAll(){
     for(const p of hardening){
-      const gain=min(p.toGain,(p.maxHp-fresh(p.type,p.wood))/buildSeconds(p.wood)*(runner.t-p.gainedAt));
+      const gain=min(p.toGain,(p.maxHp-fresh(p.type,stuffOf(p)))/buildSeconds(stuffOf(p))*(runner.t-p.gainedAt));
       p.gainedAt=runner.t;
       p.hp+=gain;
       p.toGain-=gain;
@@ -1673,6 +1697,8 @@ export function builder(scene, runner, hud, onPlace) {
     const { p, point } = contact;
     const dealt = Math.min(Math.ceil(p.hp), amount);
     p.hp = max(0, p.hp - dealt);
+    p.knock = runner.t;
+    knocked.add(p);
     p.replica=false;
     if (p.hp <= 0) fracture(p);else broadcast(p);
     return { point, damage: dealt, left: Math.ceil(p.hp) };
@@ -1680,22 +1706,55 @@ export function builder(scene, runner, hud, onPlace) {
   return {
     set anchor(fn){anchor=fn},
     set terrain(fn){terrain=fn},
+    // Open ground: building snaps to the storey just below the feet on slopes.
+    set pay(fn){pay=fn;uphillBias=fn?.2:0},
+    // First piece between two points, for bots. Cheap maths, no meshes.
+    between(a, b) {
+      let best=null, at=1;
+      const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
+      for(const p of pieces.values()){
+        if(p.x+HALF<min(a.x,b.x)-.2 || p.x-HALF>max(a.x,b.x)+.2 || p.z+HALF<min(a.z,b.z)-.2 || p.z-HALF>max(a.z,b.z)+.2 ||
+           p.y>max(a.y,b.y)+.1 || p.y+H<min(a.y,b.y)-.1) continue;
+        if(p.type===0){
+          const n=p.dx?"x":"z", d=p.dx?dx:dz, t=abs(d)<1e-6?-1:(p[n]-a[n])/d;
+          if(t<0||t>=at) continue;
+          const y=a.y+dy*t-p.y, col=((p.dx?a.z+dz*t-p.z:a.x+dx*t-p.x))*(p.dx?-p.dx:p.dz)+HALF;
+          if(y<0||y>H||col<0||col>W||wallGap(p,col,y-.01,y+.01)>0) continue;
+          at=t;best=p;
+        }else{
+          let last=null;
+          for(let i=0;i<=8;i++){
+            const t=i/8, x=a.x+dx*t, z=a.z+dz*t;
+            if(!inside(x,z,p)){last=null;continue}
+            const gap=a.y+dy*t-height(p,x,z);
+            if(last!==null && gap*last<=0 && t<at){at=t;best=p;break}
+            last=gap;
+          }
+        }
+      }
+      return best;
+    },
+    // The ground or a house under a build changed, so check what holds it up.
+    stir(){ version++; },
+    harm(p, amount){ if(pieces.get(key(p))===p) damage({p,point:p.root.position},amount); },
+    has(p){ return pieces.has(key(p)); },
+    fresh,
     listen(fn){broadcast=fn},
     receive(data){
-      const {x,y,z,type,dir,lane,mask,hp,wood:useWood,removed}=data;
+      const {x,y,z,type,dir,lane,mask,hp,wood:useWood,metal,removed}=data;
       if(![x,y,z,type,dir,hp,lane].every(Number.isFinite)||!Number.isInteger(type)||type<0||type>3||
-        !Number.isInteger(dir)||dir<0||dir>3||abs(x)>64||abs(z)>64||y<0||y>1024||
+        !Number.isInteger(dir)||dir<0||dir>3||abs(x)>(runner.limit??64)||abs(z)>(runner.limit??64)||y<0||y>1024||
         !Array.isArray(mask)||mask.length>9||mask.some(v=>!Number.isInteger(v)||v<0||v>8))return;
-      const p={replica:true,x,y,z,type,dir,lane,mask:new Set(mask),slope:H/W,wood:!!useWood,originalDir:dir};
+      const p={replica:true,x,y,z,type,dir,lane,mask:new Set(mask),slope:H/W,wood:!!useWood&&!metal,metal:!!metal,originalDir:dir};
       const old=pieces.get(key(p));
       if(removed){if(old)fracture(old,true);return}
       if(old===editing&&old)finishEdit(false);
       if(old){releaseAssembly(old);scene.remove(old.root);for(let i=history.length-1;i>=0;i--)if(history[i].p===old)history.splice(i,1)}
       ;[p.dx,p.dz]=step(dir);
-      p.maxHp=strength(type,p.wood);p.hp=min(p.maxHp,max(1,hp));
+      p.maxHp=strength(type,stuffOf(p));p.hp=min(p.maxHp,max(1,hp));
       // A piece seen for the first time at its starting health is still going up.
-      harden(p,old ? old.toGain||0 : p.hp===fresh(type,p.wood) ? p.maxHp-p.hp : 0);
-      p.surface=p.wood?wood:type===3?roofMat:type===0?wallMat:masonry;
+      harden(p,old ? old.toGain||0 : p.hp===fresh(type,stuffOf(p)) ? p.maxHp-p.hp : 0);
+      p.surface=surfaceOf(p);
       p.root=new T.Group();p.born=runner.t;
       draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);version++;registerSupport(p);
     },
