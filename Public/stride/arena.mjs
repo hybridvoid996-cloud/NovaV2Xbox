@@ -3,11 +3,11 @@ import {prefs} from "./settings.mjs?v=86";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-93';
+import {Runner,rig} from './motion.mjs?v=freebuild-94';
 import {items} from './loadout.mjs?v=87';
 import {flashPoint} from './magazine.mjs?v=46';
 import {propGeometry} from './props.mjs';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=2';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=3';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
@@ -306,7 +306,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  for(const [id,p] of remote){
  if(!roster[id]||db.now()-p.at>6000){fx.stop(p.avatar);p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
  const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;
- if(p.swingPending){if(!p.building&&!p.model)p.avatar.swing();p.swingPending=false}
+ if(p.swingPending){if(!p.building&&!p.model&&p.avatar.swing())p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.();p.swingPending=false}
  const firing=p.fire;
  if(firing&&p.model)p.model.pulse=1;
  if(p.model){

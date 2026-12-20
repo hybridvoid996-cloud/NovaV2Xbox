@@ -187,9 +187,9 @@ export function cloud(id, s, [x, y, z] = [.013, jointY + .23, .07], lamps = [[x,
       c.set(lamp ? s.halo[0] : s.sparks[i % s.sparks.length]); tint.set([c.r, c.g, c.b], i * 3);
     }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("seed", new T.BufferAttribute(seed, 4)); g.setAttribute("tint", new T.BufferAttribute(tint, 3));
-    clouds.set(id, [g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock, screen, halo: { value: s.halo[1] }, pulse: { value: pulse } },
+    clouds.set(id, [g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock, screen, halo: { value: s.halo[1] }, pulse: { value: pulse }, power: { value: 1 } },
       vertexShader: `attribute vec4 seed;attribute vec3 tint;uniform float time,screen,pulse;varying vec3 vTint;varying float vLife;void main(){float big=step(seed.w,0.),t=fract(seed.z+time*(.2+.12*seed.w)),a=seed.x+time*.5;vec3 p=position+vec3(cos(a)*seed.y,(t-.5)*.62,sin(a)*seed.y)*(1.-big);vTint=tint;vLife=mix(sin(t*3.1416)*(.65+.35*sin(time*9.+seed.x*5.)),-(1.-pulse*(.5-.5*sin(time*2.4))),big);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=mix(.021*seed.w,-seed.w,big)*projectionMatrix[1][1]*screen*.5/gl_Position.w;}`,
-      fragmentShader: `uniform float halo;varying vec3 vTint;varying float vLife;void main(){vec2 p=gl_PointCoord*2.-1.;float d=length(p),o=max(0.,1.-d);if(vLife<0.)gl_FragColor=vec4(vTint,o*o*halo*-vLife);else{float s=o*o+.6*max(0.,1.-d)*smoothstep(.16,0.,min(abs(p.x),abs(p.y)));gl_FragColor=vec4(mix(vTint,vec3(1.),smoothstep(.45,0.,d)*.8),s*vLife);}}` })]);
+      fragmentShader: `uniform float halo,power;varying vec3 vTint;varying float vLife;void main(){vec2 p=gl_PointCoord*2.-1.;float d=length(p),o=max(0.,1.-d);if(vLife<0.)gl_FragColor=vec4(vTint,o*o*halo*-vLife*power);else{float s=o*o+.6*max(0.,1.-d)*smoothstep(.16,0.,min(abs(p.x),abs(p.y)));gl_FragColor=vec4(mix(vTint,vec3(1.),smoothstep(.45,0.,d)*.8),s*vLife*power);}}` })]);
   }
   const p = new T.Points(...clouds.get(id)); p.frustumCulled = false; p.renderOrder = 5; p.raycast = () => {}; return p;
 }

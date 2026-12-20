@@ -1,6 +1,6 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=86";
-import { championHit } from "./champion.mjs?v=4";
+import { championHit } from "./champion.mjs?v=5";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -263,7 +263,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = 0;
         burst.position.copy(point);
         doll.impact();
-        if (special) { flare.play(point, special.hit); elapsed = 1; }
+        if (special) { flare.play(point, special.hit); special.struck?.(); elapsed = 1; }
         if (!special || !play(special.sound + "-hit", hitLevel)) {
           swish(0.09, 6800, 510, 0.4);
           sound(150, 43, 0.15, 0.13);
@@ -299,7 +299,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = target.age = 0;
         burst.position.copy(nearest);
         doll.impact();
-        if (special) { flare.play(nearest, special.hit); elapsed = 1; }
+        if (special) { flare.play(nearest, special.hit); special.struck?.(); elapsed = 1; }
         if (!special || !play(special.sound + "-hit", hitLevel)) {
           sound(720, 1040, 0.18, 0.09);
           sound(1560, 2080, 0.32, 0.045);
@@ -375,7 +375,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     },
     // Pickaxe against a tree, a rock, a wall or a player of the island.
     strike(soft, point) {
-      if (special) flare.play(point, special.hit);
+      if (special) { flare.play(point, special.hit); special.struck?.(); }
       if (!special || !play(special.sound + "-hit", hitLevel)) this.thud(soft);
     },
     thud(soft) {

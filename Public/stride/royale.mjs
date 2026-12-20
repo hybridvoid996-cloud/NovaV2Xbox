@@ -4,7 +4,7 @@ import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=86";
 import { catalog, cosmetic, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-93";
+import { Runner, rig } from "./motion.mjs?v=freebuild-94";
 import { items } from "./loadout.mjs?v=87";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
@@ -12,7 +12,7 @@ import { shotEffects } from "./shots.mjs?v=68";
 import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=2";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=3";
 import { trinket, iconOf } from "./goods.mjs?v=85";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=2";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=3";
 import { glider, gliderIds } from "./gliders.mjs?v=85";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
@@ -669,7 +669,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         arm(p, p.gun); const r = p.body; r.pos.set(p.x, p.y, p.z); r.yaw = p.yaw; r.aimPitch = p.pitch || 0; r.t += dt;
         if (p.pose && p.real) { const q = p.pose; [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean] = q; r.run = p.run; r.duck = p.duck; r.grounded = r.air < .5; r.phase += (q[12] - r.phase - round(q[12] - r.phase)) * .12; } else stroll(r, p, dt);
         r.phase = (r.phase + dt * r.frequency * r.stride * (1 - r.air) * (1 - r.lift) + 1) % 1;
-        if (p.swing) { if (!p.model) p.avatar.swing(); p.swing = false; }
+        if (p.swing) { if (!p.model && p.avatar.swing()) p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.(); p.swing = false; }
         if (p.model) { p.model.aim += (Number(!!p.aim) - p.model.aim) * min(1, dt * 12); p.model.pulse = max(0, p.model.pulse - dt / .16); }
         // Far away characters animate at half rate.
         const pace = hypot(r.stepX, r.stepZ); r.sky = p.sky ? fall(p, dt, { steep: p.bot ? .3 : clamp((p.pitch || 0) / 1.05), push: clamp(pace / 7) * .8, lean: p.bot ? clamp(((p.yaw - (p.yawWas ?? p.yaw) + PI * 3) % (PI * 2) - PI) / max(dt, .01) * -.4, -.4, .4) : r.lean || 0 }, p.avatar.actor) : null; p.yawWas = p.yaw; if (!p.sky && p.air) pack(p, r.t, dt);

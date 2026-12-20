@@ -9,12 +9,15 @@ import * as T from '../Public/vendor/three/three.module.min.js';
 const three=new URL('../Public/vendor/three/three.module.min.js',import.meta.url).href;
 const stride=new URL('../Public/stride/',import.meta.url),read=name=>readFileSync(new URL(name,stride),'utf8');
 const styleFile=new URL('axe-styles.mjs',stride).href;
-const folder=mkdtempSync(join(tmpdir(),'champion-')),file=join(folder,'champion.mjs'),thornFile=join(folder,'thorn.mjs');
+const folder=mkdtempSync(join(tmpdir(),'champion-')),file=join(folder,'champion.mjs'),thornFile=join(folder,'thorn.mjs'),frostFile=join(folder,'frost.mjs');
 writeFileSync(file,read('champion.mjs').replace('/vendor/three/three.module.min.js',three).replace('./axe-styles.mjs?v=1',styleFile));
-writeFileSync(thornFile,read('thorn.mjs').replace('/vendor/three/three.module.min.js',three).replace('./champion.mjs?v=4',pathToFileURL(file).href).replaceAll('./thorn-styles.mjs?v=1',new URL('thorn-styles.mjs',stride).href));
+writeFileSync(thornFile,read('thorn.mjs').replace('/vendor/three/three.module.min.js',three).replace('./champion.mjs?v=5',pathToFileURL(file).href).replaceAll('./thorn-styles.mjs?v=1',new URL('thorn-styles.mjs',stride).href));
+writeFileSync(frostFile,read('frost.mjs').replace('/vendor/three/three.module.min.js',three).replace('./champion.mjs?v=5',pathToFileURL(file).href).replaceAll('./frost-styles.mjs?v=1',new URL('frost-styles.mjs',stride).href));
 const {championAxe,championHit,flareTime}=await import(pathToFileURL(file));
 const {axeStyles}=await import(styleFile);
 const {thornAxe,thornStyles}=await import(pathToFileURL(thornFile));
+const {frostAxe,frostStyles,chargeAt,hold,melt}=await import(pathToFileURL(frostFile));
+const frosts=Object.keys(frostStyles);
 const ids=Object.keys(axeStyles),thorns=Object.keys(thornStyles);
 
 test('the axe is a clean, light model that copies share',()=>{
@@ -58,7 +61,32 @@ test('Nightthorn is light, and every style has its own look, picture and colours
   }
   assert.equal(keys.size,thorns.length);assert.equal(new Set(thorns.map(id=>thornStyles[id].name)).size,thorns.length);
 });
-test('both are for admins only and never on sale',()=>{
+test('Frostfang is light, and every style has its own look, picture and colours',()=>{
+  assert.ok(frosts.length>=8);
+  const body=frostAxe().children[0].geometry,keys=new Set();
+  for(const key of ['position','normal','aura'])assert.ok(body.attributes[key].array.every(Number.isFinite),key);
+  assert.ok(body.attributes.position.count/3<10000,'triangles '+body.attributes.position.count/3);
+  body.computeBoundingBox();const size=body.boundingBox.getSize(new T.Vector3());
+  assert.ok(size.y>.85&&size.y<1.1,'length '+size.y);
+  assert.ok(body.boundingBox.min.x<-.25&&body.boundingBox.max.x<.2,'the big blade faces ahead');
+  for(const id of frosts){
+    const axe=frostAxe(id),s=frostStyles[id];
+    assert.equal(axe.children[0].geometry,body);assert.equal(axe.userData.style,id);assert.equal(axe.userData.sound,'frost');assert.equal(axe.userData.oneHand,true);
+    keys.add(axe.children[0].material.customProgramCacheKey());
+    for(const [key,n] of [['wood',2],['wrap',2],['steel',3],['ice',3]])assert.equal(s[key].length,n);assert.ok(s.hit.length>=4);
+    assert.ok(existsSync(new URL('shop/'+id+'.webp',stride)),id+' picture');assert.match(id,/^[a-z0-9-]{1,40}$/);
+  }
+  assert.equal(keys.size,frosts.length);assert.equal(new Set(frosts.map(id=>frostStyles[id].name)).size,frosts.length);
+});
+test('hits freeze only the axe that hit, build up, then melt back to steel',()=>{
+  const a=frostAxe(),b=frostAxe(),later=()=>performance.now()/1000+hold+melt+.1;
+  assert.notEqual(a.children[0].material,b.children[0].material);
+  assert.equal(b.userData.charge(later()),0);
+  a.userData.struck();const t=performance.now()/1000;
+  assert.ok(a.userData.charge(t+.2)>=.75);assert.equal(a.userData.charge(later()),0);
+  assert.ok(chargeAt(1,hold*.9)===1&&chargeAt(1,hold+melt/2)>.3&&chargeAt(1,hold+melt)===0);
+});
+test('all are and never on sale',()=>{
   const code=read('catalog.mjs');
   assert.match(code,/add\("tool", id, name, null, null\)/);assert.match(code,/admin: true/);
   assert.match(read('locker.mjs'),/owned=id=>catalog\.get\(id\)\?\.admin\?staff:/);
@@ -77,7 +105,7 @@ test('a hit flashes in the style colours, clears by itself and can be repeated',
   }
 });
 test('its sounds are short, clean recordings that start right away',()=>{
-  for(const [tool,name,longest] of [['champion','hit',1.2],['champion','swing',.8],['thorn','hit',.8],['thorn','swing',.4]]){
+  for(const [tool,name,longest] of [['champion','hit',1.2],['champion','swing',.8],['thorn','hit',.8],['thorn','swing',.4],['frost','hit',.9],['frost','swing',.4]]){
     const b=readFileSync(new URL('shop/'+tool+'-'+name+'.wav',stride));
     assert.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWAVE');
     const rate=b.readUInt32LE(24),x=new Int16Array(b.buffer.slice(b.byteOffset+44,b.byteOffset+b.length));

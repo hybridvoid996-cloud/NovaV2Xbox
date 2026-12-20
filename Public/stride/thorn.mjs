@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { bin, clock, cloud, dressed, noiseCode } from "./champion.mjs?v=4";
+import { bin, clock, cloud, dressed, noiseCode } from "./champion.mjs?v=5";
 import { thornStyles } from "./thorn-styles.mjs?v=1";
 export { thornStyles };
 

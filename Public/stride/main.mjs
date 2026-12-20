@@ -5,10 +5,10 @@ import { bindings } from "./bindings.mjs?v=88";
 import { loadout, items } from "./loadout.mjs?v=87";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-93";
-import { locker } from "./locker.mjs?v=92";
+import { Runner } from "./motion.mjs?v=freebuild-94";
+import { locker } from "./locker.mjs?v=93";
 import { island } from "./island.mjs?v=81";
-import { starPractice } from "./stars.mjs?v=90";
+import { starPractice } from "./stars.mjs?v=91";
 import { pack } from "./pack.mjs?v=4";
 import { builder } from "./build.mjs?v=87";
 const $ = (s) => document.querySelector(s);
@@ -94,7 +94,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=9':'./arena.mjs?v=88');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=10':'./arena.mjs?v=89');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 const video=prefs;

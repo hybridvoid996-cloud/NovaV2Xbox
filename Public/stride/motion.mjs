@@ -438,6 +438,7 @@ export function rig(model, wand) {
       .normalize()
       .applyQuaternion(thumb.getWorldQuaternion(new Q()).invert());
     fingers.push({
+      side,
       bone: thumb,
       rest: thumb.quaternion.clone(),
       closed: thumb.quaternion
@@ -452,6 +453,7 @@ export function rig(model, wand) {
           bone.getWorldQuaternion(new Q()).invert(),
         );
         fingers.push({
+          side,
           bone,
           rest: bone.quaternion.clone(),
           closed: bone.quaternion
@@ -653,6 +655,44 @@ export function rig(model, wand) {
         8,
       ),
   );
+  // Axes carried in the right hand only. It chops down across the body, then
+  // swings back the other way. The left arm stays free for balance.
+  // Time, hand, shaft direction, cutting side, torso yaw, lean.
+  const restOne = [-.29, -.46, .14, -.5, .46, .75, -.3, -.85, .35, .1, 0];
+  const chop = [
+    [0, ...restOne],
+    [.05, -.36, -.14, .16, -.25, .95, .15, -.1, -.15, 1, -.5, -.05],
+    [.11, -.35, .2, .06, .45, .62, -.64, .1, .75, .65, -.82, -.12],
+    [.165, -.32, .28, .1, .35, .85, -.4, .1, .45, .9, -.78, -.12],
+    [.21, -.3, .24, .24, .02, .98, .2, .05, -.2, 1, -.42, -.03],
+    [.25, -.2, .06, .38, .14, .42, .9, .1, -.9, .42, .02, .14],
+    [.3, -.06, -.18, .37, .58, -.32, .75, .1, -.95, -.3, .5, .26],
+    [.355, .05, -.3, .31, .9, -.3, .3, .05, -.95, 0, .78, .24],
+    [.43, .08, -.29, .3, .88, .36, .3, .35, -.9, .2, .7, .12],
+    [.5, .05, -.25, .34, .56, .76, .34, .4, -.5, .75, .52, .02],
+    [.57, -.02, -.28, .35, .2, .9, .4, .15, -.4, .9, .36, 0],
+    [.64, -.12, -.34, .31, -.12, .8, .58, -.05, -.6, .8, .22, 0],
+    [.71, -.21, -.41, .23, -.34, .62, .7, -.2, -.75, .58, .14, 0],
+    [.79, ...restOne],
+  ];
+  const across = [
+    [0, -.02, -.28, .35, .2, .9, .4, .15, -.4, .9, .36, 0],
+    [.077, .07, -.17, .28, .82, .55, .05, .25, -.4, .88, .76, -.04],
+    [.14, .11, -.12, .24, .95, .12, -.28, .25, .1, .96, .95, -.04],
+    [.2, .07, -.1, .33, .85, .04, .5, -.5, .05, .86, .62, .02],
+    [.25, -.05, -.07, .42, .3, .06, .95, -.95, .05, .3, .06, .12],
+    [.3, -.19, -.02, .41, -.56, .14, .82, -.82, .05, -.56, -.45, .15],
+    [.36, -.32, -.01, .29, -.95, .24, .2, -.22, .05, -.95, -.68, .1],
+    [.43, -.37, -.1, .2, -.76, .64, -.02, -.6, -.65, -.4, -.6, .02],
+    [.5, -.36, -.24, .18, -.5, .86, .12, -.8, -.45, .35, -.36, 0],
+    [.57, -.33, -.34, .17, -.46, .76, .42, -.6, -.6, .5, -.16, 0],
+    [.66, -.3, -.42, .15, -.48, .58, .64, -.4, -.75, .42, 0, 0],
+    [.79, ...restOne],
+  ];
+  const oneHand = [chop, across, chop].map((keys) => new T.CubicInterpolant(keys.map((row) => row[0]), keys.flatMap((row) => row.slice(1)), 11));
+  // The tool is looked up again whenever another one is put in the hand.
+  let carried, single = false;
+  const tracksNow = () => (single ? oneHand : tracks);
   const duration = swingKeys.at(-1)[0];
   let direction = 0,
     nextDirection = 0,
@@ -744,6 +784,11 @@ export function rig(model, wand) {
       handFrom = arms.map((a) => get(a.hand).localToWorld(a.offset.clone()));
     }
     building = nextBuild;
+    if (wand.children[0] !== carried) {
+      carried = wand.children[0];
+      const one = !!wand.getObjectByName("adminAxe")?.userData.oneHand;
+      if (one !== single) { single = one; cancel(); }
+    }
     raisePlan = clamp(raisePlan + dt / 0.062);
     gestureTime += dt;
     mark = sin(PI * clamp(gestureTime / (confirm ? 0.15 : 0.16)));
@@ -756,26 +801,27 @@ export function rig(model, wand) {
     pause = max(0, pause - dt);
     let weight =
       T.MathUtils.smoothstep(swingTime, 0, 0.089) * recovery(swingTime);
-    let pose = tracks[previousPose ? direction : 2].evaluate(swingTime);
+    let pose = tracksNow()[previousPose ? direction : 2].evaluate(swingTime);
     if (previousPose && swingTime < 0.115) {
       // Continue from the exact point where the last follow-through was
       // interrupted. A held input never snaps through the idle stance.
       const mix = 1 - (1 - swingTime / 0.115) ** 2;
       weight = T.MathUtils.lerp(previousPose.weight, 1, mix);
-      const start = tracks[direction].evaluate(.04 + .075 * swingTime / .115);
+      const start = tracksNow()[direction].evaluate(.04 + .075 * swingTime / .115);
       pose = previousPose.values.map((value, i) =>
         T.MathUtils.lerp(value, start[i], mix),
       );
     }
     const turnBody =
-      pose[6] * weight -
+      pose[single ? 9 : 6] * weight -
       0.32 * overhead * sin(PI * draw) +
       (building ? 0.14 : heldProp ? -0.32 : 0.21) *
         carry *
         (1 - weight) *
         (1 - overhead);
-    for (const { bone, rest, closed } of fingers)
-      bone.quaternion.slerpQuaternions(rest, closed, size);
+    const loose = single && !building && !heldProp;
+    for (const { bone, rest, closed, side } of fingers)
+      bone.quaternion.slerpQuaternions(rest, closed, size * (loose && side === "l" ? .22 : 1));
     wand.visible = size > 0 && !building && !heldProp;
     blueprint.visible = pencil.visible = building;
     wand.scale.setScalar(size);
@@ -814,7 +860,7 @@ export function rig(model, wand) {
         (.036 - .021*lowStep)*settle,walk);
     const drop =
       0.029 +
-      weight * (0.025 + 0.135 * max(0, pose[7])) +
+      weight * (0.025 + 0.135 * max(0, pose[single ? 10 : 7])) +
       (.013 + .006 * walk) * stride +
       0.012 * run +
       .28*duck + (.052 - .056*travel)*lowStep + .012*acrossStep + .05*sidling*(1-lowStep) -
@@ -868,7 +914,7 @@ export function rig(model, wand) {
       0.95 * lift +
       0.2 * land +
       0.014 * sin(r.t * 2.9) +
-      weight * pose[7];
+      weight * pose[single ? 10 : 7];
     rotate(
       "spine_01",
       pitch * 0.5,
@@ -1037,8 +1083,11 @@ export function rig(model, wand) {
         0,
       );
     }
-    if (carry < 1)
+    const relaxed = single && !building && !heldProp;
+    if (carry < 1 || relaxed)
       for (const { arm, elbow, hand, sign, side } of arms) {
+        // The hand with the axe hangs lower on a run, the empty one flies out.
+        const heavy = relaxed && sign < 0 ? carry : 0, fling = relaxed && sign > 0 ? weight : 0;
         const pump = -sign * cos(cycle - 0.7) * travel;
         const armAngle =
           -0.16 +
@@ -1046,18 +1095,18 @@ export function rig(model, wand) {
           0.26 * run +
           0.13 * duck +
           sign * 0.42 * air;
-        const bend = 0.42 + run * 1.17 + 0.25 * duck + air * 0.52;
+        const bend = (0.42 + run * 1.17 + 0.25 * duck + air * 0.52) * (1 - .5 * heavy) - .1 * heavy;
         direct(
           arm,
           elbow,
           new V(
-            sign * (0.24 + 0.18 * air + 0.31 * lift),
+            sign * (0.24 + 0.18 * air + 0.31 * lift + .95 * fling),
             -cos(armAngle),
-            sin(armAngle),
+            sin(armAngle) - .25 * fling,
           ),
         );
         const fore = new V(
-          sign * (0.08 - 0.29 * run),
+          sign * (0.08 - 0.29 * run * (1 - .6 * heavy) + .7 * fling),
           -cos(armAngle + bend),
           sin(armAngle + bend),
         );
@@ -1176,6 +1225,31 @@ export function rig(model, wand) {
         1,
         0,
       );
+    } else if (carry > 0 && single) {
+      const middle = point("upperarm_l").lerp(point("upperarm_r"), 0.5);
+      const holder = arms[0], palm = get(holder.hand).localToWorld(holder.offset.clone());
+      const sway = sin(cycle - .55) * travel, jog = travel * (.45 + .55 * run);
+      // Carried low: the head up in front when standing, dipping on a run.
+      const center = palm.clone(), axis = new V(-.58 - .06 * jog, .46 - .6 * jog + .06 * sway - .1 * air + .012 * sin(r.t * 2.9), .85).normalize();
+      const cut = new V(-.35, -.85 + .2 * jog, .3 + .2 * jog);
+      center.x -= .035 + .03 * jog; center.z += .05 * (1 - travel); center.y += .015 * duck;
+      if (weight > 0) {
+        const value = pose, aim = clamp(look - 0.09, -0.82, 1.1) * 0.91, xAxis = new V(1, 0, 0);
+        const reach = new V().fromArray(value); reach.y += .1 * duck + .105 * lift; reach.z -= .065 * lift;
+        center.lerp(reach.applyAxisAngle(xAxis, aim * .72).add(middle), weight);
+        axis.lerp(new V().fromArray(value, 3).normalize().applyAxisAngle(xAxis, aim), weight).normalize();
+        cut.normalize().lerp(new V().fromArray(value, 6).normalize().applyAxisAngle(xAxis, aim), weight);
+      }
+      if (overhead > 0) {
+        const sample = drawTrack.evaluate(draw * drawDuration);
+        center.lerp(point("upperarm_r").add(new V().fromArray(sample)), overhead);
+        axis.lerp(new V().fromArray(sample, 3).normalize(), overhead).normalize();
+      }
+      carryArm(holder, center, axis, carry, 0);
+      // The cutting side is -x on every tool.
+      cut.addScaledVector(axis, -cut.dot(axis)).normalize().negate();
+      wand.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(cut, axis, new V().crossVectors(cut, axis)));
+      wand.position.copy(center).addScaledVector(shaftCenter.clone().applyQuaternion(wand.quaternion), -size);
     } else if (carry > 0) {
       // Counter-swing the shoulders once per stride, with a smaller bounce
       // on each footfall. Keep the shaft in front of the knees when low.
@@ -1298,7 +1372,7 @@ export function rig(model, wand) {
       previousPose =
         swingTime < .655
           ? {
-              values: tracks[direction].evaluate(swingTime).slice(),
+              values: tracksNow()[direction].evaluate(swingTime).slice(),
               weight: recovery(swingTime),
             }
           : null;

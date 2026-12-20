@@ -1,8 +1,9 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { prepareSkin, prepareTool, restPose, skins, tools } from "./outfits.mjs?v=82";
-import { championAxe } from "./champion.mjs?v=4";
-import { thornAxe, thornStyles } from "./thorn.mjs?v=3";
+import { championAxe } from "./champion.mjs?v=5";
+import { thornAxe, thornStyles } from "./thorn.mjs?v=4";
+import { frostAxe, frostStyles } from "./frost.mjs?v=1";
 import { axeStyles } from "./axe-styles.mjs?v=1";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {
@@ -55,7 +56,7 @@ add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
 // Built in code, so they have no file or price. Only Nova's owner and admins can
 // equip them. Every style is an item of its own, shown as a choice on the first.
 export const styles = new Map();
-for (const [name, looks] of [["Champion's Axe", axeStyles], ["Nightthorn", thornStyles]]) {
+for (const [name, looks] of [["Champion's Axe", axeStyles], ["Nightthorn", thornStyles], ["Frostfang", frostStyles]]) {
   const all = Object.keys(looks);
   styles.set(all[0], all);
   for (const id of all) {
@@ -265,6 +266,7 @@ export async function cosmetic(loader, id) {
   if (id === "none") return null;
   if (id in axeStyles) return championAxe(id);
   if (id in thornStyles) return thornAxe(id);
+  if (id in frostStyles) return frostAxe(id);
   const model = await source(
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",

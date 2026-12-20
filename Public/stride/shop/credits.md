@@ -61,3 +61,5 @@ champion-axe.webp Champion's Axe, modelled in code for Nova in champion.mjs.
 champion-hit.wav, champion-swing.wav cut from a gameplay clip supplied by the player.
 thorn-axe*.webp Nightthorn, modelled in code for Nova in thorn.mjs.
 thorn-hit.wav, thorn-swing.wav cut from a gameplay clip supplied by the player.
+frost-axe*.webp Frostfang, modelled in code for Nova in frost.mjs.
+frost-swing.wav cut from a gameplay clip supplied by the player. frost-hit.wav made for Nova.

@@ -3,7 +3,7 @@ import {items} from "./loadout.mjs?v=87";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-93";
+import { Runner, rig } from "./motion.mjs?v=freebuild-94";
 
 import {glider as makeGlider} from "./gliders.mjs?v=85";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
