@@ -3,7 +3,7 @@
 // and pick them up again. Battle royale has its own rules in royale.mjs.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { items } from "./loadout.mjs?v=85";
+import { items } from "./loadout.mjs?v=87";
 import { propGeometry } from "./props.mjs";
 import { inventory } from "./inventory.mjs?v=86";
 import { trinket } from "./goods.mjs?v=85";

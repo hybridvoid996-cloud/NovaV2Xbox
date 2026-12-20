@@ -2,23 +2,24 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { prefs } from "./settings.mjs?v=84";
+import { prefs } from "./settings.mjs?v=86";
 import { catalog, cosmetic, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-85";
-import { items } from "./loadout.mjs?v=85";
+import { Runner, rig } from "./motion.mjs?v=freebuild-93";
+import { items } from "./loadout.mjs?v=87";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 import { shotEffects } from "./shots.mjs?v=68";
 import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=2";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=3";
 import { trinket, iconOf } from "./goods.mjs?v=85";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=2";
 import { glider, gliderIds } from "./gliders.mjs?v=85";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
 import * as R from "./rules.mjs?v=4";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
 import { herd } from "./bots.mjs?v=4";
-import { wreck } from "./wreck.mjs?v=1";
+import { wreck } from "./wreck.mjs?v=2";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
@@ -165,11 +166,17 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     [...health.children].forEach((bar, i) => { bar.style.setProperty("--fill", parts[i] + "%"); bar.lastChild.textContent = Math.ceil(parts[i]); });
     health.classList.toggle("low", me.down || me.health <= 35); health.setAttribute("aria-label", "Shield " + Math.ceil(me.shield) + ", health " + Math.ceil(me.health));
   }
-  let edgeTimer;
-  function sting() { dispatchEvent(new Event("royaleHurt")); if (!prefs.damageFlash) return; edge.classList.add("active"); clearTimeout(edgeTimer); edgeTimer = setTimeout(() => edge.classList.remove("active"), 180); }
+  const fx = practice.fx = combat(scene, practice), wince = pain(edge, health);
+  const sting = (kind, broke) => { dispatchEvent(new Event("royaleHurt")); wince(kind, broke); };
+  const chest = (p) => new V(p.x, p.y + (p.down ? .45 : 1), p.z), above = (p) => () => ({ x: p.x, y: p.y + (p.down ? 1 : 1.78), z: p.z });
+  // Remember what we already showed, so one hit never splashes twice.
+  function showHit(p, at, from, n, head) {
+    const w = wound(p.health, p.shield || 0, n); fx.hit(at, from, w.kind, w.broke, p.far || 0); p.seenHealth = w.health; p.seenShield = w.shield; p.hush = performance.now() + 700; return { ...w, head };
+  }
   function hurtMe(amount, by, stormy) {
     if (me.dead || over || !liftoff || me.mode === "ride" || !(amount > 0) || amount > 400) return;
-    if (!stormy) sting(); if (by) me.hitBy = by;
+    if (by) me.hitBy = by;
+    if (!stormy) { const w = wound(me.health, me.down ? 0 : me.shield, amount), foe = people.get(by); sting(w.kind, w.broke); fx.hit(chest(me), foe && foe !== me ? chest(foe) : null, w.kind, w.broke, 0, .62); if (foe && foe !== me) fx.from({ x: foe.x, z: foe.z }, w.kind); }
     if (me.down) { me.bleed -= amount * 1.6; if (me.bleed <= 0) die(by || me.hitBy); return vitals(); }
     Object.assign(me, R.hurt(me.health, me.shield, amount, stormy));
     if (me.health <= 0) {
@@ -187,8 +194,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (me.dead) return; bag.close(); if (!chart.hidden) map(); me.dead = true; me.down = false; me.health = 0; place = ranking();
     put([...kit.slots.map((_, i) => spill(i)), ...Object.entries(kit.ammo).filter(([, n]) => n).map(([type, n]) => ({ kind: "ammo", type, n })), ...Object.entries(kit.mats).filter(([, n]) => n).map(([k, n]) => R.mats(k, n))], me.x, me.z);
     empty(); pockets(); equip(-1);
-    room.shout({ k: "out", id: me.id, by: by || null }); game.record("deaths"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
-    if (document.pointerLockElement) document.exitPointerLock(); finish(false);
+    room.shout({ k: "out", id: me.id, by: by || null }); game.record("deaths"); document.body.classList.add("fallen"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
   }
   // Everyone hears about an elimination exactly once.
   function ended(p, by) {
@@ -199,6 +205,10 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (by === me && p !== me) { me.kills++; game.record("kills"); practice.chime(true); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
     }
     if (p.tag) p.tag.hidden = true;
+    // Watch yourself go before the results come up.
+    if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw }, { gear: gear.model, done() { me.leaving = false; if (results.hidden) finish(false); } });
+    else if (p.avatar?.actor.visible && p.far < 160) { p.leaving = true; fx.eliminate(p.avatar, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, far: p.far }, { gear: p.model, done() { p.leaving = false; } }); }
+    if (p === me || p.leaving) setTimeout(() => { for (const it of loose.values()) if (hypot(it.x - p.x, it.z - p.z) < 2.9 && abs(it.y - p.y) < 2 && performance.now() - it.born < 1500) fx.arrive(it.x, it.y, it.z); }, 320);
     review();
   }
   const teamsLeft = () => new Set(alive().map((p) => p.team));
@@ -383,6 +393,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!k) { if (performance.now() > (kit.poor || 0)) { kit.poor = performance.now() + 2500; announce("Out of materials", "Swing your pickaxe at trees, rocks and walls", 2.4); } return null; }
     kit.mats[k] -= 10; pockets(); return stuffs[k];
   };
+  let prime = () => {};
   function launch() {
     liftoff = true; began = room.now(); matchId = room.state.id; rings = R.storm(matchId); path = R.route(matchId);
     const teams = room.state.teams || R.seats(room.players(), size);
@@ -393,6 +404,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     view.stock(full, tins); for (const f of world.floorLoot) { const item = R.floorItem(matchId, f.i); if (item) lay("f" + f.i, f.x, f.y, f.z, item, false); }
     Object.assign(me, { mode: "ride", riding: true, sky: true, health: 100, shield: 0, kills: 0 }); kit.slots.fill(null); empty(); equip(-1); pockets(); vitals();
     if (flock) { for (const b of flock.bots.values()) b.team = people.get(b.id).team; flock.start(matchId, path, lead); }
+    // Draw every effect and one of each kind of loot out of sight, so the first
+    // fight never stutters.
+    const shelf = new T.Group(); for (const s of R.supplies) shelf.add(trinket(s.id)); for (const k of [...Object.keys(R.ammoNames), ...Object.keys(kit.mats)]) shelf.add(trinket(k)); shelf.traverse((o) => { o.frustumCulled = false; }); shelf.position.y = -60; scene.add(shelf); prime(); shelf.removeFromParent();
     room.joinable = false; announce("The battle bus is off", "Open the map and pick a place to land", 4); view.liner.visible = true; squad();
   }
   room.joinable = !room.local;
@@ -558,7 +572,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const d = doll(), s = d.swinging ? d.swingTime : 9; const now = s >= .24 && swungAt < .24 && s < 9; swungAt = s; if (me.mode !== "ground" || me.down) return;
     if (!now) { if (gear.selected < 0 && !builds.active && frame % 6 === 0) { const b = reachFor(camera); if (b?.u && b.u.hp < b.u.max) rubble.health(b.u, .3); } return; }
     const dx = sin(me.yaw), dz = cos(me.yaw);
-    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { hit(p, 20, me.id); flag(); return practice.thud(true); }
+    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { const w = showHit(p, chest(p).add(new V(-dx * .3, .1, -dz * .3)), me, 20), tone = toneOf(w); fx.number(p.id, above(p), 20, tone); hit(p, 20, me.id); flag(tone); return practice.thud(true); }
     const b = reachFor(camera); if (!b) return; if (builds.count && builds.between(eye(me, 1), b.p)) return;
     const { u, solid } = b; d.impact(); practice.thud((u?.stuff || "brick") === "wood"); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
     const sharp = rubble.struck(camera, u), big = solid.tag === "tree" || solid.tag === "rock", n = round((big ? 18 + rand() * 6 : 11 + rand() * 5) * (sharp ? 1.75 : 1)), stuff = u.stuff, at = b.p.clone();
@@ -567,7 +581,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (u.gone) rubble.clearAim(); else rubble.aim(u, at, camera);
   }
   let markerUntil = 0;
-  function flag(head) { if (!prefs.hitMarker) return; marker.hidden = false; marker.classList.toggle("head", !!head); markerUntil = performance.now() + 170; }
+  function flag(head) { if (!prefs.hitMarker) return; marker.hidden = false; marker.dataset.tone = head || "body"; markerUntil = performance.now() + 170; }
   const pulse = practice.pulse.bind(practice), box = new T.Box3(), at = new V();
   practice.pulse = (start, end, amount, pieces, index) => {
     const ray = new T.Ray(start, end.clone().sub(start).normalize()), far = start.distanceTo(end), d = ray.direction;
@@ -582,8 +596,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const faded = index >= 0 && index < R.guns.length ? R.falloff(index, start.distanceTo(end)) : 1, result = pulse(start, end, amount, pieces);
     if (!result && !victim && part && amount * faded >= 1) { dent(part, amount * faded, end, d, 4); flag(); }
     if (result || !victim || !liftoff) return result;
-    const dealt = max(1, round(amount * faded * (head ? R.guns[index]?.ammo === "shells" ? 1.25 : 1.6 : 1))); flag(head); hit(victim, dealt, me.id);
-    return { point: end.clone(), damage: dealt, left: max(0, round(victim.health + victim.shield - dealt)) };
+    const dealt = max(1, round(amount * faded * (head ? R.guns[index]?.ammo === "shells" ? 1.25 : 1.6 : 1))), w = showHit(victim, end, start, dealt, head), tone = toneOf(w); flag(tone); hit(victim, dealt, me.id);
+    return { point: end.clone(), damage: dealt, left: round(w.health + w.shield), key: victim.id, where: above(victim), tone };
   };
 
   // --- everyone you can see -------------------------------------------------------------------
@@ -632,8 +646,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     for (const p of people.values()) {
       if (p === me) continue;
       if (p.tx !== undefined && !(p.bot && flock)) { const k = 1 - Math.exp(-dt * (p.sky ? 9 : 14)); if (hypot(p.tx - p.x, p.tz - p.z) > 40) { p.x = p.tx; p.y = p.ty; p.z = p.tz; } p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k; }
-      if (p.dead || p.riding) { if (p.avatar) p.avatar.actor.visible = false; if (p.tag) p.tag.hidden = true; p.fire = null; continue; }
+      if (p.dead || p.riding) { if (p.avatar && !p.leaving) p.avatar.actor.visible = false; if (p.tag) p.tag.hidden = true; p.fire = null; continue; }
       p.far = hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (p.far < reach || p.team === me.team && liftoff) close.push(p); else { if (p.avatar) p.avatar.actor.visible = false; if (p.tag) p.tag.hidden = true; }
+      // Fights between other people splash too. The storm does not.
+      if (p.seenHealth !== undefined && liftoff && !p.sky && p.far < 90 && performance.now() > (p.hush || 0)) {
+        const soaked = p.seenShield - p.shield, lost = p.seenHealth - p.health; if (soaked >= 1 || lost >= 1 && R.inside(zone(), p.x, p.z)) fx.hit(chest(p), null, soaked >= 1 ? "shield" : "health", soaked >= 1 && p.shield <= 0, p.far);
+      }
+      p.seenHealth = p.health; p.seenShield = p.shield;
       if (p.fire) {
         // Shots are seen and heard even when the shooter is too far to draw.
         const from = p.fire.from || new V(p.x + sin(p.yaw) * .6, p.y + 1.15, p.z + cos(p.yaw) * .6);
@@ -660,7 +679,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const friend = liftoff && squads && p.team === me.team; if (!p.tag) return; p.tag.hidden = true;
       if (friend && prefs.nameTags) { screen.set(p.x, p.y + 2, p.z).project(camera); if (screen.z < 1 && screen.z > 0) { p.tag.hidden = false; const text = called(p) + (p.far > 25 ? "  " + round(p.far) + " m" : ""); if (p.tag.textContent !== text) p.tag.textContent = text; p.tag.style.transform = "translate(" + (screen.x + 1) * innerWidth / 2 + "px," + (1 - screen.y) * innerHeight / 2 + "px) translateX(-50%)"; } }
     });
-    for (const e of effects) e.update(dt);
+    for (const e of effects) e.update(dt); fx.update(dt, camera);
   }
 
   // --- maps and panels ------------------------------------------------------------------------
@@ -727,6 +746,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     get tilt() { return me.mode === "dive" && me.air ? (.2 + .24 * me.air.steep) * (1 - me.air.open) + .1 * me.air.open : 0; },
     // Guns, blueprints and edits stay away until you are on the ground and up.
     get locked() { return me.mode !== "ground" || me.down; },
+    warm(renderer, camera) { prime = () => fx.warm(renderer, camera, doll().actor); prime(); },
     motion, settle, interact, discard, quality: view.quality, map, ping,
     bag() { if (me.dead) return; if (!chart.hidden) map(); bag.show(inHand()); },
     set onPanel(fn) { onPanel = fn; },
@@ -741,6 +761,12 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const low = world.heightAt(camera.position.x, camera.position.z) + .22; if (camera.position.y < low) camera.position.y = low;
     },
     deathView(dt, camera) {
+      if (me.leaving) {
+        // Swing around beside yourself while the light comes down.
+        const a = runner.yaw + 2.5, x = me.x + sin(a) * 3.3, z = me.z + cos(a) * 3.3; sky.set(x, max(me.y + 1.6, world.heightAt(x, z) + .6), z); camera.position.lerp(sky, 1 - Math.exp(-dt * 5)); if (camera.fov !== gear.hipFov && gear.hipFov) { camera.fov += (gear.hipFov - camera.fov) * (1 - Math.exp(-dt * 9)); camera.updateProjectionMatrix(); }
+        const dx = camera.position.x - me.x, dy = camera.position.y - me.y - 1, dz = camera.position.z - me.z, d = hypot(dx, dy, dz) || 1, c = world.ray(me.x, me.y + 1, me.z, dx / d, dy / d, dz / d, d, 1); if (c.distance < d) { const k = max(.5, c.distance - .2) / d; camera.position.set(me.x + dx * k, me.y + 1 + dy * k, me.z + dz * k); }
+        camera.lookAt(me.x, me.y + .95, me.z); camera.updateMatrixWorld(); view.update(performance.now() / 1000, camera.position); prompt.hidden = true; return null;
+      }
       let p = watching && people.get(watching); if (!p || p.dead || p.riding) { next(1); p = watching && people.get(watching); } if (!p || p.dead || p.riding) p = me;
       sky.set(p.x - sin(p.yaw) * 4.4, p.y + 2.5, p.z - cos(p.yaw) * 4.4); if (camera.position.distanceTo(sky) > 60) camera.position.copy(sky); camera.position.lerp(sky, 1 - Math.exp(-dt * 5));
       const dx = camera.position.x - p.x, dy = camera.position.y - p.y - 1.3, dz = camera.position.z - p.z, d = hypot(dx, dy, dz) || 1, c = world.ray(p.x, p.y + 1.3, p.z, dx / d, dy / d, dz / d, d, 1); if (c.distance < d) camera.position.set(p.x + dx / d * max(.4, c.distance - .25), p.y + 1.3 + dy / d * max(.4, c.distance - .25), p.z + dz / d * max(.4, c.distance - .25));

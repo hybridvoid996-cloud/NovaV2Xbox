@@ -299,7 +299,7 @@ export class Runner {
     const gait=Math.atan2(across,max(.8,abs(along))) * clamp(1+along,-1,1);
     const diff = turn(this.yaw, yaw + (builds?.active ? .035 : .07) * gait);
     this.yaw += diff * (1 - exp(-dt * ((builds?.active ? 55 : 34) + 15 * abs(diff))));
-    this.gaitYaw = ease(this.gaitYaw, clamp(gait * .73, -.81, .81), 15, dt);
+    this.gaitYaw = ease(this.gaitYaw, clamp(gait * .98, -1.08, 1.08), 15, dt);
     this.side = this.vel.x * cos(this.yaw) - this.vel.z * sin(this.yaw);
     this.forward = this.vel.z * cos(this.yaw) + this.vel.x * sin(this.yaw);
     // Bank into a running turn even when momentum still points down the
@@ -309,7 +309,7 @@ export class Runner {
     const bank = turn(this.trailYaw, yaw) * clamp(this.gaitSpeed / 3.6);
     this.lean = ease(
       this.lean,
-      clamp(-1.8 * bank - .098 * right, -.31, .31),
+      clamp(-1.8 * bank - .21 * right, -.31, .31),
       abs(bank) > 0.05 ? 20 : 10,
       dt,
     );
@@ -323,7 +323,7 @@ export class Runner {
     // Walk through the planted leg, bound into a jog, and quicken the
     // shorter crouch steps without restarting the current foot cycle.
     const pace = T.MathUtils.smoothstep(this.gaitSpeed,2.2,4.3);
-    const upright = 1.15 + .42*pace - pace*(.115*this.strafe+.135*this.backpedal)
+    const upright = 1.15 + .42*pace - pace*(.135*this.backpedal-.05*this.strafe)
       + .2 * max(0,this.gaitSpeed-4.3);
     this.frequency = T.MathUtils.lerp(upright,1.08-.105*this.strafe+.03*this.backpedal,this.duck);
     this.phase =
@@ -713,6 +713,20 @@ export function rig(model, wand) {
       rotate("foot_" + side, mix(mix(1.95, 1.5, steep) + w, ride ? .35 : 1.1 + .25 * kick, open), s * .12, 0);
     }
   }
+  // Beaten: down on both knees, chest folded, arms hanging open.
+  const kneeling = ["pelvis", "spine_01", "spine_03", "spine_05", "neck_01", "head", ...arms.flatMap((a) => [a.arm, a.elbow, a.hand]), ...["l", "r"].flatMap((s) => ["thigh_" + s, "calf_" + s, "foot_" + s])];
+  function kneel({ knees: k, t }) {
+    const from = kneeling.map((key) => get(key).quaternion.clone()), hips = pelvis.position.clone(), breath = sin(t * 2.6), leg = legs.l;
+    pelvis.position.copy(pelvis.parent.worldToLocal(new V(bones.pelvis.p.x, .075 + leg.thigh * .86 + bones.pelvis.p.y - bones.thigh_l.p.y, bones.pelvis.p.z - .13)));
+    rotate("pelvis", .16, 0, 0); rotate("spine_01", .3, .02, 0); rotate("spine_03", .46 + .03 * breath, .05, .02); rotate("spine_05", .58 + .04 * breath, .08, .03); rotate("neck_01", .72, .05, .03); rotate("head", .86 + .03 * breath, .06, .04);
+    for (const a of arms) {
+      const s = a.sign, sway = .05 * sin(t * 2.1 + s);
+      direct(a.arm, a.elbow, new V(s * (.62 + sway), -.78, .16)); direct(a.elbow, a.hand, new V(s * .34, -.72, .52 + sway)); direct(a.hand, bones["hand_attach_" + a.side] ? "hand_attach_" + a.side : "middle_01_" + a.side, new V(s * .3, -.5, .8));
+    }
+    for (const s of [-1, 1]) { const side = s > 0 ? "l" : "r"; direct("thigh_" + side, "calf_" + side, new V(s * .26, -.86, .5)); direct("calf_" + side, "foot_" + side, new V(s * .07, -.06, -1)); rotate("foot_" + side, 1.35, s * .12, 0); }
+    if (k < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), k); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - k)); }
+    for (const { bone, rest } of fingers) bone.quaternion.slerp(rest, k * .8);
+  }
   function apply(r, dt = 0, builds, gear) {
     // Temporarily isolate the root from the camera-relative heading.
     actor.scale.setScalar(1);
@@ -769,7 +783,10 @@ export function rig(model, wand) {
       travel = stride * (1 - air) * (1 - lift);
     const land = sin((PI * r.land) / 0.25);
     const lowStep = duck * (1-lift);
-    const lateral = r.strafe, back = r.backpedal;
+    // Sideways the hips open toward the travel direction and the legs keep
+    // running under them, with a little of the crossing step left in.
+    const lateral = .45*r.strafe, back = r.backpedal;
+    const sidling = r.strafe*stride*(1-air)*(1-lift);
     const ahead = max(0,1-lateral-back);
     const acrossStep = lateral*travel;
     const reverseStep = back*travel;
@@ -780,7 +797,7 @@ export function rig(model, wand) {
     const advance = r.gaitSpeed / (max(1, r.frequency)*actorScale);
     // Shorten the planted part of the stride at speed. Clipping the foot's
     // travel instead would drag a planted boot along the ground.
-    const span=T.MathUtils.lerp(.72-.055*back-.15*lateral,.45-.085*lateral,lowStep);
+    const span=T.MathUtils.lerp(.72-.055*back-.19*r.strafe,.45-.085*r.strafe,lowStep);
     const stance = min(.52 - .05*lowStep, span / max(.1,advance));
     const [load, shift, drive, bank] = bodyCycle.evaluate(phase);
     const [carryX,carryY,carryZ,carryPitch,chestTurn]=carryCycle.evaluate(phase);
@@ -800,7 +817,7 @@ export function rig(model, wand) {
       weight * (0.025 + 0.135 * max(0, pose[7])) +
       (.013 + .006 * walk) * stride +
       0.012 * run +
-      .28*duck + (.052 - .056*travel)*lowStep + .012*acrossStep -
+      .28*duck + (.052 - .056*travel)*lowStep + .012*acrossStep + .05*sidling*(1-lowStep) -
       .009*reverseStep*(1-lowStep) +
       0.2 * lift +
       land * 0.108 +
@@ -828,6 +845,7 @@ export function rig(model, wand) {
         .21 * reverseStep,
       -.085 * bank * travel * (1-.74*lowStep) + .21 * r.lean,
     );
+    const cheek = heldProp && !building ? prop?.aim ?? 0 : 0;
     const look = clamp(r.aimPitch ?? 0, -0.83, 1.23);
     for (let i=0;i<tail.length;i++) {
       // Lag the tip slightly behind the hips instead of rotating a rigid tail.
@@ -845,7 +863,8 @@ export function rig(model, wand) {
       (building ? 0.033 : 0) +
       .105 * T.MathUtils.smoothstep(r.gaitSpeed,3.65,5.15) +
       0.12 * air +
-      .28 * duck + .04 * lowStep -
+      .28 * duck + .04 * lowStep +
+      .15 * sidling * (1-lowStep) * (heldProp || building ? 1 : .5) -
       0.95 * lift +
       0.2 * land +
       0.014 * sin(r.t * 2.9) +
@@ -876,9 +895,9 @@ export function rig(model, wand) {
     );
     rotate(
       "head",
-      pitch * .3 - .086 * lowStep + .52 * look + .018 * sin(r.t * 2.3),
-      -0.15 * r.gaitYaw + 0.17 * turnBody + 0.018 * sin(r.t),
-      r.lean * 0.2,
+      pitch * .3 - .086 * lowStep + .52 * look + .018 * sin(r.t * 2.3) + .1 * cheek,
+      -0.15 * r.gaitYaw + 0.17 * turnBody + 0.018 * sin(r.t) * (1 - cheek),
+      r.lean * 0.2 + .16 * cheek,
     );
     const ca = cos(r.yaw),
       sa = sin(r.yaw);
@@ -1093,8 +1112,18 @@ export function rig(model, wand) {
       const progress=prop.mag?.progress ?? 0;
       const reload=T.MathUtils.smoothstep(progress,0,.24)*(1-T.MathUtils.smoothstep(progress,.71,1));
       const sweep=sin(PI*T.MathUtils.smoothstep(progress,.15,.79));
-      prop.rise = clamp(prop.rise + dt * 4.9);
-      const lower = 1 - T.MathUtils.smoothstep(prop.rise, 0, 1);
+      prop.rise = clamp(prop.rise + dt * (item.model ? 4.9 : 2.95));
+      const lower = item.model ? 1 - T.MathUtils.smoothstep(prop.rise, 0, 1) : 0;
+      // A gun comes out over the shoulder: held flat across the head, the
+      // barrel dips, levels off and then swings round to the front.
+      const out = item.model ? 0 : (1 - T.MathUtils.smoothstep(prop.rise, .52, 1)) * (1 - .55 * aim);
+      const dip = sin(PI * T.MathUtils.smoothstep(prop.rise, .04, .62));
+      // Loose weight: the barrel trails a change of direction and settles.
+      const step = min(dt, .033);
+      const drag = (r.stepX * cos(r.yaw) - r.stepZ * sin(r.yaw)) / 4.3 + 2.1 * turn(r.yaw, r.trailYaw ?? r.yaw);
+      prop.swayV = (prop.swayV ?? 0) + ((clamp(drag, -1.3, 1.3) - (prop.sway ?? 0)) * 210 - (prop.swayV ?? 0) * 17) * step;
+      prop.sway = (prop.sway ?? 0) + prop.swayV * step;
+      const loose = prop.sway * (1 - .72 * aim) * (1 - out), roll8 = travel * sin(cycle) * (1 - .75 * aim) * (1 - out);
       const beat=1-pulse;
       const kick=(.37+.63*T.MathUtils.smoothstep(beat,0,.18))*
         (1-T.MathUtils.smoothstep(beat,.18,.86))-.065*sin(PI*clamp((beat-.7)/.3));
@@ -1105,15 +1134,17 @@ export function rig(model, wand) {
         (item.wide ? .015 : .115) * (1 - aim) +
         .12 * run * (1-aim) +
         .75 * lower -
-        kick * (item.wide ? .38 : .105) - .44*reload;
-      const facing = 1.04 - 1.08 * aim + .42 * lower + .035 * twist + .37*reload;
+        kick * (item.wide ? .38 : .105) - .44*reload - .05 * abs(loose) + .022 * roll8 +
+        out * (.36 * dip - .1);
+      const facing = 1.04 - 1.08 * aim + .42 * lower + .035 * twist + .37*reload - .15 * loose + .035 * roll8 +
+        out * (1.6 - 1.04 + 1.08 * aim);
       root.visible = true;
-      root.rotation.set(axisAngle, facing, -.06-.38*lower-.06*kick-.65*reload, "YXZ");
+      root.rotation.set(axisAngle, facing, -.06-.38*lower-.06*kick-.65*reload - .13*loose - .04*roll8 - .2*out, "YXZ");
       const right = mid.add(
         new V(
-          -.123 - .065 * aim + .06*lower,
-          -.10 + .064 * aim + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload,
-          .274 - (item.wide ? .071 : .03)*kick - .047 * aim,
+          -.123 - .045 * aim + .06*lower - .032*loose + .015*roll8 + .05*out,
+          -.10 + .155 * aim + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload - .012*abs(loose) + out * (.31 - .155*aim - .035*dip),
+          .274 - (item.wide ? .071 : .03)*kick - .02 * aim - .12 * out,
         ),
       );
       root.position
@@ -1129,6 +1160,8 @@ export function rig(model, wand) {
         left.add(new V(0, -.046, -.018).applyQuaternion(root.quaternion));
       }
       left.lerp(point("upperarm_l").add(new V(.06,-.46,.18)),sweep);
+      // Until the barrel comes round, the other hand crosses the waist.
+      if (out > 0) left.lerp(point("upperarm_l").add(new V(-.2, -.36, .23)), min(1, out * 1.25));
       carryArm(
         arms[0],
         right,
@@ -1239,6 +1272,7 @@ export function rig(model, wand) {
         );
     }
     if (r.sky) soar(r);
+    if (r.knees) kneel(r);
     // Solve the skeleton at native scale, then resize the entire rig together.
     actor.scale.setScalar(actorScale);
     actor.position.copy(r.pos);

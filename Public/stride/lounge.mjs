@@ -1,5 +1,5 @@
-import {lobbySettings} from "./preferences.mjs?v=84";
-import {prefs} from "./settings.mjs?v=84";
+import {lobbySettings} from "./preferences.mjs?v=86";
+import {prefs} from "./settings.mjs?v=86";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';

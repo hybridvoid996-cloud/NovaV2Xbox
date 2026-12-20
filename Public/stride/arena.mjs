@@ -1,12 +1,13 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
-import {prefs} from "./settings.mjs?v=84";
+import {prefs} from "./settings.mjs?v=86";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-85';
-import {items} from './loadout.mjs?v=85';
+import {Runner,rig} from './motion.mjs?v=freebuild-93';
+import {items} from './loadout.mjs?v=87';
 import {flashPoint} from './magazine.mjs?v=46';
 import {propGeometry} from './props.mjs';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=2';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
@@ -96,7 +97,7 @@ export function arena(scene,mode,builds){
 function badge(id){
  const e=document.createElement('div');e.id=id;document.body.append(e);return e
 }
-export function match(game,scene,runner,builds,practice,wardrobe,field){
+export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  const fps=badge('frameRate'),room=game.room;
  const health=badge('royaleHealth');
  health.setAttribute('role','img');
@@ -110,19 +111,24 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  }
  showHealth(200);
  const count=badge('royalePlayerCount');count.textContent='1 player';
- if(!room)return {fps,yaw:0,tick(){}};
+ const fx=practice.fx=combat(scene,practice);
+ if(!room)return {fps,yaw:0,tick(dt,yaw,building,camera){fx.update(dt,camera)}};
  const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
  const marker=badge('royaleHit'),spectate=badge('royaleKillCam');
  const damageEdge=badge('royaleDamageEdge');
  damageEdge.setAttribute('aria-hidden','true');
- let fadeDamage;
- function showIncomingHit(){
+ const wince=pain(damageEdge,health);
+ // 200 points: whatever is above the first hundred is shield.
+ const wound=(total,amount)=>blow(Math.min(100,total),Math.max(0,total-100),amount);
+ const chest=p=>p.clone().setY(p.y+1);
+ function showIncomingHit(before,amount,from){
    dispatchEvent(new Event('royaleHurt'));
-   if(!prefs.damageFlash)return;
-   damageEdge.classList.add('active');
-   clearTimeout(fadeDamage);
-   fadeDamage=setTimeout(()=>damageEdge.classList.remove('active'),180);
+   const w=wound(before,amount),foe=remote.get(String(from))?.body.pos;
+   wince(w.kind,w.broke);
+   fx.hit(chest(runner.pos),foe&&chest(foe),w.kind,w.broke,0,.62);
+   if(foe)fx.from({x:foe.x,z:foe.z},w.kind);
  }
+ const eliminate=p=>fx.eliminate(p.avatar,{...p.body.pos,yaw:p.body.yaw,far:p.body.pos.distanceTo(runner.pos)},{gear:p.model});
  const healthChanged=()=>showHealth(hp);
  marker.hidden=spectate.hidden=true;
  let death=null,markerUntil=0;
@@ -170,6 +176,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
    const chosen=p.look=[skin,tool,pack].join('/');
    const [body,axe,back]=await Promise.all([skin,tool,pack].map(id=>cosmetic(loader,id)));
    if(p.look!==chosen||!p.avatar.actor.parent)return;
+   fx.stop(p.avatar);
    const avatar=rig(body,new T.Group());
    wear(avatar,back);
    avatar.actor.name=p.avatar.actor.name;avatar.wand.add(axe);scene.remove(p.avatar.actor);scene.add(avatar.actor);p.avatar=avatar;if(p.model)avatar.actor.add(p.model.root)
@@ -230,10 +237,12 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
  if(e.ko){kills++;game.record('kills');message('Elimination   +50 V-Bucks   +100 XP');return}
  if(death||e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
- hp=Math.max(0,hp-e.amount);healthChanged();showIncomingHit();
+ const before=hp;hp=Math.max(0,hp-e.amount);healthChanged();showIncomingHit(before,e.amount,e.from);
  if(hp<=0){
  deaths++;game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});const killer=String(e.from);
- death={killer,until:performance.now()+2800};spectate.hidden=false;
+ death={killer,seen:performance.now()+fallTime*1000,until:performance.now()+fallTime*1000+1200};
+ document.body.classList.add('fallen');
+ fx.eliminate(doll(),{...runner.pos,yaw:runner.yaw});spectate.hidden=false;
  spectate.textContent='Eliminated by '+(called(killer)||'opponent');
  feed.textContent='';previousPacket='';
 
@@ -261,21 +270,25 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  }
  }
  const result=original(start,end,amount,build);if(result||!victim)return result;
- marker.hidden=!prefs.hitMarker;marker.textContent='×';markerUntil=performance.now()+170;
+ const w={...wound(victim.p.hp,amount),head:false},tone=toneOf(w),pos=victim.p.body.pos;
+ fx.hit(end,start,w.kind,w.broke,start.distanceTo(end));
+ victim.p.hp=victim.p.seen=w.health+w.shield;victim.p.hush=performance.now()+900;
+ marker.dataset.tone=tone;marker.hidden=!prefs.hitMarker;marker.textContent='×';markerUntil=performance.now()+170;
  send({to:room.public?victim.id:+victim.id,life:victim.p.life,amount});
- return {point:end.clone(),damage:amount,left:Math.max(0,victim.p.hp-amount)}
+ return {point:end.clone(),damage:amount,left:victim.p.hp,key:victim.id,tone,where:()=>({x:pos.x,y:pos.y+1.78,z:pos.z})}
  }
  }
- return {fps,yaw,get dead(){return !!death},
+ return {fps,yaw,warm:(renderer,camera)=>fx.warm(renderer,camera,doll().actor),get dead(){return !!death},
  deathView(dt,camera){
    if(!death)return null;
    if(performance.now()>=death.until){
-     death=null;spectate.hidden=true;feed.textContent='';hp=200;healthChanged();life=crypto.randomUUID();previousPacket='';
+     fx.stop(doll());document.body.classList.remove('fallen');death=null;spectate.hidden=true;feed.textContent='';hp=200;healthChanged();life=crypto.randomUUID();previousPacket='';
      return spawn();
    }
-   const killer=remote.get(death.killer);
-   focus.copy(killer?.body.pos||runner.pos);focus.y+=1.25;
-   const facing=killer?.body.yaw??0;
+   // First yourself, from the front corner, then whoever got you.
+   const self=performance.now()<death.seen,killer=self?null:remote.get(death.killer);
+   focus.copy(killer?.body.pos||runner.pos);focus.y+=self?1:1.25;
+   const facing=killer?.body.yaw??(runner.yaw-.64);
    cameraGoal.copy(focus);cameraGoal.x-=Math.sin(facing)*3.4;cameraGoal.z-=Math.cos(facing)*3.4;cameraGoal.y+=1.15;
    camera.position.lerp(cameraGoal,1-Math.exp(-dt*6));camera.lookAt(focus);
    const countdown='Respawning in '+Math.ceil((death.until-performance.now())/1000);if(feed.textContent!==countdown)feed.textContent=countdown;
@@ -291,7 +304,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
  if(j!==previousPacket||last-published>1800){previousPacket=j;published=last;write('pos/'+slot,{at:db.now(),j})}
  }
  for(const [id,p] of remote){
- if(!roster[id]||db.now()-p.at>6000){p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
+ if(!roster[id]||db.now()-p.at>6000){fx.stop(p.avatar);p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
  const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;
  if(p.swingPending){if(!p.building&&!p.model)p.avatar.swing();p.swingPending=false}
  const firing=p.fire;
@@ -300,7 +313,12 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
    p.model.aim=Number(p.aim);
    p.model.pulse=Math.max(0,p.model.pulse-dt/(p.weapon.wide ? .36 : .145));
  }
- p.avatar.apply(r,dt,{active:p.building},{held:!!p.model&&!p.building,model:p.model});
+ // Show hits from other players, and the light when someone is out.
+ if(p.seen>p.hp&&performance.now()>(p.hush||0)){const w=wound(p.seen,p.seen-p.hp);fx.hit(chest(r.pos),null,w.kind,w.broke,r.pos.distanceTo(runner.pos))}
+ if(p.hp<=0&&!p.out){p.out=true;if(p.seen!==undefined)eliminate(p)}else if(p.hp>0&&p.out){p.out=false;fx.stop(p.avatar)}
+ p.seen=p.hp;
+ const going=fx.leaves(p.avatar);
+ if(!going)p.avatar.apply(r,dt,{active:p.building},{held:!!p.model&&!p.building,model:p.model});
  const muzzle=p.model?.root.visible?p.model.root.localToWorld(p.model.muzzle.copy(p.model.tip)):null;
  if(firing){
    practice.hear(muzzle||firing.start,camera,firing.wide);
@@ -309,9 +327,10 @@ export function match(game,scene,runner,builds,practice,wardrobe,field){
    p.fire=null;
  }
  p.effects?.update(firing?0:dt,muzzle||undefined);
- p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);const named=called(id)||'Player';if(p.tag.textContent!==named)p.tag.textContent=named;p.tag.hidden=!prefs.nameTags||p.hp<=0||screen.z>1||screen.z<0;
+ if(!going)p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);const named=called(id)||'Player';if(p.tag.textContent!==named)p.tag.textContent=named;p.tag.hidden=!prefs.nameTags||p.hp<=0||screen.z>1||screen.z<0;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
+ fx.update(dt,camera);
  const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(remote.size?remote.size+1+' playing':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');
  const size=remote.size+1,label=size+' player'+(size===1?'':'s');if(count.textContent!==label)count.textContent=label;
  if(hud.textContent!==text)hud.textContent=text

@@ -1,3 +1,5 @@
+import {hitMark,nextSpot,markSeconds,markReach,markTries,markSpread,markRange} from "./hitmark.mjs?v=1";
+import { boards } from "./planks.mjs?v=1";
 import { timberFactory } from "./timber.mjs?v=36";
 import * as T from "/vendor/three/three.module.min.js";
 
@@ -272,27 +274,34 @@ export function builder(scene, runner, hud, onPlace) {
     }else collision.add(new T.Mesh(roof(p.mask),roofMat));
     return mesh;
   }
-  function assembleDeck(material,progress) {
-    material.customProgramCacheKey=()=>"nova-timber-1";
+  function assembleDeck(material,progress,out) {
+    material.customProgramCacheKey=()=>"nova-timber-2";
     material.onBeforeCompile = shader => {
       shader.uniforms.buildTime=progress;
-      shader.vertexShader="attribute float boardPhase; uniform float buildTime; varying float fitted;\n"+
+      shader.uniforms.boardOut=out;
+      shader.vertexShader="attribute float boardPhase; uniform float buildTime; uniform vec3 boardOut; varying float fitted;\n"+
         shader.vertexShader.replace("#include <begin_vertex>",`
           #include <begin_vertex>
           float t=smoothstep(0.,1.,(buildTime-boardPhase*.70)/.30);
           fitted=smoothstep(.06,.86,t);
           float wave=sin(t*3.14159);
-          transformed.y+=wave*(.075-.012*transformed.x);
-          transformed.x+=wave*.048*sin(79.*boardPhase);`);
+          // The middle of a board bows further than its nailed ends.
+          float bow=wave*(.25+.75*sin(clamp(uv.y,0.,1.)*3.14159));
+          transformed+=boardOut*bow*(.2+.16*sin(79.*boardPhase));
+          transformed.y+=wave*.05;
+          transformed.x+=wave*.06*sin(79.*boardPhase);`);
       shader.fragmentShader="varying float fitted;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
         #include <map_fragment>
-        vec3 plan=vec3(.16,.39,.88)+diffuseColor.rgb*.42;
-        diffuseColor.rgb=mix(plan,diffuseColor.rgb,fitted)+vec3(.13,.19,.25)*sin(fitted*3.14159);
-        diffuseColor.a=mix(.34,1.,fitted);`);
+        float tone=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+        vec3 plan=vec3(.2,.25,.6)+tone*vec3(1.2,1.22,1.1);
+        diffuseColor.rgb=mix(plan,diffuseColor.rgb,fitted)+vec3(.16,.15,.1)*sin(fitted*3.14159);
+        diffuseColor.a=mix(.66,1.,fitted);`);
     };
     return material;
   }
 
+  // The way a piece bulges while its boards settle, in its own space.
+  const facing=(p,out)=>p.type===0?out.set(0,0,1):p.type===2?out.set(0,W,-H).normalize():out.set(0,1,0);
   // Keep a small warm pool so isolated builds do not discard the last
   // compiled timber shader and compile it again on the next placement.
   const timberPool=[], formingPieces=new Set();
@@ -304,25 +313,28 @@ export function builder(scene, runner, hud, onPlace) {
     if(m.timberProgress && timberPool.length<12) timberPool.push(m);
     else m.dispose();
   }
-  function assembling(p, duration = p.wood ? 1.5 : 0.56) {
+  const woodSeconds=2.1;
+  function assembling(p, duration = p.wood ? woodSeconds : 0.56, from = 0) {
     formingPieces.add(p);
     p.started = runner.t;
     p.duration = duration;
-    p.editAssembly=duration<.3;
+    p.from=p.wood?from:0;
     if(p.wood && timberPool.length){
       const cached=timberPool.pop();
       p.progress=cached.timberProgress;
-      p.progress.value=p.editAssembly?.68:0;
+      facing(p,cached.timberOut.value);
+      p.progress.value=p.from;
       return cached;
     }
     const material = p.surface.clone();
     material.transparent = true;
     material.depthWrite = p.wood;
     material.forceSinglePass = true;
-    p.progress = { value: p.editAssembly ? .68 : 0 };
+    p.progress = { value: p.from };
     if(p.wood){
       material.timberProgress=p.progress;
-      return assembleDeck(material,p.progress);
+      material.timberOut={value:facing(p,new V())};
+      return assembleDeck(material,p.progress,material.timberOut);
     }
     material.onBeforeCompile = (s) => {
       s.uniforms.progress = p.progress;
@@ -407,14 +419,14 @@ export function builder(scene, runner, hud, onPlace) {
     depthWrite: false,
   });
   const editBlue = new T.MeshBasicMaterial({
-    color: 0x009ff3,
+    color: 0x0d97ee,
     transparent: true,
-    opacity: 0.73,
+    opacity: 0.84,
   });
   const cut = new T.MeshBasicMaterial({
-    color: 0x0b1a33,
+    color: 0x8b8370,
     transparent: true,
-    opacity: 0.3,
+    opacity: 0.86,
     depthWrite: false,
   });
   // Paint the border on each face so depth sorting can never hide it
@@ -451,7 +463,7 @@ export function builder(scene, runner, hud, onPlace) {
     hoverCut = cut.clone();
   hoverCut.defines=cut.defines;
   hoverBlue.color.setHex(0x36ceff);
-  hoverCut.color.setHex(0x5d7fb5);
+  hoverCut.color.setHex(0xa59c84);
   for (const m of [editBlue, cut, hoverBlue, hoverCut])
     m.onBeforeCompile = editShader;
   const preview = new T.Group();
@@ -916,10 +928,39 @@ export function builder(scene, runner, hud, onPlace) {
         runner.catchSurface = p;
     }
     history.push({ p });
+    scatter(p,"build");
     lastPlace = runner.t;
     last = "";
     onPlace();
   }
+  function resume(p){
+    const left=p.wood ? woodSeconds-(runner.t-p.born) : 0;
+    return left>.3 ? assembling(p,left,1-left/woodSeconds) : null;
+  }
+  // Boards swoop onto a new piece and spring off the tiles you cut away.
+  const loose=boards(scene), boardAt=new V(), boardOut=new V(), boardAlong=new V();
+  function scatter(p,kind,tiles){
+    const spots=tiles ?? Array.from({length:6},(_,i)=>i), n=p.type===0?3:2, stuff=p.metal?"metal":p.wood?"wood":"brick";
+    const turned=p.type===2?(p.dir*PI)/2:0;
+    for(const id of spots) for(let j=0;j<(tiles?(n===3?2:3):1);j++){
+      const u=tiles?((id%n)+.25+.5*Math.random())/n:.12+.76*Math.random(), v=tiles?(Math.floor(id/n)+.2+.6*Math.random())/n:.12+.76*Math.random();
+      if(p.type===0){
+        boardAt.set(p.x+W*(u-.5)*p.dz,p.y+v*H,p.z-W*(u-.5)*p.dx);
+        // Toward whoever is building, so the boards fly past the camera.
+        const near=(runner.pos.x-p.x)*p.dx+(runner.pos.z-p.z)*p.dz<0?-1:1;
+        boardOut.set(p.dx*near,0,p.dz*near);boardAlong.set(j%2?p.dz:0,j%2?.25:1,j%2?-p.dx:0).normalize();
+      }else{
+        const x=W*(u-.5),z=W*(v-.5);
+        boardAt.set(p.x+x,p.y+(p.type===1?0:H/2),p.z+z);
+        if(p.type===2)boardAt.y=p.y+H*T.MathUtils.clamp((x*p.dx+z*p.dz)/W+.5,0,1);
+        else if(p.type===3)boardAt.y=p.y+H/2*(1-max(abs(x),abs(z))/HALF);
+        boardOut.set(0,runner.pos.y+1>boardAt.y?1:-1,0);
+        boardAlong.set(j%2?0:1,0,j%2?1:0).applyAxisAngle(up1,turned);
+      }
+      loose.add(kind,boardAt,boardOut,boardAlong,.7+.75*Math.random(),stuff,runner.t,kind==="build"?.03*j+.05*Math.random():0);
+    }
+  }
+  const up1=new V(0,1,0);
   function undo() {
     queuedFloor=null;
     if (editing) {
@@ -974,6 +1015,10 @@ export function builder(scene, runner, hud, onPlace) {
         [...before.mask].some((id) => !editing.mask.has(id))
       ) {
         editing.joints = null;
+        // Cut tiles throw their boards off, refilled ones pull them back in.
+        const gone=[...editing.mask].filter(id=>!before.mask.has(id)), back=[...before.mask].filter(id=>!editing.mask.has(id));
+        if(editing.type===2) scatter(editing,"build");
+        else { if(gone.length) scatter(editing,"cut",gone); if(back.length) scatter(editing,"build",back); }
         history.push({ p: editing, before });
         // Never evict placement records, even after a long edit session.
         if (history.length > pieces.size + 96)
@@ -982,11 +1027,13 @@ export function builder(scene, runner, hud, onPlace) {
             1,
           );
         version++;
-        editing.forming = assembling(editing, 0.19);
+        // A piece cut while it is still going up carries on from where it was.
+        editing.forming = resume(editing) ?? assembling(editing,.24,.68);
         editing.replica=false;broadcast(editing);
         onPlace("edit");
       }
     }
+    editing.forming ??= resume(editing);
     draw(editing, editing.root);
     editing = null;
     stroke = null;
@@ -1330,9 +1377,10 @@ export function builder(scene, runner, hud, onPlace) {
         hint.textContent = names[type];
       }
     }
+    loose.update(runner.t);
     for (const p of formingPieces) {
       const elapsed=(runner.t-p.started)/p.duration;
-      p.progress.value=p.editAssembly && p.wood ? .68+.32*elapsed : elapsed;
+      p.progress.value=p.from+(1-p.from)*elapsed;
       if (elapsed >= 1) {
         releaseAssembly(p);
         draw(p, p.root);
@@ -1622,7 +1670,7 @@ export function builder(scene, runner, hud, onPlace) {
     critical=false;
     if(view){
       aimRay.setFromCamera(pointer.set(0,0),view);
-      critical=weak?.p===contact.p && aimRay.ray.distanceToPoint(weak.point)<.25;
+      critical=weak?.p===contact.p && aimRay.ray.distanceToPoint(weak.point)<markReach;
     }
     hitKey=key(contact.p);
     hitUntil=runner.t+1.5;
@@ -1656,41 +1704,23 @@ export function builder(scene, runner, hud, onPlace) {
   // After a pickaxe hit, a weak spot shows up nearby. Aim the next swing at
   // it for double damage.
   let weak=null, view=null, critical=false;
-  const target=new T.Group(), targetInk=new T.MeshBasicMaterial({
-    color:0x5fe1ff,transparent:true,depthTest:false,depthWrite:false});
-  for(const [inner,outer] of [[.125,.155],[0,.045]])
-    target.add(new T.Mesh(new T.RingGeometry(inner,outer,36),targetInk));
-  for(let i=0;i<4;i++){
-    const tick=new T.Mesh(new T.PlaneGeometry(.022,.07),targetInk);
-    tick.position.set(.175*sin(i*PI/2),.175*cos(i*PI/2),0);
-    tick.rotation.z=-i*PI/2;
-    target.add(tick);
-  }
-  target.traverse(o=>o.renderOrder=7);
-  const sideways=new V(), upward=new V(), spot=new V();
+  const target=hitMark(), spot=new V();
   function showWeakSpot(p,near){
-    sideways.setFromMatrixColumn(view.matrixWorld,0);
-    upward.setFromMatrixColumn(view.matrixWorld,1);
     weak=null;
-    for(let i=0;i<14 && !weak;i++){
-      const a=Math.random()*2*PI, r=.38+.42*Math.random();
-      spot.copy(near).addScaledVector(sideways,r*cos(a)).addScaledVector(upward,r*sin(a));
+    for(let i=0;i<markTries && !weak;i++){
+      nextSpot(spot,near,view,i);
       aimRay.ray.origin.copy(view.position);
       aimRay.ray.direction.copy(spot).sub(view.position).normalize();
       aimRay.far=12;
       const hit=aimRay.intersectObject(p.root,true)[0];
-      if(hit && hit.point.distanceTo(near)<1.2)weak={p,point:hit.point.clone(),start:runner.t};
+      if(hit && hit.point.distanceTo(near)<markSpread)weak={p,point:hit.point.clone(),start:runner.t};
     }
   }
   function drawWeakSpot(){
-    if(weak && (runner.t-weak.start>2.4 || pieces.get(key(weak.p))!==weak.p))weak=null;
+    if(weak && (runner.t-weak.start>markSeconds || Math.hypot(weak.point.x-runner.pos.x,weak.point.z-runner.pos.z)>markRange || pieces.get(key(weak.p))!==weak.p))weak=null;
     if(!weak || active){scene.remove(target);return}
     if(!target.parent)scene.add(target);
-    const t=runner.t-weak.start;
-    target.position.copy(weak.point);
-    target.quaternion.copy(view.quaternion);
-    target.scale.setScalar(1+.9*max(0,1-t/.16)+.06*sin(t*9));
-    targetInk.opacity=min(1,(2.4-t)/.35);
+    target.show(weak.point,runner.t-weak.start,view);
   }
   let hitKey, hitUntil = 0;
   function damage(contact, amount) {
@@ -1825,6 +1855,7 @@ export function builder(scene, runner, hud, onPlace) {
       scene.remove(target);
       local.length=0;
       shards.length=debris.count=0;
+      loose.clear();
       scene.remove(debris);
       due=Infinity;
       history.length = 0;

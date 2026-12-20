@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=84";
+import { prefs } from "./settings.mjs?v=86";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -179,6 +179,9 @@ export function starPractice(scene, currentDoll, shimmer) {
     source.start(now);
     source.stop(now + length);
   }
+  // Hit points ring higher the longer you keep hitting them.
+  let streak = 0;
+  function chime(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); }
   function sound(frequency, end, length, volume, out=bus("tools")) {
     if (!audio) return;
     const oscillator = audio.createOscillator(),
@@ -227,11 +230,9 @@ export function starPractice(scene, currentDoll, shimmer) {
         swish(0.09, 6800, 510, 0.4);
         sound(150, 43, 0.15, 0.13);
         sound(1240, 420, 0.077, 0.04);
-        // A clean hit on the weak spot rings.
-        if (builds.critical) {
-          sound(1180, 1760, 0.22, 0.09);
-          sound(2360, 2640, 0.3, 0.035);
-        }
+        // A clean hit on the hit point rings.
+        streak = builds.critical ? streak + 1 : 0;
+        if (streak) chime(streak);
       }
     }
     previous = t;
@@ -341,8 +342,15 @@ export function starPractice(scene, currentDoll, shimmer) {
       swish(.34, high, low, .6 * k); sound(tone, tone * .28, .3, .16 * k); setTimeout(() => swish(.2, high * 1.5, low * 1.6, .34 * k), 70);
       if (stuff === "metal") sound(1310, 640, .4, .05 * k);
     },
-    // Weak points ring higher the longer you keep hitting them.
-    ring(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); },
+    ring: chime,
+    // Glass when a shield takes it, a thump when a body does.
+    hurt(kind, broke, far = 0) {
+      const k = 1 / (1 + far * .05);
+      if (kind === "shield") { sound(1900, 900, .09, .05 * k); sound(3100, 2300, .07, .025 * k); swish(.07, 6200, 3000, .16 * k); } else { sound(210, 70, .1, .11 * k); swish(.07, 1500, 400, .26 * k); }
+      if (broke) { swish(.36, 8200, 2100, .5 * k); [2637, 3520, 2093, 2960, 1760].forEach((f, i) => setTimeout(() => sound(f, f * .82, .2, .045 * k), i * 34)); sound(520, 90, .3, .1 * k); }
+    },
+    // The light comes down, hums and takes them away.
+    farewell(far = 0) { const k = 1 / (1 + far * .05); sound(240, 980, .7, .06 * k); setTimeout(() => { sound(700, 1500, .9, .04 * k); swish(.45, 900, 5200, .2 * k); }, 420); setTimeout(() => { sound(1500, 3100, .6, .035 * k); swish(.44, 3200, 7800, .16 * k); }, 1300); },
     // The glitter of a chest close by, and the fanfare when it opens.
     glitter(k) { const f = [1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)]; sound(f, f * 1.01, .5, .02 * k); },
     fanfare() { swish(.5, 700, 5200, .22); [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => { sound(f, f * 1.005, .42, .06); sound(f * 2, f * 2, .3, .02); }, 90 + i * 70)); },

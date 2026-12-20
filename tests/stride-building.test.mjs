@@ -21,7 +21,7 @@ hooks.deregister();
 
 function setup(t) {
   // Texture painting needs a canvas, but collision tests need no GPU.
-  const context = new Proxy({}, { get: () => () => {} });
+  const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
   globalThis.document = {
     createElement: () => ({ getContext: () => context }),
   };
@@ -347,15 +347,21 @@ test("the pickaxe deals 50, or 100 when aimed at the weak spot", t => {
   assert.equal(builds.critical, false);
   assert.equal(left(), 250);
   look(new T.Vector3(0, 1.2, -4));
-  const spot = scene.children.find(o => o.children[0]?.geometry.type === "RingGeometry");
+  const spot = scene.children.find(o => o.name === "hitMark");
   assert.ok(spot, "weak spot is shown");
   look(spot.position.clone());
   builds.strike(path, .3);
   assert.equal(builds.critical, true);
   assert.equal(left(), 150);
-  player.t += 3;
+  player.t += 5;
   look(new T.Vector3(0, 1.2, -4));
   assert.ok(!spot.parent, "it goes away when ignored");
+  builds.strike(path, .3);
+  look(new T.Vector3(0, 1.2, -4));
+  assert.ok(spot.parent, "the next swing brings it back");
+  player.pos.z = -12;
+  look(new T.Vector3(0, 1.2, -4));
+  assert.ok(!spot.parent, "it goes away when you walk off");
 });
 
 test("arcade damage stops at the first build, respects range and removes depleted pieces", (t) => {
@@ -594,9 +600,9 @@ test("a bridge stays up until its last support breaks, then cascades and clears 
   assert.equal(builds.count,1);
   update(.1);
   assert.equal(builds.count,0);
-  assert.ok(scene.children.some(o=>o.isInstancedMesh && o.count>0));
+  assert.ok(scene.children.some(o=>o.isInstancedMesh && o.name!=='boards' && o.count>0));
   update(1);
-  assert.ok(!scene.children.some(o=>o.isInstancedMesh));
+  assert.ok(!scene.children.some(o=>o.isInstancedMesh && o.count>0));
 });
 
 test("holding turbo build cannot keep the player afloat after the last support breaks",t=>{

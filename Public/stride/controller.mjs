@@ -1,4 +1,17 @@
-import {prefs} from "./settings.mjs?v=84";
+import {prefs,mouseStep} from "./settings.mjs?v=86";
+// How far one step of the mouse turns the view, sideways and up or down.
+export function mouseTurn(p,{editing,building,armed,aiming,scoped}){
+  const mode=editing?p.editSpeed:building?p.buildSpeed:armed?p.gearSpeed:p.lookSpeed;
+  const zoom=aiming&&!building&&!editing?(scoped?p.scope:p.ads)/100:1;
+  const step=mouseStep*mode/100*zoom/100;
+  return [step*p.sensX,step*p.sensY*(p.invert?-1:1)]
+}
+// Keyboard movement with your own angles. x is positive to the left, z forward.
+export function steer(x,z,p){
+  if(!p.diagonals||!x)return [x,z];
+  const angle=(z>0?p.angleForward:z<0?p.angleBack:p.angleStrafe)*Math.PI/180;
+  return [Math.sign(x)*Math.sin(angle),Math.cos(angle)]
+}
 // Stick travel past the dead zone, from 0 to 1, with the chosen response curve.
 export function travel(x,y,zone,curve="Linear"){
   const r=Math.hypot(x,y),d=zone/100;
@@ -16,7 +29,7 @@ export function controller(){
  let prev=[],piece=0,trigger=-1,aimed=false,editing=false,shooting=false;
  return function poll(pad,v,dt,ctx){
   const state={x:0,z:0,fast:false,low:false,turn:0,tilt:0,center:false};
-  const buttons=pad?.buttons.map((b,i)=>i===6||i===7?b.value>v.trigger/100:b.pressed)??[];
+  const buttons=pad?.buttons?.map((b,i)=>i===6||i===7?b.value>v.trigger/100:b.pressed)??[];
   const hit=i=>buttons[i]&&!prev[i];
   if(aimed&&!buttons[6]){ctx.aim(false);aimed=false}
   if(shooting&&!buttons[7]){ctx.fire(false);shooting=false}

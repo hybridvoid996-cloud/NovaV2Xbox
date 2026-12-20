@@ -1,9 +1,9 @@
 import {catalog,cosmetic,wear} from './catalog.mjs';
-import {items} from "./loadout.mjs?v=85";
+import {items} from "./loadout.mjs?v=87";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-85";
+import { Runner, rig } from "./motion.mjs?v=freebuild-93";
 
 import {glider as makeGlider} from "./gliders.mjs?v=85";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
@@ -418,7 +418,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=86");
+  const online=await import("./lounge.mjs?v=88");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
@@ -551,6 +551,15 @@ export async function locker(renderer,loader) {
   pad.onlostpointercapture=()=>drag=null;
   const observer=new ResizeObserver(fit);
   dialog.oncancel=e=>{e.preventDefault();if(!dialog.classList.contains("lobby"))$("playKit").click()};
+  // Browsers stop asking before they close a dialog when Esc is pressed twice
+  // without a click, so Esc is handled here and only goes back one step.
+  let leaving=false;
+  addEventListener("keydown",e=>{
+    if(e.key!=="Escape"||!dialog.open||[...document.querySelectorAll("dialog[open]")].some(d=>d!==dialog))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!e.repeat)dialog.dispatchEvent(new Event("cancel",{cancelable:true}));
+  },true);
+  dialog.addEventListener("close",()=>{if(!leaving&&!dialog.open){dialog.showModal();dialog.dispatchEvent(new Event("cancel",{cancelable:true}))}});
   const slot=$("wand");
   return {
     picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},get glider(){return glider},wraps,
@@ -560,6 +569,7 @@ export async function locker(renderer,loader) {
       renderer.setClearColor(0,0);
       renderer.shadowMap.enabled=false;
       lobby(!playing);
+      leaving=false;
       dialog.showModal();
       if(!playing)$("ready").focus();
       $("boot").hidden=true;
@@ -601,6 +611,7 @@ export async function locker(renderer,loader) {
           renderer.setClearColor(0,1);
           renderer.shadowMap.enabled=true;
           document.body.append(canvas);
+          leaving=true;
           dialog.close();
           save();
           slot.title=catalog.get(tool).name;

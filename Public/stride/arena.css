@@ -75,3 +75,22 @@
 #royaleDamageEdge{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 47%,rgba(190,18,34,.26) 78%,rgba(176,10,31,.78) 100%);opacity:0;transition:opacity .28s ease-out}
 #royaleDamageEdge.active{opacity:1;transition-duration:.06s}
 @media(prefers-reduced-motion:reduce){#royaleDamageEdge{background:none;border:4px solid #d93c49;transition:none}}
+
+/* Damage: numbers over people, the screen edge and where a shot came from. */
+#royaleDamageEdge[data-kind=shield]{background:radial-gradient(ellipse at center,transparent 47%,rgba(38,140,255,.26) 78%,rgba(58,176,255,.8) 100%)}
+#royaleDamageEdge[data-kind=broke]{background:radial-gradient(ellipse at center,transparent 38%,rgba(70,170,255,.34) 70%,rgba(190,238,255,.92) 100%)}
+#royaleHit{font-size:38px;font-weight:900;color:#fff;text-shadow:0 0 3px #000b,0 1px 3px #000}
+#royaleHit[data-tone=shield]{color:#5fe3ff}
+#royaleHit[data-tone=head]{color:#ffe81f}
+#hitNumbers,#hurtFrom{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#hitNumbers b{position:absolute;left:0;top:0;font:italic 900 30px/1 "Inter Tight",Inter,"Arial Black",system-ui,sans-serif;letter-spacing:-.045em;color:#fff;-webkit-text-stroke:.2em #0b1020;paint-order:stroke fill;will-change:transform;transform-origin:50% 100%}
+#hitNumbers [data-tone=shield]{color:#4fe9f5}
+#hitNumbers [data-tone=head]{color:#fdf417}
+#hurtFrom i{position:absolute;left:50%;top:50%;width:0;height:0}
+#hurtFrom svg{position:absolute;left:-75px;top:-75px;width:150px;height:150px;fill:none;stroke:#ff4b45;stroke-width:3.4;stroke-linecap:round;filter:drop-shadow(0 1px 2px #0009)}
+#hurtFrom [data-kind=shield] svg{stroke:#9be6ff}
+body.bagOpen :is(#hitNumbers,#hurtFrom){visibility:hidden}
+#sight.close{width:2px;height:2px}
+#sight.close svg{left:-25px;top:-25px;stroke-width:1.5}
+@media(prefers-reduced-motion:reduce){#royaleDamageEdge[data-kind]{background:none}#royaleDamageEdge[data-kind=shield],#royaleDamageEdge[data-kind=broke]{border-color:#3aa4ff}}
+body.fallen :is(#sight,#quickbar,#focus,#hurtFrom,#buildbar,#mats,#ammo,#gear){visibility:hidden!important}

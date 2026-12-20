@@ -2,6 +2,7 @@
 // puffs of dust, falling trees, the weak point and the materials that fly
 // into your pockets. No rules here, royale.mjs decides the damage.
 import * as T from "/vendor/three/three.module.min.js";
+import { hitMark, nextSpot, markSeconds, markReach, markTries, markSpread, markRange } from "./hitmark.mjs?v=1";
 import { iconOf } from "./goods.mjs?v=85";
 const V = T.Vector3, { sin, cos, PI, min, max, random, hypot, floor } = Math;
 const shades = { wood: ["#c98d4e", "#e5b071", "#8a5a34", "#b0763f"], brick: ["#b5614c", "#a0503f", "#c97a5f", "#b9aa9b"], metal: ["#9db1c6", "#6f8094", "#d3dee9", "#54616f"], leaf: ["#7cc142", "#4e9a3a", "#a9d957"], rock: ["#9fb0bd", "#6d7b8d", "#c3d2db"] };
@@ -68,29 +69,19 @@ export function wreck(scene, world) {
     }
   }
 
-  // --- the weak point: a glowing blue disc with four orange corners ---
-  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.translate(128, 128);
-  const halo = g.createRadialGradient(0, 0, 20, 0, 0, 92); for (const [at, color] of [[0, "#0b3f8c59"], [.55, "#1c8cffa6"], [.8, "#5fe1ffd9"], [1, "#2a9dff00"]]) halo.addColorStop(at, color);
-  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, 92, 0, PI * 2); g.fill();
-  g.lineCap = "round"; g.shadowColor = "#39b6ff"; g.shadowBlur = 14; g.strokeStyle = "#e9fbff";
-  for (const [r, w, from, long] of [[66, 9, .3, 1.5], [66, 9, 2.4, 1.5], [66, 9, 4.5, 1.5], [36, 6, 1.2, 2.2], [36, 6, 4.3, 2.2]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, from, from + long); g.stroke(); }
-  g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 9, 0, PI * 2); g.fill();
-  const c2 = document.createElement("canvas"); c2.width = c2.height = 256; const h = c2.getContext("2d"); h.translate(128, 128); h.fillStyle = "#ff9c38"; h.shadowColor = "#ff7a1a"; h.shadowBlur = 10;
-  for (let i = 0; i < 4; i++) { h.save(); h.rotate(PI / 4 + i * PI / 2); h.beginPath(); h.moveTo(0, -96); h.lineTo(17, -120); h.lineTo(-17, -120); h.closePath(); h.fill(); h.restore(); }
-  const disc = (canvas) => { const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false })); m.renderOrder = 6; return m; };
-  const swirl = disc(c), corners = disc(c2), mark = new T.Group(); mark.add(swirl, corners); mark.visible = false; scene.add(mark);
+  // --- the weak point: your own builds show the same one ---
+  const mark = hitMark(); mark.visible = false; scene.add(mark);
   let weak = null; const toward = new V();
   // Hop to a new spot on the same thing, close to the last blow.
   function aim(u, from, camera) {
-    const right = new V().setFromMatrixColumn(camera.matrixWorld, 0), up = new V().setFromMatrixColumn(camera.matrixWorld, 1), o = camera.position, spot = new V(), d = new V(); weak = null;
-    for (let i = 0; i < 22 && !weak; i++) {
-      const a = random() * PI * 2, r = (.5 - i * .012) * (.75 + random() * .5);
-      spot.copy(from).addScaledVector(right, cos(a) * r).addScaledVector(up, sin(a) * r * .85); d.copy(spot).sub(o); const l = d.length(); d.divideScalar(l);
+    const o = camera.position, spot = new V(), d = new V(); weak = null;
+    for (let i = 0; i < markTries && !weak; i++) {
+      nextSpot(spot, from, camera, i); d.copy(spot).sub(o); const l = d.length(); d.divideScalar(l);
       const hit = world.ray(o.x, o.y, o.z, d.x, d.y, d.z, l + 1.6, 0); if (hit.solid?.u !== u.id) continue;
-      spot.copy(o).addScaledVector(d, hit.distance); if (spot.distanceTo(from) < 1.15) weak = { u, at: spot.clone(), t: 0 };
+      spot.copy(o).addScaledVector(d, hit.distance); if (spot.distanceTo(from) < markSpread) weak = { u, at: spot.clone(), t: 0 };
     }
   }
-  const struck = (camera, u) => { if (weak?.u !== u) return false; camera.getWorldDirection(toward); const v = weak.at.clone().sub(camera.position), along = v.dot(toward); return v.addScaledVector(toward, -along).length() < .3; };
+  const struck = (camera, u) => { if (weak?.u !== u) return false; camera.getWorldDirection(toward); const v = weak.at.clone().sub(camera.position), along = v.dot(toward); return v.addScaledVector(toward, -along).length() < markReach; };
 
   // --- materials on their way to you ---
   const layer = document.createElement("div"); layer.id = "isleHaul"; document.body.append(layer);
@@ -132,13 +123,9 @@ export function wreck(scene, world) {
       n = 0; for (const p of clouds) { p.t += dt; if (p.t >= p.life) continue; const k = p.t / p.life, s = p.size * (1 - (1 - min(1, k * 2.2)) ** 3) * (1 - max(0, k - .4) / .6); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; pose.position.set(p.x, p.y, p.z); pose.rotation.set(k, k * 2, 0); pose.scale.setScalar(max(.001, s)); pose.updateMatrix(); puffs.setMatrixAt(n, pose.matrix); puffs.setColorAt(n, tint.set(p.color)); clouds[n++] = p; }
       clouds.length = puffs.count = n; if (n) puffs.instanceMatrix.needsUpdate = puffs.instanceColor.needsUpdate = true;
       fallen(dt);
-      if (weak) { weak.t += dt; if (weak.u.gone || weak.t > 4 || hypot(weak.at.x - player.x, weak.at.z - player.z) > 4.2) weak = null; }
+      if (weak) { weak.t += dt; if (weak.u.gone || weak.t > markSeconds || hypot(weak.at.x - player.x, weak.at.z - player.z) > markRange) weak = null; }
       mark.visible = !!weak;
-      if (weak) {
-        // Draw it a little in front, so bumpy bark never hides it.
-        toward.copy(camera.position).sub(weak.at); const l = toward.length(), off = min(.45, l * .3); mark.position.copy(weak.at).addScaledVector(toward, off / l); mark.quaternion.copy(camera.quaternion);
-        const k = 1 - off / l, s = (.5 + .03 * sin(weak.t * 9)) * k * min(1, weak.t * 9 + .2) * (1 + .7 * max(0, 1 - weak.t * 6)); mark.scale.setScalar(s); swirl.rotation.z = -weak.t * 2.6; corners.scale.setScalar(1.06 + .09 * sin(weak.t * 7)); swirl.material.opacity = corners.material.opacity = min(1, (4 - weak.t) * 3);
-      }
+      if (weak) mark.show(weak.at, weak.t, camera);
       const on = shown && performance.now() < until; if (bar.hidden === !!on) bar.hidden = !on;
       if (on) { const hp = max(0, Math.ceil(shown.hp)); if (hp !== said) { const first = said < 0; said = hp; bar.style.setProperty("--hp", hp / shown.max); bar.lastChild.textContent = hp + " | " + shown.max; if (!first) { bar.classList.remove("hit"); void bar.offsetWidth; bar.classList.add("hit"); bar.firstChild.style.transition = bar.children[1].style.transition = ""; } } } else shown = null;
     },

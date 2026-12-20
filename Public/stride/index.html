@@ -639,7 +639,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=81"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=81"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=85"><link rel="stylesheet" href="./panels.css?v=81"><link rel="stylesheet" href="./hud.css?v=82"><link rel="stylesheet" href="./isle.css?v=5"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=82"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=85"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=82"><link rel="stylesheet" href="./isle.css?v=5"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -693,7 +693,6 @@
       <button id="resetEdit"><span class="resetKeys"><kbd data-bind="KeyZ"></kbd><svg aria-label="Right click" width="15" height="20" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="white" stroke-width="1.5"/><path fill="white" d="M9 2Q15 3 15 9H9Z"/><path stroke="white" d="M1 9H15M8 1V9"/></svg></span> Reset</button>
       <button id="cancelEdit"><kbd>Esc</kbd> Cancel</button>
     </section>
-    <div id="damage" aria-live="polite"></div>
     <div id="quickbar">
       <div id="held"><div><strong id="itemTitle"></strong><em id="itemKind"></em></div><div id="ammo"><em></em><b></b><small></small><i></i></div></div>
       <div class="weapons"><button id="wand" class="slot" aria-pressed="true" title="Pickaxe" aria-label="Pickaxe"><kbd data-bind="Digit1"></kbd></button><div id="gear"></div></div>
@@ -879,7 +878,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-88").catch((e) => {
+      import("./main.mjs?v=freebuild-93").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

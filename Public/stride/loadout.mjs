@@ -1,5 +1,5 @@
 import { paint } from "./wraps.mjs";
-import { prefs } from "./settings.mjs?v=84";
+import { prefs } from "./settings.mjs?v=86";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=57";
 import { magazine, flashPoint } from "./magazine.mjs?v=46";
@@ -124,8 +124,7 @@ export const items = [
 export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=null) {
   const all = kit ? [...items, ...kit.goods] : items;
   const ui = document.querySelector("#gear"),
-    title = document.querySelector("#itemTitle"),
-    hit = document.querySelector("#damage");
+    title = document.querySelector("#itemTitle");
   const kind = document.querySelector("#itemKind"), bag = document.querySelector("#bag"),
     wandSlot = document.querySelector("#wand"), mags = items.map(item => magazine(item.id));
   let selected = -1, order = items.map((_, i) => i);
@@ -174,15 +173,15 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
   const count=document.querySelector("#ammo b"), max=document.querySelector("#ammo small"),
     hint=document.querySelector("#ammo em"), bar=document.querySelector("#ammo i"),
     sight=document.querySelector("#sight svg"), path=sight.querySelector("path");
-  let lastLabel="";
+  let lastLabel="", crossed="";
+  // Aiming a rifle or SMG closes the sight into a small cross.
+  const cross="M0 -8.5V-3 M0 3V8.5 M-8.5 0H-3 M3 0H8.5";
   let last = 0,
     shown = null,
     request = 0,
     cooldown = 0,
     pending = false,
-    age = 1,
-    total = 0,
-    lastHit = 0;
+    age = 1;
   const effects = shotEffects(scene);
   const origin = new T.Vector3(),
     dir = new T.Vector3(),
@@ -267,7 +266,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if (shown) shown.root.visible = false;
       shown = next;
       if(!item.model)paint(next.root.children[0],wraps[item.id]);
-      path.setAttribute("d",shown.mag.path);
+      path.setAttribute("d",crossed=shown.mag.path);
       shown.rise = shown.pulse = 0;
       display();
     } catch (error) {
@@ -325,24 +324,11 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       this.onFire?.(item);
       if (result) {
         end.copy(result.point);
-        const now = performance.now();
-        total = prefs.damage === "Cumulative" && now - lastHit < 1400 ? total + result.damage : result.damage;
-        lastHit = now;
       }
       if (result && prefs.damage !== "Off") {
-        hit.textContent =
-          total +
-          "  ·  " +
-          (result.left ? result.left + " HP" : "BREAK");
-        hit.getAnimations().forEach((a) => a.cancel());
-        hit.animate(
-          [
-            { opacity: 1, transform: "translate(-50%,0) scale(1.15)" },
-            { opacity: 1, offset: 0.6 },
-            { opacity: 0, transform: "translate(-50%,-22px)" },
-          ],
-          { duration: 630 },
-        );
+        // People keep a stack over their head. Walls show it where you hit.
+        const at = result.point.clone();
+        practice.fx?.number(result.key ?? "wall", result.where ?? (() => at), result.damage, result.tone ?? "body");
       }
       root.localToWorld(start.copy(shown.tip));
       effects.burst(start,end,camera,item.wide);
@@ -362,7 +348,10 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
         lastLabel=signature;
       }
       bar.style.transform="scaleX("+(mag.progress || mag.ammo/mag.capacity)+")";
-      sight.style.transform="scale("+(1+.37*pulse-.22*shown.aim)+")";
+      const close=this.focused&&shown.aim>.5&&!shown.item.wide&&!shown.item.model&&!this.scoped, shape=close?cross:mag.path;
+      if(shape!==crossed)path.setAttribute("d",crossed=shape);
+      sight.parentElement.classList.toggle("close",close);
+      sight.style.transform="scale("+(1+.37*pulse-.22*shown.aim*!close)+")";
       if(age<.08)root.localToWorld(start.copy(tip));
     }
     effects.update(dt===0?0:Math.min(age,dt),this.held?start:null);
@@ -426,6 +415,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if (kit ? where(last) < 0 : !order.includes(last)) return this.beside(1);
       return last;
     },
+    get scoped() { return items[this.selected]?.id === "hunting"; },
     get held() {
       return selected >= 0 && !!shown && shown.item === all[selected] && !builds.active;
     },

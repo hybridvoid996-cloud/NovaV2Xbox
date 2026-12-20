@@ -1,11 +1,11 @@
 // Every Nova Royale setting: what it is called, what it accepts and where it is saved.
 // The settings screen draws this list, and the match reads the same `prefs` object.
 export const toggle=[false,true];
-const speed=[1,200,1],percent=[0,100,5],stick=[1,10,.5];
+const sens=[.1,100,.1],boost=[1,1000,1],speed=[1,200,1],percent=[0,100,5],stick=[1,10,.5];
 export const qualityNames=['Low','Medium','High','Epic'];
 
 // [label, key, accepted values, default, explanation, names for the values]
-// Three numbers mean a slider: lowest, highest, step.
+// Three numbers mean a slider: lowest, highest, step. Its last entry is the unit.
 export const sections=[
 {title:'Video',icon:'M2 3h20v14H2z M12 17v4 M7 21h10',rows:[
 'Display',
@@ -52,7 +52,7 @@ export const sections=[
 ['Structure health','buildHealth',toggle,true,'Show the health of the build you are looking at.'],
 ['Player names','nameTags',toggle,true,'Show names above other players.'],
 'Combat feedback',
-['Damage numbers','damage',['Off','Each hit','Cumulative'],'Each hit','Cumulative adds quick hits together into one running total.'],
+['Damage numbers','damage',['Off','Each hit','Cumulative'],'Each hit','Blue for shield, yellow for the head, white for the body. Cumulative adds quick hits together into one total.'],
 ['Hit markers','hitMarker',toggle,true,'Show an X when you hit another player.'],
 'Crosshair',
 ['Center dot','centerDot',toggle,true,'Show the dot in the middle of your crosshair.'],
@@ -60,20 +60,28 @@ export const sections=[
 ['Crosshair size','crossSize',[50,200,5],100,'Make the crosshair smaller or larger.'],
 ['Crosshair opacity','crossOpacity',[20,100,5],100,'Lower values make the crosshair see-through.']]},
 {title:'Mouse',icon:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0z M12 2v7',rows:[
-'Sensitivity',
-['Horizontal sensitivity','mouseX',speed,100,'Mouse speed left and right.'],
-['Vertical sensitivity','mouseY',speed,100,'Mouse speed up and down.'],
-['Targeting sensitivity','ads',speed,65,'Mouse speed while aiming down sights, as a share of your normal speed.'],
-'Sensitivity multipliers',
-['Building sensitivity','buildSpeed',speed,100,'Mouse speed while a blueprint is out.'],
-['Editing sensitivity','editSpeed',speed,100,'Mouse speed while selecting edit tiles.'],
-['Weapon sensitivity','gearSpeed',speed,100,'Mouse speed while carrying a weapon.'],
-['Pickaxe sensitivity','lookSpeed',speed,100,'Mouse speed with your pickaxe out.'],
-'Input',
+'Mouse sensitivity',
+['X-axis sensitivity','sensX',sens,28,'How fast you turn left and right. This uses the same scale as Fortnite, so you can type in the number you use there.','%'],
+['Y-axis sensitivity','sensY',sens,28,'How fast you look up and down. Most players keep this the same as the X-axis.','%'],
+['Targeting sensitivity','ads',sens,65,'Your speed while aiming down sights, as a share of your normal speed.','%'],
+['Scope sensitivity','scope',sens,65,'Your speed while looking through the sniper scope, as a share of your normal speed.','%'],
+['Building sensitivity','buildSpeed',boost,100,'Your speed while building. 100% is your normal speed and 200% is twice as fast.','%'],
+['Editing sensitivity','editSpeed',boost,100,'Your speed while editing. 100% is your normal speed and 200% is twice as fast.','%'],
+['Ignore gamepad input','noPad',toggle,false,'Turn this on if a plugged-in controller moves your view or presses buttons by itself.'],
+['Lock input method as mouse','lockMouse',toggle,false,'Keep showing keyboard and mouse buttons, even while you are also using a controller.'],
+'Keyboard movement',
+['Use custom diagonals','diagonals',toggle,false,'Use the three angles below when you move with the keyboard. When off, W and D together move you at 45.'],
+['Forward diagonal angle','angleForward',[0,90,1],45,'Where you go with W and a side key. 0 is straight ahead and 90 is straight to the side. Above 78 you can’t sprint while doing it.'],
+['Strafe angle','angleStrafe',[45,135,1],90,'Where you go with only A or D. 90 is straight to the side.'],
+['Backward diagonal angle','angleBack',[90,180,1],135,'Where you go with S and a side key. 180 is straight back.'],
+'More mouse options',
+['Weapon sensitivity','gearSpeed',boost,100,'Extra speed while carrying a weapon. Leave it at 100% to match Fortnite.','%'],
+['Pickaxe sensitivity','lookSpeed',boost,100,'Extra speed with your pickaxe out. Leave it at 100% to match Fortnite.','%'],
 ['Invert vertical look','invert',toggle,false,'Move the mouse up to look down.'],
-['Disable mouse acceleration','rawMouse',toggle,false,'Use the mouse movement directly, without the speed-up Windows adds. Needs Chrome or Edge.'],
+['Disable mouse acceleration','rawMouse',toggle,false,'Use the mouse movement directly, without the speed-up Windows adds. Turn this on for the closest match to your Fortnite aim. Needs Chrome or Edge.'],
 ['Capture mouse automatically','autoLock',toggle,true,'Lock the cursor when you build, edit or take out a weapon.'],
-['Keep mouse captured','stayLocked',toggle,true,'Keep the cursor locked after switching back to your pickaxe. Esc always frees it.']]},
+['Keep mouse captured','stayLocked',toggle,true,'Keep the cursor locked after switching back to your pickaxe. Esc always frees it.']],
+note:'To enter an exact number, double-click a bar, or click it and type.\nThe green line marks the default.'},
 {title:'Controller',icon:'M6 5h12q3 0 4 12q0 5-6-1H8q-6 6-6 1Q3 5 6 5z M6 10h4 M8 8v4 M16 11h1 M18 9h1',rows:[
 'Layout',
 ['Control layout','pad',['Builder Pro','Standard','Off'],'Builder Pro','B toggles build mode. Builder Pro uses RT wall, LT stairs, RB floor and LB cone. Standard cycles pieces with the bumpers and places with RT.'],
@@ -111,7 +119,7 @@ note:'A Jump   ·   X Reload   ·   Y Pickaxe\nLS Sprint   ·   RS Crouch   ·  
 ['Color blind mode','colorBlind',['Off','Protanope','Deuteranope','Tritanope'],'Off','Shifts colors that are hard to tell apart. Protanope and Deuteranope help with red and green, Tritanope with blue and yellow.'],
 ['Color blind strength','colorStrength',[0,10,1],5,'How strongly colors are shifted.'],
 'Comfort',
-['Damage flash','damageFlash',toggle,true,'Flash red at the edges of the screen when you are hit.']]},
+['Damage flash','damageFlash',toggle,true,'Flash the edges of the screen when you are hit: blue for shield, red for health. Also shows where the shot came from.']]},
 {title:'Privacy',icon:'M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4',rows:[
 'Account privacy',
 ['Anonymous mode','anonymous',toggle,false,'Other players see “Anonymous” instead of your name. Friends still see you in their list.'],
@@ -120,6 +128,8 @@ note:'A Jump   ·   X Reload   ·   Y Pickaxe\nLS Sprint   ·   RS Crouch   ·  
 ];
 export const rows=sections.flatMap(s=>s.rows.filter(Array.isArray));
 export const defaults=Object.fromEntries(rows.filter(([,key])=>key!=='window').map(([,key,,value])=>[key,value]));
+// Fortnite turns 0.5555 degrees for each step of the mouse at 100%.
+export const mouseStep=.5555*Math.PI/180;
 export const isSlider=values=>values.length===3&&values.every(v=>typeof v==='number');
 export const prefs={...defaults};
 export const runtime={tier:2};
@@ -127,6 +137,11 @@ export const runtime={tier:2};
 // Keep only values this version understands.
 export function clean(saved){
  const out={};
+ // Older saves used another mouse scale. Convert it so the speed feels the same.
+ if(saved&&saved.sensX===undefined&&(saved.mouseX!==undefined||saved.mouseY!==undefined||saved.lookSpeed!==undefined)){
+ const turn=value=>Math.round((value??100)/100*.0035/mouseStep*1000)/10;
+ saved={...saved,sensX:turn(saved.mouseX),sensY:turn(saved.mouseY),scope:saved.ads}
+ }
  for(const [,key,values] of rows){
  const value=saved?.[key];
  if(key==='window'||value===undefined)continue;

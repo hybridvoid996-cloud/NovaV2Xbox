@@ -1,16 +1,16 @@
-import {controller,rumble} from "./controller.mjs?v=84";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=84";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=84";
-import { bindings } from "./bindings.mjs?v=86";
-import { loadout, items } from "./loadout.mjs?v=85";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=86";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=86";
+import { bindings } from "./bindings.mjs?v=88";
+import { loadout, items } from "./loadout.mjs?v=87";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-85";
-import { locker } from "./locker.mjs?v=87";
+import { Runner } from "./motion.mjs?v=freebuild-93";
+import { locker } from "./locker.mjs?v=91";
 import { island } from "./island.mjs?v=81";
-import { starPractice } from "./stars.mjs?v=85";
-import { pack } from "./pack.mjs?v=2";
-import { builder } from "./build.mjs?v=85";
+import { starPractice } from "./stars.mjs?v=88";
+import { pack } from "./pack.mjs?v=4";
+import { builder } from "./build.mjs?v=87";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -94,7 +94,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=4':'./arena.mjs?v=85');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=8':'./arena.mjs?v=88');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 const video=prefs;
@@ -131,7 +131,7 @@ doll.actor.add(equipment);
 const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null);
 document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
 const field=dropping?null:arena(scene,game.mode,builds);
-const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field);
+const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field,()=>doll);
 const binds = bindings();
 let bagged=null;
 {
@@ -228,6 +228,8 @@ function setAutoRun(on){
 const keys = new Set(),
   canvas = renderer.domElement;
 const cameraDistance = 2.62, buildDistance = 3.02, sprintFov = 5, shoulderHeight = 1.245, initialPitch = 0.095;
+// Aiming brings the camera right up behind the shoulder.
+const aimDistance = 1.02, scopeDistance = 1.7, aimSide = .06;
 let yaw = online.yaw,
   pitch = initialPitch,
   jump = false,
@@ -783,19 +785,12 @@ function look(e) {
     Math.abs(e.movementX) + Math.abs(e.movementY) > 3
   )
     rightStart = null;
-  const sensitivity =
-    (0.0035 *
-      (builds.editing
-        ? prefs.editSpeed
-        : builds.active
-          ? prefs.buildSpeed
-          : gear.selected >= 0
-            ? prefs.gearSpeed
-            : prefs.lookSpeed)) /
-    100;
-  const targeting=gear.focused&&!builds.active?video.ads/100:1;
-  const turn = -e.movementX * sensitivity * video.mouseX/100 * targeting;
-  const rise = e.movementY * sensitivity * video.mouseY/100 * targeting * (video.invert?-1:1);
+  const [across, upward] = mouseTurn(prefs, {
+    editing: builds.editing, building: builds.active, armed: gear.selected >= 0,
+    aiming: gear.focused, scoped: gear.scoped,
+  });
+  const turn = -e.movementX * across;
+  const rise = e.movementY * upward;
   // Sample the arc of a flick while holding build, even at low frame rates.
   if (repeating()) {
     const steps = Math.min(12, Math.ceil(Math.abs(turn) / 0.48));
@@ -814,6 +809,7 @@ function look(e) {
   if (repeating()) place();
 }
 document.addEventListener("mousemove", (e) => {
+  padAim=false;
   document.body.classList.remove("padLook");
   if (locked()) {
     look(e);
@@ -897,7 +893,7 @@ function stance(sprintKey,crouchKey,moving){
  return {sprint:prefs.toggleSprint?sprintOn:sprintKey,crouch:prefs.toggleCrouch?crouchOn:crouchKey}
 }
 const pollPad=controller();
-let usingPad=false;
+let usingPad=false,padAim=false;
 const commands={
   get building(){return builds.active},get editing(){return builds.editing},
   mode:buildMode,edit:editAction,reset:restorePiece,rotate:()=>builds.rotate(),
@@ -931,13 +927,14 @@ function frame(ms) {
     if(dropping)world({pos:camera.position,t:ms/1000},camera,builds);
     renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
-  const pad=video.pad!=="Off" && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
+  const pad=video.pad!=="Off" && !video.noPad && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
   usingPad=true;
   const stick=pollPad(pad,video,dt,commands);
   usingPad=false;
   if(paused()){requestAnimationFrame(frame);return}
-  if(stick.center)document.body.classList.add("padLook");
-  if(!pad)document.body.classList.remove("padLook");
+  if(stick.center&&!video.lockMouse)document.body.classList.add("padLook");
+  padAim=stick.center||padAim&&!!pad;
+  if(!pad||video.lockMouse)document.body.classList.remove("padLook");
   document.body.classList.toggle("proBinds",video.pad==="Builder Pro");
   if(stick.z)setAutoRun(false);
   yaw+=stick.turn;pitch=T.MathUtils.clamp(pitch+stick.tilt,-1.22,1.36);
@@ -956,8 +953,8 @@ function frame(ms) {
     }
     elapsed=frames=0;
   }
-  const moveX=stick.x || held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"),
-    moveZ=stick.z || (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown");
+  const [keyX,keyZ]=steer(held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight"), (autoRun ? 1 : held("KeyW", "ArrowUp")) - held("KeyS", "ArrowDown"), prefs);
+  const moveX=stick.x || (stick.z ? 0 : keyX), moveZ=stick.z || (stick.x ? 0 : keyZ);
   const body=stance(!!(stick.fast||held("ShiftLeft", "ShiftRight")),!!(stick.low||held("KeyC")),!!(moveX||moveZ));
   Object.assign(input, {
     yaw,
@@ -1041,7 +1038,7 @@ function frame(ms) {
   if(online.hidden){doll.actor.visible=contact.visible=false}
   world(runner, camera, builds);
   if (builds.editing) {
-    const centered=locked()||document.body.classList.contains("padLook");
+    const centered=locked()||padAim;
     const x = centered ? innerWidth / 2 : pointer.x,
       y = centered ? innerHeight / 2 : pointer.y;
     if (painting) builds.mark(camera, x, y, false);
@@ -1084,7 +1081,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 const pivot = new T.Vector3();
-let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0;
+let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0, aimView = 0;
 let stairOffset=0, stairTarget=0, stairFocus=null;
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const stair=builds.editingRamp ? builds.focus(camera) : null;
@@ -1096,13 +1093,13 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   if(stair && painting) stairTarget=stairOffset;
   stairOffset+=(stairTarget-stairOffset)*(1-Math.exp(-24*dt));
   const a = yaw,
-    offset = shoulder(),
+    offset = shoulder() + aimSide * aimView,
     tilt = T.MathUtils.clamp(buildPitch()+stairOffset+(online.tilt||0),-1.22,1.36);
   const right = Math.cos(a),
     forward = Math.sin(a);
   aim.set(
     pos.x - offset * right,
-    Math.max(height, pos.y + 0.72),
+    Math.max(height - .075 * aimView, pos.y + 0.72),
     pos.z + offset * forward,
   );
   pivot.set(pos.x, aim.y, pos.z);
@@ -1114,7 +1111,8 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
     const fast=runner.speed>5.2 && !builds.active && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
   }
-  const distance = boomLength;
+  if(dt)aimView+=(Number(gear.held&&gear.focused&&!gear.model?.item.model&&!online.boom)-aimView)*(1-Math.exp(-dt*15));
+  const distance = boomLength+((gear.scoped?scopeDistance:aimDistance)-boomLength)*aimView;
   camera.position
     .set(-forward * Math.cos(tilt), Math.sin(tilt), -right * Math.cos(tilt))
     .multiplyScalar(distance)
@@ -1137,4 +1135,5 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   doll.actor.visible = camera.position.distanceToSquared(pivot) > 0.095;
   camera.updateMatrixWorld();
 }
+online.warm?.(renderer,camera);
 frame(performance.now());

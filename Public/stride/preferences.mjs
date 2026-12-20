@@ -1,6 +1,6 @@
 import {reward} from "./wallet.mjs";
-import {bindings} from "./bindings.mjs?v=86";
-import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=84";
+import {bindings} from "./bindings.mjs?v=88";
+import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=86";
 // Options worth seeing before you go back to the match.
 const pictured=new Set(["brightness","contrast","colorBlind","colorStrength","centerDot","crossColor","crossSize","crossOpacity"]);
 let box;
@@ -12,7 +12,7 @@ export function lobbySettings(){
  document.body.append(box);
  box.innerHTML='<div class="rpTop"><strong>Settings</strong><kbd>Q</kbd><nav></nav><kbd>E</kbd></div><div class="rpContent"><div class="rpList"></div><aside><small></small><h2></h2><p></p><figure hidden><div class="scene"></div><div class="cross"><svg viewBox="-26 -26 52 52" aria-hidden="true"><path d="M-13 0h-7M13 0h7M0 -13v-7M0 13v7"/></svg></div></figure><div class="note"></div></aside></div><div class="rpActions"><span role="status"></span><button>Reset tab</button><button>Done</button></div>';
  const [head,,actions]=box.children,nav=head.querySelector("nav"),list=box.querySelector(".rpList"),help=box.querySelector("aside"),status=actions.firstChild;
- const [crumb,heading,text,figure,note]=help.children;
+ const [crumb,heading,helpText,figure,note]=help.children;
  let page=0,painters=[];
  const dpr=()=>devicePixelRatio;
  const paint=()=>{
@@ -35,7 +35,7 @@ export function lobbySettings(){
    row.className="rpRow";row.dataset.key=key;name.textContent=label;row.append(name);
    const explain=()=>{
     list.querySelector(".now")?.classList.remove("now");row.classList.add("now");
-    heading.textContent=label;text.textContent=desc;figure.hidden=!pictured.has(key)
+    heading.textContent=label;helpText.textContent=desc;figure.hidden=!pictured.has(key)
    };
    row.onpointerenter=row.onfocusin=explain;
    async function change(v){
@@ -46,33 +46,44 @@ export function lobbySettings(){
     paint()
    }
    if(isSlider(values)){
-    const bar=document.createElement("input"),box=document.createElement("input");
-    bar.type="range";box.type="number";
+    const [low,high,step]=values,unit=names||"",digits=step%1?1:0,tidy=v=>+(Math.round(v/step)*step).toFixed(2);
+    const track=document.createElement("div"),bar=document.createElement("input"),box=document.createElement("input"),shown=document.createElement("output");
+    track.className="rpBar";bar.type="range";box.type="number";box.tabIndex=-1;
     for(const input of [bar,box]){[input.min,input.max,input.step]=values;input.setAttribute("aria-label",label+(input===box?", type a value":""))}
-    bar.oninput=()=>change(+bar.value);
-    box.onchange=()=>{
-     const [low,high,step]=values,v=Number(box.value);
-     change(box.value!==""&&Number.isFinite(v)?Math.min(high,Math.max(low,Math.round(v/step)*step)):prefs[key]);
+    bar.oninput=()=>change(tidy(+bar.value));
+    box.onblur=()=>{
+     if(!track.classList.contains("typing"))return;
+     track.classList.remove("typing");
+     const v=Number(box.value);
+     change(box.value!==""&&Number.isFinite(v)?Math.min(high,Math.max(low,tidy(v))):prefs[key]);
     };
-    box.onkeydown=e=>{if(e.key==="Enter")box.blur()};
+    // Double-click the bar, or just start typing, to enter an exact number.
+    const type=text=>{track.classList.add("typing");if(text!==undefined)box.value=text;box.focus();if(text===undefined)box.select()};
+    let before;
+    bar.onmousedown=e=>{if(e.detail===1)before=prefs[key]};
+    bar.ondblclick=()=>{change(before??prefs[key]);type()};
+    bar.onkeydown=e=>{if(/^[0-9]$/.test(e.key)||e.key==="Enter"){e.preventDefault();type(e.key==="Enter"?undefined:e.key)}};
+    box.onkeydown=e=>{
+     if(e.key==="Enter")bar.focus();
+     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();track.classList.remove("typing");box.value=prefs[key];bar.focus()}
+    };
+    track.style.setProperty("--usual",(defaults[key]-low)/(high-low)*100+"%");
     painters.push(()=>{
-     const v=read(key,values);bar.value=v;box.value=v;
-     bar.style.setProperty("--fill",(v-values[0])/(values[1]-values[0])*100+"%")
+     const v=read(key,values);bar.value=v;box.value=v;shown.textContent=v.toFixed(digits)+unit;bar.setAttribute("aria-valuetext",shown.textContent);
+     track.style.setProperty("--fill",(v-low)/(high-low)*100+"%")
     });
-    row.append(bar,box)
+    track.append(bar,shown,box);row.append(track)
    }else{
-    const arg=document.createElement("button");arg.setAttribute("aria-label",label);
+    const arg=document.createElement("button"),text=document.createElement("span"),marks=document.createElement("i");arg.setAttribute("aria-label",label);
+    marks.append(...values.map(()=>document.createElement("u")));arg.append(text,marks);
     const show=v=>typeof v==="boolean"&&!names?v?"On":"Off":names?names[values.indexOf(v)]:v;
-    painters.push(()=>{const v=read(key,values);arg.textContent=show(v);if(values===toggle)arg.setAttribute("aria-pressed",String(v))});
-    if(values===toggle){
-     row.classList.add("switch");arg.onclick=()=>change(!read(key,values));row.append(arg)
-    }else{
-     const cycle=d=>change(values[(values.indexOf(read(key,values))+d+values.length)%values.length]);
-     for(const d of [-1,0,1]){
-      const b=d?document.createElement("button"):arg;
-      if(d){b.textContent=d<0?"‹":"›";b.setAttribute("aria-label",(d<0?"Previous ":"Next ")+label)}
-      b.onclick=()=>cycle(d||1);row.append(b)
-     }
+    painters.push(()=>{const v=read(key,values);text.textContent=show(v);[...marks.children].forEach((m,i)=>m.classList.toggle("on",values[i]===v));if(values===toggle)arg.setAttribute("aria-pressed",String(v))});
+    const pick=document.createElement("div");pick.className="rpPick";row.append(pick);
+    const cycle=d=>change(values[(values.indexOf(read(key,values))+d+values.length)%values.length]);
+    for(const d of [-1,0,1]){
+     const b=d?document.createElement("button"):arg;
+     if(d){b.innerHTML='<svg viewBox="0 0 10 16" aria-hidden="true"><path d="'+(d<0?"M9 0 0 8l9 8-2-8z":"M1 0l9 8-9 8 2-8z")+'"/></svg>';b.setAttribute("aria-label",(d<0?"Previous ":"Next ")+label)}
+     b.onclick=()=>cycle(d||1);pick.append(b)
     }
    }
    list.append(row);first??=explain

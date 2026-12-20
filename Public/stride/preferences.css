@@ -11,14 +11,6 @@
 .rpContent{display:grid;grid-template-columns:56% 44%;min-height:0;padding:5vh 6vw}
 .rpList{overflow:auto;scrollbar-color:#65dcff #142c50;scrollbar-width:thin;padding-right:2vw}
 #royalePrefs h1,#royalePrefs h2,#earnInfo h2{font:italic 400 clamp(24px,3vw,60px)/1.12 Impact,sans-serif;text-transform:uppercase;margin:0 0 .6em;letter-spacing:.025em}
-.rpRow{display:flex;align-items:center;gap:.35em;padding:.6em .85em;margin:0 0 .42em;background:#020d2a99;border:2px solid transparent;border-radius:6px}
-.rpRow:is(:hover,:focus-within){border-color:#98f2ff;background:#03224be6}
-.rpRow b{flex:1}
-#royalePrefs .rpRow button{padding:.18em .6em;min-width:2em}
-#royalePrefs .rpRow button:nth-child(3){width:31%;background:#1e417a88}
-#royalePrefs .rpRow button:nth-child(3):hover{background:white}
-.rpRow input{width:35%;accent-color:#3ddaff;cursor:pointer}
-.rpRow output{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
 .rpContent aside{position:static;padding:2vh 0 0 4vw;overflow:auto;border-left:1px solid #89dcff44;width:auto;text-align:left;display:block;background:none;transform:none}
 .rpContent aside small{display:block;color:#6de7ff;text-transform:uppercase;letter-spacing:.15em;font-size:.75em;margin-bottom:1em}
 #royalePrefs aside p,#earnInfo p,.rpContent aside div{color:#cee1ff;font:400 1em/1.65 "Segoe UI",Arial,sans-serif;white-space:pre-line}
@@ -35,7 +27,6 @@ body.padLook.editing #sight{display:block;visibility:visible}
  .rpContent aside{padding:1em;border:none}
  .rpContent aside small{display:none}
  .rpActions span{max-width:40%}
- .rpRow{padding:.4em;font-size:12px}
 }
 .padLook #buildbar [data-bind^=Digit],.padLook :is(#focus,#editTools) kbd{font-size:0}
 .padLook #buildbar [data-bind^=Digit]::before,.padLook :is(#focus,#editTools) kbd::before{font:bold 12px Arial;content:"RT"}
