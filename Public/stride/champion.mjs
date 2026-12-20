@@ -8,7 +8,7 @@ const unit = .0016, jointY = .33;
 
 // One bin of flat triangles. `aura` is colour shift and how much is plain
 // steel. `bary` marks the sharp edges, which the shader draws as bright lines.
-function bin() {
+export function bin() {
   const position = [], normal = [], aura = [], tris = [];
   const a = new V(), b = new V(), c = new V();
   function tri(p, q, r, shift, steel, normals, flat) {
@@ -124,12 +124,12 @@ function stick(b) {
   for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2 + PI / 6; b.shape(rod([cos(a) * 5, -668, sin(a) * 5], [cos(a) * 36, -730, sin(a) * 36], 13, 7, 6), .06, .75); }
 }
 
-const tools = /* glsl */`
-uniform vec3 ramp[6],metal[3],edge[2]; uniform float time;
+export const noiseCode = /* glsl */`
 float hash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){return noise(p)*.55+noise(p*2.1+7.)*.3+noise(p*4.3+3.)*.15;}
 `;
+const tools = "uniform vec3 ramp[6],metal[3],edge[2]; uniform float time;\n" + noiseCode;
 const look = /* glsl */`
   vec3 face=normalize(normal),eye=normalize(vViewPosition),bounce=reflect(-eye,face);
   float facing=abs(dot(face,eye));
@@ -158,7 +158,8 @@ const look = /* glsl */`
   totalEmissiveRadiance+=sheen*.56;
 `;
 let body;
-const skins = new Map(), clock = { value: 0 }, screen = { value: 1 }, size = new T.Vector2();
+export const clock = { value: 0 };
+const skins = new Map(), screen = { value: 1 }, size = new T.Vector2();
 const colour = (c) => new V(...c);
 function skinOf(id) {
   if (skins.has(id)) return skins.get(id);
@@ -174,18 +175,21 @@ function skinOf(id) {
 }
 // A soft halo and sparks that rise around the head, all in one draw.
 const clouds = new Map();
-function cloud(id) {
-  const s = styleOf(id); if (!s.sparks) return null;
+// `lamps` are the points that glow: x, y, z and how wide. With `pulse` they
+// breathe in time with the buds of the thorn pickaxe.
+export function cloud(id, s, [x, y, z] = [.013, jointY + .23, .07], lamps = [[x, y, z, .98]], pulse = 0) {
+  if (!s.sparks) return null;
   if (!clouds.has(id)) {
-    const n = 35, at = new Float32Array(n * 3), seed = new Float32Array(n * 4), tint = new Float32Array(n * 3), c = new T.Color();
+    const n = 34 + lamps.length, at = new Float32Array(n * 3), seed = new Float32Array(n * 4), tint = new Float32Array(n * 3), c = new T.Color();
     for (let i = 0; i < n; i++) {
-      at.set([.013, jointY + .23, .07], i * 3); seed.set(i ? [i * 2.399, .06 + .2 * ((i * .618) % 1), (i * .377) % 1, .6 + (i % 5) * .22] : [0, 0, 0, 0], i * 4);
-      c.set(i ? s.sparks[i % s.sparks.length] : s.halo[0]); tint.set([c.r, c.g, c.b], i * 3);
+      const lamp = lamps[i];
+      at.set(lamp ? lamp.slice(0, 3) : [x, y, z], i * 3); seed.set(lamp ? [0, 0, 0, -lamp[3]] : [i * 2.399, .06 + .2 * ((i * .618) % 1), (i * .377) % 1, .6 + (i % 5) * .22], i * 4);
+      c.set(lamp ? s.halo[0] : s.sparks[i % s.sparks.length]); tint.set([c.r, c.g, c.b], i * 3);
     }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("seed", new T.BufferAttribute(seed, 4)); g.setAttribute("tint", new T.BufferAttribute(tint, 3));
-    clouds.set(id, [g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock, screen, halo: { value: s.halo[1] } },
-      vertexShader: `attribute vec4 seed;attribute vec3 tint;uniform float time,screen;varying vec3 vTint;varying float vLife;void main(){float big=step(seed.w,0.),t=fract(seed.z+time*(.2+.12*seed.w)),a=seed.x+time*.5;vec3 p=position+vec3(cos(a)*seed.y,(t-.5)*.62,sin(a)*seed.y)*(1.-big);vTint=tint;vLife=mix(sin(t*3.1416)*(.65+.35*sin(time*9.+seed.x*5.)),-1.,big);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=mix(.021*seed.w,.98,big)*projectionMatrix[1][1]*screen*.5/gl_Position.w;}`,
-      fragmentShader: `uniform float halo;varying vec3 vTint;varying float vLife;void main(){vec2 p=gl_PointCoord*2.-1.;float d=length(p),o=max(0.,1.-d);if(vLife<0.)gl_FragColor=vec4(vTint,o*o*halo);else{float s=o*o+.6*max(0.,1.-d)*smoothstep(.16,0.,min(abs(p.x),abs(p.y)));gl_FragColor=vec4(mix(vTint,vec3(1.),smoothstep(.45,0.,d)*.8),s*vLife);}}` })]);
+    clouds.set(id, [g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock, screen, halo: { value: s.halo[1] }, pulse: { value: pulse } },
+      vertexShader: `attribute vec4 seed;attribute vec3 tint;uniform float time,screen,pulse;varying vec3 vTint;varying float vLife;void main(){float big=step(seed.w,0.),t=fract(seed.z+time*(.2+.12*seed.w)),a=seed.x+time*.5;vec3 p=position+vec3(cos(a)*seed.y,(t-.5)*.62,sin(a)*seed.y)*(1.-big);vTint=tint;vLife=mix(sin(t*3.1416)*(.65+.35*sin(time*9.+seed.x*5.)),-(1.-pulse*(.5-.5*sin(time*2.4))),big);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=mix(.021*seed.w,-seed.w,big)*projectionMatrix[1][1]*screen*.5/gl_Position.w;}`,
+      fragmentShader: `uniform float halo;varying vec3 vTint;varying float vLife;void main(){vec2 p=gl_PointCoord*2.-1.;float d=length(p),o=max(0.,1.-d);if(vLife<0.)gl_FragColor=vec4(vTint,o*o*halo*-vLife);else{float s=o*o+.6*max(0.,1.-d)*smoothstep(.16,0.,min(abs(p.x),abs(p.y)));gl_FragColor=vec4(mix(vTint,vec3(1.),smoothstep(.45,0.,d)*.8),s*vLife);}}` })]);
   }
   const p = new T.Points(...clouds.get(id)); p.frustumCulled = false; p.renderOrder = 5; p.raycast = () => {}; return p;
 }
@@ -197,8 +201,12 @@ export function championAxe(id = "champion-axe") {
     // Turned on its handle so the shield, not its edge, faces whoever is looking.
     body = b.build().scale(unit, unit, unit).rotateY(1.35).translate(.013, jointY, .07); body.computeBoundingSphere();
   }
-  const g = new T.Group(), mesh = new T.Mesh(body, skinOf(id)), sparks = cloud(id);
-  g.name = "championAxe"; g.userData.style = id in axeStyles ? id : "champion-axe"; mesh.castShadow = true; mesh.frustumCulled = false; g.add(mesh);
+  const g = new T.Group(), mesh = new T.Mesh(body, skinOf(id)), sparks = cloud(id, styleOf(id));
+  // What swings and hits use: colours, recordings, and where the trail runs.
+  return dressed(g, mesh, sparks, { style: id in axeStyles ? id : "champion-axe", hit: styleOf(id).hit, sound: "champion", trail: [.36, .68] });
+}
+export function dressed(g, mesh, sparks, look) {
+  g.name = "adminAxe"; g.userData = look; mesh.castShadow = true; mesh.frustumCulled = false; g.add(mesh);
   mesh.onBeforeRender = (renderer) => { clock.value = performance.now() / 1000 % 3600; screen.value = renderer.getDrawingBufferSize(size).y; };
   if (sparks) g.add(sparks);
   return g;
@@ -223,8 +231,7 @@ export function championHit(scene) {
   return {
     group,
     get live() { return age < flareTime; },
-    play(point, id) {
-      const hit = styleOf(id).hit;
+    play(point, hit) {
       for (const [i, m] of group.children.entries()) m.material.uniforms.color.value.copy(hit ? ink(hit[i % hit.length]) : own[i]);
       age = 0; turn = random() * PI * 2; group.position.copy(point); for (const m of chips) Object.assign(m.userData, { a: random() * PI * 2, v: .9 + random() * 1.5, far: .1 + random() * .16, s: .7 + random() * .6 }); },
     update(dt, camera) {

@@ -1,7 +1,6 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=86";
-import { championHit } from "./champion.mjs?v=3";
-import { styleOf } from "./axe-styles.mjs?v=1";
+import { championHit } from "./champion.mjs?v=4";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -188,7 +187,7 @@ export function starPractice(scene, currentDoll, shimmer) {
   }
   // Recorded sounds, loaded once the axe that uses them is in hand.
   const clips = {};
-  let champion;
+  let special;
   function load(name) {
     if (!audio || clips[name]) return;
     const clip = clips[name] = {};
@@ -236,11 +235,11 @@ export function starPractice(scene, currentDoll, shimmer) {
   function update(dt, time, camera, hideTargets = false, builds) {
     const doll = currentDoll(), wand = doll.wand;
     const t = doll.swingTime;
-    champion = wand.getObjectByName("championAxe")?.userData.style;
-    if (champion) { load("champion-hit"); load("champion-swing"); }
+    special = wand.getObjectByName("adminAxe")?.userData;
+    if (special) { load(special.sound + "-hit"); load(special.sound + "-swing"); }
     const began = doll.swinging && t < previous;
     if (t < previous) connected = false;
-    if (began) whoosh = !!champion && play("champion-swing", swingLevel);
+    if (began) whoosh = !!special && play(special.sound + "-swing", swingLevel);
     const active = doll.swinging && t >= 0.21 && previous < 0.42;
     if (t >= 0.21 && previous < 0.21 && active && !whoosh) {
       swish(0.26, 3900, 260, 0.29);
@@ -254,9 +253,9 @@ export function starPractice(scene, currentDoll, shimmer) {
       if (t < previous) path.start.copy(path.end);
     }
     if (active) wand.localToWorld(shaft.set(0.014, 0.24, 0.07));
-    // Its trail runs off the shield, higher than where tools connect.
-    if (champion && active) { wand.localToWorld(far.set(0.014, 0.68, 0.07)); wand.localToWorld(shaft.set(0.014, 0.36, 0.07)); }
-    sweep(dt, active ? (champion ? far : path.end) : null, shaft, champion && styleOf(champion).hit);
+    // Its trail runs off the head, higher than where tools connect.
+    if (special && active) { wand.localToWorld(far.set(0.014, special.trail[1], 0.07)); wand.localToWorld(shaft.set(0.014, special.trail[0], 0.07)); }
+    sweep(dt, active ? (special ? far : path.end) : null, shaft, special?.hit);
     if (active && !connected && builds?.count) {
       const point = builds.strike(path, t);
       if (point) {
@@ -264,8 +263,8 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = 0;
         burst.position.copy(point);
         doll.impact();
-        if (champion) { flare.play(point, champion); elapsed = 1; }
-        if (!champion || !play("champion-hit", hitLevel)) {
+        if (special) { flare.play(point, special.hit); elapsed = 1; }
+        if (!special || !play(special.sound + "-hit", hitLevel)) {
           swish(0.09, 6800, 510, 0.4);
           sound(150, 43, 0.15, 0.13);
           sound(1240, 420, 0.077, 0.04);
@@ -300,8 +299,8 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = target.age = 0;
         burst.position.copy(nearest);
         doll.impact();
-        if (champion) { flare.play(nearest, champion); elapsed = 1; }
-        if (!champion || !play("champion-hit", hitLevel)) {
+        if (special) { flare.play(nearest, special.hit); elapsed = 1; }
+        if (!special || !play(special.sound + "-hit", hitLevel)) {
           sound(720, 1040, 0.18, 0.09);
           sound(1560, 2080, 0.32, 0.045);
         }
@@ -376,8 +375,8 @@ export function starPractice(scene, currentDoll, shimmer) {
     },
     // Pickaxe against a tree, a rock, a wall or a player of the island.
     strike(soft, point) {
-      if (champion) flare.play(point, champion);
-      if (!champion || !play("champion-hit", hitLevel)) this.thud(soft);
+      if (special) flare.play(point, special.hit);
+      if (!special || !play(special.sound + "-hit", hitLevel)) this.thud(soft);
     },
     thud(soft) {
       swish(0.09, soft ? 2400 : 6800, soft ? 300 : 510, 0.36);

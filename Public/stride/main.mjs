@@ -8,7 +8,7 @@ import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-93";
 import { locker } from "./locker.mjs?v=92";
 import { island } from "./island.mjs?v=81";
-import { starPractice } from "./stars.mjs?v=89";
+import { starPractice } from "./stars.mjs?v=90";
 import { pack } from "./pack.mjs?v=4";
 import { builder } from "./build.mjs?v=87";
 const $ = (s) => document.querySelector(s);
