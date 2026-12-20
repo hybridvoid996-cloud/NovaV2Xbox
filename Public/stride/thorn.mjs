@@ -5,7 +5,7 @@ export { thornStyles };
 
 // Nightthorn: a crystal pick wrapped in twisted, thorny vines with three buds
 // that light up. Measured in pixels of its picture, with the handle upright.
-const unit = .00232, foot = -.765;
+const unit = .00185, foot = -.69;
 const { sin, cos, PI, min, max, hypot } = Math, V = T.Vector3;
 const GEM = 0, VINE = 1, BUD = 2, CUFF = 3, TIP = 4;
 const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -131,6 +131,6 @@ export function thornAxe(id = "thorn-axe") {
     const b = bin(); crystal(b, core, coreWidth, 27, 8, 11); crystal(b, pick, pickWidth, 11, 8, 23); vines(b); for (const one of buds) bud(b, one);
     body = b.build().scale(unit, unit, unit).translate(.013, foot, .07); body.computeBoundingSphere();
   }
-  const s = thornStyles[id], lamps = buds.map(({ at, way }) => [...place(at.clone().addScaledVector(way, 26)), s.halo[2] ?? .34]);
-  return dressed(new T.Group(), new T.Mesh(body, skinOf(id)), cloud(id, s, place(new V(80, 540, 0)), lamps, .75), { style: id, hit: s.hit, sound: "thorn", trail: [.22, .52] });
+  const s = thornStyles[id], lamps = buds.map(({ at, way }) => [...place(at.clone().addScaledVector(way, 26)), s.halo[2] ?? .27]);
+  return dressed(new T.Group(), new T.Mesh(body, skinOf(id)), cloud(id, s, place(new V(80, 540, 0)), lamps, .75), { style: id, hit: s.hit, sound: "thorn", trail: [.14, .4] });
 }
