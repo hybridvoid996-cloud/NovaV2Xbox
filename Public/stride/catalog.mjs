@@ -1,6 +1,8 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { prepareSkin, prepareTool, restPose, skins, tools } from "./outfits.mjs?v=82";
+import { championAxe } from "./champion.mjs?v=3";
+import { axeStyles } from "./axe-styles.mjs?v=1";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {
   catalog.set(id, { type, id, name, file, price, parts });
@@ -49,6 +51,13 @@ add("tool", "jax-axe", "Jax Hammer", 15, 400, [28]);
 add("tool", "mira-axe", "Mira Blade", 16, 400, [0]);
 add("tool", "raven-axe", "Raven Claw", 17, 400, [15]);
 add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
+// Built in code, so it has no file or price. Only Nova's owner and admins can
+// equip it. Every style is an item of its own, shown as a choice on the first.
+export const styles = new Map([["champion-axe", Object.keys(axeStyles)]]);
+for (const id of styles.get("champion-axe")) {
+  add("tool", id, "Champion's Axe", null, null);
+  Object.assign(catalog.get(id), { admin: true, style: axeStyles[id].name, base: id === "champion-axe" ? null : "champion-axe" });
+}
 add("glider", "default-glider", "Default Glider", "default-glider", 0);
 add("glider", "og-glider", "OG Glider", "og-glider", 0);
 add("glider", "chicken-glider", "Chicken Glider", "chicken-glider", 800);
@@ -249,6 +258,7 @@ function hold(id, model) {
 export async function cosmetic(loader, id) {
   const { file, type, parts } = catalog.get(id);
   if (id === "none") return null;
+  if (id in axeStyles) return championAxe(id);
   const model = await source(
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",

@@ -56,3 +56,6 @@ chicken-glider.glb fortnite_chicken_glider.glb {"author":"ennana (samierh49)","l
 cerberus-glider.glb fortnite_cerberus_glider_-_custom_texture.glb {"author":"TheBuffalo (matiasjonderdiscord)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","title":"Fortnite Cerberus (Glider) - Custom Texture"} Simplified and textures resized for the browser.
 
 chest.glb fortnite_chest.glb {"author":"Onur (onurpearl)","license":"CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)","source":"https://sketchfab.com/3d-models/fortnite-chest-b1835ce48a2b4e72b005e2707c7a7877","title":"Fortnite Chest"} Split into body and lid, texture resized for the browser.
+
+champion-axe.webp Champion's Axe, modelled in code for Nova in champion.mjs.
+champion-hit.wav, champion-swing.wav cut from a gameplay clip supplied by the player.

@@ -572,9 +572,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const d = doll(), s = d.swinging ? d.swingTime : 9; const now = s >= .24 && swungAt < .24 && s < 9; swungAt = s; if (me.mode !== "ground" || me.down) return;
     if (!now) { if (gear.selected < 0 && !builds.active && frame % 6 === 0) { const b = reachFor(camera); if (b?.u && b.u.hp < b.u.max) rubble.health(b.u, .3); } return; }
     const dx = sin(me.yaw), dz = cos(me.yaw);
-    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { const w = showHit(p, chest(p).add(new V(-dx * .3, .1, -dz * .3)), me, 20), tone = toneOf(w); fx.number(p.id, above(p), 20, tone); hit(p, 20, me.id); flag(tone); return practice.thud(true); }
+    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { const w = showHit(p, chest(p).add(new V(-dx * .3, .1, -dz * .3)), me, 20), tone = toneOf(w); fx.number(p.id, above(p), 20, tone); hit(p, 20, me.id); flag(tone); return practice.strike(true, chest(p)); }
     const b = reachFor(camera); if (!b) return; if (builds.count && builds.between(eye(me, 1), b.p)) return;
-    const { u, solid } = b; d.impact(); practice.thud((u?.stuff || "brick") === "wood"); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
+    const { u, solid } = b; d.impact(); practice.strike((u?.stuff || "brick") === "wood", b.p); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
     const sharp = rubble.struck(camera, u), big = solid.tag === "tree" || solid.tag === "rock", n = round((big ? 18 + rand() * 6 : 11 + rand() * 5) * (sharp ? 1.75 : 1)), stuff = u.stuff, at = b.p.clone();
     streak = sharp ? streak + 1 : 0; if (sharp) practice.ring(streak);
     dent(u, sharp ? 100 : 50, at, b.d, sharp ? 16 : 10); pocket(R.mats(stuff, n)); rubble.haul(stuff, n, at, camera, sharp);

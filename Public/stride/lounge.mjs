@@ -373,7 +373,7 @@ export function lounge(dialog){
  }
  const closet=el('section','');closet.className='collection';closet.append(el('h3','Collection'));
  for(const [type,name] of [['skin','Outfits'],['tool','Pickaxes'],['pack','Back bling'],['glider','Gliders']]){
- const items=[...catalog].filter(([id,item])=>item.type===type&&id!=='none'),have=items.filter(([id])=>game.owns(id)).length;
+ const items=[...catalog].filter(([id,item])=>item.type===type&&id!=='none'&&!item.admin),have=items.filter(([id])=>game.owns(id)).length;
  const row=el('div',''),meter=el('progress','');meter.max=items.length;meter.value=have;meter.setAttribute('aria-label',name+' collected');
  row.append(el('b',name),el('small',have+' of '+items.length),meter);closet.append(row)
  }

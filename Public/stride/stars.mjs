@@ -1,5 +1,7 @@
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=86";
+import { championHit } from "./champion.mjs?v=3";
+import { styleOf } from "./axe-styles.mjs?v=1";
 
 const V = T.Vector3;
 const { sin, cos, PI } = Math;
@@ -69,7 +71,9 @@ function ribbon(scene) {
   mesh.visible = false;
   scene.add(mesh);
   const history = [];
-  return (dt, tip, shaft) => {
+  const head = new T.Color(), tail = new T.Color();
+  return (dt, tip, shaft, hit) => {
+    if (hit) { head.set(hit[0]); tail.set(hit[1]); } else { head.setRGB(1, 0.88, 0.38); tail.setRGB(1, 0.06, 0.43); }
     for (const sample of history) sample.age += dt;
     while (history.length && history[0].age > 0.135) history.shift();
     if (tip) {
@@ -82,8 +86,8 @@ function ribbon(scene) {
       const alpha = 1 - age / 0.135;
       coordinates.setXYZ(i * 2, tip.x, tip.y, tip.z);
       coordinates.setXYZ(i * 2 + 1, shaft.x, shaft.y, shaft.z);
-      colors.setXYZW(i * 2, 1, 0.88, 0.38, alpha * 0.88);
-      colors.setXYZW(i * 2 + 1, 1, 0.06, 0.43, alpha * 0.08);
+      colors.setXYZW(i * 2, head.r, head.g, head.b, alpha * 0.88);
+      colors.setXYZW(i * 2 + 1, tail.r, tail.g, tail.b, alpha * (hit ? 0.3 : 0.08));
     });
     geometry.setDrawRange(0, (history.length - 1) * 6);
     coordinates.needsUpdate = colors.needsUpdate = true;
@@ -125,13 +129,16 @@ export function starPractice(scene, currentDoll, shimmer) {
     };
   });
   scene.add(burst);
+  const flare = championHit(scene);
   let audio,
     elapsed = 1,
     connected = false,
-    previous = Infinity;
+    previous = Infinity,
+    whoosh = false;
   const path = new T.Line3(),
     nearest = new V(),
-    shaft = new V();
+    shaft = new V(),
+    far = new V();
   // One volume control per kind of sound, all feeding the main volume.
   const buses={};
   let away=false;
@@ -179,6 +186,29 @@ export function starPractice(scene, currentDoll, shimmer) {
     source.start(now);
     source.stop(now + length);
   }
+  // Recorded sounds, loaded once the axe that uses them is in hand.
+  const clips = {};
+  let champion;
+  function load(name) {
+    if (!audio || clips[name]) return;
+    const clip = clips[name] = {};
+    fetch("./shop/" + name + ".wav?v=1").then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })
+      .then((data) => audio.decodeAudioData(data)).then((buffer) => { clip.buffer = buffer; })
+      .catch((error) => console.warn("Could not load " + name, error));
+  }
+  function play(name, level) {
+    const buffer = clips[name]?.buffer;
+    if (!audio || !buffer) return false;
+    const source = audio.createBufferSource(), gain = audio.createGain();
+    source.buffer = buffer;
+    // Never quite the same twice in a row.
+    source.playbackRate.value = .975 + Math.random() * .05;
+    gain.gain.value = level;
+    source.connect(gain).connect(bus("tools"));
+    source.start();
+    return true;
+  }
+  const hitLevel = .62, swingLevel = .42;
   // Hit points ring higher the longer you keep hitting them.
   let streak = 0;
   function chime(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); }
@@ -206,20 +236,27 @@ export function starPractice(scene, currentDoll, shimmer) {
   function update(dt, time, camera, hideTargets = false, builds) {
     const doll = currentDoll(), wand = doll.wand;
     const t = doll.swingTime;
+    champion = wand.getObjectByName("championAxe")?.userData.style;
+    if (champion) { load("champion-hit"); load("champion-swing"); }
+    const began = doll.swinging && t < previous;
     if (t < previous) connected = false;
+    if (began) whoosh = !!champion && play("champion-swing", swingLevel);
     const active = doll.swinging && t >= 0.21 && previous < 0.42;
-    if (t >= 0.21 && previous < 0.21 && active) {
+    if (t >= 0.21 && previous < 0.21 && active && !whoosh) {
       swish(0.26, 3900, 260, 0.29);
       sound(440, 85, 0.16, 0.025);
     }
     elapsed += dt;
+    flare.update(dt, camera);
     if (doll.swinging) {
       path.start.copy(path.end);
       wand.localToWorld(path.end.set(0.014, 0.49, 0.07));
       if (t < previous) path.start.copy(path.end);
     }
     if (active) wand.localToWorld(shaft.set(0.014, 0.24, 0.07));
-    sweep(dt, active ? path.end : null, shaft);
+    // Its trail runs off the shield, higher than where tools connect.
+    if (champion && active) { wand.localToWorld(far.set(0.014, 0.68, 0.07)); wand.localToWorld(shaft.set(0.014, 0.36, 0.07)); }
+    sweep(dt, active ? (champion ? far : path.end) : null, shaft, champion && styleOf(champion).hit);
     if (active && !connected && builds?.count) {
       const point = builds.strike(path, t);
       if (point) {
@@ -227,9 +264,12 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = 0;
         burst.position.copy(point);
         doll.impact();
-        swish(0.09, 6800, 510, 0.4);
-        sound(150, 43, 0.15, 0.13);
-        sound(1240, 420, 0.077, 0.04);
+        if (champion) { flare.play(point, champion); elapsed = 1; }
+        if (!champion || !play("champion-hit", hitLevel)) {
+          swish(0.09, 6800, 510, 0.4);
+          sound(150, 43, 0.15, 0.13);
+          sound(1240, 420, 0.077, 0.04);
+        }
         // A clean hit on the hit point rings.
         streak = builds.critical ? streak + 1 : 0;
         if (streak) chime(streak);
@@ -260,8 +300,11 @@ export function starPractice(scene, currentDoll, shimmer) {
         elapsed = target.age = 0;
         burst.position.copy(nearest);
         doll.impact();
-        sound(720, 1040, 0.18, 0.09);
-        sound(1560, 2080, 0.32, 0.045);
+        if (champion) { flare.play(nearest, champion); elapsed = 1; }
+        if (!champion || !play("champion-hit", hitLevel)) {
+          sound(720, 1040, 0.18, 0.09);
+          sound(1560, 2080, 0.32, 0.045);
+        }
       }
       const p = Math.min(1, target.age / 0.53);
       object.position.y += 0.32 * sin(p * PI) * (1 - p);
@@ -331,7 +374,11 @@ export function starPractice(scene, currentDoll, shimmer) {
       }
       return result;
     },
-    // Pickaxe against a tree, a rock or a wall of the island.
+    // Pickaxe against a tree, a rock, a wall or a player of the island.
+    strike(soft, point) {
+      if (champion) flare.play(point, champion);
+      if (!champion || !play("champion-hit", hitLevel)) this.thud(soft);
+    },
     thud(soft) {
       swish(0.09, soft ? 2400 : 6800, soft ? 300 : 510, 0.36);
       sound(soft ? 190 : 330, soft ? 60 : 120, 0.14, 0.12);

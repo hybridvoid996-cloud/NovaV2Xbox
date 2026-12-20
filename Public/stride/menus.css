@@ -127,6 +127,25 @@
 #locker#locker:not(.lobby) #kitNames b{display:none}
 #locker#locker:not(.shopping):not(.lobby) .kitCaption span{justify-content:center;color:#cfdcff;font:600 clamp(11px,1.6vh,16px) var(--ui)}
 
+/* Styles of the equipped item, over its preview */
+#kitStyles{position:absolute;z-index:3;top:2.2vh;right:2%;left:4%;display:flex;flex-direction:column;align-items:center;gap:.6em;pointer-events:none}
+#kitStyles[hidden]{display:none}
+#kitStyles b{font:900 1.15em/1 var(--ui);letter-spacing:-.03em;color:#fff}
+#kitStyles div{display:grid;grid-template-columns:repeat(4,clamp(58px,6vw,112px));gap:8px;pointer-events:auto}
+#locker#locker #kitStyles button{position:relative;height:auto;aspect-ratio:.92;padding:0;border:0;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#4a63b8,#131c4d 88%);color:#fff;text-transform:none;transition:transform .15s}
+#kitStyles img{position:absolute;inset:3% 0 auto;width:100%;height:82%;object-fit:contain}
+#kitStyles span{position:absolute;inset:auto 0 0;padding:1.6em .3em .45em;background:linear-gradient(transparent,#000c);font:700 clamp(10px,.8vw,14px)/1.1 var(--ui);letter-spacing:-.02em;text-align:center}
+#kitStyles button:hover{transform:translateY(-2px)}
+#kitStyles button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+#kitStyles button:focus-visible{outline:3px solid #7fe2ff;outline-offset:2px}
+#locker#locker:not(.shopping) button.kitCard.staff::before{content:"Admin";display:block;position:absolute;inset:.6em auto auto .6em;width:auto;height:auto;z-index:2;padding:.28em .6em;border:0;border-radius:99px;clip-path:none;background:linear-gradient(100deg,#ff4fa3,#7b4dff);color:#fff;font:800 .74em/1 var(--ui);letter-spacing:0;text-transform:none}
+
+@media(max-height:560px){
+  #kitStyles{top:6px;gap:4px}
+  #kitStyles div{display:flex;gap:6px;max-width:100%;overflow:auto;scrollbar-width:none}
+  #locker#locker #kitStyles button{flex:none;width:52px}
+}
+
 /* ---------- Game modes ---------- */
 .modeArt[data-id=solo]{--pic:url(mode-solo.jpg)}
 .modeArt[data-id=duos]{--pic:url(mode-duos.jpg)}

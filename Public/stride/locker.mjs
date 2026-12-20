@@ -1,4 +1,4 @@
-import {catalog,cosmetic,wear} from './catalog.mjs';
+import {catalog,cosmetic,styles,wear} from './catalog.mjs';
 import {items} from "./loadout.mjs?v=87";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
@@ -83,7 +83,15 @@ export async function locker(renderer,loader) {
   const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling",glider:"Glider"};
   const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling",glider:"Gliders"};
   const build=async(id,type)=>{const m=type==="glider"?await makeGlider(loader,id):await cosmetic(loader,id);return type==="skin"?rig(m,new T.Group()):m};
-  const owned=id=>owner||lounge.owns(id);
+  // Admin items belong to Nova's owner and admins. Everyone else never sees
+  // them, and the role is only asked for once it could matter.
+  let staff=owner,asked;
+  const askStaff=()=>asked??=owner?Promise.resolve(true):import("../src/control-client.js").then(m=>m.control("ownerStudioAccess"))
+    .then(a=>a?.allowed===true).catch(()=>false).then(yes=>{if(yes){staff=true;updateShop()}return yes});
+  const owned=id=>catalog.get(id)?.admin?staff:owner||lounge.owns(id);
+  // Styles of one item share a card; this is the item that card stands for.
+  const cardOf=id=>catalog.get(id)?.base??id;
+  const lastStyle={};
   const selection=()=>({skin,tool,pack,glider});
   function restore(){if(original)({skin,tool,pack,glider}=original)}
   async function previewItem(id){
@@ -117,6 +125,7 @@ export async function locker(renderer,loader) {
       if(shopping)restore();
       if(type==="skin")skin=id;
       if(type==="tool")tool=id;
+      if(styles.has(cardOf(id)))lastStyle[cardOf(id)]=id;
       if(type==="pack")pack=id;
       if(type==="glider")glider=id;
       offer=id;
@@ -125,6 +134,28 @@ export async function locker(renderer,loader) {
       console.warn(e);
       if(request===pending)$("deal").textContent="Preview failed. Select again to retry.";
     }
+  }
+  const looks=document.createElement("div");
+  looks.id="kitStyles";looks.hidden=true;stage.append(looks);
+  let shownStyles="";
+  function showStyles(){
+    const worn=selection()[category],card=cardOf(worn),list=!shopping&&!dialog.classList.contains("lobby")&&styles.get(card);
+    looks.hidden=!list;
+    if(!list){shownStyles="";return}
+    if(shownStyles!==card){
+      shownStyles=card;
+      const row=document.createElement("div"),title=document.createElement("b");
+      title.textContent="Style";row.setAttribute("role","group");row.setAttribute("aria-label",catalog.get(card).name+" styles");
+      for(const id of list){
+        const b=document.createElement("button"),art=icons.get(id).cloneNode(),name=document.createElement("span");
+        art.loading="eager";name.textContent=b.title=catalog.get(id).style;b.dataset.style=id;
+        b.append(art,name);
+        b.onclick=()=>{if(!busy)previewItem(id)};
+        row.append(b);
+      }
+      looks.replaceChildren(title,row);
+    }
+    for(const b of looks.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.style===worn));
   }
   const swatch=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
   swatch.canvas.width=swatch.canvas.height=24;
@@ -150,19 +181,22 @@ export async function locker(renderer,loader) {
     dialog.style.setProperty("--b-"+id,colors[1]);
     if(active&&Object.values(selection()).includes(id))refresh();
   }
-  for(const [id,{name,type}] of catalog){
+  for(const [id,{name,type,admin,base}] of catalog){
     const img=new Image();img.alt="";img.draggable=false;
+    if(admin)img.loading="lazy";
     if(id!=="none")img.src="./shop/"+id+".webp?v=2";
     icons.set(id,img);
     const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:["#49bcff","#193696"];
+    setColors(id,colors);
+    if(base)continue;
     const b=document.createElement("button");
     b.className="kitCard";b.title=name;
-    setColors(id,colors);
-    if(id!=="none")img.decode().then(()=>tint(id,img)).catch(()=>{});
+    if(admin)b.classList.add("staff");
+    if(id!=="none"&&!admin)img.decode().then(()=>tint(id,img)).catch(()=>{});
     b.style.setProperty("--shine","var(--a-"+id+")");b.style.setProperty("--tone","var(--b-"+id+")");
     if(id!=="none")b.append(img);
     b.append(document.createElement("span"));
-    b.onclick=()=>{if(!busy)previewItem(id)};
+    b.onclick=()=>{if(!busy)previewItem(lastStyle[id]??id)};
     $(type+"Cards").append(b);buttons.set(id,b);
   }
   const shelf=document.createElement("section");
@@ -379,6 +413,7 @@ export async function locker(renderer,loader) {
     prop=null;
     if(!(id in wraps)){show();fit();if(id==="glider")loadGlider();if(shopping&&shelf.hidden)previewItem(chosen??[...catalog.values()].find(it=>it.type===id&&it.price).id);return}
     preview.remove(active.actor);
+    looks.hidden=true;
     refresh();
     draw(0);
     $("kitNames").textContent="Loading preview…";
@@ -414,11 +449,12 @@ export async function locker(renderer,loader) {
     $("lockerTitle").textContent=shop?"Item Shop":"Locker";
     if(shop){browse();$("playKit").firstChild.textContent="Back to shop "}
     updateShop();lobby(false);
+    if(!shop)askStaff();
     if(shop){dialog.setAttribute("aria-label","Item Shop");$("storeExit").focus()}
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=88");
+  const online=await import("./lounge.mjs?v=89");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
@@ -452,6 +488,7 @@ export async function locker(renderer,loader) {
     restored=true;
     let data=saved;
     if(!owner)try{data=JSON.parse(localStorage.getItem(saveKey+"."+lounge.uid))||{}}catch{}
+    if(Object.keys(types).some(type=>catalog.get(data[type])?.admin))await askStaff();
     const request=pending;
     const next=selection();
     for(const id in wraps)if(Number.isInteger(data.wraps?.[id])&&finishes[data.wraps[id]])wraps[id]=data.wraps[id];
@@ -488,8 +525,9 @@ export async function locker(renderer,loader) {
     active.apply(runner,1);
     preview.add(active.actor);
     if(dialog.classList.contains("lobby"))$("portrait").replaceChildren(icons.get(skin).cloneNode());
-    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(Object.values(selection()).includes(id)));
+    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(Object.values(selection()).some(worn=>cardOf(worn)===id)));
     $("kitNames").textContent=catalog.get(selection()[category])?.name??"";
+    showStyles();
     stage.style.setProperty("--accent",palette[skin][1]);
     refresh();
     rotation=category==="pack"?Math.PI-.22:wing?-.5:-.28;
