@@ -2,7 +2,7 @@ import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { prepareSkin, prepareTool, restPose, skins, tools } from "./outfits.mjs?v=82";
 import { championAxe } from "./champion.mjs?v=4";
-import { thornAxe, thornStyles } from "./thorn.mjs?v=2";
+import { thornAxe, thornStyles } from "./thorn.mjs?v=3";
 import { axeStyles } from "./axe-styles.mjs?v=1";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {

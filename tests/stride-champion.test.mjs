@@ -47,6 +47,8 @@ test('Nightthorn is light, and every style has its own look, picture and colours
   assert.ok(body.attributes.position.count/3<10000,'triangles '+body.attributes.position.count/3);
   body.computeBoundingBox();const size=body.boundingBox.getSize(new T.Vector3());
   assert.ok(size.y>1&&size.y<1.25,'length '+size.y);
+  // Ahead of the player is -x on a held tool.
+  assert.ok(body.boundingBox.min.x<-.3&&body.boundingBox.max.x<.15,'the spike points ahead');
   for(const id of thorns){
     const axe=thornAxe(id),s=thornStyles[id];
     assert.equal(axe.children[0].geometry,body);assert.equal(axe.name,'adminAxe');assert.equal(axe.userData.style,id);assert.equal(axe.userData.sound,'thorn');

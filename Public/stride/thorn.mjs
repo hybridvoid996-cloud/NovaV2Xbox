@@ -124,12 +124,13 @@ function skinOf(id) {
   skins.set(id, skin); return skin;
 }
 let body;
-const place = (v) => [v.x * unit + .013, v.y * unit + foot, v.z * unit + .07];
+// Turned so the spike points ahead when held and lands first in a swing.
+const place = (v) => [.013 - v.x * unit, v.y * unit + foot, .07 - v.z * unit];
 export function thornAxe(id = "thorn-axe") {
   if (!(id in thornStyles)) id = "thorn-axe";
   if (!body) {
     const b = bin(); crystal(b, core, coreWidth, 27, 8, 11); crystal(b, pick, pickWidth, 11, 8, 23); vines(b); for (const one of buds) bud(b, one);
-    body = b.build().scale(unit, unit, unit).translate(.013, foot, .07); body.computeBoundingSphere();
+    body = b.build().scale(unit, unit, unit).rotateY(PI).translate(.013, foot, .07); body.computeBoundingSphere();
   }
   const s = thornStyles[id], lamps = buds.map(({ at, way }) => [...place(at.clone().addScaledVector(way, 26)), s.halo[2] ?? .27]);
   return dressed(new T.Group(), new T.Mesh(body, skinOf(id)), cloud(id, s, place(new V(80, 540, 0)), lamps, .75), { style: id, hit: s.hit, sound: "thorn", trail: [.14, .4] });
