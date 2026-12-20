@@ -950,3 +950,72 @@ test("older saved keys keep working and gain an inventory key", () => {
   assert.equal(taken.KeyP, "Tab");
   assert.equal(new Set(Object.values(taken)).size, Object.keys(taken).length);
 });
+
+// Every opening a person can walk through, with the middle of its clear part.
+const openings={
+  door:[[1,4],0],leftDoor:[[0,3],-1.33],rightDoor:[[2,5],1.33],leftArch:[[0,3,5],-1.33],rightArch:[[2,3,5],1.33],
+  leftCorner:[[0,1,3],-1.3],rightCorner:[[1,2,5],1.3],wideLeft:[[0,1,3,4],-.67],wideRight:[[1,2,4,5],.67],
+  leftColumn:[[0,1,3,4,6,7],-.67],rightColumn:[[1,2,4,5,7,8],.67]
+};
+// Builds around a wall, described as if walking away from the viewer, then
+// turned to one of the four directions. Walks the runner at the wall.
+function walk(t,pieces,{dir=0,across=0,level=0,frames=150,ramp=false,fast=true,skew=0}){
+  const {player,builds}=setup(t),H=3.05,s=[0,1,0,-1][dir],c=[1,0,-1,0][dir],mid=-6;
+  const spot=(x,z)=>[x*c+z*s,mid+z*c-x*s];
+  for(const [type,y,z,mask=[],turn=0,x=0] of pieces){
+    const at=spot(x,z),way=(dir+turn)%4;
+    builds.receive({type,x:Math.round(at[0]),y:Math.round(y/1)*H,z:Math.round(at[1]),dir:way,lane:0,mask,hp:100,wood:true,metal:false,removed:false});
+  }
+  const from=ramp?-1.6:-.6,at=spot(across,from),foot=level*H+(ramp?.4*H/4:0);
+  player.pos.set(at[0],foot,at[1]);player.ground=foot;player.grounded=true;
+  const yaw=dir*Math.PI/2+skew;
+  for(let i=0;i<frames;i++)player.step(1/120,{x:0,z:1,yaw,fast,jump:false},builds);
+  return {depth:(player.pos.x)*s+(player.pos.z-mid)*c,side:player.pos.x*c-(player.pos.z-mid)*s,y:player.pos.y};
+}
+
+test("a ramp runs straight through every edited wall above another wall, at any height", t=>{
+  for(const [name,[mask,across]] of Object.entries(openings))for(const dir of [0,1,2,3])for(const level of [0,2,4])for(const fast of [false,true]){
+    const stack=Array.from({length:level},(_,i)=>[0,i,2]);
+    for(const beyond of [[1,level+1,4],[2,level+1,4]]){
+      const end=walk(t,[...stack,[2,level,0],[0,level,2],[0,level+1,2,mask],beyond],{dir,across,level,ramp:true,fast});
+      assert.ok(end.depth>2.4,`${name} direction ${dir} level ${level} stopped at ${end.depth.toFixed(2)}`);
+      assert.ok(end.y>level*3.05+2.9,`${name} fell to ${end.y}`);
+    }
+  }
+});
+
+test("a solid wall above a ramp and an open edge at its top still stop you", t=>{
+  for(const dir of [0,1,2,3]){
+    assert.ok(walk(t,[[2,0,0],[0,0,2],[0,1,2],[1,1,4]],{dir,ramp:true}).depth<1.75);
+    assert.ok(walk(t,[[2,0,0],[0,0,2]],{dir,ramp:true}).depth<1.75);
+    // Windows are openings too, but not for walking.
+    assert.ok(walk(t,[[2,0,0],[0,0,2],[0,1,2,[4]],[1,1,4]],{dir,ramp:true}).depth<1.75);
+  }
+});
+
+test("clipping the side of an opening slides you in instead of stopping you", t=>{
+  for(const dir of [0,1,2,3])for(const [mask,places] of [
+    [[1,4],[-.75,-.64,-.5,-.3,.3,.5,.64,.75]],[[0,3],[-1.7,-.9,-.72]],[[2,5],[.72,.9,1.7]],[[0,1,3,4],[-1.5,0,.64]],[[0,1,3],[-1.6,-.6,-.3]],[[1,2,5],[.3,.6,1.6]]
+  ])for(const across of places)for(const skew of [-.15,0,.15]){
+    const end=walk(t,[[0,0,2,mask]],{dir,across:across-Math.tan(skew)*2.3,skew});
+    assert.ok(end.depth>2.4,`${mask} at ${across} turned ${skew} direction ${dir}: stopped at ${end.depth.toFixed(2)}`);
+  }
+});
+
+test("sliding never goes through the solid part or a side wall", t=>{
+  for(const dir of [0,1,2,3]){
+    for(const across of [-1.6,-1.2,-.9,.9,1.2,1.6])assert.ok(walk(t,[[0,0,2,[1,4]]],{dir,across}).depth<1.75,"solid at "+across);
+    for(const [mask,across,skew] of [[[0,3],-1.1,-.5],[[2,5],1.1,.5],[[0,1,3],-1,-.6],[[1,2,5],1,.6]]){
+      const end=walk(t,[[0,0,2,mask],[0,0,0,[],1,-2],[0,0,0,[],1,2],[0,0,4,[],1,-2],[0,0,4,[],1,2]],{dir,across,skew,frames:60});
+      assert.ok(Math.abs(end.side)<=1.75,"left the box at "+end.side);
+    }
+  }
+});
+
+test("from uneven ground you step up through a doorway onto its floor", t=>{
+  const {player,builds}=setup(t),H=3.05;builds.terrain=()=>H-.35;
+  for(const [type,z,y,mask=[]] of [[0,-4,0],[0,-4,H,[1,4]],[1,-2,H]])builds.receive({type,x:0,y,z,dir:0,lane:0,mask,hp:100,wood:true,metal:false,removed:false});
+  player.pos.set(0,H-.35,-6.5);player.ground=H-.35;player.grounded=true;
+  run(player,builds,90);
+  assert.ok(player.pos.z>-3.4,"stopped at "+player.pos.z);assert.ok(Math.abs(player.pos.y-H)<.01);
+});

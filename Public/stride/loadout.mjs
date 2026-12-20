@@ -325,11 +325,9 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if (result) {
         end.copy(result.point);
       }
-      if (result && prefs.damage !== "Off") {
-        // People keep a stack over their head. Walls show it where you hit.
-        const at = result.point.clone();
-        practice.fx?.number(result.key ?? "wall", result.where ?? (() => at), result.damage, result.tone ?? "body");
-      }
+      // Numbers are for players only. Walls just show their health bar.
+      if (result?.key !== undefined && prefs.damage !== "Off")
+        practice.fx?.number(result.key, result.where, result.damage, result.tone ?? "body");
       root.localToWorld(start.copy(shown.tip));
       effects.burst(start,end,camera,item.wide);
       practice.onShot?.(start,end);

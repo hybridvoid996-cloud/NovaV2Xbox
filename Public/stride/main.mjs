@@ -2,7 +2,7 @@ import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=86";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
 import {openSettings,settingsOpen} from "./preferences.mjs?v=86";
 import { bindings } from "./bindings.mjs?v=88";
-import { loadout, items } from "./loadout.mjs?v=87";
+import { loadout, items } from "./loadout.mjs?v=88";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-94";
@@ -10,7 +10,7 @@ import { locker } from "./locker.mjs?v=93";
 import { island } from "./island.mjs?v=81";
 import { starPractice } from "./stars.mjs?v=91";
 import { pack } from "./pack.mjs?v=4";
-import { builder } from "./build.mjs?v=87";
+import { builder } from "./build.mjs?v=88";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),

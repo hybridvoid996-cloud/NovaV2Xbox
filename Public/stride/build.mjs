@@ -1448,13 +1448,46 @@ export function builder(scene, runner, hud, onPlace) {
     }
     return gap;
   }
+  // A ramp meets the top of the wall below it at its high end. With an opening
+  // above that edge, or something to step onto behind it, it must not stop a
+  // player walking up. With nothing there it stays, as a curb against falling.
+  function overLip(r, before, p) {
+    const top = p.y + H;
+    if (!r.grounded || top - before.y > (r.platform ? 0.3 : 0.46)) return false;
+    // Uneven ground can leave a sliver of a sunken wall sticking out.
+    if (!r.platform) return true;
+    const x = p.dx ? p.x : T.MathUtils.clamp(r.pos.x, p.x - HALF, p.x + HALF),
+      z = p.dx ? T.MathUtils.clamp(r.pos.z, p.z - HALF, p.z + HALF) : p.z;
+    const farX = p.dx ? x + Math.sign(p.x - before.x) * 0.05 : x,
+      farZ = p.dx ? z : z + Math.sign(p.z - before.z) * 0.05;
+    const level = (s, x, z) => inside(x, z, s) && abs(height(s, x, z) - top) < 0.06;
+    let up = false, on = !!pieces.get(key({ ...p, y: round(top / H) * H }))?.mask.size;
+    for (const s of localPieces()) {
+      if (s.type === 0 || s.breakAt !== undefined) continue;
+      if (inside(before.x, before.z, s) && before.y >= height(s, before.x, before.z) - 0.03 && level(s, x, z)) up = true;
+      else if (level(s, farX, farZ)) on = true;
+    }
+    return up && on;
+  }
+  // Catching the side of an opening slides the player into it. Returns which
+  // way along the wall is clear, or 0 when there is no room that way.
+  function slideOff(p, col, gap, foot, head) {
+    // Just past the edge still counts. Further in, the wall is a wall.
+    const near = gap ? 0.01 : 0.15;
+    const side = wallGap(p, col + near, foot, head) > gap ? 1 : wallGap(p, col - near, foot, head) > gap ? -1 : 0;
+    const to = col + side * (near + 0.23);
+    return side && to > 0.3 && to < W - 0.3 && wallGap(p, to, foot, head) > gap ? side : 0;
+  }
   const nearby = [];
   const underside = (p) => (p.type === 2 ? 0.19 : p.type === 1 ? 0.105 : 0.035);
   // A stair is a sheet with a walkable top and a solid underside. Sweep
   // separately on each axis so players slide along a lip instead of stopping
   // in the open space beneath the high end.
+  // From bare ground a floor can sit a little higher than the feet.
+  const stepUp = (r) => !r.grounded ? 0.001 : r.platform ? 0.13 : 0.46;
   function movePastSurfaces(r, before, axis, body) {
     if (r.pos[axis] === before[axis]) return;
+    const rise = stepUp(r);
     const x = axis === "x" ? before.x : r.pos.x,
       z = axis === "z" ? before.z : r.pos.z;
     let foot = before.y,
@@ -1466,7 +1499,7 @@ export function builder(scene, runner, hud, onPlace) {
       if (next === -Infinity) continue;
       const prior = inside(x, z, p) ? height(p, x, z) : -Infinity;
       const walking =
-        next <= before.y + (r.grounded ? 0.13 : 0.001) ||
+        next <= before.y + (p.type === 1 ? rise : r.grounded ? 0.13 : 0.001) ||
         (prior !== -Infinity &&
           prior <= before.y + 0.001 &&
           abs(next - prior) < 0.13);
@@ -1530,7 +1563,17 @@ export function builder(scene, runner, hud, onPlace) {
       // Rounded ends avoid snapping sideways at corners and door frames.
       const clearance = 0.07 + Math.sqrt(0.23 * 0.23 - gap * gap);
       if (distance < clearance) {
+        if (overLip(r, before, p)) continue;
         const side = before[n] < p[n] ? -1 : 1;
+        const open = p.mask.size && slideOff(p, col, gap, before.y + 0.04 - p.y, before.y + body - p.y);
+        if (open) {
+          // As fast as the player was running into it, never as a jump.
+          const along = open * (p.dx ? -p.dx : p.dz);
+          const push = min(0.231 - gap, (before[n] - r.pos[n]) * side < 0 ? 0 : 0.03);
+          r.pos[a] += along * push;
+          if (r.vel[a] * along < 0) r.vel[a] = 0;
+          if (gap + push >= 0.23) continue;
+        }
         r.pos[n] = p[n] + side * clearance;
         if (r.vel[n] * side < 0) r.vel[n] = 0;
       }
@@ -1554,6 +1597,7 @@ export function builder(scene, runner, hud, onPlace) {
     r.pos.z = nextZ;
     movePastSurfaces(r, before, "z", body);
     r.catchHeight = -Infinity;
+    const rise = stepUp(r);
     for (const p of nearby) {
       if (p.type === 0 || !inside(r.pos.x, r.pos.z, p)) continue;
       const y = height(p, r.pos.x, r.pos.z);
@@ -1569,7 +1613,7 @@ export function builder(scene, runner, hud, onPlace) {
         inside(before.x, before.z, p) &&
         height(p, before.x, before.z) <= before.y + 0.001;
       if (
-        (fromAbove || y <= before.y + (r.grounded ? 0.13 : 0.001)) &&
+        (fromAbove || y <= before.y + (p.type === 1 ? rise : r.grounded ? 0.13 : 0.001)) &&
         y >= ground
       ) {
         ground = y;
