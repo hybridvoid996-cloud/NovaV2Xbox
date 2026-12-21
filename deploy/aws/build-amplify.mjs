@@ -1,4 +1,6 @@
 import {stampAppAssets} from './stamp-app-assets.mjs';
+import {addAppAccessGates} from './app-access-gates.mjs';
+import {excludeRestricted,excludedPath} from './exclude-restricted.mjs';
 import {cp,mkdir,readdir,readFile,writeFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -8,11 +10,13 @@ const runtimeKeys=['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_AI_TOKEN','DEEPAI_API_KEY
 const root=path.resolve('.amplify-hosting');
 const compute=path.join(root,'compute/default');
 const staticRoot=path.join(root,'static');
+const restricted=process.env.NOVA_EXCLUDE_RESTRICTED==='true';
 await mkdir(compute,{recursive:true});
 await cp('Public',staticRoot,{recursive:true,filter:source=>{
  const relative=path.relative('Public',source).replaceAll('\\','/');
- return !/^content(?:\/|$)/.test(relative)&&!/(?:^|\/)(?:__[^/]*|[^/]*-preview\.html)$/.test(relative);
+ return !(restricted&&excludedPath.test(relative))&&!/^content(?:\/|$)/.test(relative)&&!/(?:^|\/)(?:__[^/]*|[^/]*-preview\.html)$/.test(relative);
 }});
+if(restricted)await excludeRestricted(staticRoot);
 // Amplify serves HTTP APIs; long-lived game sockets use the dedicated relay.
 if(process.env.NOVA_WISP_URL){
  const relay=new URL(process.env.NOVA_WISP_URL);
@@ -29,15 +33,18 @@ if(process.env.NOVA_WISP_URL){
  const liveURL=new URL('/api/live-events',relay);liveURL.protocol='https:';
  await writeFile(liveFile,liveSource.replace(liveMarker,'const STREAM_URL='+JSON.stringify(liveURL.href)+';'));
 }
+await addAppAccessGates(staticRoot);
 await stampAppAssets(staticRoot,process.env.AWS_COMMIT_ID||String(Date.now()));
 for(const name of ['server','api','api-handlers','lib','scripts','package.json','package-lock.json','.npmrc'])await cp(name,path.join(compute,name),{recursive:true});
 for(const name of ['src','profile-assets/catalog.json','content/cinema-series.json','content/movie-services.json',...(await readdir('Public')).filter(n=>n.endsWith('.json'))]){
  await mkdir(path.dirname(path.join(compute,'Public',name)),{recursive:true});
  await cp(path.join('Public',name),path.join(compute,'Public',name),{recursive:true});
 }
+if(restricted)await excludeRestricted(path.join(compute,'Public'));
 execFileSync(process.platform==='win32'?'npm.cmd':'npm',['ci','--omit=dev','--ignore-scripts','--cache',path.resolve('.npm'),'--prefer-offline'],{cwd:compute,stdio:'inherit',shell:process.platform==='win32'});
 execFileSync(process.execPath,['scripts/patch-wisp.mjs'],{cwd:compute,stdio:'inherit'});
 const config=Object.fromEntries(runtimeKeys.filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+if(restricted)config.NOVA_EXCLUDE_RESTRICTED='true';
 if(!config.FIREBASE_SERVICE_ACCOUNT_JSON)throw Error('Firebase runtime credential is missing; refusing an account-server deployment.');
 JSON.parse(config.FIREBASE_SERVICE_ACCOUNT_JSON);
 await writeFile(path.join(compute,'runtime-config.json'),JSON.stringify(config),{mode:0o600});

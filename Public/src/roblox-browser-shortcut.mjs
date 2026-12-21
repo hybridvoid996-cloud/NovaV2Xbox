@@ -4,14 +4,14 @@ import {watchRobloxAccess} from './roblox-access-watch.mjs';
 import {updateRobloxWelcome} from './roblox-free-day.mjs';
 const nav=document.querySelector('header nav');
 if(nav){
- const button=document.createElement('button');button.type='button';button.hidden=true;button.style.display='none';let allowed=false;
+ const button=document.createElement('button');button.type='button';button.hidden=true;button.style.display='none';let allowed=false,granted=false,currentStatus;
  button.dataset.robloxBrowser='true';button.setAttribute('aria-label','Roblox');button.title='Roblox · opens in a new tab';
  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M5.1.7 23.3 5.1 18.9 23.3.7 18.9ZM9.7 8.1l-1.6 6.2 6.2 1.6 1.6-6.2Z"/></svg><span>Roblox</span>';
  {const apps=nav.querySelector('[data-page="apps"]');if(apps)apps.after(button);else nav.append(button)}   // Games, Apps, then Roblox;
  let playerURL=new URL('/roblox.html?gameProxy=1',location.href).href;
  
- const sync=()=>{button.hidden=!allowed;button.style.display=allowed?'':'none'};
- watchRobloxAccess((value,status)=>{updateRobloxWelcome(button,status);allowed=value;window.NovaRobloxAccess=value;sync();dispatchEvent(new Event('nova-roblox-access-changed'))}).then(stop=>addEventListener('pagehide',stop,{once:true})).catch(()=>sync());
+ const sync=()=>{const previous=window.NovaRobloxAccess;allowed=granted&&window.novaHomeProfile?.role==='owner';window.NovaRobloxAccess=allowed;button.hidden=!allowed;button.style.display=allowed?'':'none';updateRobloxWelcome(button,allowed?currentStatus:null);if(previous!==allowed)dispatchEvent(new Event('nova-roblox-access-changed'))};
+ watchRobloxAccess((value,status)=>{granted=value;currentStatus=status;sync()}).then(stop=>addEventListener('pagehide',stop,{once:true})).catch(()=>sync());
  sync();
  button.onclick=()=>{
   if(!playerURL||!allowed)return;

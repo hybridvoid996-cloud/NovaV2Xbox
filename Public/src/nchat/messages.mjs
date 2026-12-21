@@ -1,3 +1,4 @@
+import {watchMessageHistory} from '../chat-history.mjs';
 import {reconcileMessageNodes} from '../chat-message-render.mjs';
 // Message list: grouping, rich formatting, mentions, replies, reactions, media and polls.
 // Rows are keyed and only rebuilt when that message (or its reactions) changes.
@@ -66,8 +67,8 @@ function pollCard(poll,reactions,vote){
 
 // ---------- list ----------
 export function createMessageList({host,api,path,canModerate,onReply,onEdit,welcome}){
- const scroller=el('div','nm-scroll'),list=el('div','nm-list');scroller.append(list);host.append(scroller);
- let messages={},reactions={},rows=new Map(),stick=true,first=true,renderFrame=0,disposed=false;
+ const scroller=el('div','nm-scroll'),list=el('div','nm-list'),older=h('button',{type:'button',class:'nc-btn nm-history-more',hidden:true},'Load older messages');scroller.append(older,list);host.append(scroller);
+ let messages={},reactions={},rows=new Map(),stick=true,first=true,renderFrame=0,disposed=false,historyAnchor=null;
  const scheduleRender=()=>{if(disposed||renderFrame)return;renderFrame=requestAnimationFrame(()=>{renderFrame=0;if(!disposed)render()})};
  const jump=h('button',{class:'nm-jump',type:'button',hidden:true},icon('chev'),'Jump to latest');jump.onclick=()=>{scroller.scrollTo({top:scroller.scrollHeight,behavior:'smooth'})};host.append(jump);
  scroller.addEventListener('scroll',()=>{stick=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<80;jump.hidden=stick},{passive:true});
@@ -129,10 +130,11 @@ export function createMessageList({host,api,path,canModerate,onReply,onEdit,welc
   const current=[...list.children].filter(n=>n.classList.contains('nm-row'));
   if(current.length!==frag.length||current.some((n,i)=>n!==frag[i]))reconcileMessageNodes(list,[...(ids.length?[]:[welcome?.()].filter(Boolean)),...frag]);
   else if(!ids.length&&welcome&&!list.firstChild)list.append(welcome());
-  if(first||near){requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight});first=false}
+  if(historyAnchor){const {height,top}=historyAnchor;historyAnchor=null;scroller.scrollTop=top+scroller.scrollHeight-height;first=false}else if(first||near){requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight});first=false}
  }
+ const history=watchMessageHistory({api,path,onChange:(v,status)=>{const before=Object.keys(messages).sort()[0],after=Object.keys(v).sort()[0];if(before&&after<before)historyAnchor={height:scroller.scrollHeight,top:scroller.scrollTop};messages=v;older.hidden=!status.hasOlder;older.disabled=status.loading;older.textContent=status.loading?'Loading older messages…':'Load older messages';scheduleRender()},onError:fail});older.onclick=()=>history.loadOlder();
  const stops=[
-  api.watch(path,v=>{messages=v||{};scheduleRender()},e=>{list.replaceChildren(el('p','nm-error','Messages could not load. '+(e?.message||'')));},100),
+  ()=>history.dispose(),
   api.watch('reactions/'+path,v=>{reactions=v||{};scheduleRender()},()=>{})
  ];
  return {stop(){disposed=true;cancelAnimationFrame(renderFrame);ro?.disconnect();stops.forEach(s=>s?.())},get messages(){return messages},scrollToBottom(){scroller.scrollTop=scroller.scrollHeight}};

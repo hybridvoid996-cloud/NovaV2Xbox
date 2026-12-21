@@ -15,7 +15,7 @@ export function mountMovieWallpaper(){
  let last='';
  const sync=()=>{const state=movieWallpaper(),key=JSON.stringify(state);if(key===last)return;last=key;layer.querySelector('video')?.pause();layer.replaceChildren();layer.style.background=state.gradient||'';if(state.gradient)return;
   const media=document.createElement(state.video?'video':'img');
-  if(state.video){media.muted=true;media.playsInline=true;media.preload='auto';media.addEventListener('loadeddata',()=>media.pause(),{once:true})}else{media.alt='';media.decoding='async'}
+  if(state.video){media.muted=true;media.playsInline=true;media.preload='metadata';media.addEventListener('loadeddata',()=>media.pause(),{once:true})}else{media.alt='';media.decoding='async'}
   media.src=state.source;layer.append(media);
  };
  sync();addEventListener('storage',sync);const timer=setInterval(sync,3000);

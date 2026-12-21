@@ -1,6 +1,6 @@
 import {mountProfileCosmetic} from './cosmetic-renderer.mjs';
 import {cosmeticPrice} from './daily-shop.mjs?v=20261112-gifts1';
-const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!=null)n.textContent=text;return n};
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(tag==='img'){n.loading='lazy';n.decoding='async';n.fetchPriority='low';}n.className=cls||'';if(text!=null)n.textContent=text;return n};
 function previewStyles(){if(document.getElementById('cosmetic-studio-style'))return;const link=document.createElement('link');link.id='cosmetic-studio-style';link.rel='stylesheet';link.href='/src/cosmetics-studio.css';document.head.append(link)}
 export function shopProfilePreview(ctx,item,live=false){
  previewStyles();const p=ctx.person(ctx.state.me.uid)||{},host=el('div','shop-profile-preview cosmetic-tryon'+(live?' is-live':'')),card=el('div','showroom-profile'),banner=el('div','showroom-banner'),content=el('div','showroom-profile-content'),avatar=ctx.avatar(ctx.state.me.uid,'large');avatar.classList.add('showroom-avatar');
@@ -9,7 +9,7 @@ export function shopProfilePreview(ctx,item,live=false){
  if(p.banner&&/^(https:|data:image|\/)/.test(p.banner)){const image=el('img');image.src=p.banner;image.alt='';banner.append(image)}
  const decoration=find('decoration');if(decoration){const image=el('img','showroom-decoration');image.alt='';image.src=live?decoration.src:(decoration.thumbnail||decoration.src);avatar.append(image);if(!live){host.onpointerenter=()=>image.src=decoration.src;host.onpointerleave=()=>image.src=decoration.thumbnail||decoration.src;}}
  avatar.append(el('i','showroom-online'));content.append(avatar,el('strong','showroom-name',p.displayName||p.name||'Nova player'),el('small','showroom-handle','@'+(p.username||p.accountName||'nova')),el('p','showroom-bio',p.bio||'Your profile. Your signature.'),el('div','showroom-profile-line'));const roles=el('div','showroom-roles');roles.append(el('span','','● Nova'),el('span','','✦ Your style'));content.append(roles);card.append(banner,content);
- const effect=find('effect');if(effect){if(effect.layers?.length)mountProfileCosmetic(card,effect,{animated:live});else{const image=el('img','showroom-effect');image.src=live?effect.src:effect.thumbnail||effect.src;image.alt='';card.append(image)}}
+ const effect=find('effect');if(effect){if(effect.layers?.length)mountProfileCosmetic(card,effect,{animated:live,lazy:!live});else{const image=el('img','showroom-effect');image.src=live?effect.src:effect.thumbnail||effect.src;image.alt='';card.append(image)}}
  host.append(card);const nameplate=find('banner');if(nameplate){const row=el('div','showroom-chat-row'),bg=el('img','showroom-nameplate'),face=ctx.avatar(ctx.state.me.uid,'small'),copy=el('div');bg.src=live?nameplate.src:nameplate.thumbnail||nameplate.src;bg.alt='';copy.append(el('strong','',p.name||'Nova player'),el('small','','Online · Your chat appearance'));row.append(bg,face,copy);host.append(row);}return host;
 }
 export function setupShopShowroom(ctx,host,{preview,equip,toast}){

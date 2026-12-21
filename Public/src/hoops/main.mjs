@@ -642,7 +642,7 @@ function streakEnd(won){const r=recordResult(!!won);auraSent=0;if(won&&r.cur>=2&
 streakHud();
 // trading: T next to another player in the park
 const trade=initTrade({wallet,net:()=>R.net,callout,sfx,onOpen:()=>{pauseSkip=true;document.exitPointerLock?.();keys.clear();R.vel.set(0,0,0)},onClose:()=>lockMouse()});
-function reward(mode){wallet.win(mode).then(r=>{callout('+'+fmtC(r.pay)+' Nova Coins','green');sfx.cheer(.8)}).catch(e=>callout(/sign in/i.test(e.message)?'Sign in to Nova to earn Nova Coins':e.message,'white'))}
+function reward(mode,bots=G.mode==='cpu'){wallet.win(mode,bots).then(r=>{callout('+'+fmtC(r.pay)+' Nova Coins','green');sfx.cheer(.8)}).catch(e=>callout(/sign in/i.test(e.message)?'Sign in to Nova to earn Nova Coins':e.message,'white'))}
 wallet.on(w=>{const el=$('hp-coins');if(el)el.textContent=w.coins==null?(w.signedIn===false?'Sign in to earn Nova Coins':''):fmtC(w.coins)+' Nova Coins'});
 // ---------- casino ----------
 // ---- Nova Locker ----
@@ -713,7 +713,7 @@ function endContest(){G.over=true;let best=0;try{best=+localStorage.getItem('nov
 function playOnCourt(c,m){if(G.mode)return;if(c.size>1){court=c;R.mySpot=null;prompt('');document.body.classList.add('in-game');for(const o of R.model.group.children)if(o.isSprite)o.visible=false;if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;
   ball.setParent(c.group);c.group.add(camera);camPos.set(4,4,0);const myId=R.net&&!R.offline?R.net.id:'me',humans=m.spots.filter(Boolean),authId=humans[0];R.teamIds=new Set(humans);
   R.teamAuth=authId===myId;const tnet={authority:authId===myId,myId,spots:m.spots,send:d=>R.net?.relay(authId,{t:'team',m:d}),broadcast:d=>{for(const id of humans)if(id!==myId)R.net?.relay(id,{t:'team',m:d})}};
-  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w,ids)=>myMake(k,p,w,ids),pickFx:(id,k,p)=>{const pk=fxPickFor(id,k,p);if(pk)playFxFor(id,pk);return pk?.ids||null},onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size)},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
+  G.mode='team';G.peer=null;TG=createTeamGame({onMake:(k,p,w,ids)=>myMake(k,p,w,ids),pickFx:(id,k,p)=>{const pk=fxPickFor(id,k,p);if(pk)playFxFor(id,pk);return pk?.ids||null},onEnd:won=>{streakEnd(won);if(won)reward(c.size+'v'+c.size,!m.spots.slice(m.spots.indexOf(myId)<c.size?c.size:0,m.spots.indexOf(myId)<c.size?c.size*2:c.size).some(Boolean))},court:c,ball,keys,S,camera,camPos,look,sfx,callout,fwd,right,net:tnet,myModel:R.model,myLook:menu.look,lookOf:peerLook,difficulty:({easy:.3,normal:.6,hard:1})[cpuLevel]??.6});return}
  court=c;R.mySpot=null;prompt('');if(R.ball)R.ball.mesh.visible=R.ball.shadow.visible=false;for(const o of R.model.group.children)if(o.isSprite)o.visible=false;document.body.classList.add('in-game');c.group.add(R.model.group);ball.setParent(c.group);c.group.add(camera);camPos.set(2,4,0);if(m.practice){G.peer=null;G.link=null;start('solo','host');callout('Shootaround · R gets the ball back','white');return}
  const myIdx=m.spots.indexOf(R.net?.id||'me');if(m.bots){G.peer=null;G.link=null;AI.lv=LEVELS[cpuLevel]||LEVELS.normal;start('cpu','host');return}
  const otherId=m.spots[myIdx===0?1:0];G.peer=otherId;G.link={send:d=>R.net.relay(otherId,{t:'game',m:d}),open:true};start(myIdx===0?'host':'guest',myIdx===0?'host':'guest')}

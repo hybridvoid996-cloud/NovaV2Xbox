@@ -1,6 +1,7 @@
+import {paperMarket} from './shop-paper-market.mjs';
 // Nova Market terminal: a full-screen, TradingView-style day-trading screen where Nova games are the stocks.
 // Candles, watchlist, order ticket (market / limit, take profit, stop loss) and positions.
-// All prices and coins come from the server ('storeMarket'); this file only draws and sends requests.
+// Orders and balances belong to the browser-only practice account.
 import {SYMBOLS,LEVERAGE,FEE,CANDLE_MS,liquidationPrice} from './market-core.mjs?v=2';
 
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
@@ -14,30 +15,30 @@ const ema=(vals,n)=>{const k=2/(n+1);let e=vals[0];return vals.map(v=>e=v*k+e*(1
 // what a trade would be worth at `price` (same formula as the server)
 const valueAt=(margin,lev,side,entry,price)=>Math.max(0,Math.floor(margin*(1+(price/entry-1)*(side==='long'?1:-1)*lev)));
 
-export function openMarket(ctx,{request,onBalance=()=>{}}){
+export function openMarket(){
  if(document.querySelector('.nm'))return;
- const call=d=>request(ctx,'storeMarket',d).then(r=>{if(Number.isFinite(r?.coins)){onBalance(r.coins);state.coins=r.coins}return r});
+ const call=d=>paperMarket(d).then(r=>{if(Number.isFinite(r?.coins)){state.coins=r.coins}return r});
  const state={sym:SYMBOLS.some(s=>s.sym===store('nova_nm_sym'))?store('nova_nm_sym'):SYMBOLS[0].sym,tf:Number(store('nova_nm_tf'))||1,side:'long',lev:Number(store('nova_nm_lev'))||1,type:store('nova_nm_type')==='limit'?'limit':'market',
   pick:null,editing:null,data:null,hover:null,tab:'positions',busy:false,coins:0,ema:store('nova_nm_ema')!=='0',vol:store('nova_nm_vol')!=='0'};
- const root=el('div','nm');root.setAttribute('role','dialog');root.setAttribute('aria-label','Nova Market trading terminal');
+ const root=el('div','nm nm-dashboard');root.setAttribute('role','dialog');root.setAttribute('aria-label','Nova Market trading terminal');
  // ---- top bar
  const top=el('header','nm-top'),brand=el('div','nm-brand'),symBtn=el('div','nm-sym'),quote=el('div','nm-quote'),tfs=el('div','nm-seg'),inds=el('div','nm-seg'),bal=el('div','nm-bal'),close=el('button','nm-x','×');
- brand.innerHTML='<b>📈</b><span>Nova Market</span>';close.type='button';close.setAttribute('aria-label','Close the trading terminal');
+ brand.textContent='Nova Paper Trading';close.type='button';close.setAttribute('aria-label','Close the trading terminal');
  for(const [k,label] of [[1,'5s'],[6,'30s'],[12,'1m']]){const b=el('button','',label);b.type='button';b.dataset.tf=k;b.onclick=()=>{state.tf=k;state.bars=0;state.pan=0;store('nova_nm_tf',k);paintTop();draw()};tfs.append(b)}
  for(const [k,label] of [['ema','EMA 9 · 21'],['vol','Volume']]){const b=el('button','',label);b.type='button';b.dataset.ind=k;b.onclick=()=>{state[k]=!state[k];store('nova_nm_'+k,state[k]?'1':'0');paintTop();draw()};inds.append(b)}
- top.append(brand,symBtn,quote,tfs,inds,bal,close);
+ top.append(brand,bal,close);
  // ---- body: watchlist | chart | ticket ; positions below the chart
  const body=el('div','nm-body'),watch=el('aside','nm-watch'),center=el('section','nm-center'),ticket=el('aside','nm-ticket');
  const chartBox=el('div','nm-chart'),canvas=el('canvas'),legend=el('div','nm-legend'),pickTip=el('div','nm-picktip'),posCard=el('div','nm-poscard');chartBox.append(canvas,legend,pickTip,posCard);
- const bottom=el('div','nm-bottom'),btabs=el('div','nm-btabs'),table=el('div','nm-table');const plSum=el('div','nm-plsum');btabs.append(plSum);bottom.append(btabs,table);center.append(chartBox,bottom);
+ const bottom=el('div','nm-bottom'),btabs=el('div','nm-btabs'),table=el('div','nm-table');const plSum=el('div','nm-plsum');btabs.append(plSum);bottom.append(btabs,table);const chartHeader=el('header','nm-chart-header');chartHeader.append(symBtn,quote,tfs,inds);center.append(chartHeader,chartBox,bottom);
  for(const [k,label] of [['positions','Positions'],['orders','Orders'],['history','History']]){const b=el('button','',label);b.type='button';b.dataset.tab=k;b.onclick=()=>{state.tab=k;paintTable()};btabs.append(b)}
- watch.append(el('h3','','Watchlist'),el('div','nm-watch-list'));
+ watch.setAttribute('aria-label','Game tickers');watch.append(el('div','nm-watch-list'));
  // ---- order ticket
  const sideSeg=el('div','nm-side'),buy=el('button','buy'),sell=el('button','sell');buy.type=sell.type='button';buy.innerHTML='<b>Buy</b><small>Long · price goes up</small>';sell.innerHTML='<b>Sell</b><small>Short · price goes down</small>';sideSeg.append(buy,sell);
  const typeSeg=el('div','nm-seg wide two');for(const [k,label] of [['market','Market · now'],['limit','Limit · at a price']]){const b=el('button','',label);b.type='button';b.dataset.type=k;b.onclick=()=>{state.type=k;store('nova_nm_type',k);if(k==='limit'&&!limitIn.value&&price())limitIn.value=money(price()*(state.side==='long'?.99:1.01));if(k==='limit')state.pick='limit';paintTicket();draw()};typeSeg.append(b)}
  const priceField=(label,hint)=>{const w=el('label','nm-field nm-pricefield'),i=el('input');i.type='number';i.step='0.01';i.min='0';i.placeholder='Off';const h=el('small','nm-fieldhint',hint);w.append(el('span','',label),i,h);return {w,i,h}};
  const lim=priceField('Limit price','Click the chart to pick a price'),limitIn=lim.i;
- const amtWrap=el('label','nm-field'),amt=el('input'),chips=el('div','nm-chips');amt.type='number';amt.min=100;amt.max=5000000;amt.step=100;amt.value=store('nova_nm_amt')||'1000';amtWrap.append(el('span','','Amount · Nova Coins'),amt,chips);
+ const amtWrap=el('label','nm-field'),amt=el('input'),chips=el('div','nm-chips');amt.type='number';amt.min=100;amt.max=5000000;amt.step=100;amt.value=store('nova_nm_amt')||'1000';amtWrap.append(el('span','','Amount · practice credits'),amt,chips);
  for(const [t,f] of [['½',v=>v/2],['2×',v=>v*2],['1K',()=>1000],['10K',()=>10000],['Max',()=>state.coins]]){const b=el('button','',t);b.type='button';b.onclick=()=>{amt.value=String(Math.max(100,Math.min(5000000,Math.floor(f(+amt.value||100)))));store('nova_nm_amt',amt.value);paintTicket()};chips.append(b)}
  const levWrap=el('div','nm-field'),levSeg=el('div','nm-seg wide');levWrap.append(el('span','','Leverage'),levSeg);for(const l of LEVERAGE){const b=el('button','',l+'×');b.type='button';b.dataset.lev=l;b.onclick=()=>{state.lev=l;store('nova_nm_lev',l);paintTicket();draw()};levSeg.append(b)}
  // take profit / stop loss: optional, with quick % buttons relative to the entry
@@ -46,12 +47,27 @@ export function openMarket(ctx,{request,onBalance=()=>{}}){
  quick(tp,[2,5,10],1);quick(sl,[1,3,5],-1);prot.append(tp.w,sl.w);
  for(const [k,f] of [['limit',lim],['tp',tp],['sl',sl]]){f.i.addEventListener('focus',()=>{state.pick=k;paintPick()});f.i.addEventListener('input',()=>{paintTicket();draw()})}
  const summary=el('dl','nm-summary'),go=el('button','nm-go'),err=el('p','nm-err');go.type='button';
- const tcard=el('div','nm-tcard');ticket.append(el('h3','','Order'),tcard,amtWrap,levWrap,summary,sideSeg,err,el('p','nm-note','After you buy or sell, tap +TP or +SL next to your trade on the chart and drag the line to where you want to take profit or stop a loss. Nova Coins only · 1% fee to open · trades close after 30 minutes.'));
- const strip=el('div','nm-strip');body.append(watch,center,ticket);root.append(top,strip,body);document.body.append(root);document.documentElement.classList.add('nm-open');
- state.type='market';buy.onclick=()=>place('long');sell.onclick=()=>place('short');amt.oninput=()=>{store('nova_nm_amt',amt.value);paintTicket();draw()};
+ ticket.append(el('h3','','Order ticket'),sideSeg,typeSeg,lim.w,amtWrap,levWrap,prot,summary,go,err,el('p','nm-note','Simulated prices and practice credits. Opening fee 1%. Positions expire after 30 minutes.'));
+ const strip=el('div','nm-strip');body.append(center,ticket);root.append(top,watch,strip,body);document.body.append(root);document.documentElement.classList.add('nm-open');
+ buy.onclick=()=>selectSide('long');sell.onclick=()=>selectSide('short');go.onclick=place;amt.oninput=()=>{store('nova_nm_amt',amt.value);paintTicket();draw()};
 
  const info=()=>SYMBOLS.find(s=>s.sym===state.sym);
- const candles=()=>{const raw=state.data?.sym===state.sym?state.data.candles:[];if(state.tf===1)return raw;const out=[];for(let i=0;i<raw.length;i+=state.tf){const g=raw.slice(i,i+state.tf);out.push([g[0][0],g[0][1],Math.max(...g.map(c=>c[2])),Math.min(...g.map(c=>c[3])),g[g.length-1][4],g.reduce((a,c)=>a+c[5],0)])}return out};
+ const candles=()=>{
+  const raw=state.data?.sym===state.sym?state.data.candles:[];
+  if(state.tf===1)return raw;
+  const buckets=[];
+  for(const [tick,open,high,low,close,volume] of raw){
+   const start=Math.floor(tick/state.tf)*state.tf;
+   const candle=buckets.at(-1);
+   if(candle?.[0]===start){
+    candle[2]=Math.max(candle[2],high);
+    candle[3]=Math.min(candle[3],low);
+    candle[4]=close;
+    candle[5]+=volume;
+   }else buckets.push([start,open,high,low,close,volume]);
+  }
+  return buckets;
+ };
  const price=()=>{const c=state.data?.sym===state.sym?state.data.candles:null;return c?.length?c[c.length-1][4]:0};
  const entryPrice=()=>state.type==='limit'?(+limitIn.value||0):price();
  let art={};gameArt().then(a=>{art=a;paintWatch();paintTop()});
@@ -60,27 +76,26 @@ export function openMarket(ctx,{request,onBalance=()=>{}}){
   symBtn.replaceChildren();const img=el('span','nm-art');if(art[i.sym]){const im=el('img');im.src=art[i.sym];im.alt='';img.append(im)}else img.textContent=i.sym[0];symBtn.append(img,el('b','',i.sym),el('small','',i.name));
   const pb=el('b','',p?money(p):'—');if(state.lastPx&&p&&p!==state.lastPx&&state.lastSym===state.sym)pb.classList.add(p>state.lastPx?'flash-up':'flash-down');state.lastPx=p;state.lastSym=state.sym;quote.replaceChildren(pb,el('span',ch>=0?'up':'down',(ch>=0?'+':'')+ch.toFixed(2)+'%'));paintStrip();
   for(const b2 of tfs.children)b2.setAttribute('aria-pressed',String(+b2.dataset.tf===state.tf));for(const b2 of inds.children)b2.setAttribute('aria-pressed',String(!!state[b2.dataset.ind]));
-  bal.replaceChildren(el('small','','Balance'),el('b','',fmt(state.coins)))}
- function paintStrip(){const raw=state.data?.sym===state.sym?state.data.candles:[];strip.replaceChildren();const live=el('span','nm-live');live.append(el('i'),document.createTextNode('LIVE'));strip.append(live);if(!raw.length)return;
+  bal.replaceChildren(el('small','','Practice balance'),el('b','',fmt(state.coins)))}
+ function paintStrip(){const raw=state.data?.sym===state.sym?state.data.candles:[];strip.replaceChildren();const live=el('span','nm-live');live.append(el('i'),document.createTextNode('SIMULATED'));strip.append(live);if(!raw.length)return;
   const o=raw[0][1],hi=Math.max(...raw.map(c=>c[2])),lo=Math.min(...raw.map(c=>c[3])),vol=raw.reduce((a,c)=>a+c[5],0);
-  const stat=(k,v,cls)=>{const x=el('span','nm-stat');x.append(el('small','',k),el('b',cls||'',v));strip.append(x)};stat('30m open',money(o));stat('High',money(hi),'up');stat('Low',money(lo),'down');stat('Range',((hi/lo-1)*100).toFixed(2)+'%');stat('Volume',fmt(vol));
+  const stat=(k,v,cls)=>{const x=el('span','nm-stat');x.append(el('small','',k),el('b',cls||'',v));strip.append(x)};stat('Session open',money(o));stat('High',money(hi),'up');stat('Low',money(lo),'down');stat('Range',((hi/lo-1)*100).toFixed(2)+'%');stat('Sim volume',fmt(vol));
   const open=state.data?.positions||[],pl=open.reduce((a,p)=>a+p.value-p.coins,0),inv=open.reduce((a,p)=>a+p.coins,0);stat('Open trades',String(open.length));stat('Orders',String((state.data?.orders||[]).length));stat('Open P/L',signed(pl),pl>=0?'up':'down');stat('Invested',fmt(inv))}
  function spark(c,vals){const ctx2=c.getContext('2d'),w=c.width=120,h=c.height=34;const mn=Math.min(...vals),mx=Math.max(...vals);ctx2.clearRect(0,0,w,h);ctx2.beginPath();vals.forEach((v,i)=>{const x=i/(vals.length-1)*w,y=h-2-(v-mn)/((mx-mn)||1)*(h-4);i?ctx2.lineTo(x,y):ctx2.moveTo(x,y)});ctx2.strokeStyle=vals[vals.length-1]>=vals[0]?'#26c281':'#ff5b6e';ctx2.lineWidth=1.6;ctx2.stroke()}
  function paintWatch(){const list=watch.querySelector('.nm-watch-list');list.replaceChildren();for(const b of state.data?.board||SYMBOLS.map(s=>({sym:s.sym,name:s.name,price:0,change:0,spark:[]}))){const row=el('button','nm-wrow'+(b.sym===state.sym?' on':''));row.type='button';
    const a=el('span','nm-art');if(art[b.sym]){const im=el('img');im.src=art[b.sym];im.alt='';a.append(im)}else a.textContent=b.sym[0];
    const names=el('span','nm-wname');names.append(el('b','',b.sym),el('small','',b.name));const nums=el('span','nm-wnum');nums.append(el('b','',b.price?money(b.price):'—'),el('small',b.change>=0?'up':'down',(b.change>=0?'+':'')+b.change.toFixed(2)+'%'));
    const c=el('canvas','nm-spark');if(b.spark?.length>1)spark(c,b.spark);row.append(a,names,c,nums);row.onclick=()=>{state.sym=b.sym;state.bars=0;state.pan=0;limitIn.value='';tp.i.value='';sl.i.value='';store('nova_nm_sym',b.sym);paintWatch();paintTop();paintTicket();draw();poll()};list.append(row)}}
- function paintCard(){const i=info(),b=state.data?.board?.find(x=>x.sym===state.sym),p=price();tcard.replaceChildren();const a=el('span','nm-art big');if(art[i.sym]){const im=el('img');im.src=art[i.sym];im.alt='';a.append(im)}else a.textContent=i.sym[0];const t=el('div','nm-tcard-t');t.append(el('b','',i.sym),el('small','',i.name));const q=el('div','nm-tcard-q');q.append(el('b','',p?money(p):'—'),el('small',(b?.change||0)>=0?'up':'down',((b?.change||0)>=0?'+':'')+(b?.change||0).toFixed(2)+'%'));tcard.append(a,t,q)}
  function paintPick(){const labels={limit:'Click the chart to set your limit price',tp:'Click the chart to set your take profit',sl:'Click the chart to set your stop loss'};pickTip.textContent=state.pick?labels[state.pick]:'';pickTip.classList.toggle('on',!!state.pick);
   for(const [k,f] of [['limit',lim],['tp',tp],['sl',sl]])f.w.classList.toggle('picking',state.pick===k)}
  // Problems with the ticket as typed (shown before sending, same rules as the server).
  function ticketProblem(){const p=price(),e=entryPrice(),t=+tp.i.value||0,s=+sl.i.value||0,long=state.side==='long';
-  if(state.type==='limit'){if(!e)return 'Enter a limit price.';if(long?e>=p:e<=p)return long?'A buy limit goes below the current price.':'A sell limit goes above the current price.'}
+  if(state.type==='limit'){if(!Number.isFinite(e)||e<=0)return 'Enter a limit price.';if(long?e>=p:e<=p)return long?'A buy limit goes below the current price.':'A sell limit goes above the current price.'}
   if(t&&(long?t<=e:t>=e))return long?'Take profit must be above the entry.':'Take profit must be below the entry.';
   if(s&&(long?s>=e:s<=e))return long?'Stop loss must be below the entry.':'Stop loss must be above the entry.';return ''}
- function paintTicket(){paintCard();paintPick();const p=price(),e=entryPrice()||p,coins=Math.floor(+amt.value||0),margin=Math.floor(coins*(1-FEE)),pos={side:state.side,lev:state.lev,entry:e||1};
-  {const off=state.busy||coins<100||coins>state.coins||!p;buy.disabled=sell.disabled=off;buy.replaceChildren(el('small','','Buy · price goes up'),el('b','',p?money(p):'—'));sell.replaceChildren(el('small','','Sell · price goes down'),el('b','',p?money(p):'—'));
-   buy.title=sell.title=coins>state.coins?'Not enough Nova Coins':coins<100?'Trade at least 100 Nova Coins':''}for(const b of levSeg.children)b.setAttribute('aria-pressed',String(+b.dataset.lev===state.lev));for(const b of typeSeg.children)b.setAttribute('aria-pressed',String(b.dataset.type===state.type));
+ function paintTicket(){paintPick();const p=price(),e=entryPrice()||p,coins=Math.floor(+amt.value||0),margin=Math.floor(coins*(1-FEE)),pos={side:state.side,lev:state.lev,entry:e||1};
+  {buy.disabled=sell.disabled=state.busy;buy.setAttribute('aria-pressed',String(state.side==='long'));sell.setAttribute('aria-pressed',String(state.side==='short'));buy.replaceChildren(el('small','','Buy · price goes up'),el('b','',p?money(p):'—'));sell.replaceChildren(el('small','','Sell · price goes down'),el('b','',p?money(p):'—'));
+   buy.title=sell.title=coins>state.coins?'Not enough practice credits':coins<100?'Trade at least 100 practice credits':''}for(const b of levSeg.children)b.setAttribute('aria-pressed',String(+b.dataset.lev===state.lev));for(const b of typeSeg.children)b.setAttribute('aria-pressed',String(b.dataset.type===state.type));
   lim.w.hidden=state.type!=='limit';lim.h.textContent=state.side==='long'?'Buys when the price falls to this · click the chart to pick':'Sells short when the price rises to this · click the chart to pick';
   const liq=liquidationPrice(pos),t=+tp.i.value||0,s=+sl.i.value||0;summary.replaceChildren();
   const row=(k,v,cls)=>{summary.append(el('dt','',k),el('dd',cls||'',v))};
@@ -89,7 +104,7 @@ export function openMarket(ctx,{request,onBalance=()=>{}}){
   if(s&&e)row('If it hits stop loss',signed(valueAt(margin,state.lev,state.side,e,s)-coins),'down');
   if(!t&&!s)row('If price moves 1%','±'+fmt(Math.round(margin*state.lev*.01))+' coins');
   const problem=ticketProblem();go.className='nm-go '+state.side;go.textContent=(state.type==='limit'?(state.side==='long'?'Place buy limit ':'Place sell limit '):(state.side==='long'?'Buy ':'Sell '))+info().sym+' · '+fmt(coins);
-  go.disabled=state.busy||coins<100||coins>state.coins||!p||!!problem;go.title=problem;if(problem&&(limitIn.value||tp.i.value||sl.i.value))err.textContent=problem;else if(err.dataset.from==='ticket')err.textContent='';if(problem)err.dataset.from='ticket'}
+  go.disabled=state.busy||coins>5000000||coins<100||coins>state.coins||!p||!!problem;go.title=problem;if(problem&&(limitIn.value||tp.i.value||sl.i.value))err.textContent=problem;else if(err.dataset.from==='ticket')err.textContent='';if(problem)err.dataset.from='ticket'}
  // inline editor for take profit / stop loss on an open trade
  function editor(r){const box=el('div','nm-edit'),t=el('input'),s=el('input'),save=el('button','nm-close','Save'),cancel=el('button','nm-close ghost','Cancel');
   for(const [i,v,ph] of [[t,r.tp,'Take profit'],[s,r.sl,'Stop loss']]){i.type='number';i.step='0.01';i.placeholder=ph;i.value=v?money(v):''}save.type=cancel.type='button';
@@ -204,11 +219,12 @@ export function openMarket(ctx,{request,onBalance=()=>{}}){
  // clicking outside the price boxes stops "pick on chart" mode
  root.addEventListener('pointerdown',e=>{if(e.target===canvas||e.target.closest('.nm-pricefield'))return;if(state.pick){state.pick=null;paintPick();draw()}});
 
- async function place(side){if(state.busy)return;state.busy=true;state.side=side;err.textContent='';err.dataset.from='';paintTicket();
-  try{await call({op:'open',sym:state.sym,side,lev:state.lev,coins:Math.floor(+amt.value||0),type:'market'});state.tab='positions';await poll()}
+ function selectSide(side){state.side=side;limitIn.value=tp.i.value=sl.i.value='';paintTicket();draw()}
+ async function place(){if(go.disabled||state.busy)return;state.busy=true;err.textContent='';err.dataset.from='';paintTicket();
+  try{await call({op:'open',sym:state.sym,side:state.side,lev:state.lev,coins:Math.floor(+amt.value||0),type:state.type,limit:limitIn.value,tp:tp.i.value,sl:sl.i.value});state.tab=state.type==='limit'?'orders':'positions';await poll()}
   catch(e){err.textContent=e?.message||'The order did not go through.'}finally{state.busy=false;paintTicket()}}
  let timer=0,alive=true;
- async function poll(){clearTimeout(timer);if(!alive)return;try{const r=await call({op:'status',sym:state.sym});{const prev=state.data?.sym===r.sym?state.data.candles:null;if(prev&&prev.length&&r.candles.length&&(state.pan||0)>0){const added=Math.max(0,r.candles[r.candles.length-1][0]-prev[prev.length-1][0]);state.pan+=Math.round(added/state.tf)}}state.data=r;
+ async function poll(){clearTimeout(timer);if(!alive)return;try{const r=await call({op:'status',sym:state.sym});if(!alive||r.sym!==state.sym)return;{const prev=state.data?.sym===r.sym?state.data.candles:null;if(prev&&prev.length&&r.candles.length&&(state.pan||0)>0){const added=Math.max(0,r.candles[r.candles.length-1][0]-prev[prev.length-1][0]);state.pan+=Math.round(added/state.tf)}}state.data=r;
    if(r.closed?.length){err.dataset.from='';err.textContent=r.closed.map(c=>c.reason==='filled'?c.sym+' limit filled at '+money(c.entry):c.reason==='order expired'?c.sym+' limit expired · refunded':c.sym+' '+c.reason+': '+signed(c.payout-c.coins)).join(' · ')}
    paintTop();paintWatch();paintTicket();paintTable();draw();paintPosCard()}catch(e){err.textContent=e?.message||'The market could not load. Retrying…'}if(alive)timer=setTimeout(poll,document.hidden?8000:2000)}
  const shut=()=>{alive=false;clearTimeout(timer);ro.disconnect();root.classList.add('out');document.documentElement.classList.remove('nm-open');removeEventListener('keydown',onKey);setTimeout(()=>root.remove(),220)};

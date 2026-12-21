@@ -1,4 +1,6 @@
 import {battlegroundReward} from '../server/battleground-rewards.mjs';
+import {readAccountApproval,manageAccountApprovals} from '../server/account-approval.mjs';
+import {hasQueueAdmission,hasQueueWaiting,isQueueGameAction,queueSafeAction} from '../server/queue-authority.mjs';
 import {robloxOnline} from '../server/roblox-online.mjs';
 import {robloxPoolAction} from '../server/roblox-account-pool.mjs';
 import {robloxControl,readRobloxEntitlement} from '../server/roblox-entitlements.mjs';
@@ -66,6 +68,11 @@ if(action==='gameStatuses')return reply(200,{statuses:publicStatuses((await db.r
 if(action==='status')return reply(200,{owner,buildNowTools:!ban.exists()&&(owner||baseRole.val()==='Buildgghacks'),ban:protectedOwner?null:ban.val(),progress:(await db.ref('novaControl/progress/'+who.uid).get()).val()});
 if(action==='appeal'){const reason=text(b.reason,2000);if(reason.length<10)throw Error('Explain your appeal in at least 10 characters.');await db.ref('novaControl/appeals/'+who.uid).set({uid:who.uid,name:account.name,reason,scope:b.scope==='chat'?'chat':'nova',at:now,status:'pending'});return reply(200,{ok:true})}
 if(ban.exists()&&!protectedOwner)return reply(403,{error:'Your Nova access is suspended.'});
+if(action==='accountApprovalStatus')return reply(200,await readAccountApproval({db,uid:who.uid,account,owner,now,register:true}));
+if(action==='accountApprovalAdmin'){if(!owner)return reply(403,{error:'Only the owner can approve accounts.'});return reply(200,await manageAccountApprovals({db,uid:who.uid,owner,b,now}))}
+const approval=await readAccountApproval({db,uid:who.uid,account,owner,now});
+if(!approval.approved&&!/^(?:account|support|recovery)/.test(String(action))){if(['queueJoin','queueBeat','queueLeave'].includes(action))return reply(200,{state:'approval',approval:approval.status,staff:false,revision:0});return reply(403,{error:'Your account is waiting for owner approval.',code:'ACCOUNT_APPROVAL_REQUIRED'})}
+if(!owner&&approval.required&&!queueSafeAction(String(action))&&!await hasQueueAdmission(db,who.uid,now)&&!(isQueueGameAction(action)&&await hasQueueWaiting(db,who.uid,now)))return reply(403,{error:'Nova is full or your entry has expired. Return to Nova to join the queue.',code:'QUEUE_ADMISSION_REQUIRED'});
 if(typeof action==='string'&&action.startsWith('movieParty'))return reply(200,await moviePartyAction({db,uid:who.uid,account,b,now}));
 if(['searchProxyStatus','searchProxySave','searchProxyDelete','searchProxyEnable','searchProxyTest','searchProxySession'].includes(action))return reply(200,await searchProxyAction({db,uid:who.uid,action,b,now}));
 if(['streakClaim','streakRestore','dailyRewardsStatus','streakProfile','friendInviteCreate','friendInviteClaim'].includes(action))return reply(200,await dailyRewards({db,auth,uid:who.uid,account,action,b,now}));

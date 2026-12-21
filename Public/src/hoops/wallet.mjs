@@ -24,7 +24,7 @@ export const wallet={coins:null,owned:[],wins:0,today:0,daily:12,signedIn:null,e
  async applyTest(){this.owner=true;this.owned=[...new Set([...this.owned,...JERSEY_IDS,...EFFECT_IDS])];if(this.peer&&!this.realOwner)this.pass=await signOwner({k:'fx',peer:this.peer,fx:EFFECT_IDS,owner:true,exp:Date.now()+6*3600000}).catch(()=>null);this.emit()},
  async enableTest(code){const r=await unlockOwner(code);if(!r)return false;this.localOnly=r==='local';testOn=true;try{localStorage.setItem('nova_hoops_owner_test','1')}catch{}await this.applyTest();return true},
  disableTest(){testOn=false;forgetOwner();try{localStorage.removeItem('nova_hoops_owner_test')}catch{}this.owner=this.realOwner;this.pass=null;this.refresh()},
- async win(mode){const r=await control('hoopsReward',{op:'win',mode,requestId:crypto.randomUUID()});this.set(r);return r},
+ async win(mode,bots=false){const r=await control('hoopsReward',{op:'win',mode,bots,requestId:crypto.randomUUID()});this.set(r);return r},
  // open a crate: Nova takes the coins and picks something you don't own yet; returns {won, tier}
  async crate(id){const c=CRATES.find(x=>x[0]===id);if(!c)throw Error('That crate is not in the shop.');if(testOn&&!this.realOwner){await new Promise(r=>setTimeout(r,250));return rollLocal(c)}
   const r=await control('hoopsReward',{op:'crate',crate:id});this.set(r);if(this.peer)this.refresh();if(!r.won)throw Error('Nothing left to win in this crate.');return {won:r.won,tier:r.tier}},

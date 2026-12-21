@@ -9,11 +9,86 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: 'no-cache, max-age=0, must-revalidate'
-  - pattern: '/api/**'
-    headers:
-      - key: Cache-Control
-        value: 'no-store'
   - pattern: '/blox/**'
     headers:
       - key: Cache-Control
         value: 'no-cache, max-age=0, must-revalidate'
+  # Large engine/model files are reusable; loaders and HTML still revalidate.
+  # A bounded TTL avoids freezing unversioned files indefinitely.
+  - pattern: '**/*.wasm'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.pack'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.rbxm'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.glb'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '/Img/**'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '/backgrounds/**'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '/profile-assets/**'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '/profile-assets/catalog.json'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache, max-age=0, must-revalidate'
+  - pattern: '**/*.data'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.unityweb'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.unx'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.png'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.jpg'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.jpeg'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.webp'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.mp4'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.webm'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  - pattern: '**/*.woff2'
+    headers:
+      - key: Cache-Control
+        value: 'public, max-age=86400, s-maxage=86400'
+  # Always keep account responses private, even when a URL resembles an asset.
+  - pattern: '/api/**'
+    headers:
+      - key: Cache-Control
+        value: 'no-store'

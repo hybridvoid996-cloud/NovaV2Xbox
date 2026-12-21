@@ -18,7 +18,7 @@ export function cleanSettings(s={}){
   drawRule:s.drawRule==='until'?'until':'one',
   turnTimer:[0,15,30,60].includes(Number(s.turnTimer))?Number(s.turnTimer):30,
   botLevel:['easy','normal','hard'].includes(s.botLevel)?s.botLevel:'normal',
-  wagers:s.wagers===true,  // online rooms only: players stake coins, the winner takes the pot
+  wagers:false, // Free-play tables only; no new stakes.
   maxPlayers:n(s.maxPlayers,2,6,4)   // online rooms: seats the host opened (2 to 6)
  };
 }

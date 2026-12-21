@@ -271,8 +271,8 @@
   },
   {
     "id": 126,
-    "name": "Game 126",
-    "art": "Nova12.png",
+    "name": "Granny 3 (alternate build)",
+    "art": "content/covers/852.png",
     "url": "content/games/126.html",
     "genres": [
       "Other"
@@ -812,7 +812,7 @@
   {
     "id": 194,
     "name": "People Playground",
-    "art": "Nova12.png",
+    "art": "Img/games/people-playground.webp",
     "url": "content/games/194-a.html",
     "genres": [
       "Other"
@@ -4664,7 +4664,7 @@
   {
     "id": 584,
     "name": "Stone Grass Mowing Simulator",
-    "art": "Nova12.png",
+    "art": "Img/games/stone-grass.webp",
     "url": "content/games/584.html",
     "genres": [
       "Other"
@@ -15175,7 +15175,7 @@
   {
     "id": 1407,
     "name": "Baldurs Gate 2",
-    "art": "content/niche-import/covers/20.svg",
+    "art": "Img/games/baldurs-gate-ii.webp",
     "url": "content/niche-import/games/1407.html",
     "genres": [
       "Arcade"
@@ -15223,7 +15223,7 @@
   {
     "id": 1414,
     "name": "Blumgi Racers",
-    "art": "content/niche-import/covers/27.svg",
+    "art": "Img/games/blumgi-racers.webp",
     "url": "content/niche-import/games/1414.html",
     "genres": [
       "Arcade"
@@ -15399,7 +15399,7 @@
   {
     "id": 1428,
     "name": "Danganronpa",
-    "art": "content/niche-import/covers/41.svg",
+    "art": "Img/games/danganronpa.webp",
     "url": "content/niche-import/games/1428.html",
     "genres": [
       "Arcade"

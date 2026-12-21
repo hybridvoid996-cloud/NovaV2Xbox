@@ -6,9 +6,10 @@
 // The park itself is peer-to-peer, so anything other players must trust (an owner command, or proof that
 // someone really bought a make effect) is signed here with an ECDSA P-256 key. The private key is created
 // once and kept in the server-only database; players verify with the public key (see hoopsPublicKey).
+import {HOOPS_WIN_BASES,HOOPS_BOT_WIN_COINS} from '../Public/src/earn-coins-config.mjs';
 import {generateKeyPairSync,createPrivateKey,sign as edSign,randomUUID,randomInt} from 'node:crypto';
 import {HOOPS_TIERS,HOOPS_PACK2,HOOPS_DANCES,HOOPS_CRATES,HOOPS_SECRETS,HOOPS_FINISHERS,HOOPS_XMAS_FX,HOOPS_COSMETICS,HOOPS_BUNDLES} from './hoops-catalog.mjs';
-const PAY={'1v1':5000,'2v2':10000,'3v3':20000,'4v4':40000,'5v5':60000};
+const PAY=HOOPS_WIN_BASES;
 const GAP_MS=75000,DAILY=12,CAP=1000000000;
 // jerseys and make effects sold in the Nova Hoops shop (prices live here so the page can't change them)
 export const HOOPS_JERSEYS={pinstripe:15000,city:25000,retro:35000,camo:40000,neon:50000,flames:60000,galaxy:75000,gold:100000};
@@ -29,7 +30,7 @@ function rollCrate(crate,skip){const pool=Object.keys(ITEMS).filter(i=>tierIn(cr
  const items=byTier[tier];return {item:items[randomInt(0,items.length)],tier}}
 // owner-only effects: never sold, owners just have them
 export const OWNER_ONLY=['owner_bells','owner_skeleton','owner_che','owner_gyno','owner_rackstar'];
-export const hoopsPay=(mode,wins)=>Math.floor((PAY[mode]||0)*(1+Math.min(1,(wins||0)*.02)));
+export const hoopsPay=(mode,wins,bots=false)=>bots?HOOPS_BOT_WIN_COINS:Math.floor((PAY[mode]||0)*(1+Math.min(1,(wins||0)*.02)));
 // owner commands players accept from a signed token
 export const OWNER_CMDS=['kick','launch','freeze','tiny','giant','strike','storm','launchall','bighead','dance','bring','fireworks','weather','announce','bellsmash','bomb','slam','dragonshot','ownfx'];
 const WEATHER=['sunset','day','rain','night'];
@@ -142,9 +143,9 @@ export async function hoopsReward({db,uid,b,now,initial,owner=false}){
    if(h.paid[id]){out={...h.paid[id],repeat:true};return p}
    if(now-(h.last||0)<GAP_MS)throw Error('Rewards are limited to one win every 75 seconds.');
    if(h.day!==day){h.day=day;h.today=0}if(h.today>=DAILY)throw Error('You reached today\'s '+DAILY+' rewarded wins. Come back tomorrow.');
-   const pay=hoopsPay(mode,h.wins);p.coins=Math.min(CAP,(p.coins||0)+pay);h.wins=(h.wins||0)+1;h.today++;h.last=now;
+   const pay=hoopsPay(mode,h.wins,b.bots===true);p.coins=Math.min(CAP,(p.coins||0)+pay);h.wins=(h.wins||0)+1;h.today++;h.last=now;
    // keep only the latest paid ids
    const keys=Object.keys(h.paid);if(keys.length>40)for(const k of keys.slice(0,keys.length-40))delete h.paid[k];
    h.paid[id]={mode,pay,at:now};out={mode,pay,wins:h.wins,today:h.today};return p}catch(e){failure=e;return}});
  if(failure)throw failure;if(!r.committed)throw Error('Your balance is busy. Please retry.');
- return {coins:r.snapshot.val()?.coins??0,...out,daily:DAILY,next:hoopsPay(mode,out.wins)}}
+ return {coins:r.snapshot.val()?.coins??0,...out,daily:DAILY,next:hoopsPay(mode,out.wins,b.bots===true)}}

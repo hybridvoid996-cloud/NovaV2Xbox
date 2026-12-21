@@ -1,0 +1,6 @@
+import {readFile,writeFile} from 'node:fs/promises';import path from 'node:path';
+export const gatedPages=['player.html','music.html','shop.html','chat.html','ai.html','ai-screen.html','novamovies.html','novatube.html','search.html','hoops.html','battleground.html','novaflip.html','owner.html','stride/index.html'];
+export async function addAppAccessGates(root){
+ const gate=`<script>document.documentElement.classList.add('nova-access-checking')</script><style>html.nova-access-checking body{visibility:hidden}html.nova-access-checking #nova-account-approval,html.nova-access-checking #nova-account-approval *,html.nova-access-checking .nq-checking,html.nova-access-checking .nq-checking *,html.nova-access-checking .nq-overlay,html.nova-access-checking .nq-overlay *,html.nova-access-checking #nova-access-error,html.nova-access-checking #nova-access-error *{visibility:visible!important}</style><script type="module" src="/src/app-access-gate.mjs"></script>`;
+ for(const name of gatedPages){const file=path.join(root,name);let source;try{source=await readFile(file,'utf8')}catch(e){if(e.code==='ENOENT')continue;throw e}if(source.includes('src/app-access-gate.mjs'))continue;await writeFile(file,/<head\b[^>]*>/i.test(source)?source.replace(/<head\b[^>]*>/i,m=>m+gate):gate+source)}
+}

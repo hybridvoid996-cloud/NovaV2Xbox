@@ -1,3 +1,5 @@
+import {mountEarnCoins} from './shop-earn-coins.mjs';
+import {paperMarket} from './shop-paper-market.mjs';
 // Nova Shop app shell: a black sidebar with real tabs (one section on screen at a time), a casino lobby with
 // game tiles and a live bets feed, and a Stocks tab with the Nova Market board. Existing shop sections are
 // only tagged and shown/hidden, never rebuilt, so every game and store keeps its state.
@@ -7,6 +9,7 @@ const fmt=n=>Number(n||0).toLocaleString();
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
 const TABS=[
+ {id:'earn',group:'Shop',label:'How to gain coins',sub:'Play & collect rewards',icon:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v10M15 9h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9',sel:['#earn-coins-panel']},
  {id:'store',group:'Shop',label:'Item Shop',sub:'Daily drop',icon:'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',sel:['.shop-glass-hero','#daily','.shop-community-purchases']},
  {id:'crates',group:'Shop',label:'Crates',sub:'Open cases',icon:'m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',sel:['#crates-panel']},
  {id:'casino',group:'Play',label:'Casino',sub:'Games · live',icon:'M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',sel:['#gambling-panel'],live:true},
@@ -42,15 +45,16 @@ export function mountShopApp(){
   for(const [k,b] of Object.entries(buttons)){b.classList.toggle('on',k===id);b.setAttribute('aria-current',k===id?'page':'false')}
   const t=TABS.find(x=>x.id===id);title.replaceChildren(el('b','',t.label),el('small','',t.sub));
   if(user){history.replaceState(null,'','#'+id);scrollTo({top:0,behavior:'instant'})}
-  if(id==='casino')pollFeed();if(id==='stocks')pollStocks()}
+  if(id==='earn')void earnView.open();if(id==='casino')pollFeed();if(id==='stocks')pollStocks()}
  // old header links (data-jump) now switch tabs
  document.addEventListener('click',e=>{const j=e.target.closest?.('[data-jump]');if(j&&!j.closest('.sa-side')){e.preventDefault();e.stopImmediatePropagation();show(j.dataset.jump,true)}},true);
  addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&(TABS.some(t=>t.id===h)||ALIAS[h]))show(h)});
 
  // ---------- stocks tab ----------
+ const earn=el('section','shop-tab-panel'),earnView=mountEarnCoins(earn);
  const stocks=el('section','sa-stocks shop-tab-panel');stocks.id='stocks-panel';
- {const hero=el('div','sa-hero stocks');const copy=el('div','sa-hero-copy');copy.append(el('small','','NOVA MARKET'),el('h2','','Trade Nova games like stocks.'),el('p','','Prices move every 5 seconds for everyone. Buy if you think a game goes up, sell if you think it drops. Set take profit and stop loss right on the chart.'));
-  const open=el('button','sa-cta','Open trading terminal');open.type='button';open.onclick=()=>window.NovaShopMarket?.();copy.append(open);hero.append(copy,el('div','sa-hero-art'));
+ {const hero=el('div','sa-hero stocks');const copy=el('div','sa-hero-copy');copy.append(el('small','','NOVA MARKET'),el('h2','','Practice trading Nova games.'),el('p','','Choose a game, read its simulated price chart, and place practice orders with a separate balance.'));
+  const open=el('button','sa-cta','Open practice terminal');open.type='button';open.onclick=()=>window.NovaShopMarket?.();copy.append(open);hero.append(copy,el('div','sa-hero-art'));
   stocks.append(hero,el('h3','sa-row-title','Market board'),el('div','sa-board'));}
  // ---------- casino lobby + live bets ----------
  const lobby=el('section','sa-lobby'),view=el('div','sa-gameview'),feed=el('section','sa-feed');
@@ -92,15 +96,15 @@ export function mountShopApp(){
  let feedTimer=0;async function pollFeed(){clearTimeout(feedTimer);if(current!=='casino'||!window.NovaShopRequest)return;if(!document.hidden)try{const d=await window.NovaShopRequest('storeStatus',{activity:true});feedRows=d.wagerActivity||[];paintFeed();paintLobby()}catch{}feedTimer=setTimeout(pollFeed,12000)}
  // ---------- stocks board ----------
  let stockTimer=0;function spark(c,vals){const g=c.getContext('2d'),w=c.width=160,h=c.height=48;if(vals.length<2)return;const mn=Math.min(...vals),mx=Math.max(...vals),up=vals.at(-1)>=vals[0];g.beginPath();vals.forEach((v,i)=>{const x=i/(vals.length-1)*w,y=h-3-(v-mn)/((mx-mn)||1)*(h-6);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=up?'#26c281':'#ff5b6e';g.lineWidth=2;g.stroke();g.lineTo(w,h);g.lineTo(0,h);g.closePath();const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,up?'rgba(38,194,129,.25)':'rgba(255,91,110,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fill()}
- async function pollStocks(){clearTimeout(stockTimer);if(current!=='stocks'||!window.NovaShopRequest)return;
-  try{const d=await window.NovaShopRequest('storeMarket',{op:'status'});const board=stocks.querySelector('.sa-board');board.replaceChildren(...(d.board||[]).map(s=>{const card=el('button','sa-stock');card.type='button';const c=el('canvas');spark(c,s.spark||[]);
+ async function pollStocks(){clearTimeout(stockTimer);if(current!=='stocks')return;
+  try{const d=await paperMarket({op:'status'});const board=stocks.querySelector('.sa-board');board.replaceChildren(...(d.board||[]).map(s=>{const card=el('button','sa-stock');card.type='button';const c=el('canvas');spark(c,s.spark||[]);
     const top=el('div','sa-stock-top');top.append(el('b','',s.sym),el('small',s.change>=0?'up':'down',(s.change>=0?'+':'')+s.change.toFixed(2)+'%'));card.append(top,el('span','sa-stock-name',s.name),el('strong','',s.price.toFixed(2)),c);
     card.onclick=()=>{store('nova_nm_sym',s.sym);window.NovaShopMarket?.()};return card}))}catch(e){stocks.querySelector('.sa-board').replaceChildren(el('p','sa-empty',e?.message||'The market could not load.'))}
   stockTimer=setTimeout(pollStocks,5000)}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(current==='casino')pollFeed();if(current==='stocks')pollStocks()}});
 
  // ---------- keep everything in place as the shop renders ----------
- const run=()=>{mirrorCoins();const legacy=document.getElementById('legacy-shop');if(legacy&&!stocks.isConnected)legacy.append(stocks);
+ const run=()=>{mirrorCoins();const legacy=document.getElementById('legacy-shop');if(legacy&&!stocks.isConnected)legacy.append(stocks);if(legacy&&!earn.isConnected)legacy.append(earn);
   const panel=document.getElementById('gambling-panel'),games0=panel?.querySelector('.shop-games');
   if(games0&&games0.dataset.arranged&&!lobby.isConnected){const bar=games0.querySelector('.gl-bar');(bar||games0.firstChild)?.before?.(lobby);lobby.after(view);games0.append(feed);collectGames(panel);openGame(null);paintFeed()}
   else if(panel&&lobby.isConnected){const n=panel.querySelectorAll('.arc-tab').length;if(n!==games.filter(g=>g.cat!=='stats').length){collectGames(panel);if(!panel.classList.contains('sa-playing'))paintLobby()}}

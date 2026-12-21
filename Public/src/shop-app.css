@@ -5,13 +5,15 @@ body.sa{--sa-w:250px;--sa-bg:#050507;--sa-card:rgba(14,15,20,.82);--sa-line:rgba
 /* old navigation is replaced by the sidebar */
 body.sa .shop-sidebar,body.sa .shop-top nav,body.sa #gambling-panel .gl-lobby,body.sa #gambling-panel .gl-bar,body.sa #gambling-panel .shop-live-results{display:none!important}
 /* one section at a time */
-body.sa[data-tab] [data-shop-tab]{display:none!important}
+body.sa[data-tab] [data-shop-tab],body.sa[data-tab] .shop-tab-panel{display:none!important}
+body.sa[data-tab=earn] [data-shop-tab=earn]{display:block!important}
 body.sa[data-tab=store] [data-shop-tab=store],body.sa[data-tab=crates] [data-shop-tab=crates],body.sa[data-tab=casino] [data-shop-tab=casino],body.sa[data-tab=stocks] [data-shop-tab=stocks],
 body.sa[data-tab=locker] [data-shop-tab=locker],body.sa[data-tab=trading] [data-shop-tab=trading],body.sa[data-tab=hacks] [data-shop-tab=hacks]{display:block!important}
 body.sa[data-tab=store] .shop-glass-hero[data-shop-tab=store]{display:grid!important}
 
 /* ---------- sidebar ---------- */
 .sa-side{position:fixed;left:0;top:0;bottom:0;width:var(--sa-w);z-index:60;display:flex;flex-direction:column;gap:14px;padding:18px 14px;background:#000;border-right:1px solid var(--sa-line);overflow-y:auto;scrollbar-width:none}
+.sa-side{box-sizing:border-box}.sa-side>*{flex-shrink:0}
 .sa-logo{display:flex;align-items:center;gap:10px;padding:4px 8px 10px;color:#fff;text-decoration:none;font-weight:900;letter-spacing:.06em;font-size:15px}
 .sa-logo img{width:30px;height:30px;border-radius:9px}.sa-logo b{color:rgba(255,255,255,.5);font-weight:800}
 .sa-nav{display:grid;gap:3px}
@@ -33,6 +35,9 @@ body.sa[data-tab=store] .shop-glass-hero[data-shop-tab=store]{display:grid!impor
 /* ---------- page frame ---------- */
 body.sa .shop-top{left:var(--sa-w)!important;width:auto!important;right:0}
 body.sa #shop{margin-left:var(--sa-w)!important;padding-left:clamp(18px,3vw,40px)!important;padding-right:clamp(18px,3vw,40px)!important;max-width:none!important}
+body.sa #legacy-shop{min-height:0!important;margin:0!important;padding:0!important;min-width:0}
+body.sa[data-tab=store] #legacy-shop,body.sa[data-tab=trading] #legacy-shop{display:none!important}
+body.sa #legacy-shop>.shop-tab-panel{margin-top:0!important;min-width:0;max-width:100%;box-sizing:border-box}
 .sa-title{display:grid;margin-right:auto;margin-left:18px}.sa-title b{font-size:16px}.sa-title small{font-size:11px;color:var(--sa-mute)}
 body.sa .shop-top .shop-wordmark{display:none}
 

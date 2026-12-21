@@ -1,3 +1,4 @@
+import {compressChatImage} from '../chat-image-compress.mjs';
 // Nova Chat media: image viewer (zoom + pan), custom video player, and upload helpers.
 import {el,h,icon,toast} from './core.mjs?v=10';
 
@@ -51,14 +52,6 @@ export function videoPlayer(src,name=''){
 }
 
 /** Shrinks big photos so they upload fast and fit the chat's size limit. GIFs keep their animation. */
-export async function prepareImage(file){
- if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type))throw Error('Use a PNG, JPG, WebP or GIF image.');
- const read=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
- if(file.type==='image/gif'){if(file.size>2_000_000)throw Error('GIFs can be up to 2 MB.');return {url:await read(file),type:'image',name:file.name.slice(0,100)}}
- const bitmap=await createImageBitmap(file);let w=bitmap.width,hgt=bitmap.height;const max=1920;if(Math.max(w,hgt)>max){const s=max/Math.max(w,hgt);w=Math.round(w*s);hgt=Math.round(hgt*s)}
- const c=document.createElement('canvas');c.width=w;c.height=hgt;c.getContext('2d').drawImage(bitmap,0,0,w,hgt);
- let q=0.88,url=c.toDataURL('image/webp',q);while(url.length>MAX_IMAGE_DATA&&q>0.4){q-=0.12;url=c.toDataURL('image/webp',q)}
- if(url.length>MAX_IMAGE_DATA)throw Error('That image is too large even after compressing. Try a smaller one.');
- return {url,type:'image',name:file.name.replace(/\.[^.]+$/,'.webp').slice(0,100)};
-}
+export async function prepareImage(file){return {url:await compressChatImage(file),type:'image',name:file.name.slice(0,100)}}
+
 export function videoDuration(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{res(v.duration);URL.revokeObjectURL(v.src)};v.onerror=()=>res(0);v.src=URL.createObjectURL(file)})}

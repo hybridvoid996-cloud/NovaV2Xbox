@@ -19,7 +19,7 @@ const clean=value=>JSON.parse(JSON.stringify(value??null));
 const liveTabs=(tabs,now)=>Object.fromEntries(Object.entries(tabs||{}).filter(([,seen])=>Number(seen)>now-STALE_MS));
 const config=raw=>{const c={...QUEUE_DEFAULTS,...(raw||{})};if(!c.capacityVersion){if(Number(c.max)===20)c.max=15;c.capacityVersion=1;}c.max=Math.max(1,Math.min(500,Math.round(Number(c.max)||QUEUE_DEFAULTS.max)));c.idleMinutes=Math.max(5,Math.min(240,Math.round(Number(c.idleMinutes)||QUEUE_DEFAULTS.idleMinutes)));c.enabled=c.enabled!==false;return c};
 const players=q=>Object.values(q.active||{}).filter(a=>!a.staff).length;
-const line=q=>Object.entries(q.waiting||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+const line=q=>Object.entries(q.waiting||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0)||(a[1].joinedAt||0)-(b[1].joinedAt||0)||a[0].localeCompare(b[0]));
 
 // Drop closed tabs and empty entries, then fill free slots from the front of the line.
 export function settle(q,now){
@@ -34,7 +34,7 @@ export function settle(q,now){
 // What one person sees.
 export function view(q,uid,{staff=false}={}){
  const cfg=config(q.config),order=line(q),index=order.findIndex(([id])=>id===uid);
- const pick=i=>order[i]?{name:order[i][1].name,photo:order[i][1].photo||'',position:i+1}:null;
+ const pick=i=>order[i]?{uid:order[i][0],name:order[i][1].name,photo:order[i][1].photo||'',position:i+1}:null;
  const out={state:q.active?.[uid]?'active':index>=0?'waiting':'none',online:players(q),max:cfg.max,enabled:cfg.enabled,idleMinutes:cfg.idleMinutes,waiting:order.length,staff,revision:Number(q.revision)||0};
  if(index>=0){out.position=index+1;out.ahead=pick(index-1);out.me=pick(index);out.behind=pick(index+1);out.reason=order[index][1].reason||null}
  if(staff){
@@ -89,6 +89,7 @@ export async function queueAction({db,uid,account,role,action,b={},now=Date.now(
   }
   const final=settle(q,now);final.revision=(Number(pre.revision)||0)+1;changed=digest(final)!==before;return final;
  },undefined,false);
+ if(!result.committed)throw Error('Your queue entry was not confirmed. Please retry.');
  const q=result.snapshot.val()||{};
  if(changed)await db.ref('novaQueueSignal').set({at:now,enabled:q.config.enabled,max:q.config.max,online:players(q),waiting:line(q).length}).catch(()=>{});
  return {...view(q,uid,{staff}),notice:notice||(q.waiting?.[uid]?.reason==='idle'?'idle':null)};

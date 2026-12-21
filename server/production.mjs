@@ -16,6 +16,7 @@ export async function createProductionServer({load=url=>import(url),publicRoot=f
   const fail=(status,error)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.end(JSON.stringify({error}))};
   try{
    const url=new URL(req.url,'http://nova.internal');
+   if(process.env.NOVA_EXCLUDE_RESTRICTED==='true'&&/(?:nova.?weed|schedule-i|local-schedule-i)/i.test(url.pathname))return fail(404,'Not found.');
    if(url.pathname==='/healthz'){res.setHeader('Cache-Control','no-store');res.statusCode=200;res.end('ok');return}
    if(url.pathname==='/api/roblox-game'){
     const {gameGateway}=await import('./roblox-game-gateway.mjs');
@@ -32,14 +33,19 @@ export async function createProductionServer({load=url=>import(url),publicRoot=f
     else return fail(404,'Unknown API endpoint.');
    }
    if(module){
+    const {guardApprovedRequest}=await import('./approval-request-guard.mjs');if(!await guardApprovedRequest(req,res,url.pathname))return;
     res.setHeader('Cache-Control','no-store');
     req.query=Object.fromEntries(url.searchParams);
     // Vercel parsed JSON before calling handlers; reproduce that contract here.
-    if(['POST','PUT','PATCH'].includes(req.method)&&String(req.headers['content-type']||'').split(';')[0].trim()==='application/json'){
+    if(['POST','PUT','PATCH'].includes(req.method)&&(String(req.headers['content-type']||'').split(';')[0].trim()==='application/json'||process.env.NOVA_EXCLUDE_RESTRICTED==='true'&&url.pathname==='/api/owner-control')){
      const chunks=[];let size=0;
      for await(const chunk of req){size+=chunk.length;if(size>8*1024*1024)return fail(413,'Request too large.');chunks.push(chunk)}
      try{req.body=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}')}catch{return fail(400,'Invalid JSON request.')}
     }
+    if(process.env.NOVA_EXCLUDE_RESTRICTED==='true'&&url.pathname==='/api/owner-control'&&typeof req.body==='string'){
+     try{req.body=JSON.parse(req.body)}catch{return fail(400,'Invalid JSON request.')}
+    }
+    if(process.env.NOVA_EXCLUDE_RESTRICTED==='true'&&['storeGamble','storeCasino','storeArcade','storeMines','arcadeFast'].includes(req.body?.action))return fail(403,'This feature is unavailable.');
     res.status=code=>{res.statusCode=code;return res};
     res.json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));return res};
     res.send=value=>{res.end(typeof value==='string'||Buffer.isBuffer(value)?value:JSON.stringify(value));return res};

@@ -25,3 +25,5 @@ test('lost leases rejoin and stale responses cannot override waiting',()=>{
  q.accept({state:'waiting',revision:4},q.generation);assert.equal(q.accept({state:'active',revision:3},q.generation),false);assert.equal(q.canEnter(),false);
  assert.equal(q.accept({state:'unexpected'},q.generation),false);
 });
+
+test('pending approval revokes an earlier lease and approval can later join a fresh queue',()=>{const q=createQueueAdmission();q.accept({state:'active',revision:99},q.generation);assert.equal(q.canEnter(),true);assert.equal(q.accept({state:'approval',revision:0},q.generation),true);assert.equal(q.canEnter(),false);assert.equal(q.action(),'queueJoin');assert.equal(q.accept({state:'waiting',revision:1},q.generation),true);assert.equal(q.canEnter(),false)});

@@ -1,13 +1,14 @@
 // Nova Flip rewards. Coins are only granted here, never by the browser.
 // start → issues a one-time game token; claim → verifies the token, a minimum
 // game length and (online) the host-published result, then pays out.
+import {UNO_WIN_COINS,UNO_BOT_WIN_COINS} from '../Public/src/earn-coins-config.mjs';
 import {randomUUID} from 'node:crypto';
 import {tableAction,FLIP_TABLES,TABLE_STALE_MS} from './nova-flip-table.mjs';
 
 export const FLIP_BASE_POINTS=1000;
 export const FLIP_MAX_POINTS=2500;      // 1000 base + up to 1500 from cards left in opponents' hands
 export const FLIP_ONLINE_BONUS=0;       // online wins pay the same flat reward
-// Points are money: every point you win is also added to your Nova Coins (a win is 1,000+).
+// Card points remain a score; eligible free-play wins pay a separate flat coin reward.
 export const FLIP_MIN_WAGER=5000,FLIP_MAX_WAGER=1000000000;   // no real cap: bets are limited by the player's own balance
 export const FLIP_DAILY_COIN_WINS=15;   // wins per UTC day that pay coins (points still count after)
 export const FLIP_MIN_SECONDS=30;
@@ -17,6 +18,7 @@ const code=s=>typeof s==='string'&&/^[A-Z0-9]{5}$/.test(s);
 const uuid=s=>typeof s==='string'&&/^[0-9a-f-]{36}$/i.test(s);
 
 export async function novaFlipAction({db,uid,account,b,now,initial}){
+ if(b.op==='wager')throw Error('Betting is no longer available. Play a free game to earn win rewards.');
  const statsRef=db.ref('novaControl/flipStats/'+uid),gameRef=db.ref('novaControl/flipGames/'+uid),progress=db.ref('novaControl/progress/'+uid);
  const readStats=async()=>({wins:0,games:0,points:0,best:0,day:'',dayWins:0,...((await statsRef.get()).val()||{})});
 
@@ -39,26 +41,28 @@ export async function novaFlipAction({db,uid,account,b,now,initial}){
 
  if(b.op==='claim'){
   const game=(await gameRef.get()).val();
-  if(!game||game.token!==b.token)throw Error('This win was already claimed or the game was not registered.');
+  if(!game||game.token!==b.token||game.claimed)throw Error('This win was already claimed or the game was not registered.');
   if(now-game.startedAt<FLIP_MIN_SECONDS*1000)throw Error('That game was under '+FLIP_MIN_SECONDS+' seconds, so it does not count.');
-  let points,bonus=0;
+  let points,bonus=0,botWin=game.mode!=='online';
   if(game.mode==='online'){
    const room=(await db.ref('novaFlip/rooms/'+game.room).get()).val();
    // Only the result written by the server-run table counts (never a value a player wrote).
    const result=(await db.ref(FLIP_TABLES+'/'+game.room+'/result').get()).val();
    if(!result||result.gameId!==game.gameId||result.winner!==uid)throw Error('The server did not record you as the winner.');
    if(!room||(!room.players?.[uid]&&room.host!==uid))throw Error('You are no longer in that room.');
+   botWin=(result.humans||1)<2;
    points=Number(result.points)||FLIP_BASE_POINTS;
    if((result.humans||1)>=2)bonus=FLIP_ONLINE_BONUS;
   }else points=Number(b.points)||FLIP_BASE_POINTS;
   points=Math.max(FLIP_BASE_POINTS,Math.min(FLIP_MAX_POINTS,Math.floor(points)));
-  // Burn the token first so a retry can never pay twice.
-  const burned=await gameRef.transaction(g=>g&&g.token===b.token?null:undefined);
+  // A cold transaction cache first passes null. Keep a claimed tombstone so it
+  // retries against the server record instead of aborting or paying twice.
+  const burned=await gameRef.transaction(g=>{if(g===null)return {...game,claimed:true,claimedAt:now};if(g.token!==b.token||g.claimed)return;return {...g,claimed:true,claimedAt:now}});
   if(!burned.committed)throw Error('This win was already claimed.');
   const today=day(now);let paid=false;
   const statsResult=await statsRef.transaction(s=>{s={wins:0,games:0,points:0,best:0,day:'',dayWins:0,...(s||{})};if(s.day!==today){s.day=today;s.dayWins=0}paid=s.dayWins<FLIP_DAILY_COIN_WINS;s.wins++;s.points+=points;s.best=Math.max(s.best,points);if(paid)s.dayWins++;return s});
   const stats=statsResult.snapshot.val();
-  const coinsWon=paid?points:0;bonus=0;
+  const coinsWon=paid?(botWin?UNO_BOT_WIN_COINS:UNO_WIN_COINS):0;bonus=0;
   let coins=(await progress.get()).val()?.coins||0;
   if(coinsWon){const r=await progress.transaction(p=>{p={...initial(),...(p||{})};p.coins=(p.coins||0)+coinsWon;return p});coins=r.snapshot.val().coins}
   await db.ref('novaFlip/stats/'+uid).set({name:String(account?.name||'Nova player').slice(0,32),wins:stats.wins,points:stats.points,best:stats.best,updatedAt:now}).catch(()=>{});

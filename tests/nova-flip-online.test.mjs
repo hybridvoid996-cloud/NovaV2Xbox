@@ -99,23 +99,23 @@ test('room is full at 4',async()=>{
 });
 
 // ---------- server rewards ----------
-function adminDb(initial={}){
+function adminDb(initial={},coldGame=false){
  let tree=structuredClone(initial);const parts=p=>p.split('/').filter(Boolean);
  const getAt=p=>parts(p).reduce((n,k)=>n==null?n:n[k],tree);
  const setAt=(p,v)=>{const ks=parts(p);let n=tree;for(const k of ks.slice(0,-1)){if(typeof n[k]!=='object'||n[k]===null)n[k]={};n=n[k]}if(v==null)delete n[ks.at(-1)];else n[ks.at(-1)]=structuredClone(v)};
  const snap=p=>{const v=getAt(p)??null;return {val:()=>v==null?null:structuredClone(v),exists:()=>v!=null}};
- return {tree:()=>tree,ref:p=>({get:async()=>snap(p),set:async v=>setAt(p,v),transaction:async fn=>{const n=fn(getAt(p)==null?null:structuredClone(getAt(p)));if(n===undefined)return {committed:false,snapshot:snap(p)};setAt(p,n);return {committed:true,snapshot:snap(p)}}})};
+ return {tree:()=>tree,ref:p=>({get:async()=>snap(p),set:async v=>setAt(p,v),transaction:async fn=>{if(coldGame&&p.startsWith('novaControl/flipGames/')){const candidate=fn(null);if(candidate===undefined)return {committed:false,snapshot:snap(p)}}const n=fn(getAt(p)==null?null:structuredClone(getAt(p)));if(n===undefined)return {committed:false,snapshot:snap(p)};setAt(p,n);return {committed:true,snapshot:snap(p)}}})};
 }
 const initial=()=>({xp:0,coins:0,challenges:[],resetAt:0,redeemed:{}});
 
-test('solo win pays its points as coins once, after the minimum length',async()=>{
+test('solo win pays 40K coins once while retaining separate points, after the minimum length',async()=>{
  const db=adminDb({novaControl:{progress:{u1:{coins:500}}}});let now=1_800_000_000_000;
  const call=b=>novaFlipAction({db,uid:'u1',account:{name:'Will'},b,now,initial});
  const {token}=await call({op:'start',mode:'solo',players:4});
  await assert.rejects(()=>call({op:'claim',token,points:1200}),/under 30 seconds/);
  now+=60_000;
  const r=await call({op:'claim',token,points:999999});
- assert.equal(r.points,2500,'points are capped');assert.equal(r.coinsWon,2500,'points become coins');assert.equal(r.coins,3000);
+ assert.equal(r.points,2500,'points are capped');assert.equal(r.coinsWon,40000,'bot win reward');assert.equal(r.coins,40500);
  await assert.rejects(()=>call({op:'claim',token,points:1200}),/already claimed|not registered/);
  assert.equal(db.tree().novaFlip.stats.u1.wins,1);
 });
@@ -126,7 +126,7 @@ test('daily coin limit, then points only',async()=>{
  let last;
  for(let i=0;i<FLIP_DAILY_COIN_WINS+1;i++){const {token}=await call({op:'start',mode:'solo',players:2});now+=50_000;last=await call({op:'claim',token,points:1000})}
  assert.equal(last.limited,true);assert.equal(last.coinsWon,0);
- assert.equal(db.tree().novaControl.progress.u2.coins,FLIP_DAILY_COIN_WINS*1000);
+ assert.equal(db.tree().novaControl.progress.u2.coins,FLIP_DAILY_COIN_WINS*40000);
 });
 
 test('online claim requires the room to name you as winner',async()=>{
@@ -138,7 +138,7 @@ test('online claim requires the room to name you as winner',async()=>{
  now+=60_000;
  await assert.rejects(()=>call('u3',{op:'claim',token:t3}),/winner/);
  const r=await call('h',{op:'claim',token:th});
- assert.equal(r.coinsWon,1300,'the server-recorded points are paid as coins');
+ assert.equal(r.coinsWon,60000,'the verified win receives the flat reward');
 });
 
 // ---------- server-run table ----------
@@ -198,3 +198,5 @@ test('a public view that fell behind the server is healed, and clients never ste
  assert.equal(guest.game.view.rev,shown,'older view ignored');
  host.dispose();guest.dispose();delete nova.serverCall;
 });
+
+test('a cold game transaction cache still pays an eligible win exactly once',async()=>{const db=adminDb({novaControl:{progress:{cold:{coins:500}}}},true);let now=1800000000000;const call=b=>novaFlipAction({db,uid:'cold',account:{name:'Cold'},b,now,initial});const {token}=await call({op:'start',mode:'solo',players:2});now+=31000;const paid=await call({op:'claim',token,points:1000});assert.equal(paid.coinsWon,40000);assert.equal(paid.coins,40500);await assert.rejects(call({op:'claim',token,points:1000}),/already claimed/);assert.equal(db.tree().novaControl.progress.cold.coins,40500)});

@@ -7,6 +7,10 @@ function fakeDb(){let data=null;return {get data(){return data},set data(v){data
 const acct=n=>({name:n});
 const join=(db,uid,{role='member',tab='tab-'+uid+'-0001',now=1e6,hiddenFor=0}={})=>queueAction({db,uid,account:acct(uid),role,action:'queueJoin',b:{tab,hiddenFor},now});
 
+test('simultaneous joins and repeat tabs never over-admit unique users',async()=>{const db=fakeDb();db.data={config:{max:3}};const outcomes=await Promise.all(Array.from({length:20},(_,i)=>join(db,'person'+i)));assert.equal(outcomes.filter(x=>x.state==='active').length,3);assert.equal(Object.keys(db.data.active).length,3);assert.equal(Object.keys(db.data.waiting).length,17);await join(db,'person0',{tab:'second-tab-0000'});assert.equal(Object.keys(db.data.active).length,3);assert.equal(Object.keys(db.data.active.person0.tabs).length,2)});
+
+test('an uncommitted reservation never grants a slot',async()=>{const db={ref:()=>({transaction:async()=>({committed:false,snapshot:{val:()=>({active:{alice:{}}})}})})};await assert.rejects(join(db,'alice'),/not confirmed/)});
+
 test('admins and moderators cannot inspect or change the owner queue',async()=>{
  for(const role of ['admin','moderator','member']){const db=fakeDb();await assert.rejects(queueAction({db,uid:'not-owner',account:acct('Player'),role,action:'queueAdmin',b:{op:'config',config:{max:500}},now:1e6}),/Only Nova owners/);const state=await join(db,'not-owner',{role});assert.equal(state.staff,false);assert.equal(state.activeList,undefined);assert.equal(state.config,undefined)}
 });

@@ -193,3 +193,58 @@ html body .nm .nm-side button:disabled{opacity:.45;cursor:not-allowed}
 .nm-pc-acts{display:flex;gap:5px}
 .nm-pc-btn{flex:1;height:28px;padding:0 6px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 .nm-pc-btn:hover{background:rgba(255,255,255,.12)}.nm-pc-btn.tp{color:#4fd8a0}.nm-pc-btn.sl{color:#ff8593}.nm-pc-btn.close{flex:0 0 auto}
+
+/* Practice terminal order controls */
+.nm .nm-ticket { gap: 14px; }
+.nm .nm-ticket h3 { margin: 0; font-size: 15px; letter-spacing: .01em; }
+.nm .nm-tcard { padding: 12px; border: 1px solid #252a36; border-radius: 12px; background: #141720; }
+html body .nm .nm-side button[aria-pressed=false] { background: #191c25; opacity: .75; }
+html body .nm .nm-side button[aria-pressed=true] { outline: 1px solid #ffffff55; outline-offset: -1px; }
+.nm .nm-ticket [hidden] { display: none !important; }
+.nm .nm-go { width: 100%; }
+.nm .nm-live { color: #becbff; }
+.nm .nm-live i { background-color: #8ba6ff; }
+@media (max-width: 800px) {
+  .nm .nm-watch { display: block; border-right: 0; padding: 10px 14px; }
+  .nm .nm-watch-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .nm .nm-wrow { flex: 0 0 165px; }
+  .nm .nm-wrow .nm-spark { display: none; }
+}
+/* Chart-first paper trading workspace */
+.nm.nm-dashboard { grid-template-rows: 58px auto auto minmax(0,1fr); background:#101421!important; }
+.nm-dashboard .nm-top { padding-inline:24px; }
+.nm-dashboard .nm-brand { border:0; font-size:18px; letter-spacing:-.03em; }
+.nm-dashboard .nm-watch { display:block; padding:10px 16px; border:0; }
+.nm-dashboard .nm-watch-list { display:flex; gap:8px; overflow-x:auto; }
+.nm-dashboard .nm-wrow { flex:1 0 145px; grid-template-columns:26px minmax(0,1fr) auto; padding:9px; background:#141923; border-color:#242b3a; border-radius:8px; }
+.nm-dashboard .nm-wrow.on { background:#232c49; border-color:#788fff; }
+.nm-dashboard .nm-wrow .nm-art { width:26px; height:26px; }
+.nm-dashboard .nm-spark { display:none; }
+.nm-dashboard .nm-strip { padding-inline:16px; }
+.nm-dashboard .nm-body { grid-template-columns:minmax(0,1fr) minmax(260px,300px); padding:12px 16px 16px; gap:12px; }
+.nm-dashboard .nm-center { grid-template-rows:auto minmax(0,1fr) min(25vh,180px); }
+.nm-dashboard .nm-center,.nm-dashboard .nm-ticket { border:1px solid #283040; border-radius:12px; overflow:hidden; }
+.nm-dashboard .nm-ticket { overflow:auto; background:#111622!important; }
+.nm-dashboard .nm-chart-header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; background:#141923; border-bottom:1px solid #283040; }
+.nm-dashboard .nm-chart-header .nm-seg { display:flex; }
+.nm-dashboard .nm-sym { padding:2px; background:none; border:0; }
+.nm-dashboard .nm-quote { margin-right:auto; }
+.nm-dashboard .nm-protect { grid-template-columns:1fr 1fr!important; }
+.nm-dashboard .nm-side button { padding:8px 10px!important; }
+.nm-dashboard .nm-summary { margin:0; }
+.nm-dashboard .nm-chart { background:#0e131e!important; }
+@media(max-width:800px){
+  .nm.nm-dashboard { grid-template-rows:48px auto auto minmax(0,1fr); }
+  .nm-dashboard .nm-body { grid-template-columns:minmax(0,1fr); overflow:auto; padding:10px; }
+  .nm-dashboard .nm-center { grid-template-rows:auto 310px 150px; }
+  .nm-dashboard .nm-ticket { overflow:visible; }
+}
+.nm.nm-dashboard { grid-template-rows:58px 70px 40px minmax(0,1fr); }
+.nm-dashboard .nm-watch { overflow:hidden; }
+.nm-dashboard .nm-watch-list { padding-bottom:5px; scrollbar-width:thin; }
+.nm-dashboard .nm-protect input { width:100%; min-width:0; box-sizing:border-box; }
+.nm-dashboard .nm-protect .nm-chips.small { grid-template-columns:repeat(2,minmax(0,1fr)); min-width:0; }
+.nm-dashboard .nm-protect .nm-chips.small button { min-width:0; }
+@media(max-width:800px){.nm.nm-dashboard{grid-template-rows:48px 70px 40px minmax(0,1fr)}}
+.nm.nm-dashboard { grid-template-rows:58px 70px 40px minmax(0,1fr)!important; }
+@media(max-width:800px){.nm.nm-dashboard{grid-template-rows:48px 70px 40px minmax(0,1fr)!important}}

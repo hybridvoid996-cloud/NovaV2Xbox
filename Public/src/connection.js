@@ -11,7 +11,7 @@ async function prepare(){
 function preload(){return resources??=prepare().catch(e=>{resources=null;throw e})}
 async function create(options={}){
  options.onProgress?.('Preparing the secure connection…');
- const [,{isAdRequest,adBlockingEnabled},{shouldReconnectTransport},registration]=await Promise.all([preload(),import('/src/ad-policy.mjs?v=20261030-games407'),import('/src/transport-recovery.mjs'),navigator.serviceWorker.register(base+'sw.js?v='+revision,{scope:base,updateViaCache:'none'})]);
+ const [,{isAdRequest,adBlockingEnabled},{shouldReconnectTransport},{createProxyReconnect},registration]=await Promise.all([preload(),import('/src/ad-policy.mjs?v=20261030-games407'),import('/src/transport-recovery.mjs'),import('/src/proxy-reconnect.mjs'),navigator.serviceWorker.register(base+'sw.js?v='+revision,{scope:base,updateViaCache:'none'})]);
  options.onProgress?.('Starting the connection worker…');
  const worker=await deadline(new Promise(resolve=>{const check=()=>{if(registration.active?.state==='activated')resolve(registration.active)};const watch=()=>{registration.installing?.addEventListener('statechange',check);registration.waiting?.addEventListener('statechange',check);registration.active?.addEventListener('statechange',check);check()};registration.addEventListener('updatefound',watch);watch()}),15000,'The connection worker did not start. Try again.');
  const gameHealth=options.gameRecovery&&options.gameRequestPolicy!=='specialized'?await import('/src/game-health.mjs?v=20261021-games247'):null;
@@ -24,8 +24,8 @@ async function create(options={}){
  const configureSearchProxy=async()=>{if(!options.searchOnly||localStorage.getItem('nova_search_private_proxy')!=='enabled')return;const {control}=await import('/src/control-client.js');const session=await control('searchProxySession');url.search=session.enabled?'?searchTicket='+encodeURIComponent(session.ticket):'';};
  await configureSearchProxy();
  let remote=new LibcurlTransport.LibcurlClient({wisp:url.href,connections});
- let initialization,reconnecting;
- const recover=()=>reconnecting??=(async()=>{options.onRecovery?.('Reconnecting…');await configureSearchProxy();remote=new LibcurlTransport.LibcurlClient({wisp:url.href,connections});initialization=null;await deadline(remote.init(),15000,'The connection is temporarily unavailable.');options.onRecovery?.('Connection restored.');})().finally(()=>{reconnecting=null});
+ let initialization;
+ const recover=createProxyReconnect(async()=>{options.onRecovery?.('Reconnecting…');await configureSearchProxy();remote=new LibcurlTransport.LibcurlClient({wisp:url.href,connections});initialization=null;await deadline(remote.init(),15000,'The connection is temporarily unavailable.');options.onRecovery?.('Connection restored.');});
  const gsnGateway=options.cloudProvider==='gsn'?window.NovaGSNCloud?.createGateway((...args)=>remote.request(...args),{onRecovery:options.onRecovery}):null;
  const transport={get ready(){return remote.ready},init(){return initialization??=deadline(remote.init(),15000,'The curl connection did not start. Try again.').catch(e=>{initialization=null;throw e})},meta:()=>remote.meta(),connect:(...args)=>isZombsMatchSocket(args[0])?connectZombsSocket(...args):remote.connect(...args),async request(target,method,body,headers,signal){
   if(options.robloxLogin){const {robloxLoginHeaders}=await import('/src/roblox-login-request.mjs?v=20261123-auth2');headers=robloxLoginHeaders(target,headers,location.origin)}

@@ -137,7 +137,7 @@ function profileCard(){
   h('div',{class:'nf-stats'},h('div',{class:'nf-stat'},h('b',{},fmt(wins)),h('small',{},'Wins')),h('div',{class:'nf-stat'},h('b',{},fmt(games)),h('small',{},'Games')),h('div',{class:'nf-stat'},h('b',{},fmt(points)),h('small',{},'Points'))));
  if(nova.signedIn){
   const limit=s.dailyLimit||15,today=s.dayWins||0;
-  body.append(h('div',{},h('p',{class:'nf-note'},'Every win pays its points as Nova Coins (1,000+) · '+today+'/'+limit+' coin wins today'),h('div',{class:'nf-progress',style:{marginTop:'8px'}},h('i',{style:{width:Math.min(100,today/limit*100)+'%'}}))));
+  body.append(h('div',{},h('p',{class:'nf-note'},'Wins pay 60,000 vs players · 40,000 vs bots · '+today+'/'+limit+' coin wins today'),h('div',{class:'nf-progress',style:{marginTop:'8px'}},h('i',{style:{width:Math.min(100,today/limit*100)+'%'}}))));
  }else body.append(h('p',{class:'nf-note'},'Playing as a guest. Sign in to Nova to use your username, earn Nova Coins and play online with friends.'));
  card.append(body);surface(card,nova.profile);
  return card;
@@ -326,7 +326,6 @@ function openHostDialog(){
    row('Turn timer',segmented([[15,'15s'],[30,'30s'],[60,'60s']],cfg.settings.turnTimer||30,v=>{cfg.settings.turnTimer=v})),
    row('Bots',segmented([['easy','Easy'],['normal','Normal'],['hard','Hard']],cfg.settings.botLevel,v=>{cfg.settings.botLevel=v})),
    h('div',{class:'nf-host-rules'},
-    rule('Betting','Winner takes the pot','wagers'),
     rule('Stacking','+2 on +2, +4 on +4','stacking'),
     rule('Chaos cards','Swap, Skip All, +6, +10','chaos'),
     rule('7-0 rule','7 swaps, 0 rotates hands','sevenZero'))),
