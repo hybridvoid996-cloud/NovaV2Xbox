@@ -3,17 +3,16 @@ import {prefs} from "./settings.mjs?v=86";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-94';
-import {items} from './loadout.mjs?v=87';
-import {flashPoint} from './magazine.mjs?v=46';
-import {propGeometry} from './props.mjs';
+import {Runner,rig} from './motion.mjs?v=freebuild-104';
+import {items} from './loadout.mjs?v=96';
+import {weaponModel} from './weapon-model.mjs';
 import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=3';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
- const pit=mode==='pit',limit=pit?52:mode==='duel'?32:64;
+ const pit=mode==='pit',limit=pit?144:mode==='duel'?44:64;
  if(mode==='grass')return {constrain(){},spawn:i=>[i?4:0,0,-6,0]};
- const inner=limit-8,ring=limit-4,rampLength=12,rampWidth=8,ledgeHeight=6.1;
+ const inner=limit-12,ring=limit-6,rampLength=78,rampWidth=12,ledgeHeight=42.7;
  const cube=new T.BoxGeometry(),solids=[];
  function box(x,y,z,w,h,d,material){
  const mesh=new T.Mesh(cube,material);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);scene.add(mesh);mesh.receiveShadow=true;return mesh
@@ -37,28 +36,44 @@ export function arena(scene,mode,builds){
  const deck=grid(...(pit?['#ffac18','#2871ff','#173692']:['#444271','#3a3968','#7276ac']),limit/4,limit/4);
  panel(0,.008,0,limit*2,limit*2,deck).rotation.x=-Math.PI/2;
  if(pit){
- builds.anchor=p=>Math.abs(p.y-6.1)<.01&&Math.max(Math.abs(p.x),Math.abs(p.z))>=inner;
+ builds.anchor=p=>Math.abs(p.y-ledgeHeight)<.01&&Math.max(Math.abs(p.x),Math.abs(p.z))>=inner;
  const top=grid('#ffac18','#2871ff','#183285',6,1),side=grid('#ff9215','#ffab1b','#6e311c',4,1);
  const compassStripe=new T.MeshBasicMaterial({color:0x88dbff});
  const centerRing=new T.Mesh(new T.RingGeometry(6.6,6.78,48),compassStripe);centerRing.rotation.x=-Math.PI/2;centerRing.position.y=.024;scene.add(centerRing);
+ const quadrantColors=[0x52fff1,0xff8b49,0xca95ff,0xffe969];
+ for(const [i,[sx,sz]] of [[1,1],[-1,1],[-1,-1],[1,-1]].entries()){
+   const trim=new T.MeshBasicMaterial({color:quadrantColors[i]});
+   for(const axis of [0,1]){
+     const corner=box(sx*(inner-(axis?0:9)),.06,sz*(inner-(axis?9:0)),axis?.25:18,.1,axis?18:.25,trim);
+     corner.name='Quadrant '+(i+1);
+   }
+   // Different beacon patterns identify the four upper-deck corners from the floor.
+   for(let j=0;j<=i;j++)box(sx*(limit-2-j*1.1),ledgeHeight+2,sz*(limit-2),.55,4,.55,trim);
+ }
  const high=grid('#28bdff','#2987fc','#1b62ae',6,2);
  for(let i=0;i<4;i++){
  const a=i*Math.PI/2,s=Math.sin(a),c=Math.cos(a);
  const laneStripe=box(s*24,.024,c*24,.12,.025,30,compassStripe);laneStripe.rotation.y=a;
- const ledge=panel(ring*s,6.1,ring*c,i%2?inner*2:limit*2,8,top,a);ledge.rotateX(-Math.PI/2);
- panel(inner*s,3.05,inner*c,inner*2,6.1,side,a+Math.PI);
- panel(limit*s,14.1,limit*c,limit*2,16,high,a+Math.PI);
+ const ledge=panel(ring*s,ledgeHeight,ring*c,i%2?inner*2:limit*2,12,top,a);ledge.rotateX(-Math.PI/2);
+ panel(inner*s,ledgeHeight/2,inner*c,inner*2,ledgeHeight,high,a+Math.PI);
+ panel(limit*s,ledgeHeight+8,limit*c,limit*2,16,high,a+Math.PI);
  const ramp=panel((inner-rampLength/2)*s,ledgeHeight/2,(inner-rampLength/2)*c,rampWidth,Math.hypot(rampLength,ledgeHeight),top,a);
  ramp.rotateX(Math.atan2(rampLength,ledgeHeight));ramp.material.side=T.DoubleSide;
  solids.push(ramp);
- const edge=box(inner*s,6.11,inner*c,inner*2,.07,.08,neon);edge.rotation.y=a;
- solids.push(new T.Box3().setFromCenterAndSize(new V(ring*s,3.05,ring*c),new V(i%2?8:limit*2,6.1,i%2?limit*2:8)))
+ const edge=box(inner*s,ledgeHeight+.01,inner*c,inner*2,.07,.08,neon);edge.rotation.y=a;
+ solids.push(new T.Box3().setFromCenterAndSize(new V(ring*s,ledgeHeight/2,ring*c),new V(i%2?12:limit*2,ledgeHeight,i%2?limit*2:12)))
  }
  }else{
  builds.anchor=p=>Math.abs(p.y-3.05)<.01&&Math.abs(p.x)<=4&&Math.abs(p.z)<=4;
  const rail=new T.MeshBasicMaterial({color:0x8977ff});
  for(const sign of [-1,1]){
- box(32*sign,.04,0,.12,.09,64,rail);box(0,.04,32*sign,64,.09,.12,rail);
+ const team = new T.MeshBasicMaterial({color:sign>0?0xffa565:0x54e4ff});
+ box(limit*sign,.04,0,.14,.09,2*limit,rail);box(0,.04,limit*sign,2*limit,.09,.14,team);
+ box(0,.03,sign*12,12,.025,.16,team);
+ for(const side of [-1,1]) {
+   box(side*6,.03,sign*9,.16,.025,6,team);
+   box(side*(limit-2),2.5,sign*(limit-2),.45,5,.45,team);
+ }
  const a=-sign*Math.atan2(3.05,4);
  for(const x of [-2,2]){
  const incline=box(x,1.45,2*sign,4,.12,5.03,new T.MeshStandardMaterial({color:0x978ed6}));
@@ -77,21 +92,26 @@ export function arena(scene,mode,builds){
  const depth=Math.max(Math.abs(p.x),Math.abs(p.z));
  const lane=Math.min(Math.abs(p.x),Math.abs(p.z))<rampWidth/2;
  if(lane&&depth>=inner-rampLength&&depth<=inner+.25)return ledgeHeight*T.MathUtils.clamp((depth-inner+rampLength)/rampLength,0,1);
- if(depth>inner&&before.y<6.095){p.x=T.MathUtils.clamp(p.x,-inner,inner);p.z=T.MathUtils.clamp(p.z,-inner,inner)}
- return depth>=inner&&before.y>=6.095?ledgeHeight:0
+ if(depth>inner&&before.y<ledgeHeight-.005){p.x=T.MathUtils.clamp(p.x,-inner,inner);p.z=T.MathUtils.clamp(p.z,-inner,inner)}
+ return depth>=inner&&before.y>=ledgeHeight-.005?ledgeHeight:0
  }
  if(Math.abs(p.x)>4||Math.abs(p.z)>4)return 0;
  const y=Math.abs(p.z)*3.05/4;
  if(y>before.y+.15){p.x=before.x;p.z=before.z;return 0}
  return y
  };
- return {solids,protect(camera,aim){
+ function pitSpawn(i){
+   const side=Math.floor((i%12)/3), along=[0,ring,-ring*.52][i%3];
+   const x=[along,ring,-along,-ring][side],z=[ring,-along,-ring,along][side];
+   return [x,ledgeHeight,z,Math.atan2(-x,-z)];
+ }
+ return {limit,lootPads:pit?[-1,1].flatMap(x=>[-1,1].map(z=>[x*ring,ledgeHeight,z*ring])):[[0,0,-9],[0,0,9]],solids,protect(camera,aim){
  const pos=camera.position;
  if(!pit&&Math.abs(pos.x)<4.1&&Math.abs(pos.z)<4.2&&Math.abs(aim.z)<4.1){
  const minY=Math.abs(pos.z)*3.05/4+.25;
  if(pos.y<minY){pos.y=minY;camera.lookAt(aim)}
  }
- },spawn:i=>pit?[(i%2?ring*Math.SQRT2:ring)*Math.sin(i*Math.PI/4),6.1,(i%2?ring*Math.SQRT2:ring)*Math.cos(i*Math.PI/4),i*Math.PI/4+Math.PI]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
+ },spawn:i=>pit?[...pitSpawn(i)]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
  constrain(r){for(const k of ['x','z'])r.pos[k]=T.MathUtils.clamp(r.pos[k],.25-limit,limit-.25)}};
 }
 function badge(id){
@@ -100,7 +120,7 @@ function badge(id){
 export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  const fps=badge('frameRate'),room=game.room;
  const health=badge('royaleHealth');
- health.setAttribute('role','img');
+ health.setAttribute('role','img');health.dataset.combatHud=modeLabel();function modeLabel(){return game.mode==='pit'||game.mode==='duel'?'arena':'practice'}
  health.innerHTML='<div class="shield"><svg viewBox="0 0 20 20"><path d="M10 1 17 4v6c0 5-4 8-7 9-3-1-7-4-7-9V4z"/></svg><i></i><b></b></div><div class="life"><svg viewBox="0 0 20 20"><path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/></svg><i></i><b></b></div>';
  // 200 points in total: the first half is health, anything above it is shield.
  function showHealth(total){
@@ -111,8 +131,27 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  }
  showHealth(200);
  const count=badge('royalePlayerCount');count.textContent='1 player';
+ const pendingPieces=new Map();
+ const interval=12*60*1000;
+ const clock=()=>room?room.db.now():Date.now();
+ const period=()=>Math.floor(clock()/interval)*interval;
+ let generation=game.mode==='pit'?period():0;
+ function clearBuilds(stamp){
+   if(!Number.isSafeInteger(stamp)||stamp<=generation)return;
+   pendingPieces.clear();builds.reset();runner.platform=null;runner.catchSurface=null;generation=stamp;
+ }
+ function checkPeriod(){
+   if(game.mode==='pit'&&period()>generation)clearBuilds(period());
+ }
  const fx=practice.fx=combat(scene,practice);
- if(!room)return {fps,yaw:0,tick(dt,yaw,building,camera){fx.update(dt,camera)}};
+ if(!room){
+   let yaw=0;
+   if(game.mode==='pit'){
+     const [x,y,z,heading]=field.spawn(1);
+     runner.pos.set(x,y,z);runner.previous.copy(runner.pos);runner.ground=y;yaw=heading;
+   }
+   return {fps,yaw,tick(dt,yaw,building,camera){checkPeriod();field.constrain(runner);fx.update(dt,camera)}}
+ }
  const {db,path,slot,session}=room,remote=new Map(),hud=badge('arenaStats'),feed=badge('arenaFeed');
  const marker=badge('royaleHit'),spectate=badge('royaleKillCam');
  const damageEdge=badge('royaleDamageEdge');
@@ -145,7 +184,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  const yaw=spawn();
  function message(text){feed.textContent=text;clearTimeout(stamp);stamp=setTimeout(()=>feed.textContent='',3500)}
  const loader=new GLTFLoader();
- const models=new Map();
+
  let shot=null;
  practice.onShot=(start,end)=>{
    shot=[db.now(),...[...start.toArray(),...end.toArray()].map(n=>Math.round(n*100)/100)];
@@ -157,18 +196,13 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    p.model?.root.removeFromParent();
    p.model=null;
    if(!item)return;
-   if(!models.has(item))models.set(item,loader.loadAsync('./gear/'+item.id+'.glb').then(asset=>{
-     const shape=propGeometry(asset.scene);
-     shape.scale.setScalar(item.size);
-     return shape;
-   }).catch(err=>{models.delete(item);throw err}));
-   models.get(item).then(shape=>{
+   weaponModel(loader,item).then(({shape,tip})=>{
      if(p.weapon!==item||p.model||!p.avatar.actor.parent)return;
      const root=new T.Group();
      root.add(shape.clone());
      root.visible=false;
      p.avatar.actor.add(root);
-     p.model={root,item,rise:0,pulse:0,tip:flashPoint(shape),muzzle:new V()};
+     p.model={root,item,rise:0,pulse:0,tip:tip.clone(),muzzle:new V()};
    }).catch(()=>{if(p.weapon===item)p.weapon=null});
  }
  async function dress(p,skin,tool,pack){
@@ -224,12 +258,36 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  p.body.yaw=a[3];p.body.run=a[4];p.body.duck=a[5];p.building=!!a[6];p.hp=a[7];p.life=a[8];p.at=data.at
  }
  },error);
- const sync=v=>{if(!v||v.author===db.uid)return;try{builds.receive(JSON.parse(v.j))}catch{}};
+ if(game.mode==='duel'){
+   const button=document.createElement('button');
+   button.type='button';button.id='resetDuelBuilds';button.textContent='Reset builds';
+   document.querySelector('#pack').after(button);
+   button.onclick=async()=>{
+     const stamp=Math.max(generation+1,clock());
+     try{
+       await db.set(base+'/pieces/reset',{slot:String(slot),author:db.uid,j:String(stamp)});
+       clearBuilds(stamp);message('Builds reset');
+     }catch{message('Could not reset builds. Try again.')}
+   };
+ }
+ const sync=(v,key)=>{
+   if(!v)return;
+   if(key==='reset'){clearBuilds(Number(v.j));return}
+   if(v.author===db.uid)return;
+   try{
+     const data=JSON.parse(v.j);
+     checkPeriod();
+     if((data.generation||0)<generation)return;
+     if(data.generation>generation)clearBuilds(data.generation);
+     pendingPieces.set(key,data);
+   }catch{}
+ };
  db.add(base+'/pieces',sync,error);db.change(base+'/pieces',sync,error);
  builds.listen((p,removed=false)=>{
  const {type,x,y,z,dir,lane=0,hp,wood,metal}=p;
  const key=[type,x,Math.round(y/3.05),z].join('_');
- write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,metal:metal||undefined,mask:[...p.mask],removed})})
+ pendingPieces.delete(key);
+ write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({generation,type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,metal:metal||undefined,mask:[...p.mask],removed})})
  });
  const seen=new Set();
  db.add(base+'/events',(e,key)=>{
@@ -295,6 +353,17 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    return null;
  },
  tick(dt,heading,building,camera,gear,swingSequence){
+ checkPeriod();
+ // Build broadcasts can arrive in a burst. Keep the newest state per tile
+ // and leave time in each frame for input, physics and drawing.
+ if(pendingPieces.size){
+   const deadline=performance.now()+2;
+   for(const [key,piece] of pendingPieces){
+     pendingPieces.delete(key);
+     builds.receive(piece);
+     if(performance.now()>=deadline)break;
+   }
+ }
  if(!marker.hidden&&performance.now()>markerUntil)marker.hidden=true;
  if(performance.now()-last>80){
  last=performance.now();
@@ -327,7 +396,9 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    p.fire=null;
  }
  p.effects?.update(firing?0:dt,muzzle||undefined);
- if(!going)p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);const named=called(id)||'Player';if(p.tag.textContent!==named)p.tag.textContent=named;p.tag.hidden=!prefs.nameTags||p.hp<=0||screen.z>1||screen.z<0;
+ if(!going)p.avatar.actor.visible=p.hp>0;screen.copy(r.pos);screen.y+=1.95;screen.project(camera);const named=called(id)||'Player';if(p.tag.textContent!==named)p.tag.textContent=named;const hideTag=!prefs.nameTags||p.hp<=0||screen.z>1||screen.z<0||Math.abs(screen.x)>1.15||Math.abs(screen.y)>1.1;
+ if(p.tag.hidden!==hideTag)p.tag.hidden=hideTag;
+ if(hideTag)continue;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
  fx.update(dt,camera);

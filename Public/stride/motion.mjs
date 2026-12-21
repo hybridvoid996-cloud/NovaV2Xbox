@@ -358,13 +358,9 @@ export class Runner {
   }
 }
 
-// Solve in the character's rest coordinate system. Bone axes differ across
-// limbs, so aim each segment from its original world direction.
-export function rig(model, wand) {
-  const actor = new T.Group();
-  // Turn first, then tip over, so falling leans the way you face.
-  actor.rotation.order = "YXZ";
-  actor.add(model, wand);
+let sharedTools;
+function buildingTools() {
+  if (sharedTools) return sharedTools;
   const sheet = document.createElement("canvas");
   sheet.width = 384;
   sheet.height = 256;
@@ -398,6 +394,18 @@ export function rig(model, wand) {
     new T.CylinderGeometry(0.009, 0.012, 0.24, 8),
     new T.MeshStandardMaterial({ color: 0xffbc26 }),
   );
+  return sharedTools = { blueprint, pencil };
+}
+
+// Solve in the character's rest coordinate system. Bone axes differ across
+// limbs, so aim each segment from its original world direction.
+export function rig(model, wand) {
+  const actor = new T.Group();
+  // Turn first, then tip over, so falling leans the way you face.
+  actor.rotation.order = "YXZ";
+  actor.add(model, wand);
+  const { blueprint: plan, pencil: pen } = buildingTools();
+  const blueprint = plan.clone(), pencil = pen.clone();
   actor.add(blueprint, pencil);
   const bones = {};
   model.updateMatrixWorld(true);
@@ -774,6 +782,7 @@ export function rig(model, wand) {
     actor.rotation.set(0, 0, 0);
     actor.updateMatrix();
     const { phase, run, air, duck, lift, stride } = r;
+    const descent = air * T.MathUtils.smoothstep(-r.vy, 4, 13);
     const nextBuild = !!builds?.active;
     const heldProp = gear?.held,
       prop = gear?.model;
@@ -908,7 +917,7 @@ export function rig(model, wand) {
       .022 * load * shoulders * (1-.5*walk) +
       (building ? 0.033 : 0) +
       .105 * T.MathUtils.smoothstep(r.gaitSpeed,3.65,5.15) +
-      0.12 * air +
+      0.12 * air + 0.15 * descent +
       .28 * duck + .04 * lowStep +
       .15 * sidling * (1-lowStep) * (heldProp || building ? 1 : .5) -
       0.95 * lift +
@@ -1055,6 +1064,7 @@ export function rig(model, wand) {
         ),
         air,
       );
+      ankle.lerp(new V(sign * .24, lead ? .24 : .10, lead ? .08 : -.32), descent);
       ankle.lerp(new V(sign * 0.21, 0.11, sign > 0 ? 0.68 : 0.29), lift);
       const origin = point(thigh),
         dir = ankle.clone().sub(origin);
@@ -1355,6 +1365,7 @@ export function rig(model, wand) {
   return {
     actor,
     wand,
+    buildProps: [blueprint, pencil],
     apply,
     signal(action) {
       confirm = action === "edit";

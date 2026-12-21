@@ -1,3 +1,4 @@
+import {currentPad,mapping,syncHints} from "./pad-guide.mjs?v=106";
 import {prefs,mouseStep} from "./settings.mjs?v=86";
 // How far one step of the mouse turns the view, sideways and up or down.
 export function mouseTurn(p,{editing,building,armed,aiming,scoped}){
@@ -22,15 +23,25 @@ export function travel(x,y,zone,curve="Linear"){
 }
 export function rumble(ms,strength){
   if(!prefs.vibrate||!document.body.classList.contains("padLook"))return;
-  const pad=navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
+  const pad=currentPad();
   pad?.vibrationActuator?.playEffect?.("dual-rumble",{duration:ms,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*1.4)})?.catch(()=>{})
 }
 export function controller(){
- let prev=[],piece=0,trigger=-1,aimed=false,editing=false,shooting=false;
+ let lastPad,prev=[],piece=0,trigger=-1,aimed=false,editing=false,shooting=false;
  return function poll(pad,v,dt,ctx){
   const state={x:0,z:0,fast:false,low:false,turn:0,tilt:0,center:false};
-  const buttons=pad?.buttons?.map((b,i)=>i===6||i===7?b.value>v.trigger/100:b.pressed)??[];
-  const hit=i=>buttons[i]&&!prev[i];
+  if(lastPad!==pad?.index){
+    if(aimed)ctx.aim(false);
+    if(shooting)ctx.fire(false);
+    if(trigger>=0)ctx.hold(false);
+    if(editing)ctx.paint(false,false);
+    aimed=shooting=editing=false;trigger=-1;prev=[];lastPad=pad?.index;
+  }
+  const physical=pad?.buttons?.map((b,i)=>i===6||i===7?b.value>v.trigger/100:b.pressed)??[];
+  const bindsForMode=mapping(pad,ctx.editing?2:ctx.building?1:0,v.pad);
+  const buttons=bindsForMode.map(i=>physical[i]);
+  const hit=i=>buttons[i]&&!prev[bindsForMode[i]];
+  if(pad&&typeof document!=="undefined")syncHints(pad,v.pad);
   if(aimed&&!buttons[6]){ctx.aim(false);aimed=false}
   if(shooting&&!buttons[7]){ctx.fire(false);shooting=false}
   if(trigger>=0&&!buttons[trigger]){ctx.hold(false);trigger=-1}
@@ -73,7 +84,7 @@ export function controller(){
     if(hit(7)){ctx.fire(true);shooting=true}
   }
   if(hit(0))ctx.jump();
-  prev=buttons;
+  prev=physical;
   return state
  }
 }

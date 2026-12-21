@@ -1,3 +1,4 @@
+import {padGuide} from "./pad-guide.mjs?v=106";
 import {reward} from "./wallet.mjs";
 import {bindings} from "./bindings.mjs?v=88";
 import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=86";
@@ -13,6 +14,7 @@ export function lobbySettings(){
  box.innerHTML='<div class="rpTop"><strong>Settings</strong><kbd>Q</kbd><nav></nav><kbd>E</kbd></div><div class="rpContent"><div class="rpList"></div><aside><small></small><h2></h2><p></p><figure hidden><div class="scene"></div><div class="cross"><svg viewBox="-26 -26 52 52" aria-hidden="true"><path d="M-13 0h-7M13 0h7M0 -13v-7M0 13v7"/></svg></div></figure><div class="note"></div></aside></div><div class="rpActions"><span role="status"></span><button>Reset tab</button><button>Done</button></div>';
  const [head,,actions]=box.children,nav=head.querySelector("nav"),list=box.querySelector(".rpList"),help=box.querySelector("aside"),status=actions.firstChild;
  const [crumb,heading,helpText,figure,note]=help.children;
+ const showGuide=padGuide(help);
  let page=0,painters=[];
  const dpr=()=>devicePixelRatio;
  const paint=()=>{
@@ -26,7 +28,8 @@ export function lobbySettings(){
   [...nav.children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
   nav.children[page].scrollIntoView({block:"nearest",inline:"center"});
   list.replaceChildren();painters=[];
-  crumb.textContent=title;note.textContent=extra;
+  showGuide(title==="Controller");help.scrollTop=0;
+  crumb.textContent=title;note.textContent=title==="Controller"?"":extra;
   let first;
   for(const entry of rows){
    if(typeof entry==="string"){const h=document.createElement("h3");h.textContent=entry;list.append(h);continue}
@@ -35,7 +38,7 @@ export function lobbySettings(){
    row.className="rpRow";row.dataset.key=key;name.textContent=label;row.append(name);
    const explain=()=>{
     list.querySelector(".now")?.classList.remove("now");row.classList.add("now");
-    heading.textContent=label;helpText.textContent=desc;figure.hidden=!pictured.has(key)
+    heading.textContent=label;helpText.textContent=key==="pad"?"Choose a layout and press buttons to check the diagram.":desc;figure.hidden=!pictured.has(key)
    };
    row.onpointerenter=row.onfocusin=explain;
    async function change(v){
@@ -97,6 +100,7 @@ export function lobbySettings(){
   b.onclick=()=>{page=i;render()};nav.append(b)
  });
  actions.children[1].onclick=()=>{
+  if(sections[page].title==="Controller")showGuide.reset();
   for(const [,key] of sections[page].rows.filter(Array.isArray))if(key!=="window")prefs[key]=defaults[key];
   status.textContent=save()?"This tab is back to its defaults":"Saved for this session only";render()
  };

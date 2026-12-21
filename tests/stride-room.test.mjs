@@ -69,3 +69,39 @@ test('Royale uses Hoops rooms for movement, late builds, events, overflow and di
  assert.equal(rows.has('novaHoops/rooms/'+a.path+'/here/'+b.slot),false);
  assert.equal((await join('echo')).path,a.path);
 });
+
+test('a duel reset discards old pieces for both players and for a late join',async t=>{
+ const {fb}=database(),players=[];
+ async function join(uid){
+   _useFirebase({auth:{currentUser:{uid}},db:{},fb,now:Date.now});
+   const room=await publicRoom('duel',uid);players.push(room);return room;
+ }
+ t.after(()=>players.forEach(p=>p.close()));
+ const a=await join('host');a.db.add('room/pieces',()=>{});
+ const b=await join('friend'),seen=[];
+ b.db.add('room/pieces',(v,k)=>seen.push(k));
+ const key='0_0_0_0',path='room/pieces/'+key;
+ const wall={type:0,x:0,y:0,z:0};
+ await a.db.set(path,{j:JSON.stringify(wall)});
+ await a.db.set('room/pieces/reset',{j:'100'});
+ await a.db.set(path,{j:JSON.stringify(wall)});
+ assert.deepEqual(seen,[key,'reset']);
+ b.close();
+ const c=await join('next'),late=[];
+ c.db.add('room/pieces',(v,k)=>late.push(k));
+ assert.deepEqual(late,['reset']);
+ await a.db.set(path,{j:JSON.stringify({...wall,generation:100})});
+ assert.deepEqual(late,['reset',key]);
+});
+
+test('the first twelve Pit players share a room and the thirteenth gets another',async t=>{
+ const {fb}=database(),players=[];
+ t.after(()=>players.forEach(p=>p.close()));
+ for(let i=0;i<13;i++){
+   const uid='pit-player-'+i;
+   _useFirebase({auth:{currentUser:{uid}},db:{},fb,now:Date.now});
+   players.push(await publicRoom('pit',uid));
+ }
+ assert.equal(new Set(players.slice(0,12).map(p=>p.path)).size,1);
+ assert.notEqual(players[12].path,players[0].path);
+});

@@ -13,6 +13,11 @@ const {catalog,cosmetic}=await import("../Public/stride/catalog.mjs");
 const {glider,gliderIds}=await import("../Public/stride/gliders.mjs");
 hooks.deregister();
 globalThis.self=globalThis;
+// GLTFLoader probes WebP support before using the bitmap stub in this rig test.
+globalThis.Image=class {
+  height=1;
+  set src(value){queueMicrotask(()=>this.onload())}
+};
 globalThis.createImageBitmap=async()=>({width:1,height:1});
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
 const loader={async loadAsync(file){

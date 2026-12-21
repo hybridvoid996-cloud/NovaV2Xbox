@@ -1,11 +1,11 @@
-import {lobbySettings} from "./preferences.mjs?v=86";
+import {lobbySettings} from "./preferences.mjs?v=106";
 import {prefs} from "./settings.mjs?v=86";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
-const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 8'],grass:['Playground','Private • unlimited building']};
+const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
 const modeOutfits={solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
 const isDrop=id=>['solo','duos','trios','squads'].includes(id);
 // Party records only know the older modes, so battle royale travels beside them.
@@ -18,7 +18,7 @@ const modeInfo={
  trios:{short:'Trios',kind:'Battle Royale',size:3,about:'Ten teams of three on one island. A friend in your party lands on your team, and other players or bots fill the rest. Pick up teammates who get knocked down. The last trio standing wins.'},
  squads:{short:'Squads',kind:'Battle Royale',size:4,about:'The same island in teams of four. Friends in your party join your squad and bots fill the empty spots. Pick up teammates who get knocked down. The last squad standing wins.'},
  duel:{short:'1v1',kind:'Duel',size:2,about:'One opponent, two facing ramps and endless materials. Build, edit and fight. You come back right after every elimination.'},
- pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Up to 8 players in one arena with every weapon unlocked. Everyone is against everyone, and you jump back in seconds after you go down.'},
+ pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Up to 12 players. Pick up weapons on the deck and drop into the arena. Builds clear every 12 minutes. Everyone is against everyone, and you jump back in seconds after you go down.'},
  grass:{short:'Playground',kind:'Private',size:1,about:'Your own field with unlimited materials and no one shooting at you. Practice building, editing and aiming, alone or with a friend.'}
 };
 const people=n=>'<svg viewBox="0 0 '+(n*9+7)+' 20" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<circle cx="'+(8+i*9)+'" cy="5.5" r="4"/><path d="M'+(2.5+i*9)+' 19v-4a5.5 5.5 0 0 1 11 0v4z"/>').join('')+'</svg>';
@@ -343,7 +343,7 @@ export function lounge(dialog){
  tell(id,'Checking public rooms…');
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
    if(!board.isConnected||drawer.hidden)return;
-   const found=new Map(),cap=isDrop(id)?15:id==='duel'?2:8,start={duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
+   const found=new Map(),cap=isDrop(id)?15:id==='duel'?2:12,start={duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
    for(let n=0;n<12;n++){
      const code=start+String(n).padStart(2,'0');
      rosterStops.push(watchRoomPlayers(code,players=>{
@@ -451,7 +451,7 @@ export function lounge(dialog){
  await connected;
  if(!db)throw Error('Sign in to Nova for multiplayer');
  if(!peer&&!warming){
- const {publicRoom}=await import('./public-room.mjs?v=52');
+ const {publicRoom}=await import('./public-room.mjs?v=103');
  game.room=await publicRoom(mode,shownName());
  }else{
  const hosting=leader||warming;
@@ -478,7 +478,10 @@ export function lounge(dialog){
  // "Play again" reloads the page and goes straight back in.
  let again='';
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
- if(isDrop(again)){setMode(again);setTimeout(join)}
+ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit') {
+   setMode('pit');
+   setTimeout(callback);
+ } else if(isDrop(again)){setMode(again);setTimeout(join)}
  };
  return game
 }

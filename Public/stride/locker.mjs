@@ -3,7 +3,7 @@ import {items} from "./loadout.mjs?v=87";
 import {paint,finishes} from "./wraps.mjs";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-94";
+import { Runner, rig } from "./motion.mjs?v=freebuild-104";
 
 import {glider as makeGlider} from "./gliders.mjs?v=85";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
@@ -454,7 +454,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=89");
+  const online=await import("./lounge.mjs?v=106");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');

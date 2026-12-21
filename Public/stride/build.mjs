@@ -909,7 +909,7 @@ export function builder(scene, runner, hud, onPlace) {
     scene.add(root);
     p.root = root;
     p.born = runner.t;
-    pieces.set(key(p), p);
+    pieces.set(key(p), p);indexPiece(p);
     registerSupport(p);
     broadcast(p);
     recentCap=(type===1 || type===3) && pitch<-.28 && runner.platform?.type===2
@@ -990,7 +990,7 @@ export function builder(scene, runner, hud, onPlace) {
     releaseAssembly(p);
     version++;
     scene.remove(p.root);
-    pieces.delete(key(p));
+    pieces.delete(key(p));unindexPiece(p);
     broadcast(p,true);
     last = "";
   }
@@ -1278,7 +1278,7 @@ export function builder(scene, runner, hud, onPlace) {
     if(runner.takeoff.platform===p) runner.takeoff.platform=null;
     releaseAssembly(p);
     scene.remove(p.root);
-    pieces.delete(key(p));
+    pieces.delete(key(p));unindexPiece(p);
     for(let i=history.length-1;i>=0;i--) if(history[i].p===p) history.splice(i,1);
     version++;
     last="";
@@ -1358,8 +1358,7 @@ export function builder(scene, runner, hud, onPlace) {
         "/" +
         p.reason +
         "/" +
-        pieces.size +
-        "/" +
+
         !!editing +
         "/" +
         releaseEdit +
@@ -1387,6 +1386,20 @@ export function builder(scene, runner, hud, onPlace) {
       }
     }
   }
+  // Each horizontal bucket holds all its storeys, including tall drop targets.
+  const buckets=new Map();
+  const bucketKey=(x,z)=>Math.floor(x/16)+','+Math.floor(z/16);
+  function indexPiece(p){
+    const id=bucketKey(p.x,p.z);
+    let bucket=buckets.get(id);
+    if(!bucket)buckets.set(id,bucket=new Map());
+    bucket.set(key(p),p);
+  }
+  function unindexPiece(p){
+    const id=bucketKey(p.x,p.z),bucket=buckets.get(id);
+    if(!bucket)return;
+    bucket.delete(key(p));if(!bucket.size)buckets.delete(id);
+  }
   // Reuse a local set across the physics ticks, camera and edit picking.
   // Keep every height in the column for landings from tall structures.
   const local=[], localCenter=new V();
@@ -1397,8 +1410,12 @@ export function builder(scene, runner, hud, onPlace) {
       local.length=0;
       localCenter.set(x,0,z);
       localVersion=version;
-      for(const p of pieces.values())
-        if(abs(x-p.x)<=16 && abs(z-p.z)<=16) local.push(p);
+      for(let bx=Math.floor((x-16)/16);bx<=Math.floor((x+16)/16);bx++)
+        for(let bz=Math.floor((z-16)/16);bz<=Math.floor((z+16)/16);bz++){
+          const bucket=buckets.get(bx+','+bz);
+          if(bucket)for(const p of bucket.values())
+            if(abs(x-p.x)<=16 && abs(z-p.z)<=16)local.push(p);
+        }
     }
     return local;
   }
@@ -1778,6 +1795,41 @@ export function builder(scene, runner, hud, onPlace) {
     return { point, damage: dealt, left: Math.ceil(p.hp) };
   }
   return {
+    async warm(renderer,camera,props=[]){
+      const group = new T.Group();
+      const wall = {type:0,dir:0,x:0,y:0,z:0,mask:new Set(),wood:true,surface:wood};
+      wall.forming = assembling(wall);
+      try {
+        for (const material of [wall.forming,wood,grid,outline]) {
+          const mesh = new T.Mesh(timberShape(0,wall.mask),material);
+          mesh.receiveShadow = true;
+          group.add(mesh);
+          if(material.map)renderer.initTexture(material.map);
+          if(material.bumpMap)renderer.initTexture(material.bumpMap);
+        }
+        // The first held weapon uses an emissive texture and two-sided shading.
+        // Prime that program without downloading every gun at the spawn deck.
+        const gunMaterial = new T.MeshStandardMaterial({
+          map:wood.map, emissiveMap:wood.map, side:T.DoubleSide
+        });
+        group.add(new T.Mesh(box,gunMaterial));
+        for(const prop of props){
+          const mesh=new T.Mesh(prop.geometry,prop.material);
+          if(mesh.material.map)renderer.initTexture(mesh.material.map);
+          group.add(mesh);
+        }
+        camera.updateMatrixWorld();
+        group.position.set(0,-1,-4).applyMatrix4(camera.matrixWorld);
+        group.quaternion.copy(camera.quaternion);
+        scene.add(group);
+        await renderer.compileAsync(group,camera,scene);
+        // Some drivers defer vertex uploads and program setup until the first draw.
+        renderer.render(scene,camera);
+      } finally {
+        group.removeFromParent();
+        releaseAssembly(wall);
+      }
+    },
     set anchor(fn){anchor=fn},
     set terrain(fn){terrain=fn},
     // Open ground: building snaps to the storey just below the feet on slopes.
@@ -1830,7 +1882,7 @@ export function builder(scene, runner, hud, onPlace) {
       harden(p,old ? old.toGain||0 : p.hp===fresh(type,stuffOf(p)) ? p.maxHp-p.hp : 0);
       p.surface=surfaceOf(p);
       p.root=new T.Group();p.born=runner.t;
-      draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);version++;registerSupport(p);
+      draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);indexPiece(p);version++;registerSupport(p);
     },
     set timber(value) {
       timber = value;
@@ -1892,9 +1944,10 @@ export function builder(scene, runner, hud, onPlace) {
         releaseAssembly(p);
         scene.remove(p.root);
       }
-      pieces.clear();
+      pieces.clear();buckets.clear();
       groundedJoints.clear();
       hardening.clear();
+      queuedFloor=null;editing=null;selection.clear();
       weak=null;
       scene.remove(target);
       local.length=0;

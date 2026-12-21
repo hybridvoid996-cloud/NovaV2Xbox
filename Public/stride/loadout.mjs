@@ -2,8 +2,8 @@ import { paint } from "./wraps.mjs";
 import { prefs } from "./settings.mjs?v=86";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=57";
-import { magazine, flashPoint } from "./magazine.mjs?v=46";
-import { propGeometry } from "./props.mjs";
+import { magazine } from "./magazine.mjs?v=46";
+import { weaponModel } from "./weapon-model.mjs";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.
@@ -121,20 +121,20 @@ export const items = [
 
 // With a kit (battle royale) the hotbar only holds what has been picked up.
 // A kit token is a weapon index, or the weapon count plus a supply index.
-export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=null) {
+export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=null, limited=false) {
   const all = kit ? [...items, ...kit.goods] : items;
   const ui = document.querySelector("#gear"),
     title = document.querySelector("#itemTitle");
   const kind = document.querySelector("#itemKind"), bag = document.querySelector("#bag"),
     wandSlot = document.querySelector("#wand"), mags = items.map(item => magazine(item.id));
-  let selected = -1, order = items.map((_, i) => i);
+  let selected = -1, order = limited?Array(barSize).fill(null):items.map((_, i) => i);
   // Remember the arrangement, but never one with a weapon missing from it.
-  const keep = () => { if (!order.includes(null)) try { localStorage.setItem("royale.hotbar", JSON.stringify(order)); } catch {} };
+  const keep = () => { if (!limited&&!order.includes(null)) try { localStorage.setItem("royale.hotbar", JSON.stringify(order)); } catch {} };
   try {
     const saved = JSON.parse(localStorage.getItem("royale.hotbar"));
-    if (Array.isArray(saved) && [...saved].sort((a, b) => a - b).join() === order.join()) order = saved;
+    if (!limited&&Array.isArray(saved) && [...saved].sort((a, b) => a - b).join() === order.join()) order = saved;
   } catch {}
-  const slots = (kit ? items.slice(0, barSize) : items).map((item, i) => {
+  const slots = (kit || limited ? items.slice(0, barSize) : items).map((item, i) => {
     const b = document.createElement("button");
     b.dataset.slot = i;
     b.type = "button";
@@ -208,16 +208,14 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     if (!cache.has(item.id)) {
       cache.set(
         item.id,
-        loader
-          .loadAsync("./gear/" + item.id + ".glb")
-          .then(({ scene: src }) => {
-            const shape = propGeometry(src);
-            shape.scale.setScalar(item.size);
+        weaponModel(loader, item)
+          .then(({shape: template, tip}) => {
+            const shape = template.clone();
             const root = new T.Group();
             root.add(shape);
             root.visible = false;
             actor.add(root);
-            return { root, item, rise: 0, pulse: 0, mag:mags[items.indexOf(item)], tip:flashPoint(shape) };
+            return { root, item, rise: 0, pulse: 0, mag:mags[items.indexOf(item)], tip:tip.clone() };
           })
           .catch((err) => {
             cache.delete(item.id);
@@ -248,6 +246,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     document.body.classList.toggle("healing", !!it?.model);
   }
   async function select(index) {
+    if(limited&&index>=0&&!order.includes(index))return;
     if(shown)shown.mag.progress=0;
     channel=0;
     lastLabel="";
@@ -357,10 +356,34 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
   }
   display();
   return {
+    async warm(renderer, camera) {
+      // Prepare only arena loadouts, while the loading screen still covers the canvas.
+      const display = new T.Group();
+      camera.updateMatrixWorld();
+      display.position.set(0, 0, -3).applyMatrix4(camera.matrixWorld);
+      display.quaternion.copy(camera.quaternion);
+      const ready = await Promise.allSettled(items.map(item => fetchProp(item)));
+      for (const result of ready) {
+        if (result.status !== "fulfilled") continue;
+        const {root, item} = result.value;
+        const shape = root.children[0];
+        display.add(shape.clone());
+        paint(shape, wraps[item.id]);
+        if (wraps[item.id]) display.add(shape.clone());
+      }
+      scene.add(display);
+      try {
+        await renderer.compileAsync(display, camera, scene);
+        renderer.render(scene, camera);
+      } finally {
+        display.removeFromParent();
+      }
+    },
     reloadKey:"R",
     // Which weapon a hotbar key holds. A backpack key trades places with
     // the weapon in hand, so pressing it again puts everything back.
     pick(position) {
+      if(limited)return order[position]??null;
       if (kit) return position < barSize ? tokenAt(position) : null;
       if (position >= barSize) {
         if (order[position] === null) return null;
@@ -375,6 +398,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     },
     // Scroll through the five hotbar weapons.
     beside(step) {
+      if(limited){const held=order.filter(i=>i!==null);if(!held.length)return -1;const at=held.indexOf(selected);return held[(at<0?(step>0?0:held.length-1):(at+step+held.length)%held.length)]}
       if (kit) {
         const at = selected < 0 ? (step > 0 ? -1 : barSize) : where(selected);
         for (let n = 1; n <= barSize; n++) { const token = tokenAt((at + step * n + barSize * 4) % barSize); if (token !== null) return token; }
@@ -423,9 +447,9 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     get using() { return channel > 0; },
     // The inventory rearranges these. A null is a slot you emptied.
     get order() { return order; }, mags,
-    swap(a, b) { [order[a], order[b]] = [order[b], order[a]]; keep(); stock(); },
-    put(at, index) { order[at] = index; keep(); stock(); },
-    refill() { for (let i = 0; i < items.length; i++) if (!order.includes(i)) order[order.indexOf(null)] = i; stock(); },
+    swap(a, b) { if(limited&&(a<0||b<0||a>=barSize||b>=barSize))return;[order[a], order[b]] = [order[b], order[a]]; keep(); stock(); },
+    put(at, index) { if (!Number.isInteger(at) || at < 0 || at >= order.length) return; order[at] = index; keep(); stock(); },
+    refill() { if(limited){order.fill(null);stock();return}for (let i = 0; i < items.length; i++) if (!order.includes(i)) order[order.indexOf(null)] = i; stock(); },
     kit,
     focused: false,
     sprinting: false,

@@ -410,7 +410,7 @@ export function island(scene, open = false) {
   if (!open) scene.add(blades);
   let version = -1;
   const update = (runner, camera, builds) => {
-    if (!open && version !== builds.version) {
+    if (!open && lawn && runner.pos.y < 12 && version !== builds.version) {
       version = builds.version;
       builds.groundCover(cover.image.data);
       cover.needsUpdate = true;

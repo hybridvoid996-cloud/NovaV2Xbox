@@ -5,6 +5,7 @@ import { championAxe } from "./champion.mjs?v=5";
 import { thornAxe, thornStyles } from "./thorn.mjs?v=4";
 import { frostAxe, frostStyles } from "./frost.mjs?v=1";
 import { axeStyles } from "./axe-styles.mjs?v=1";
+import { dress } from "./blackout.mjs?v=1";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {
   catalog.set(id, { type, id, name, file, price, parts });
@@ -46,6 +47,8 @@ names.forEach((name, i) =>
     bodies[i + 4],
   ),
 );
+add("skin", "blackout", "Blackout", "blackout", 800);
+add("skin", "travis", "Travis Scott", "travis", null);
 add("tool", "banana", "Banana", 1, 400);
 add("tool", "ninja", "Ninja", 2, 400);
 add("tool", "tung", "Tung Thunker", 3, 400);
@@ -275,6 +278,8 @@ export async function cosmetic(loader, id) {
   if (type === "glider") return model;
   if (file === null)
     return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
+  if (id === "blackout")
+    return dress(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
   // Jax is already upright. Resetting the bind pose collapses the right shoulder.
   if (id === "jax") return prepareSkin(model, id);
   if (type === "skin" && ![6, 8, 14, 16, 17, 18].includes(file)) {
@@ -285,7 +290,7 @@ export async function cosmetic(loader, id) {
         if (o.isBone) o.name = o.name.replace(/_(\d+)$/, "_0$1");
       });
     model.scale.setScalar(
-      { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001 }[file] || 1,
+      { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001, travis: 0.000001 }[file] || 1,
     );
     return prepareSkin(model, id);
   }

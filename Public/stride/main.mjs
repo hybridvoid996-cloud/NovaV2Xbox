@@ -1,16 +1,17 @@
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=86";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=106";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=106";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=86";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=106";
 import { bindings } from "./bindings.mjs?v=88";
-import { loadout, items } from "./loadout.mjs?v=88";
+import { loadout, items } from "./loadout.mjs?v=102";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-94";
-import { locker } from "./locker.mjs?v=93";
-import { island } from "./island.mjs?v=81";
+import { Runner } from "./motion.mjs?v=freebuild-104";
+import { locker } from "./locker.mjs?v=106";
+import { island } from "./island.mjs?v=99";
 import { starPractice } from "./stars.mjs?v=91";
-import { pack } from "./pack.mjs?v=4";
-import { builder } from "./build.mjs?v=88";
+import { pack } from "./pack.mjs?v=101";
+import { builder } from "./build.mjs?v=104";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -87,6 +88,7 @@ resize();
 addEventListener("resize", resize);
 const loader = new GLTFLoader();
 const wardrobe=await locker(renderer,loader);
+watchPads();
 let doll=await wardrobe.choose();
 // Let the loading screen paint before the scene setup holds the main thread.
 await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))),new Promise(done=>setTimeout(done,150))]);
@@ -94,9 +96,10 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=10':'./arena.mjs?v=89');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=10':'./arena.mjs?v=104');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
+if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
 const video=prefs;
 const world = island(scene, dropping);
 if(game.mode!=="grass"&&!dropping){world.toggleFloor();$("#surface").textContent="Tile";}
@@ -128,9 +131,10 @@ const builds = builder(scene, runner, $("#buildbar"), (action = "place") => {
 });
 const equipment = new T.Group();
 doll.actor.add(equipment);
-const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null);
+const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null,game.mode==="pit"||game.mode==="duel");
 document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
 const field=dropping?null:arena(scene,game.mode,builds);
+if(field?.limit)runner.limit=field.limit;
 const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field,()=>doll);
 const binds = bindings();
 let bagged=null;
@@ -143,7 +147,7 @@ let bagged=null;
   };
   const useKey=()=>binds.name("KeyE"),closeKey=code=>binds.translate(code)==="Tab";
   if(dropping)Object.assign(online,{interactKey:useKey,bagKey:closeKey,onPanel});
-  else bagged=pack({scene,runner,gear,builds,practice,equip:i=>equip(i),panel:onPanel,closeKey,useKey,floats:game.mode==="grass"});
+  else bagged=pack({scene,runner,gear,builds,practice,equip:i=>equip(i),panel:onPanel,closeKey,useKey,floats:game.mode==="grass",pads:field?.lootPads});
   $("#pack").onclick=()=>{$("#pack").blur();openBag()};
 }
 const glints = [
@@ -909,6 +913,7 @@ const commands={
     else if(confirm&&builds.editing&&prefs.releaseEdit&&builds.edited)finishEdit(true);
   }
 };
+let resetForDeath = false;
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
@@ -918,16 +923,21 @@ function frame(ms) {
     return;
   }
   if(online.dead){
-    bagged?.restore();gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
+    if (!resetForDeath) {
+      resetForDeath = true;
+      bagged?.restore();
+    }
+    gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
     doll.actor.visible=false;
     const spawnYaw=online.deathView(dt,camera);
-    if(spawnYaw!==null){yaw=spawnYaw;doll.actor.visible=true;doll.actor.position.copy(runner.pos);updateCamera(0,runner.pos)}
+    if(spawnYaw!==null){resetForDeath=false;yaw=spawnYaw;doll.actor.visible=true;doll.actor.position.copy(runner.pos);updateCamera(0,runner.pos)}
     online.tick(dt,yaw,false,camera,null,swingSequence);
     // The sky, sun and shadows follow whoever you are watching.
     if(dropping)world({pos:camera.position,t:ms/1000},camera,builds);
     renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
-  const pad=video.pad!=="Off" && !video.noPad && navigator.getGamepads?.()?.find(p=>p?.mapping==="standard");
+  resetForDeath = false;
+  const pad=video.pad!=="Off" && !video.noPad && currentPad();
   usingPad=true;
   const stick=pollPad(pad,video,dt,commands);
   usingPad=false;
@@ -1134,6 +1144,14 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   (field||online).protect?.(camera,aim);
   doll.actor.visible = camera.position.distanceToSquared(pivot) > 0.095;
   camera.updateMatrixWorld();
+}
+if (game.mode === 'pit' || game.mode === 'duel') {
+  const hotbar = document.querySelector('#quickbar');
+  hotbar.classList.add('arenaHotbar');
+  practice.enableSound();
+  const thumbnails = [...hotbar.querySelectorAll('#mats img')].map(img => img.decode().catch(() => {}));
+  await Promise.all([...thumbnails, builds.warm(renderer,camera,doll.buildProps)]);
+  await gear.warm(renderer,camera);
 }
 online.warm?.(renderer,camera);
 frame(performance.now());

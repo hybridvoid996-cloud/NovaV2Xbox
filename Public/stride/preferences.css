@@ -38,3 +38,49 @@ body.padLook #resetEdit kbd::before{content:"RB"}
 body.padLook.editing #editTools :is(kbd,.resetKeys kbd){font-size:0}
 body.padLook #editTools .resetKeys svg,.padLook #buildbar output,.padLook #buildbar div{display:none}
 .padLook #quickbar :is(.weapons,#bag,#build) kbd{display:none}
+
+#padNotice{position:fixed;inset:5vh auto auto 50%;transform:translateX(-50%);margin:0;z-index:9999;padding:13px 22px;border:1px solid #50cfff;border-radius:12px;background:linear-gradient(115deg,#123568,#07142e);color:white;box-shadow:0 8px 26px #0005;font:800 15px system-ui;pointer-events:none}
+#padNotice::before{content:"●";color:#57ffbd;margin-right:10px}
+#padGuide{color:white;margin-bottom:16px}
+#padGuide[hidden]{display:none}
+#padGuide strong{color:#86eaff;font:800 clamp(12px,1vw,17px) system-ui;letter-spacing:0}
+#padGuide svg{display:block;width:100%;max-height:24vh;margin:10px auto;overflow:visible}
+#padGuide g{fill:#051432;stroke:#69a8ed}
+#padGuide text{fill:#fff;stroke:none;text-anchor:middle;font:bold 11px system-ui}
+#padGuide g.lit{fill:#29f4d4;stroke:white}
+#padGuide g.lit text{fill:#041632}
+#padGuide footer{display:flex;gap:4px}
+#royalePrefs #padGuide button{flex:1;border:0;padding:7px 0;border-radius:6px;background:#1e4077;color:#def5ff;font:800 13px system-ui}
+#royalePrefs #padGuide button[aria-pressed=true]{background:#75e1ff;color:#051630}
+#padGuide dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;font:600 clamp(11px,.9vw,15px) system-ui}
+#padGuide dt{background:#ffffff22;border-radius:5px;padding:3px 5px;text-align:center;color:#aff2ff}
+#padGuide dd{margin:0}
+body.sonyPad.padLook #buildbar [data-bind^=Digit]::before{content:"R2"!important}
+body.sonyPad.padLook.proBinds #buildbar [data-type="1"] kbd::before,body.sonyPad.padLook #resetEdit kbd::before{content:"R1"!important}
+body.sonyPad.padLook.proBinds #buildbar [data-type="2"] kbd::before{content:"L2"!important}
+body.sonyPad.padLook.proBinds #buildbar [data-type="3"] kbd::before{content:"L1"!important}
+#padGuide svg g,#padGuide dt,#padGuide dd{cursor:pointer}
+#padGuide svg g:hover,#padGuide svg g:focus,#padGuide svg g.chosen{stroke:#ffdf61;stroke-width:2.5;fill:#73521c;outline:none}
+#padGuide svg g text{pointer-events:none}
+#padGuide output{display:block;color:#a3eeff;font:600 13px/1.35 system-ui;margin:10px 0}
+#padGuide[data-family=Xbox] g:nth-of-type(1) text{fill:#90ef4e}
+#padGuide[data-family=Xbox] g:nth-of-type(2) text{fill:#ff6464}
+#padGuide[data-family=Xbox] g:nth-of-type(3) text{fill:#62bfff}
+#padGuide[data-family=Xbox] g:nth-of-type(4) text{fill:#ffda42}
+body.padLook #quickbar #buildbar [data-type="0"] kbd::before{content:var(--pad0)!important}
+body.padLook #quickbar #buildbar [data-type="1"] kbd::before{content:var(--pad1)!important}
+body.padLook #quickbar #buildbar [data-type="2"] kbd::before{content:var(--pad2)!important}
+body.padLook #quickbar #buildbar [data-type="3"] kbd::before{content:var(--pad3)!important}
+body.padLook #focus kbd::before{content:var(--padEdit)!important}
+body.building.padLook #focus kbd::before{content:var(--padBuildEdit)!important}
+body.padLook #confirmEdit kbd::before{content:var(--padConfirm)!important}
+body.padLook #editTools #resetEdit kbd::before{content:var(--padReset)!important}
+#padGuide svg{max-height:30vh;filter:drop-shadow(0 7px 6px #020a2966)}
+#padGuide svg g{fill:var(--surface);stroke:#090c14;stroke-width:1.2}
+#padGuide svg g text{font:700 10px Arial,sans-serif}
+#padGuide svg g:nth-of-type(-n+4) text{font-size:15px}
+#padGuide[data-family=PS5] svg g:is(:nth-of-type(-n+4),:nth-of-type(n+13)) text{fill:#384250}
+#padGuide svg g.lit{fill:#43fbd7;stroke:#fff}
+#padGuide svg g:is(:hover,:focus,.chosen){stroke:#ffdc55;stroke-width:2.5}
+#padGuide svg g.lit text{fill:#062334!important}
+#padGuide svg g:is(:nth-of-type(9),:nth-of-type(10)) text{font-size:8px}

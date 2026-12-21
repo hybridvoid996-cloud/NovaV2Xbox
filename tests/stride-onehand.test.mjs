@@ -24,7 +24,7 @@ async function stand(id="ramirez"){
     return new T.Line3(a,b).closestPointToPoint(bone("hand_"+side),true,new T.Vector3()).distanceTo(bone("hand_"+side))};
   step(1.2);return {doll,r,step,gap};
 }
-for(const id of ["ramirez","drift","jax"])test(id+" carries it in the right hand and leaves the left one free",async()=>{
+for(const id of ["ramirez","drift","jax","blackout"])test(id+" carries it in the right hand and leaves the left one free",async()=>{
   const {step,gap}=await stand(id);
   for(const input of [{x:0,z:0,yaw:0},{x:0,z:1,fast:true,yaw:0}]){step(.6,input);assert.ok(gap("r")<.17,"right "+gap("r"));assert.ok(gap("l")>.2,"left "+gap("l"))}
 });

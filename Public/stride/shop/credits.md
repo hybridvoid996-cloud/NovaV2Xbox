@@ -63,3 +63,5 @@ thorn-axe*.webp Nightthorn, modelled in code for Nova in thorn.mjs.
 thorn-hit.wav, thorn-swing.wav cut from a gameplay clip supplied by the player.
 frost-axe*.webp Frostfang, modelled in code for Nova in frost.mjs.
 frost-swing.wav cut from a gameplay clip supplied by the player. frost-hit.wav made for Nova.
+
+blackout.glb, blackout.webp Blackout, modelled in code for Nova in tools/skin-forge.

@@ -7,12 +7,12 @@
 /* Weapons */
 #quickbar .weapons,#gear{display:flex;align-items:end;gap:5px}
 #quickbar .weapons{gap:13px}
-#quickbar .slot{--rarity:var(--common);width:var(--slot);height:var(--slot);display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--rarity) 75%,#fff 10%);border-radius:7px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--rarity) 88%,#fff),color-mix(in srgb,var(--rarity) 60%,#050b20) 78%);box-shadow:0 3px 9px #0005;transition:width .11s,height .11s,transform .11s,opacity .11s}
+#quickbar .slot{--rarity:var(--common);width:var(--slot);height:var(--slot);display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--rarity) 75%,#fff 10%);border-radius:7px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--rarity) 88%,#fff),color-mix(in srgb,var(--rarity) 60%,#050b20) 78%);box-shadow:0 3px 9px #0005;transition:none}
 [data-rarity=Uncommon]{--rarity:var(--uncommon)!important}
 [data-rarity=Rare]{--rarity:var(--rare)!important}
 [data-rarity=Epic]{--rarity:var(--epic)!important}
 [data-rarity=Legendary]{--rarity:var(--legendary)!important}
-#quickbar .slot img{width:100%;height:100%;object-fit:contain;transform:rotate(-24deg) scale(1.28);filter:drop-shadow(0 3px 2px #0009) brightness(1.3);pointer-events:none}
+#quickbar .slot img{width:100%;height:100%;object-fit:contain;transform:rotate(-24deg) scale(1.28);filter:none;pointer-events:none}
 #quickbar #wand img{width:88%;height:88%;transform:none}
 #quickbar #wand:not([aria-pressed=true]){border-color:#ffffff4d}
 #quickbar #wand{--rarity:#7fa4dd;background:radial-gradient(circle at 50% 40%,#4a618a,#131d38 80%)}
@@ -43,13 +43,13 @@
 #buildbar{position:relative;display:flex;align-items:end;gap:4px}
 #buildbar[hidden]{display:flex}
 #buildbar output{display:none}
-#quickbar #buildbar button{width:var(--piece);height:var(--piece);display:grid;place-items:center;border:2px solid #9cc9ff66;border-radius:7px;background:linear-gradient(160deg,#1c4f92d9,#0b2350e6);box-shadow:0 3px 9px #0004;transition:width .11s,height .11s,transform .11s,background .11s}
+#quickbar #buildbar button{width:var(--piece);height:var(--piece);display:grid;place-items:center;border:2px solid #9cc9ff66;border-radius:7px;background:linear-gradient(160deg,#1c4f92d9,#0b2350e6);box-shadow:0 3px 9px #0004;transition:none}
 #quickbar #buildbar button:hover{filter:brightness(1.2)}
 #buildbar svg{width:72%;fill:none;stroke:#e9f5ff;stroke-width:2.2;stroke-linejoin:round}
 #buildbar .face{fill:#6db7ff55;stroke:none}
 body:not(.building) #buildbar kbd{opacity:.85;font-size:10px;top:-8px;padding:2px 4px}
-.building #quickbar .pieces{--piece:calc(var(--slot)*1.08)}
-.building #quickbar .weapons{--slot:clamp(26px,2.9vw,42px)}
+
+
 .building #quickbar .weapons .slot{opacity:.8}
 .building #quickbar .weapons .slot[aria-pressed=true]{transform:none;border:2px solid #fff6;box-shadow:none}
 .building #quickbar .weapons .slot b{display:none}
@@ -95,3 +95,29 @@ body.padLook.editing #editTools#editTools :is(#confirmEdit>kbd,.resetKeys kbd){f
 }
 @media(max-height:520px){#quickbar{--slot:38px}}
 @media(prefers-reduced-motion:reduce){#quickbar :is(.slot,#buildbar button){transition:none}}
+
+#royaleHealth[data-combat-hud="arena"]{z-index:6;background:#0b1830d9;border-radius:6px;padding:7px 10px;bottom:max(12px,env(safe-area-inset-bottom));top:auto}
+#royaleHealth[data-combat-hud="arena"] .life:before{content:"HP";font-weight:900;color:#85ffae}
+#royaleHealth[data-combat-hud="arena"] .life svg{display:none}
+
+#quickbar{isolation:isolate;transform:translateZ(0)}
+
+/* Keep frequent reticle and target updates on small independent layers. */
+#sight,#sight svg,#sight::before,#sight::after{filter:none!important}
+#sight,#focus,#compass{will-change:transform}
+/* Rasterize each group independently when the active slot or material changes. */
+#quickbar .pieces,#quickbar .weapons,#quickbar #held{transform:translateZ(0);text-shadow:none}
+#quickbar .slot,#quickbar #buildbar button,#quickbar #wand{background:#192d49;box-shadow:none}
+#quickbar :is(.slot,#buildbar button)[aria-pressed=true]{outline:2px solid #c5e9ff;outline-offset:1px;transform:none;box-shadow:none}
+#quickbar #gear .slot{border-bottom:3px solid var(--rarity)}
+.building #quickbar #buildbar button[aria-pressed=true]{background:#236fab;transform:none;box-shadow:none}
+/* Keep the arena build controls painted between gun and blueprint selection. */
+#quickbar.arenaHotbar #mats{display:grid;transform:translateZ(0)}
+#quickbar.arenaHotbar #buildbar{transform:translateZ(0)}
+body:not(.building) #quickbar.arenaHotbar #mats{opacity:.72}
+.building #quickbar.arenaHotbar #held{display:flex;visibility:hidden}
+
+/* Avoid blur passes as labels enter the camera and the edit hint appears. */
+.rival,#focus,#focus span,#focus b,#arenaStats,#arenaFeed,#frameRate,#compass,#compass *{text-shadow:none;filter:none}
+.rival{background:#06172ebd;padding:2px 5px;border-radius:3px;will-change:transform}
+#focus span{background:#071632bf;width:fit-content;padding:2px 5px;border-radius:3px}
