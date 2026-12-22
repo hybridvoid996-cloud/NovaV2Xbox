@@ -234,3 +234,8 @@
 /* Four loadout slots: the outfit stands beside pickaxe, back bling and glider. */
 @media(min-width:781px) and (min-aspect-ratio:1/1){#locker#locker:not(.shopping) #equipped button{height:calc((34vh - 8px)/3)}
 #locker#locker:not(.shopping) #equipped button:first-child{grid-row:span 3;height:calc(34vh + 8px)}}
+
+#locker #finishes .adminFinish{position:relative;background:linear-gradient(0deg,#030a28cc,transparent 60%),var(--paint);background-size:100% 100%,180% 100%;animation:finishSweep 5s ease-in-out infinite alternate}
+#finishes .adminFinish::before{content:"ADMIN";position:absolute;top:10px;left:10px;font:900 10px system-ui;letter-spacing:.1em;background:#091635ca;color:#fff;padding:4px 7px;border-radius:4px}
+@keyframes finishSweep{to{background-position:0 0,100% 0}}
+@media(prefers-reduced-motion:reduce){#locker #finishes .adminFinish{animation:none}}

@@ -1,4 +1,4 @@
-import { paint } from "./wraps.mjs";
+import { paint } from "./wraps.mjs?v=108";
 import { prefs } from "./settings.mjs?v=86";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=57";

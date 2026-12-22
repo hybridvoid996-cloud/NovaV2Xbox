@@ -1,6 +1,6 @@
 import {catalog,cosmetic,styles,wear} from './catalog.mjs';
 import {items} from "./loadout.mjs?v=87";
-import {paint,finishes} from "./wraps.mjs";
+import {paint,finishes,standardCount} from "./wraps.mjs?v=108";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
 import { Runner, rig } from "./motion.mjs?v=freebuild-104";
@@ -87,7 +87,7 @@ export async function locker(renderer,loader) {
   // them, and the role is only asked for once it could matter.
   let staff=owner,asked;
   const askStaff=()=>asked??=owner?Promise.resolve(true):import("../src/control-client.js").then(m=>m.control("ownerStudioAccess"))
-    .then(a=>a?.allowed===true).catch(()=>false).then(yes=>{if(yes){staff=true;updateShop()}return yes});
+    .then(a=>a?.allowed===true).catch(()=>false).then(yes=>{if(yes){staff=true;addFinishes();updateShop()}return yes});
   const owned=id=>catalog.get(id)?.admin?staff:owner||lounge.owns(id);
   // Styles of one item share a card; this is the item that card stands for.
   const cardOf=id=>catalog.get(id)?.base??id;
@@ -299,7 +299,7 @@ export async function locker(renderer,loader) {
       if(!b.hidden&&it.type===category)count++;
     }
     $("noResults").hidden=count>0||category in wraps;
-    if(!shopping)$("kitCount").textContent=category in wraps?finishes.length+" wraps":count+(query?" found":" owned");
+    if(!shopping)$("kitCount").textContent=category in wraps?(staff?finishes.length:standardCount)+" wraps":count+(query?" found":" owned");
   }
   $("kitSearch").oninput=filterCards;
   function updateShop(){
@@ -339,6 +339,7 @@ export async function locker(renderer,loader) {
       $("deal").textContent=e.code?"Purchase failed. Reconnect and retry.":e.message;
     }
   };
+  const allowedWrap=i=>finishes[i]&&(staff||i<standardCount);
   const wraps={}, slots=new Map(), models=new Map();
   let category="skin", prop=null;
   function button(parent,id,name,image){
@@ -353,7 +354,7 @@ export async function locker(renderer,loader) {
   button("equipped","skin","Outfit");
   button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");button("equipped","glider","Glider");
   for(const {id,name} of items){
-    wraps[id]=Number.isInteger(saved.wraps?.[id])&&finishes[saved.wraps[id]]?saved.wraps[id]:0;
+    wraps[id]=Number.isInteger(saved.wraps?.[id])&&allowedWrap(saved.wraps[id])?saved.wraps[id]:0;
     const img=new Image();
     img.src="./gear/"+id+".png";
     img.alt="";
@@ -363,13 +364,18 @@ export async function locker(renderer,loader) {
     const [,a,c,d]=finishes[index];
     b.style.setProperty("--paint","linear-gradient(120deg,"+d+","+a+" 45%,"+c+" 65%,"+d+" 66%,"+a+")");
   }
-  finishes.forEach(([name],i)=>{
+  function addFinishes(){
+   finishes.forEach(([name],i)=>{
+    if(!allowedWrap(i)||i<$("finishes").children.length)return;
     const b=document.createElement("button");
     b.textContent=name;
     colors(b,i);
+    if(i>=standardCount)b.classList.add("adminFinish");
     b.onclick=()=>{wraps[category]=i;refresh();draw(0)};
     $("finishes").append(b);
   });
+  }
+  addFinishes();
   function refresh(){
     const item=items.find(it=>it.id===category);
     if(!shopping)$("lockerTitle").textContent=item?item.name:plurals[category];
@@ -488,10 +494,10 @@ export async function locker(renderer,loader) {
     restored=true;
     let data=saved;
     if(!owner)try{data=JSON.parse(localStorage.getItem(saveKey+"."+lounge.uid))||{}}catch{}
-    if(Object.keys(types).some(type=>catalog.get(data[type])?.admin))await askStaff();
+    if(Object.values(data.wraps||{}).some(i=>i>=standardCount)||Object.keys(types).some(type=>catalog.get(data[type])?.admin))await askStaff();
     const request=pending;
     const next=selection();
-    for(const id in wraps)if(Number.isInteger(data.wraps?.[id])&&finishes[data.wraps[id]])wraps[id]=data.wraps[id];
+    for(const id in wraps)if(Number.isInteger(data.wraps?.[id])&&allowedWrap(data.wraps[id]))wraps[id]=data.wraps[id];
     await Promise.all(Object.entries(types).map(async ([type,models])=>{
       const id=data[type];
       if(catalog.get(id)?.type!==type||!owned(id)||id===next[type])return;

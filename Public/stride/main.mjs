@@ -3,11 +3,11 @@ import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=106";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
 import {openSettings,settingsOpen} from "./preferences.mjs?v=106";
 import { bindings } from "./bindings.mjs?v=88";
-import { loadout, items } from "./loadout.mjs?v=102";
+import { loadout, items } from "./loadout.mjs?v=108";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-104";
-import { locker } from "./locker.mjs?v=106";
+import { locker } from "./locker.mjs?v=108";
 import { island } from "./island.mjs?v=99";
 import { starPractice } from "./stars.mjs?v=91";
 import { pack } from "./pack.mjs?v=101";
@@ -520,7 +520,7 @@ function editAction(){
       fromTool = wasTool;
       $("#build").setAttribute("aria-pressed", "true");
       document.body.classList.add("building");
-      if (wasTool && prefs.autoLock) captureMouse(true);
+      if (wasTool && !usingPad && prefs.autoLock) captureMouse(true);
     }
 }
 function openBag(){if(online.dead)return;if(dropping)return online.bag();keys.clear();bagged.toggle()}
@@ -1002,7 +1002,7 @@ function frame(ms) {
     runner.grounded && ramp?.type === 2
       ? Math.sin(yaw) * ramp.dx + Math.cos(yaw) * ramp.dz
       : 0;
-  slopeLook +=
+  if (!builds.editing) slopeLook +=
     ((prefs.steadyCamera ? 0 : facingRamp) *
       0.205 *
       (1 - T.MathUtils.smoothstep(Math.abs(pitch), 0.2, 0.65)) -
@@ -1092,19 +1092,10 @@ function frame(ms) {
 }
 const pivot = new T.Vector3();
 let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0, aimView = 0;
-let stairOffset=0, stairTarget=0, stairFocus=null;
 function updateCamera(dt = 0, pos = doll.actor.position) {
-  const stair=builds.editingRamp ? builds.focus(camera) : null;
-  if(stair!==stairFocus){
-    stairFocus=stair;
-    stairTarget=stair ? Math.atan2(height-stair.y-.085,
-      Math.max(.85,Math.hypot(stair.x-runner.pos.x,stair.z-runner.pos.z)))-buildPitch() : 0;
-  }
-  if(stair && painting) stairTarget=stairOffset;
-  stairOffset+=(stairTarget-stairOffset)*(1-Math.exp(-24*dt));
   const a = yaw,
     offset = shoulder() + aimSide * aimView,
-    tilt = T.MathUtils.clamp(buildPitch()+stairOffset+(online.tilt||0),-1.22,1.36);
+    tilt = T.MathUtils.clamp(buildPitch()+(online.tilt||0),-1.22,1.36);
   const right = Math.cos(a),
     forward = Math.sin(a);
   aim.set(
@@ -1115,10 +1106,11 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   pivot.set(pos.x, aim.y, pos.z);
   if (offset)
     aim.lerpVectors(pivot, aim, builds.cameraReach(pivot, aim) / offset);
-  // Step back to see the piece being placed, and widen during a sprint.
-  if(dt)boomLength+=((online.boom||(builds.active?buildDistance:cameraDistance))-boomLength)*(1-Math.exp(-dt*11));
+  // Editing from a weapon temporarily opens the blueprint. Keep the previous view.
+  const buildingView = builds.active && !(builds.editing && fromTool);
+  if(dt)boomLength+=((online.boom||(buildingView?buildDistance:cameraDistance))-boomLength)*(1-Math.exp(-dt*11));
   if(dt){
-    const fast=runner.speed>5.2 && !builds.active && !gear.focused ? 1 : 0;
+    const fast=runner.speed>5.2 && !buildingView && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
   }
   if(dt)aimView+=(Number(gear.held&&gear.focused&&!gear.model?.item.model&&!online.boom)-aimView)*(1-Math.exp(-dt*15));
