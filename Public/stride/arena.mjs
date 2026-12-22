@@ -124,7 +124,11 @@ export function arena(scene,mode,builds){
  const pos=camera.position;
  if(!pit&&Math.abs(pos.x)<4.1&&Math.abs(pos.z)<4.2&&Math.abs(aim.z)<4.1){
  const minY=Math.abs(pos.z)*3.05/4+.25;
- if(pos.y<minY){pos.y=minY;camera.lookAt(aim)}
+ // Clip along the existing sightline instead of steering the reticle up or down.
+ if(pos.y<minY){
+   const clearance=aim.y-Math.abs(aim.z)*3.05/4-.25;
+   pos.lerp(aim,(minY-pos.y)/Math.max(.001,minY-pos.y+Math.max(0,clearance)));
+ }
  }
  },spawn:i=>pit?[...pitSpawn(i)]:[0,2.86,i?3.75:-3.75,i?Math.PI:0],
  constrain(r){for(const k of ['x','z'])r.pos[k]=T.MathUtils.clamp(r.pos[k],.25-limit,limit-.25)}};

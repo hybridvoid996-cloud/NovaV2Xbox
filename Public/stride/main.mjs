@@ -96,7 +96,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=109':'./arena.mjs?v=109');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=109':'./arena.mjs?v=111');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
@@ -303,8 +303,11 @@ const shoulder = () => Math.min(0.36, 0.218 * camera.aspect);
 const repeating = () =>
   prefs.turbo && builds.active && !builds.editing && placing;
 const buildPitch = () => pitch - slopeLook;
+let sampledYaw = 0, sampledPitch = 0;
 function place() {
   if(online.dead)return;
+  sampledYaw = yaw;
+  sampledPitch = pitch;
   builds.place(yaw, buildPitch(), shoulder(), jump);
 }
 let swingSequence=0;
@@ -728,6 +731,7 @@ canvas.onpointerup = (e) => {
     else builds.mark(camera, e.clientX, e.clientY, false);
     if (prefs.releaseEdit && builds.edited) finishEdit(true);
   }
+  if (e.button === 0 && repeating() && (yaw !== sampledYaw || pitch !== sampledPitch)) place();
   placing = painting = lockedSwing = false;
   if (drag && clickStart && e.button === 0) swing();
   drag = false;
@@ -782,7 +786,20 @@ canvas.onpointermove = (e) => {
     look(e);
   }
 };
+// A mouse stroke owns the view until the player deliberately moves the right stick.
+let mouseView = true, stickReleased = false;
+function takeMouseView() {
+  if (!mouseView) {
+    // Preserve the displayed angle when switching away from a tilted controller view.
+    pitch = T.MathUtils.clamp(buildPitch() + (online.tilt || 0), -1.22, 1.36);
+    slopeLook = 0;
+    mouseView = true;
+  }
+  stickReleased = false;
+}
 function look(e) {
+  if (!e.movementX && !e.movementY) return;
+  takeMouseView();
   if (
     locked() &&
     rightStart &&
@@ -810,7 +827,8 @@ function look(e) {
   }
   yaw += turn;
   pitch = T.MathUtils.clamp(pitch + rise, -1.22, 1.36);
-  if (repeating()) place();
+  // Physics samples at 120 Hz. Only check extra points for fast mouse strokes.
+  if (repeating() && Math.max(Math.abs(yaw-sampledYaw), Math.abs(pitch-sampledPitch)) >= .045) place();
 }
 document.addEventListener("mousemove", (e) => {
   padAim=false;
@@ -947,7 +965,14 @@ function frame(ms) {
   if(!pad||video.lockMouse)document.body.classList.remove("padLook");
   document.body.classList.toggle("proBinds",video.pad==="Builder Pro");
   if(stick.z)setAutoRun(false);
-  yaw+=stick.turn;pitch=T.MathUtils.clamp(pitch+stick.tilt,-1.22,1.36);
+  if (video.lockMouse) takeMouseView();
+  const deflection = Math.hypot(pad?.axes[2] || 0, pad?.axes[3] || 0);
+  if (deflection < .23) stickReleased = true;
+  if (!video.lockMouse && stickReleased && deflection > .32 && (stick.turn || stick.tilt)) mouseView = false;
+  if (!mouseView) {
+    yaw += stick.turn;
+    pitch = T.MathUtils.clamp(pitch + stick.tilt, -1.22, 1.36);
+  }
   elapsed+=dt;frames++;
   if(elapsed>=1){
     const rate=frames/elapsed;
@@ -1002,7 +1027,7 @@ function frame(ms) {
     runner.grounded && ramp?.type === 2
       ? Math.sin(yaw) * ramp.dx + Math.cos(yaw) * ramp.dz
       : 0;
-  if (!builds.active && !builds.editing) slopeLook +=
+  if (!mouseView && !builds.active && !builds.editing) slopeLook +=
     ((prefs.steadyCamera ? 0 : facingRamp) *
       0.205 *
       (1 - T.MathUtils.smoothstep(Math.abs(pitch), 0.2, 0.65)) -
@@ -1095,7 +1120,7 @@ let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0, aimVie
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const a = yaw,
     offset = shoulder() + aimSide * aimView,
-    tilt = T.MathUtils.clamp(buildPitch()+(online.tilt||0),-1.22,1.36);
+    tilt = T.MathUtils.clamp(buildPitch()+(mouseView ? 0 : online.tilt||0),-1.22,1.36);
   const right = Math.cos(a),
     forward = Math.sin(a);
   aim.set(
@@ -1110,7 +1135,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
 
   if(dt)boomLength+=((online.boom||cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
   if(dt){
-    const fast=runner.speed>5.2 && !gear.focused ? 1 : 0;
+    const fast=(!mouseView || !prefs.steadyCamera) && runner.speed>5.2 && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
   }
   if(dt)aimView+=(Number(gear.held&&gear.focused&&!gear.model?.item.model&&!online.boom)-aimView)*(1-Math.exp(-dt*15));
@@ -1124,15 +1149,24 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   const drop = aim.y - camera.position.y;
   const maxDrop = aim.y - pos.y - 0.42;
   if (drop > maxDrop && !online.hidden) camera.position.lerp(aim, 1 - maxDrop / drop);
-  camera.lookAt(aim);
+  // Position clipping can collapse the boom to zero. Never derive aim from it.
+  camera.rotation.set(-tilt, a + Math.PI, 0, "YXZ");
+  // A centered edit ray is unchanged by translation along the sightline.
+  // Skip the second mesh sweep for high-frequency pointer samples.
+  if (!dt && painting && builds.editing && locked()) {
+    camera.updateMatrixWorld();
+    return;
+  }
   const reach = builds.cameraReach(aim, camera.position);
   // Retract immediately, ease back out after clearing a corner.
-  boomDistance =
+  const clipped =
     boomDistance >= reach
       ? reach
       : boomDistance + (reach - boomDistance) * (1 - Math.exp(-21 * dt));
   const full = camera.position.distanceTo(aim);
-  if (boomDistance < full) camera.position.lerp(aim, 1 - boomDistance / full);
+  // Mouse samples between frames must never ratchet the follow arm inward.
+  if (dt > 0) boomDistance = clipped;
+  if (clipped < full) camera.position.lerp(aim, 1 - clipped / full);
   (field||online).protect?.(camera,aim);
   doll.actor.visible = camera.position.distanceToSquared(pivot) > 0.095;
   camera.updateMatrixWorld();
