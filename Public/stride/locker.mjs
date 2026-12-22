@@ -460,7 +460,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=106");
+  const online=await import("./lounge.mjs?v=120");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
@@ -640,7 +640,7 @@ export async function locker(renderer,loader) {
           if(!playing){
             // The arena, sky and first frame take a moment to compile.
             $("bootPlace").textContent=$("mode").textContent;
-            $("boot").querySelector("span").textContent=["solo","duos","trios","squads"].includes(lounge.mode)?"Raising the island":"Building the arena";
+            $("boot").querySelector("span").textContent=["lateSolo","lateDuos","lateTrios","solo","duos","trios","squads"].includes(lounge.mode)?"Raising the island":"Building the arena";
             $("boot").querySelector(".hero").src=icons.get(skin).src;
             $("boot").classList.add("entering");
             $("boot").hidden=false;

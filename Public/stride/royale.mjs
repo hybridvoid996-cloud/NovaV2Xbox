@@ -1,3 +1,5 @@
+import {course,zoneMode,capacity,zoneSeats,bay,zoneStorm,gateSeconds,roundResult,winsToTakeSet} from "./zone.mjs?v=120";
+import {starfall} from "./zone-view.mjs?v=120";
 // One battle royale match on Driftmoor, from the waiting islet to the last team.
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
@@ -9,16 +11,16 @@ import { items } from "./loadout.mjs?v=109";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 import { shotEffects } from "./shots.mjs?v=68";
-import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=2";
+import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=120";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=3";
 import { trinket, iconOf } from "./goods.mjs?v=85";
 import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=3";
 import { glider, gliderIds } from "./gliders.mjs?v=85";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=4";
+import * as R from "./rules.mjs?v=120";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
-import { herd } from "./bots.mjs?v=4";
+import { herd } from "./bots.mjs?v=120";
 import { wreck } from "./wreck.mjs?v=2";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
@@ -37,7 +39,11 @@ export function newKit() {
 
 export function battle({ game, scene, runner, builds, practice, wardrobe, kit, gear, doll, equip }) {
   const room = game.room, size = room.state.size || 1, squads = size > 1, crew = ["", "", "duo", "trio", "squad"][size], rand = Math.random;
-  const world = isle(), ground = atlas(world), picture = mapPicture(world, ground), view = isleView(scene, world, ground), rubble = wreck(scene, world);
+  const late=game.mode.startsWith("late");
+  const wars=zoneMode(game.mode), crowdSize=wars?capacity:R.CROWD;
+  const world=isle(wars), ground=wars?null:atlas(world);
+  const view=wars?starfall(scene,world):isleView(scene,world,ground);
+  const picture=wars?view.picture:mapPicture(world,ground), rubble=wreck(scene,world);
   const loader = new GLTFLoader(), sky = new V();
   runner.limit = LIMIT;
 
@@ -77,17 +83,20 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const mates = () => [...people.values()].filter((p) => p.team === me.team && p !== me);
   function person(id, i) { let p = people.get(id); if (!p) people.set(id, p = { id, name: i >= 0 ? names[i] : "Player", team: -1, x: camp.x, y: H, z: camp.z, yaw: 0, speed: 0, health: 100, shield: 0, gun: -1, dead: false, down: false, bot: i >= 0, i, at: room.now() }); return p; }
   function roster() {
-    const here = room.players(), ids = new Set(here.map((p) => p.id));
+    const connected = room.players();
+    const seats = wars ? (room.state.teams || zoneSeats(connected)) : late && room.state.teams;
+    const here = seats ? connected.filter(p=>Object.hasOwn(seats,p.id)) : connected;
+    const ids = new Set(here.map(p=>p.id));
     // People only looking for a room pass through after liftoff. Ignore them.
     for (const p of here) if (p.id !== me.id && (!liftoff || people.has(p.id))) { const q = person(p.id, -1); q.real = true; q.name = p.name || "Player"; q.gone = 0; }
-    for (const p of people.values()) if (p.real && p !== me && !ids.has(p.id)) { if (!liftoff) drop(p); else p.gone ||= room.now(); }
+    for (const p of people.values()) if (p.real && p !== me && !ids.has(p.id)) { if (!liftoff) removeFighter(p); else p.gone ||= room.now(); }
     if (!liftoff) {
       // Real players take seats away from bots until the Skyliner leaves.
-      const want = max(0, R.CROWD - here.length);
-      for (let i = 0; i < R.CROWD; i++) { const id = "b" + i, p = people.get(id); if (i < want && !p) person(id, i); else if (i >= want && p) { drop(p); flock?.remove(id); } }
+      const want = max(0, crowdSize - here.length);
+      for (let i = 0; i < crowdSize; i++) { const id = "b" + i, p = people.get(id); if (i < want && !p) person(id, i); else if (i >= want && p) { removeFighter(p); flock?.remove(id); } }
     }
   }
-  function drop(p) { p.avatar?.actor.removeFromParent(); p.tag?.remove(); people.delete(p.id); }
+  function removeFighter(p) { p.avatar?.actor.removeFromParent(); p.tag?.remove(); people.delete(p.id); }
   room.on.roster = roster;
   room.on.status = (ok) => { if (!ok) announce("Reconnecting to Nova…", "", 3); };
 
@@ -174,7 +183,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const w = wound(p.health, p.shield || 0, n); fx.hit(at, from, w.kind, w.broke, p.far || 0); p.seenHealth = w.health; p.seenShield = w.shield; p.hush = performance.now() + 700; return { ...w, head };
   }
   function hurtMe(amount, by, stormy) {
-    if (me.dead || over || !liftoff || me.mode === "ride" || !(amount > 0) || amount > 400) return;
+    if (me.dead || over || !liftoff || (wars && t()<0) || me.mode === "ride" || !(amount > 0) || amount > 400) return;
     if (by) me.hitBy = by;
     if (!stormy) { const w = wound(me.health, me.down ? 0 : me.shield, amount), foe = people.get(by); sting(w.kind, w.broke); fx.hit(chest(me), foe && foe !== me ? chest(foe) : null, w.kind, w.broke, 0, .62); if (foe && foe !== me) fx.from({ x: foe.x, z: foe.z }, w.kind); }
     if (me.down) { me.bleed -= amount * 1.6; if (me.bleed <= 0) die(by || me.hitBy); return vitals(); }
@@ -202,20 +211,36 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       p.gone = "out"; p.dead = true; p.down = false;
       const cause = by && by !== p ? called(by) + " eliminated " + called(p) : p.left ? called(p) + " left" : called(p) + " was lost to the storm";
       tell(cause, p === me || by === me);
-      if (by === me && p !== me) { me.kills++; game.record("kills"); practice.chime(true); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
+      if (by === me && p !== me) { me.kills++; award(20); game.record("kills"); practice.chime(true); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
     }
     if (p.tag) p.tag.hidden = true;
     // Watch yourself go before the results come up.
-    if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw }, { gear: gear.model, done() { me.leaving = false; if (results.hidden) finish(false); } });
+    if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw }, { gear: gear.model, done() { me.leaving = false; if (!wars && results.hidden) finish(false); } });
     else if (p.avatar?.actor.visible && p.far < 160) { p.leaving = true; fx.eliminate(p.avatar, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, far: p.far }, { gear: p.model, done() { p.leaving = false; } }); }
     if (p === me || p.leaving) setTimeout(() => { for (const it of loose.values()) if (hypot(it.x - p.x, it.z - p.z) < 2.9 && abs(it.y - p.y) < 2 && performance.now() - it.born < 1500) fx.arrive(it.x, it.y, it.z); }, 320);
+    if(late&&liftoff&&!over){
+      const left=teamsLeft();
+      if(left.has(me.team))award(R.placement(remaining,left.size));
+      remaining=Math.min(remaining,left.size);
+    }
     review();
+  }
+  let remaining=0,earned=0;
+  const hype=late?badge("arenaHype"):null;
+  function award(n){
+    if(!late||!n)return;
+    earned+=n;
+    hype.textContent="◆ "+game.earnArena(n)+"   ·   +"+earned+" this match";
   }
   const teamsLeft = () => new Set(alive().map((p) => p.team));
   const ranking = () => { const left = teamsLeft(); left.delete(me.team); return left.size + 1; };
   function review() {
     if (!liftoff || over || t() < 2) return;
     const left = teamsLeft(); if (left.size > 1) return;
+    if(wars){
+      if(room.host && !room.state.next) room.setState(roundResult(room.state,alive()[0]?.id,room.now()));
+      return;
+    }
     over = true; const won = left.has(me.team); if (won) place = 1; if (won && !me.dead) practice.chime(true); finish(won);
   }
   function finish(won) {
@@ -223,7 +248,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const out = squads && !won && mates().some((p) => !p.dead) && !over;
     const spot_ = place || ranking(), foe = people.get(me.hitBy), stat = (n, text) => { const s = el("span"); el("b", "", String(n), s); el("i", "", text, s); return s; };
     const art = el("div", "art"); art.innerHTML = won ? victoryArt() : placeArt(spot_); art.setAttribute("role", "img"); art.setAttribute("aria-label", won ? "Number 1. Victory Royale" : "You placed number " + spot_);
-    const stats = el("div", "stats"); stats.append(stat(me.kills, me.kills === 1 ? "Elimination" : "Eliminations"), stat(clock(max(0, (room.now() - began) / 1000)), "Survived"), stat(won ? "+" + me.kills * 100 : R.CROWD, won ? "XP earned" : "Players"));
+    const stats = el("div", "stats"); stats.append(stat(me.kills, me.kills === 1 ? "Elimination" : "Eliminations"), stat(clock(max(0, (room.now() - began) / 1000)), "Survived"), stat(late?"+"+earned:won ? "+" + me.kills * 100 : crowdSize, late?"Arena points":won ? "XP earned" : "Players"));
     results.replaceChildren(art, el("small", "", won ? squads ? "Your " + crew + " is the last one standing" : "You are the last one standing" : out ? "Your " + crew + " is still in it" : foe && foe !== me ? "Eliminated by " + called(foe) : "The storm got you"), stats);
     const row = el("div", "choices", undefined, results);
     if (!won && !over) row.append(button("Watch next", () => next(1)));
@@ -243,6 +268,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const pieceKey = (d) => [d.type, d.x, round(d.y / H), d.z].join("_");
   builds.listen((p, removed = false) => { const { type, x, y, z, dir, lane = 0, hp, wood, metal } = p; room.shout({ k: "piece", d: { type, x, y, z, dir, lane, hp: tidy(hp, 10), wood, metal: metal || undefined, mask: [...p.mask], removed } }); });
   room.on.message = (m, from) => {
+    if(wars && (!liftoff || over || t()<0))return;
     if (m.t === "p") { if (from === room.hostId) birds(m.b); return; }
     const who = people.get(m.id), by = people.get(m.by);
     if (m.k === "piece") { try { builds.receive(m.d); } catch {} }
@@ -303,7 +329,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
 
   // --- running the bots (host only) ---------------------------------------------------
-  const zoneNow = () => R.stormAt(rings, t() - path.seconds * .75);
+  const zoneNow = () => wars ? zoneStorm(matchId,t()) : late?R.stormAt(rings,t(),R.lateStages):R.stormAt(rings, t() - path.seconds * .75);
   let cached = null, cachedAt = -1, frame = 0;
   const zone = () => { if (cachedAt !== frame) { cachedAt = frame; cached = rings ? zoneNow() : { x: 0, z: 0, r: 9999, next: { x: 0, z: 0, r: 9999 }, left: 999, harm: 0 }; } return cached; };
   const eye = (p, up = 1.15) => ({ x: p.x, y: p.y + up, z: p.z });
@@ -331,6 +357,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const d = { type: 0, x: cx + fx * 2, y: max(0, round(b.y / H - .2)) * H, z: cz + fz * 2, dir, lane: 0, hp: builds.fresh(0, true), wood: true, mask: [] };
       if (builds.has(d) || builds.count > 420 || world.around(d.x, d.z, 1.6).some((s) => !s.hidden && s.y1 > d.y + .5)) return;
       builds.receive(d); room.shout({ k: "piece", d });
+      if(late)b.cover={d,wall:builds.lookup(d)};
+    },
+    peek(b,open){
+      const {d,wall}=b.cover;
+      if(!wall||builds.lookup(d)!==wall){b.cover=null;return}
+      const edit={...d,hp:wall.hp,mask:open?[4]:[]};
+      builds.receive(edit);room.shout({k:"piece",d:edit});
+      b.cover=open?{d,wall:builds.lookup(d)}:null;
     },
     revived(mate) { const p = people.get(mate.id); if (p === me) { if (me.down) { stand(); room.shout({ k: "up", id: me.id }); } } else if (p.bot) { flock.raise(p.id); p.down = false; room.shout({ k: "up", id: p.id }); } else room.send(p.id, { k: "lift", id: p.id }); },
     down(b, by) { fell(people.get(b.id), people.get(by)); room.shout({ k: "down", id: b.id, by: by || null }); },
@@ -361,7 +395,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!flock) return;
     for (const p of people.values()) if (p.bot && !p.dead && !flock.bots.has(p.id)) { const b = flock.add(p.id, p.name, p.team, p.i); p.x = b.x; p.y = b.y; p.z = b.z; }
     list();
-    if (liftoff) flock.ride(t(), R.shipAt(path, t()));
+    if (liftoff && !wars) flock.ride(t(), R.shipAt(path, t()));
     for (let left = min(dt, 1.2); left > 0; left -= .05) flock.update(min(left, .05));
     for (const b of flock.bots.values()) {
       const p = people.get(b.id); if (!p) continue;
@@ -372,7 +406,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   let stormTick = 0;
   function weather(dt) {
     if (!liftoff || over) return; stormTick += dt; if (stormTick < 1) return; stormTick = 0;
-    const z = zone(); if (z.harm && t() > path.seconds) {
+    const z = zone(); if (z.harm && (wars || t() > path.seconds)) {
       if (flock) for (const b of flock.bots.values()) if (!b.dead && b.state !== "ride" && b.state !== "dive" && !R.inside(z, b.x, b.z)) flock.harm(b.id, z.harm, null, true);
       if (!me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z)) hurtMe(z.harm, null, true);
     }
@@ -381,33 +415,76 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
 
   // --- liftoff ------------------------------------------------------------------------
-  const spawn = (() => { const a = rand() * PI * 2, r = 12 + rand() * 18; return [camp.x + cos(a) * r, camp.z + sin(a) * r]; })();
+  const spawn = wars ? [bay(0).x,bay(0).z] : (() => { const a = rand() * PI * 2, r = 12 + rand() * 18; return [camp.x + cos(a) * r, camp.z + sin(a) * r]; })();
   function put_(x, y, z) { runner.pos.set(x, y, z); runner.previous.copy(runner.pos); runner.ground = y; runner.vel.set(0, 0, 0); runner.vy = 0; runner.platform = null; runner.catchSurface = null; }
-  { const p = { x: spawn[0], z: spawn[1] }, f = world.touch(p, 8); put_(p.x, f.ground, p.z); Object.assign(me, { x: p.x, y: f.ground, z: p.z }); }
+  { const p = { x: spawn[0], z: spawn[1] }, f = world.touch(p, wars?bay(0).y:8); put_(p.x, f.ground, p.z); Object.assign(me, { x: p.x, y: f.ground, z: p.z }); }
   builds.terrain = (r, before) => { const f = world.touch(r.pos, before.y, r.bodyHeight, r.grounded ? .46 : .3); r.overhead = f.roof; return f.ground; };
   builds.anchor = (p) => p.y <= world.heightAt(p.x, p.z) + 2 || world.around(p.x, p.z, .3).some((s) => !s.hidden && abs(world.topOf(s, p.x, p.z) - p.y) < 1);
   // Building with a material you ran out of falls back to the next one.
   const stuffs = { wood: true, brick: false, metal: "metal" };
   builds.pay = (stuff) => {
+    if(wars && (!liftoff || over || t()<0))return null;
     if (!liftoff) return stuff; const own = Object.keys(stuffs).find((k) => stuffs[k] === stuff), k = [own, ...Object.keys(stuffs)].find((k) => kit.mats[k] >= 10);
     if (!k) { if (performance.now() > (kit.poor || 0)) { kit.poor = performance.now() + 2500; announce("Out of materials", "Swing your pickaxe at trees, rocks and walls", 2.4); } return null; }
     kit.mats[k] -= 10; pockets(); return stuffs[k];
   };
   let prime = () => {};
   function launch() {
-    liftoff = true; began = room.now(); matchId = room.state.id; rings = R.storm(matchId); path = R.route(matchId);
-    const teams = room.state.teams || R.seats(room.players(), size);
+    liftoff = true; began = room.now(); matchId = room.state.id; if(late)({rings,path}=R.lateDrop(matchId));else {rings = R.storm(matchId); path = R.route(matchId)}
+    const teams = room.state.teams || (wars ? zoneSeats(room.players()) : R.seats(room.players().slice(0,crowdSize), size));
+    if(late){
+      if(!Object.hasOwn(teams,me.id)){room.close();location.reload();return}
+      for(const p of [...people.values()])if(!Object.hasOwn(teams,p.id)){removeFighter(p);flock?.remove(p.id)}
+    }
     for (const p of people.values()) { p.team = teams[p.id] ?? 900 + (p.i ?? 99); p.health = 100; p.shield = 0; p.down = p.dead = false; }
     for (const id in teams) if (id.startsWith("b")) { const p = person(id, +id.slice(1)); p.team = teams[id]; }
     builds.reset(); full.clear(); tins.clear(); for (const it of [...loose.keys()]) lift(it);
     for (const c of world.chests) if (R.chestThere(matchId, c)) full.add(c.i); for (const c of world.ammo) tins.add(c.i);
     view.stock(full, tins); for (const f of world.floorLoot) { const item = R.floorItem(matchId, f.i); if (item) lay("f" + f.i, f.x, f.y, f.z, item, false); }
     Object.assign(me, { mode: "ride", riding: true, sky: true, health: 100, shield: 0, kills: 0 }); kit.slots.fill(null); empty(); equip(-1); pockets(); vitals();
+    if(late){
+      remaining=new Set(Object.values(teams)).size;
+      hype.textContent="◆ "+game.earnArena(0)+"   ·   "+path.poi.name;
+      me.shield=100;
+      R.lateGuns(matchId,me.id).forEach((index,i)=>{
+        kit.slots[i]={kind:"gun",index};kit.mags[index].ammo=kit.mags[index].capacity;
+      });
+      kit.slots[3]={kind:"supply",index:2,n:3};
+      kit.slots[4]={kind:"supply",index:1,n:2};
+      Object.assign(kit.ammo,{medium:180,shells:48,light:180,heavy:24});
+      Object.assign(kit.mats,{wood:400,brick:300,metal:200});
+      pockets();vitals();
+    }
     if (flock) { for (const b of flock.bots.values()) b.team = people.get(b.id).team; flock.start(matchId, path, lead); }
     // Draw every effect and one of each kind of loot out of sight, so the first
     // fight never stutters.
     const shelf = new T.Group(); for (const s of R.supplies) shelf.add(trinket(s.id)); for (const k of [...Object.keys(R.ammoNames), ...Object.keys(kit.mats)]) shelf.add(trinket(k)); shelf.traverse((o) => { o.frustumCulled = false; }); shelf.position.y = -60; scene.add(shelf); prime(); shelf.removeFromParent();
-    room.joinable = false; announce("The battle bus is off", "Open the map and pick a place to land", 4); view.liner.visible = true; squad();
+    if(wars){
+      room.joinable=false;
+      const slot=teams[me.id];
+      if(slot===undefined){room.close();location.reload();return}
+      for(const p of [...people.values()]) {
+        if(teams[p.id]===undefined){removeFighter(p);flock?.remove(p.id);continue}
+        const start=bay(teams[p.id],room.state.round||1);
+        Object.assign(p,start,{tx:start.x,ty:start.y,tz:start.z,leaving:false,gone:0,left:false,kills:0,hitBy:null,fire:null,sky:false,riding:false,shield:100,health:100,mode:"ground"});
+        const b=flock?.bots.get(p.id);
+        if(b) Object.assign(b,start,{state:"roam",health:100,shield:100,gun:0,clip:30,grounded:true,
+          goal:null,trail:null,aim:null,vy:0,vx:0,vz:0,yaw:0,home:{x:0,z:0}});
+      }
+      put_(me.x,me.y,me.z);
+      runner.yaw=0;game.zoneSpawn=true;
+      runner.grounded=true;
+      const guns=[0,3+matchId%4,1+matchId%2];
+      guns.forEach((index,i)=>{kit.slots[i]={kind:"gun",index};kit.mags[index].ammo=kit.mags[index].capacity});
+      kit.slots[3]={kind:"supply",index:2,n:3};
+      kit.slots[4]={kind:"supply",index:1,n:1};
+      Object.assign(kit.ammo,{medium:180,shells:48,light:180});
+      Object.assign(kit.mats,{wood:300,brick:200,metal:100});
+      pockets();equip(0);vitals();squad();
+      view.gates(false);
+      return;
+    }
+    room.joinable = false; announce("The battle bus is off", late?path.poi.name+" · Loadout ready":"Open the map and pick a place to land", 4); view.liner.visible = true; squad();
   }
   room.joinable = !room.local;
 
@@ -424,6 +501,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function pack(p, t, dt) { const s = p.air; if (!s) return; s.open = max(0, s.open - dt / .3); s.hold?.pose(t, s.open, 0); if (!s.open) p.air = null; }
   let jumpWas = false;
   function motion(dt, input, r) {
+    if(wars && (!liftoff || over)){r.t+=dt;return true;}
     const tap = input.jump && !jumpWas; jumpWas = input.jump;
     if (me.mode === "ride") {
       const s = R.shipAt(path, t()); put_(s.x, s.y, s.z); r.yaw = input.yaw; r.t += dt; r.grounded = false;
@@ -436,12 +514,16 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const n = max(1, hypot(input.x, input.z)), x = input.x / n, z = input.z / n, steep = me.glide ? 0 : clamp(lastPitch / 1.05);
       me.push = z; me.turn = -x;
       const top = me.glide ? 14.5 : 23 - steep * 9, drift = !x && !z ? 5 : top, fx = !x && !z ? 0 : x, fz = !x && !z ? 1 : z;
-      const gx = (cos(input.yaw) * fx + sin(input.yaw) * fz) * drift, gz = (cos(input.yaw) * fz - sin(input.yaw) * fx) * drift, k = 1 - Math.exp(-dt * 2.6);
+      let gx = (cos(input.yaw) * fx + sin(input.yaw) * fz) * drift, gz = (cos(input.yaw) * fz - sin(input.yaw) * fx) * drift, k = 1 - Math.exp(-dt * 2.6);
+      if(late&&!x&&!z){
+        gx=clamp((path.poi.x-r.pos.x)*.5,-8,8);
+        gz=clamp((path.poi.z-r.pos.z)*.5,-8,8);
+      }
       r.vel.x += (gx - r.vel.x) * k; r.vel.z += (gz - r.vel.z) * k; r.vy += ((me.glide ? -6.4 : -25 - steep * 17) - r.vy) * (1 - Math.exp(-dt * 3));
       const foot = r.pos.y; r.pos.x = clamp(r.pos.x + r.vel.x * dt, -LIMIT, LIMIT); r.pos.z = clamp(r.pos.z + r.vel.z * dt, -LIMIT, LIMIT); r.pos.y += r.vy * dt;
       const f = world.touch(r.pos, foot, 1.4, .3); r.ground = f.ground; r.grounded = false; r.air = 1; r.stride = r.gaitSpeed = r.stepX = r.stepZ = 0; r.speed = hypot(r.vel.x, r.vel.z); r.label = me.glide ? "Gliding" : "Falling";
       r.yaw += atan2(sin(input.yaw - r.yaw), cos(input.yaw - r.yaw)) * (1 - Math.exp(-dt * 9)); r.lean = clamp(-x * .4, -.4, .4);
-      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; r.sky = null; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); announce(near(r.pos.x, r.pos.z), "Find a weapon", 3); }
+      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; r.sky = null; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); if(late)equip(0); announce(near(r.pos.x, r.pos.z), late?"Stay inside the storm circle":"Find a weapon", 3); }
       return true;
     }
     if (me.down) { input.low = true; input.fast = false; input.jump = false; input.x *= .45; input.z *= .45; }
@@ -683,17 +765,17 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
 
   // --- maps and panels ------------------------------------------------------------------------
-  const side = SPAN * CELL;
+  const side = wars ? course.mapSize : SPAN * CELL;
   function chartOn(g, size, cx, cz, span, full) {
-    const k = size / span, px = (x) => size / 2 - (x - cx) * k, pz = (z) => size / 2 - (z - cz) * k, [u, v] = onMap(cx, cz), s = picture.width;
+    const k = size / span, px = (x) => size / 2 - (x - cx) * k, pz = (z) => size / 2 - (z - cz) * k, [u, v] = wars ? [.5-cx/side,.5-(cz-course.center)/side] : onMap(cx, cz), s = picture.width;
     g.fillStyle = "#1870a8"; g.fillRect(0, 0, size, size); g.drawImage(picture, (u - span / side / 2) * s, (v - span / side / 2) * s, span / side * s, span / side * s, 0, 0, size, size);
     if (liftoff) {
       const z = zone(); g.save(); g.beginPath(); g.rect(0, 0, size, size); g.arc(px(z.x), pz(z.z), max(0, z.r * k), 0, PI * 2, true); g.fillStyle = "#7a14d6a8"; g.fill("evenodd"); g.lineWidth = full ? 4 : 3; g.strokeStyle = "#d9a2ff"; g.beginPath(); g.arc(px(z.x), pz(z.z), max(0, z.r * k), 0, PI * 2); g.stroke();
       if (z.next && z.next.r !== z.r) { g.strokeStyle = "#fff"; g.lineWidth = full ? 3 : 2; g.beginPath(); g.arc(px(z.next.x), pz(z.next.z), z.next.r * k, 0, PI * 2); g.stroke(); if (!me.dead && hypot(me.x - z.next.x, me.z - z.next.z) > z.next.r) { g.setLineDash([7, 6]); g.beginPath(); g.moveTo(px(me.x), pz(me.z)); g.lineTo(px(z.next.x), pz(z.next.z)); g.stroke(); } } g.restore();
-      if (t() < path.seconds) { const a = R.shipAt(path, 0), b = R.shipAt(path, 999), s = R.shipAt(path, t()); g.save(); g.setLineDash([12, 9]); g.lineWidth = full ? 5 : 3; g.strokeStyle = "#8ffbe0"; g.beginPath(); g.moveTo(px(a.x), pz(a.z)); g.lineTo(px(b.x), pz(b.z)); g.stroke(); g.restore(); g.fillStyle = "#ffb45e"; g.beginPath(); g.arc(px(s.x), pz(s.z), full ? 11 : 7, 0, PI * 2); g.fill(); }
+      if (!wars && t() < path.seconds) { const a = R.shipAt(path, 0), b = R.shipAt(path, 999), s = R.shipAt(path, t()); g.save(); g.setLineDash([12, 9]); g.lineWidth = full ? 5 : 3; g.strokeStyle = "#8ffbe0"; g.beginPath(); g.moveTo(px(a.x), pz(a.z)); g.lineTo(px(b.x), pz(b.z)); g.stroke(); g.restore(); g.fillStyle = "#ffb45e"; g.beginPath(); g.arc(px(s.x), pz(s.z), full ? 11 : 7, 0, PI * 2); g.fill(); }
     }
     marks.draw(g, px, pz, size, full);
-    if (full) { g.font = "900 19px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; for (const p of places) { g.strokeStyle = "#10203cd9"; g.strokeText(p.name, px(p.x), pz(p.z)); g.fillStyle = "#fff"; g.fillText(p.name, px(p.x), pz(p.z)); } }
+    if (full && !wars) { g.font = "900 19px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; for (const p of places) { g.strokeStyle = "#10203cd9"; g.strokeText(p.name, px(p.x), pz(p.z)); g.fillStyle = "#fff"; g.fillText(p.name, px(p.x), pz(p.z)); } }
     const dart = (p, color, r) => { g.save(); g.translate(clamp(px(p.x), 8, size - 8), clamp(pz(p.z), 8, size - 8)); g.rotate(-p.yaw); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .72, r * .8); g.lineTo(0, r * .35); g.lineTo(-r * .72, r * .8); g.closePath(); g.fillStyle = color; g.strokeStyle = "#0b1530"; g.lineWidth = 3; g.stroke(); g.fill(); g.restore(); };
     if (squads && liftoff) for (const p of mates()) if (!p.dead) dart(p, p.down ? "#ff6a5a" : "#8ffbe0", full ? 13 : 11);
     if (!me.dead && me.mode !== "ride") dart({ x: me.x, z: me.z, yaw: heading }, "#fff", full ? 16 : 14);
@@ -706,11 +788,11 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function panel() {
     const now = performance.now(); if (now - drawnAt < 110) return; drawnAt = now;
     const left = t(), target = me.dead && watching && people.get(watching) || me;
-    chartOn(mini.getContext("2d"), 320, clamp(target.x, -500, 500), clamp(target.z, -500, 500), me.mode === "ride" || me.mode === "dive" ? 420 : 210);
-    if (!chart.hidden) chartOn(big.getContext("2d"), 1000, 0, 0, side - 60, true);
+    chartOn(mini.getContext("2d"), 320, wars ? 0 : clamp(target.x, -500, 500), wars ? clamp(target.z,-32,112) : clamp(target.z, -500, 500), wars ? 108 : me.mode === "ride" || me.mode === "dive" ? 420 : 210);
+    if (!chart.hidden) chartOn(big.getContext("2d"), 1000, 0, wars?course.center:0, wars?side:side - 60, true);
     const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
-    if (!liftoff) { const n = room.players().length; set(stormBox, left < 0 ? "Liftoff " + clock(Math.ceil(-left)) : "Liftoff"); set(aliveBox, n + (n === 1 ? " player" : " players")); set(elimBox, R.CROWD - n + " bots"); tally.dataset.state = "camp"; }
-    else { const z = zone(); set(stormBox, over ? "Match over" : z.left ? clock(Math.ceil(z.left)) : "Final circle"); tally.dataset.state = z.closing ? "closing" : "calm"; set(aliveBox, alive().length + " left"); set(elimBox, me.kills + (me.kills === 1 ? " elim" : " elims")); const out = !over && !me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z); haze.classList.toggle("on", out); scene.fog.color.setRGB(...(out ? [.3, .12, .62] : [.49, .87, 1])); }
+    if (!liftoff) { const n = min(crowdSize,room.players().length); set(stormBox, wars ? "Start "+clock(Math.max(0,Math.ceil(-left))) : left < 0 ? "Liftoff " + clock(Math.ceil(-left)) : "Liftoff"); set(aliveBox, wars ? n+"/10" : n + (n === 1 ? " player" : " players")); set(elimBox, crowdSize - n + " bots"); tally.dataset.state = "camp"; }
+    else { const z = zone(); set(stormBox, wars && (left<0||over) ? "Round "+(room.state.round||1) : over ? "Match over" : z.left ? clock(Math.ceil(z.left)) : "Final circle"); tally.dataset.state = z.closing ? "closing" : "calm"; set(aliveBox, alive().length + " left"); set(elimBox, me.kills + (me.kills === 1 ? " elim" : " elims")); const out = !over && !me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z); haze.classList.toggle("on", out); scene.fog.color.setRGB(...(out ? [.3, .12, .62] : [.49, .87, 1])); }
     squad();
     if (focus) { const key = document.body.classList.contains("padLook") ? "X" : interactKey(); prompt.replaceChildren(el("kbd", "", key), el("span", "", focus.text)); prompt.dataset.rarity = focus.rarity || ""; prompt.hidden = false; }
     else if (me.mode === "ride" && left > R.ship.doors) { prompt.replaceChildren(el("kbd", "", "Space"), el("span", "", "Jump")); prompt.dataset.rarity = ""; prompt.hidden = false; }
@@ -721,14 +803,72 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
 
   // --- the clock ----------------------------------------------------------------------------------
   let lastTick = performance.now();
+  let prepared=0, lastCount=-1;
+  const roundHud=wars?badge("zoneRound"):null;
+  function roundClock(){
+    const now=room.now();
+    let state=room.state;
+    if(state.next && room.host && now>=state.next){
+      room.setState({kind:"drop",id:state.id+1,size:1,round:(state.round||1)+1,
+        start:now+gateSeconds*1000,teams:zoneSeats(room.players()),
+        scores:state.setWon?{}:state.scores});
+      state=room.state;
+    }
+    const round=state.round||1;
+    const score=state.scores?.[me.id]||0;
+    const line="ROUND "+round+"    /    "+score+(score===1?" WIN":" WINS")+"    /    FIRST TO "+winsToTakeSet;
+    if(roundHud.textContent!==line)roundHud.textContent=line;
+    if(state.next){
+      if(!over){
+        over=true;gear.cancel();bag.close();
+        const winner=people.get(state.winner);
+        const name=winner===me?"You":winner?called(winner):"";
+        const title=!name?"Draw":name+(winner===me?" won":" wins")+(state.setWon?" the set":" round "+round);
+        if(winner===me)practice.chime(true);
+        const board=Object.entries(state.scores||{}).sort((a,b)=>b[1]-a[1]).slice(0,3)
+          .map(([id,n])=>(id===me.id?"You":called(people.get(id))||"Player")+" "+n).join("  ·  ");
+        announce(title,board+"  /  "+(state.setWon?"New set":"Next round")+" in 5s",4.5);
+      }
+      return true;
+    }
+    if(!state.teams && room.host && t()>=-gateSeconds){
+      room.setState({...state,round,teams:zoneSeats(room.players()),start:now+gateSeconds*1000});
+      state=room.state;
+    }
+    if(!state.teams){
+      const count=Math.ceil(-t()-gateSeconds);
+      if(lastCount!==count){lastCount=count;announce("Waiting for players",room.players().length+" / 10 · Bots fill open boxes",1.5)}
+      return true;
+    }
+    if(prepared!==round){
+      prepared=round;over=false;liftoff=false;watching=null;stageWas="";stormTick=0;shot=null;
+      feed.replaceChildren();results.hidden=true;document.body.classList.remove("fallen");haze.classList.remove("on");
+      flock=null;
+      roster();
+      for(const p of people.values())p.dead=false;
+      shepherd();
+      launch();
+      lastCount=-1;
+    }
+    const elapsed=t(),count=Math.max(0,Math.ceil(-elapsed));
+    if(lastCount!==count){
+      lastCount=count;
+      announce(count?"Gates open in "+count:"GO!",count?"Round "+round+" · Get ready":"Stay ahead of the storm",1.1);
+    }
+    view.gates(elapsed>=0,elapsed);
+    return elapsed<0;
+  }
   function advance(dt) {
-    frame++; const s = t();
-    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: R.seats(room.players(), size) }); } else if (flock) flock = null;
+    frame++;
+    if(wars && roundClock())return;
+    const s = t();
+    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: (wars ? zoneSeats(room.players()) : R.seats(room.players().slice(0,crowdSize), size)) }); } else if (flock) flock = null;
     if (!liftoff && s >= 0 && (room.state.teams || s > 3)) launch();
     guide(dt); weather(dt);
+    if(wars)review();
     if (liftoff && !over) {
       const z = zone(), stage = z.stage + (z.closing ? "c" : "w");
-      if (stage !== stageWas && s > path.seconds * .75) { stageWas = stage; if (!me.dead && z.stage < R.stages.length) announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
+      if (stage !== stageWas && (wars || s > path.seconds * .75)) { stageWas = stage; if (!me.dead && z.stage < (wars?5:R.stages.length) && (!wars || z.stage || z.closing)) announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
       if (squads && !saidTeam && s > 5) { saidTeam = true; const list_ = mates().map(called); if (list_.length) announce("Your " + crew, list_.join("  ·  "), 4); }
     }
   }
@@ -736,16 +876,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   setInterval(() => { const now = performance.now(), gap = (now - lastTick) / 1000; if (gap < .4 || room.local) return; lastTick = now; advance(min(gap, 1.2)); publish(0, 0); }, 250);
 
   vitals(); pockets(); roster(); view.stock(new Set(), new Set());
-  announce("Welcome to Driftmoor", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
+  if(wars) view.gates(false);
+  else announce("Welcome to Driftmoor", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
   return {
-    fps, yaw: atan2(camp.x - me.x, camp.z - me.z), world, view, state: { me, people, loose, full, get flock() { return flock; }, get over() { return over; }, launch, hurtMe, zone, t },
+    fps, yaw: wars ? 0 : atan2(camp.x - me.x, camp.z - me.z), world, view, state: { me, people, loose, full, get flock() { return flock; }, get over() { return over; }, launch, hurtMe, zone, t },
     get dead() { return me.dead; },
     get hidden() { return me.mode === "ride"; },
     get boom() { return me.mode === "ride" ? 27 : me.mode === "dive" ? me.glide ? 6.6 : 5.4 : 0; },
     // The camera rises over your back while you dive, so you see yourself.
     get tilt() { return me.mode === "dive" && me.air ? (.2 + .24 * me.air.steep) * (1 - me.air.open) + .1 * me.air.open : 0; },
     // Guns, blueprints and edits stay away until you are on the ground and up.
-    get locked() { return me.mode !== "ground" || me.down; },
+    get locked() { return me.mode !== "ground" || me.down || (wars && over); },
+    get waiting(){return wars && (!liftoff || t()<0 || over)},
     warm(renderer, camera) { prime = () => fx.warm(renderer, camera, doll().actor); prime(); },
     motion, settle, interact, discard, quality: view.quality, map, ping,
     bag() { if (me.dead) return; if (!chart.hidden) map(); bag.show(inHand()); },
@@ -776,7 +918,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     tick(dt, yaw, building, camera, _gear, swings, pitch = 0) {
       const now = performance.now(), gap = now - lastTick; lastTick = now;
       // Offline, opening the menu really does pause the match.
-      if (room.local && gap > 400) room.shift(gap - 16);
+      if (room.local && gap > 400 && !wars) room.shift(gap - 16);
       heading = yaw; lastPitch = pitch; if (!me.dead) { const p = runner.pos; Object.assign(me, { x: p.x, y: p.y, z: p.z, yaw: me.mode === "ground" ? yaw : runner.yaw, speed: runner.speed, duck: runner.duck, low: runner.duck > .5 }); }
       if (me.down) { me.bleed -= dt * 2; vitals(); if (me.bleed <= 0) die(me.hitBy); }
       advance(dt); if (!me.dead) { look(); chop(camera); }
@@ -789,7 +931,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (now > hum) { hum = now + 240 + rand() * 320; let d = 15; if (!me.dead && me.mode === "ground") for (const c of view.trunks.near) if (full.has(c.i)) d = min(d, hypot(c.x - me.x, c.z - me.z) + abs(c.y - me.y) * 1.6); if (d < 15) practice.glitter((1 - d / 15) ** 1.4); }
       settleRuins(now); rubble.update(dt, camera, me);
       for (const it of loose.values()) { const d = hypot(it.x - camera.position.x, it.z - camera.position.z); if (d < 62 && !it.mesh) show(it); if (it.mesh) { it.mesh.visible = d < 70; if (it.from) { const k = min(1, (now - it.born) / 480), f = it.from; it.mesh.position.set(f[0] + (it.x - f[0]) * k, f[1] + (it.y - f[1]) * k + sin(k * PI) * 1.3, f[2] + (it.z - f[2]) * k); if (k === 1) it.from = null; } if (d < 30) { const s = it.mesh.userData.spin; s.rotation.y = now / 900 + it.x; s.position.y = .42 + sin(now / 420 + it.z) * .05; } } }
-      if (liftoff) { const at_ = R.shipAt(path, t()); view.liner.visible = t() < path.seconds + 3; view.liner.position.set(at_.x, at_.y + sin(now / 900) * .5, at_.z); view.liner.rotation.y = path.yaw; view.zone(zone()); }
+      if (liftoff && wars && t()>=0) view.zone(zone());
+      else if (!wars && liftoff) { const at_ = R.shipAt(path, t()); view.liner.visible = t() < path.seconds + 3; view.liner.position.set(at_.x, at_.y + sin(now / 900) * .5, at_.z); view.liner.rotation.y = path.yaw; view.zone(zone()); }
       view.update(now / 1000, me.dead ? camera.position : runner.pos); panel();
     },
   };

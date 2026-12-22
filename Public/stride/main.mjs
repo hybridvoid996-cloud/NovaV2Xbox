@@ -7,11 +7,11 @@ import { loadout, items } from "./loadout.mjs?v=109";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-109";
-import { locker } from "./locker.mjs?v=109";
+import { locker } from "./locker.mjs?v=120";
 import { island } from "./island.mjs?v=99";
 import { starPractice } from "./stars.mjs?v=91";
-import { pack } from "./pack.mjs?v=101";
-import { builder } from "./build.mjs?v=109";
+import { pack } from "./pack.mjs?v=113";
+import { builder } from "./build.mjs?v=120";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -95,13 +95,14 @@ await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimation
 resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
-const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=109':'./arena.mjs?v=111');
+const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=120':'./arena.mjs?v=111');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
 const video=prefs;
 const world = island(scene, dropping);
+if(game.mode.startsWith("zone")) world.toggleFloor();
 if(game.mode!=="grass"&&!dropping){world.toggleFloor();$("#surface").textContent="Tile";}
 let record=wardrobe.best;
 const runner = new Runner();
@@ -132,7 +133,7 @@ const builds = builder(scene, runner, $("#buildbar"), (action = "place") => {
 const equipment = new T.Group();
 doll.actor.add(equipment);
 const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null,game.mode==="pit"||game.mode==="duel");
-document.querySelector("header small").textContent=({duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
+document.querySelector("header small").textContent=({lateSolo:"Late Game · Solo",lateDuos:"Late Game · Duos",lateTrios:"Late Game · Trios",zone:"Zone Wars",zonePrivate:"Zone Wars · Private",duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
 const field=dropping?null:arena(scene,game.mode,builds);
 if(field?.limit)runner.limit=field.limit;
 const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field,()=>doll);
@@ -317,7 +318,7 @@ function swingPickaxe(){
   return true;
 }
 function swing() {
-  if(online.locked)return;
+  if(online.locked||online.waiting)return;
   if (gear.selected >= 0) {
     practice.enableSound();
     gear.use();
@@ -955,6 +956,7 @@ function frame(ms) {
     renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
   resetForDeath = false;
+  if(game.zoneSpawn){game.zoneSpawn=false;doll.actor.visible=true;contact.visible=true;placing=painting=lockedSwing=false;jump=false;queued=0;yaw=0;pitch=initialPitch;height=runner.pos.y+shoulderHeight;}
   const pad=video.pad!=="Off" && !video.noPad && currentPad();
   usingPad=true;
   const stick=pollPad(pad,video,dt,commands);
@@ -1018,7 +1020,7 @@ function frame(ms) {
     swing();
   }
   if (!builds.active && (queued > 0 || keys.has("KeyF") || lockedSwing)) {
-    if (gear.selected >= 0) gear.use();
+    if (gear.selected >= 0) {if(!online.waiting)gear.use();}
     else if (swingPickaxe()) queued = 0;
     else queued = Math.max(0, queued - dt);
   }
@@ -1095,7 +1097,7 @@ function frame(ms) {
   gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView:0);
   gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
-  bagged?.update(dt);
+  bagged?.update(dt,camera);
   const label = $("#state b");
   const action = builds.editing
     ? "Editing"

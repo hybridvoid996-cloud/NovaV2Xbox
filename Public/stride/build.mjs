@@ -1867,6 +1867,7 @@ export function builder(scene, runner, hud, onPlace) {
     stir(){ version++; },
     harm(p, amount){ if(pieces.get(key(p))===p) damage({p,point:p.root.position},amount); },
     has(p){ return pieces.has(key(p)); },
+    lookup(p){return pieces.get(key(p))},
     fresh,
     listen(fn){broadcast=fn},
     receive(data){

@@ -1,3 +1,4 @@
+import {zoneTerrain,zoneWalls} from "./zone.mjs?v=120";
 // Driftmoor, the battle royale island. Pure data and maths: no drawing here,
 // so the same world drives collision, bots, the map and the tests.
 export const H = 3.05, CELL = 4, SPAN = 300, SEA = 1;
@@ -80,10 +81,10 @@ function storeys(x, z) {
 }
 const terrace = (v) => { const n = floor(v); return n + smooth(.5, 1, v - n); };
 
-export function isle() {
+export function isle(zoneWars=false) {
   const side = SPAN + 1, heights = new Float32Array(side * side);
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++)
-    heights[j * side + i] = H * terrace(max(0, storeys(X0 + i * CELL, Z0 + j * CELL)));
+    heights[j * side + i] = zoneWars ? zoneTerrain(X0+i*CELL,Z0+j*CELL) : H * terrace(max(0, storeys(X0 + i * CELL, Z0 + j * CELL)));
   function heightAt(x, z) {
     const u = clamp((x - X0) / CELL, 0, SPAN - .001), v = clamp((z - Z0) / CELL, 0, SPAN - .001);
     const i = floor(u), j = floor(v), fx = u - i, fz = v - j, at = j * side + i;
@@ -256,6 +257,9 @@ export function isle() {
     }
   }
   const scatter = (p, n, kinds) => { for (let i = 0; i < n; i++) { const a = rand() * PI * 2, r = p.r * Math.sqrt(rand()) * .95; things[pick(kinds)](p.x + cos(a) * r, p.z + sin(a) * r); } };
+  const cars=[], lamps=[];
+  if(zoneWars) zoneWalls(box,heightAt);
+  else {
   for (const p of places) {
     if (p.kind === "city") {
       house(p.x - 8, p.z - 8, 4, 4, 4, "glass", false);
@@ -297,7 +301,7 @@ export function isle() {
   }
   // Parked cars and street lamps. They have their own dice, so adding more
   // never moves a house.
-  const dice = seeded(5150), cars = [], lamps = [];
+  const dice = seeded(5150);
   for (const p of places) {
     const want = { city: [9, 16], suburb: [8, 8], market: [5, 10], harbour: [5, 8], yard: [6, 5], village: [2, 6], dish: [3, 4] }[p.kind]; if (!want) continue;
     for (const [list, n, r] of [[cars, want[0], 3], [lamps, want[1], .9]]) for (let tries = 0, made = 0; tries < n * 14 && made < n; tries++) {
@@ -323,6 +327,7 @@ export function isle() {
     const r = rock ? .95 * size : .24 * size;
     keep({ x0: x - r, y0: h - .4, z0: z - r, x1: x + r, y1: h + (rock ? 1.15 : 3.6) * size, z1: z + r, slope: -1, tag: rock ? "rock" : "tree", hidden: true }); end();
   }
+  }
   chests.forEach((c, i) => c.i = i); ammo.forEach((c, i) => c.i = i); floorLoot.forEach((c, i) => c.i = i);
 
   // --- lookups ----------------------------------------------------------------
@@ -345,7 +350,7 @@ export function isle() {
   function around(x, z, r = .6) {
     near.length = 0; stamp++;
     for (let i = bin(x - r); i <= bin(x + r); i++) for (let j = bin(z - r); j <= bin(z + r); j++)
-      for (const s of bins[j * wide + i]) if (s.seen !== stamp) { s.seen = stamp; if (s.x1 > x - r && s.x0 < x + r && s.z1 > z - r && s.z0 < z + r) near.push(s); }
+      for (const s of bins[j * wide + i]) if (!s.open && s.seen !== stamp) { s.seen = stamp; if (s.x1 > x - r && s.x0 < x + r && s.z1 > z - r && s.z0 < z + r) near.push(s); }
     return near;
   }
   function topOf(s, x, z) {
@@ -387,7 +392,7 @@ export function isle() {
     let ti = si ? (edge(i, si) - ox) / dx : Infinity, tj = sj ? (edge(j, sj) - oz) / dz : Infinity;
     for (let guard = 0; guard < 240; guard++) {
       for (const s of bins[j * wide + i]) {
-        if (s.seen === stamp) continue; s.seen = stamp;
+        if (s.open || s.seen === stamp) continue; s.seen = stamp;
         let a = 0, b = best;
         const slab = (o, d, lo, hi) => {
           if (abs(d) < 1e-9) { if (o < lo || o > hi) b = -1; return; }

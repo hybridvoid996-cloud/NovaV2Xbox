@@ -28,10 +28,22 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
       icons.set(index, new T.SpriteMaterial({map, depthWrite:false}));
     }
     const icon = new T.Sprite(icons.get(index));
-    icon.scale.setScalar(1.15);
+    icon.scale.setScalar(.72);
     return icon;
   }
-  const rings = new Map(), ringOf = (rarity) => { if (!rings.has(rarity)) rings.set(rarity, new T.Mesh(new T.RingGeometry(.3, .36, 24).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: colors[rarity], transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide }))); return rings.get(rarity).clone(); };
+  function showModel(it) {
+    if (it.requested) return;
+    it.requested = true;
+    weaponModel(loader,items[it.item.index]).then(({shape})=>{
+      if (!lying.has(it)) return;
+      const model = shape.clone();
+      model.scale.setScalar(.82);
+      model.rotation.x = -.16;
+      model.traverse(part=>{part.castShadow=false});
+      it.spin.clear().add(model);
+    }).catch(()=>{}); // Keep the small icon if the model is unavailable.
+  }
+  const rings = new Map(), ringOf = (rarity) => { if (!rings.has(rarity)) rings.set(rarity, new T.Mesh(new T.RingGeometry(.355, .38, 40).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: colors[rarity], transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide }))); return rings.get(rarity).clone(); };
   const label = (it) => it.kind === "gun" ? items[it.index].name : it.kind === "ammo" ? R.ammoNames[it.type] : R.materials[R.matOf(it)];
   const rarity = (it) => it.kind === "gun" ? items[it.index].rarity : "Common";
   function lay(item,point=null) {
@@ -63,7 +75,7 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
     close: bag.close, interact, get lying() { return lying.size; },
     // A fresh start: everything on the ground goes back where it came from.
     restore() { if (bag.open) bag.close(); if (!lying.size && !gear.order.includes(null)) return; for (const it of [...lying]) if (!it.station) lift(it); gear.refill(); },
-    update(dt) {
+    update(dt,camera) {
       focus = null; let best = 2.1;
       for (const it of lying) {
         it.t += dt;
@@ -71,18 +83,46 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
           const dx = it.x - runner.pos.x, dz = it.z - runner.pos.z;
           it.g.visible = dx * dx + dz * dz < 48 * 48;
           if (!it.g.visible) continue;
+          if (dx*dx+dz*dz < 100) showModel(it);
+          // Limit apparent size as the camera passes through a weapon rack.
+          const distance = camera ? camera.position.distanceTo(it.g.position) : 4;
+          it.spin.scale.setScalar(min(1,distance*.29));
+          it.spin.visible = distance > .9;
+          it.spin.rotation.y = (camera?.rotation.y || 0) + PI/2 + .22*sin(it.t*1.2);
+
         }
         const k = min(1, it.t / .42), hop = sin(k * PI) * .7;
         // Nothing may hang in the air once the piece below it is gone.
         if (floats && k === 1 && it.y > 0) { if (builds.between(a.set(it.x, it.y + .2, it.z), b.set(it.x, it.y - .16, it.z))) it.v = 0; else { it.v += 18 * dt; it.y = Math.max(0, it.y - it.v * dt); } }
         it.g.position.set(it.from.x + (it.x - it.from.x) * k, it.from.y + (it.y - it.from.y) * k + hop, it.from.z + (it.z - it.from.z) * k);
-        it.spin.rotation.y = it.t * 1.3; it.spin.position.y = .42 + sin(it.t * 2.4) * .05;
+        if (!it.station) it.spin.rotation.y = it.t * 1.3;
+        it.spin.position.y = .46 + sin(it.t * 2.4) * .032;
         const d = hypot(it.x - runner.pos.x, it.z - runner.pos.z), level = abs(it.y - runner.pos.y) < 1.7;
         if (it.item.kind === "gun") { if (level && k === 1 && d < best) { best = d; focus = it; } }
         else if (it.left) { if (d > 1.8) it.left = false; } else if (level && d < 1.5) { lift(it); practice.cue("draw"); }
       }
-      const text = focus && !bag.open ? (pads&&gear.order.includes(focus.item.index)?"Already carrying ":pads&&!gear.order.includes(null)?"Full · drop an item for ":"Pick up ") + label(focus.item) : "", key = text && (document.body.classList.contains("padLook") ? "X" : useKey());
-      if (prompt.dataset.text !== text + key) { prompt.dataset.text = text + key; prompt.dataset.rarity = text ? rarity(focus.item) : ""; const k = document.createElement("kbd"), s = document.createElement("span"); k.textContent = key; s.textContent = text; prompt.replaceChildren(k, s); prompt.hidden = !text; }
+      if (!focus || bag.open) { prompt.hidden = true; return; }
+      const owned = pads && gear.order.includes(focus.item.index);
+      const full = pads && !gear.order.includes(null);
+      const action = owned ? "Already carrying" : full ? "Full · Drop an item first" : "Pick up";
+      const key = owned || full ? "" : document.body.classList.contains("padLook") ? "X" : useKey();
+      const name = label(focus.item), tier = rarity(focus.item);
+      prompt.hidden = false;
+      const id = [name,tier,action,key].join("|");
+      if (prompt.dataset.text !== id) {
+        prompt.dataset.text = id;
+        prompt.dataset.rarity = tier;
+        prompt.className = "weaponPickup";
+        const title = document.createElement("strong"), status = document.createElement("small");
+        title.textContent = name;
+        status.textContent = tier + "  /  " + action;
+        prompt.replaceChildren(title,status);
+        if (key) {
+          const bind = document.createElement("kbd");
+          bind.textContent = key;
+          prompt.prepend(bind);
+        }
+      }
     },
   };
 }

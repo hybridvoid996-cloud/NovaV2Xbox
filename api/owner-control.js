@@ -1,3 +1,4 @@
+import {arenaPoints} from '../server/royale-points.mjs';
 import {battlegroundReward} from '../server/battleground-rewards.mjs';
 import {readAccountApproval,manageAccountApprovals} from '../server/account-approval.mjs';
 import {hasQueueAdmission,hasQueueWaiting,isQueueGameAction,queueSafeAction} from '../server/queue-authority.mjs';
@@ -100,6 +101,7 @@ if(['leaderboard','leaderboardPulse','leaderboardProfile'].includes(action))retu
 if(['cloudPick','cloudPopular'].includes(action))return reply(200,await cloudPopular(db,who.uid,action,b));
 if(action==='gameEngagement')return reply(200,await gameEngagement(db,who.uid,b));
 if(action==='presenceUpdate')return reply(200,await updatePresence(db,who.uid,b.presence,now));
+if(action==='arenaPoints')return reply(200,await arenaPoints(db,who.uid,b,now));
 if(action==='gameSync')return reply(200,await gameSync(db,who.uid,b));
 if(action==='accountData')return reply(200,await accountData(db,who.uid,b));
 if(action==='ownerBadgeGrant'){if(!owner)return reply(403,{error:'Only owners can grant badge tiers.'});const target=b.uid||who.uid;if(!valid(target)||!(await db.ref('novaAccounts/'+target).get()).exists())throw Error('Choose a valid Nova account.');if(!['nitro','gift','reset'].includes(b.kind))throw Error('Choose nitro, gift or reset.');const value=b.kind==='reset'?0:integer(b.value,1,b.kind==='nitro'?8:20);if(b.kind==='gift'&&![1,2,3,6,10,20].includes(value))throw Error('Gift badge milestones: 1, 2, 3, 6, 10 or 20.');const patch={};if(b.kind==='reset'){patch['novaControl/badgeGrants/'+target]=null;patch['novaChatV2/profiles/'+target+'/badgeOverrides']=null}else{const old=(await db.ref('novaControl/badgeGrants/'+target).get()).val()||{};const overrides={...old,[b.kind==='nitro'?'nitroTier':'giftCount']:value};patch['novaControl/badgeGrants/'+target]=overrides;patch['novaChatV2/profiles/'+target+'/badgeOverrides']=overrides;if(b.kind==='nitro'){patch['novaControl/nitro/'+target]=true;patch['novaControl/nitroReprice/'+target]={status:'ownerGranted',seen:true,at:now,amount:0};patch['novaControl/boosters/'+target]={at:now};patch['novaChatV2/profiles/'+target+'/nitroBooster']=true}}await db.ref().update(patch);await syncBadgeFacts(db,target,now);await db.ref('novaControl/audit').push({actor:who.uid,target,action:'ownerBadgeGrant',kind:b.kind,value,at:now});return reply(200,{ok:true,uid:target,kind:b.kind,value})}

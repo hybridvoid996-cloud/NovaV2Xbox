@@ -186,3 +186,6 @@ body.dropping #quickbar #mats button{width:78px;height:25px}
 #isleHaul b{position:absolute;left:0;top:0;color:#fff;font:900 22px/1 Inter,sans-serif;letter-spacing:-.03em;text-shadow:0 2px 0 #0b1530,0 0 8px #0008}
 #isleHaul b.big{color:#7fe6ff}
 body.dropping #quickbar #mats button{transition:transform .1s}
+
+#zoneRound{position:fixed;z-index:4;top:9%;left:50%;transform:translateX(-50%);padding:6px 13px;background:linear-gradient(105deg,#102557ed,#281558db);border-bottom:2px solid #56edff;white-space:pre;color:white;font:900 clamp(10px,1vw,14px)/1.2 Inter,sans-serif;letter-spacing:.035em;pointer-events:none}
+@media(max-width:800px){#zoneRound{top:15%}body:has(#zoneRound) #isleBanner{top:23%}}

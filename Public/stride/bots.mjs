@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=2";
-import { guns, supplies, use, hurt, falloff, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=4";
+import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=120";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
@@ -57,10 +57,15 @@ export function herd(world, hooks, items) {
     seed = matchSeed; path = route;
     for (const b of bots.values()) {
       // Teammates of a real player follow whoever they are with.
-      b.lead = lead(b.team); const p = landing(seed, b.team, path);
+      b.lead = lead(b.team); const p = path.poi || landing(seed, b.team, path);
       const a = random() * 6.3, r = random() * p.r * .7;
       b.home = { x: p.x + cos(a) * r, z: p.z + sin(a) * r }; b.exit = clamp(bail(path, p) + (random() - .5) * 2.5, ship.doors + .5, path.seconds * ship.last - .2);
       b.state = "ride"; b.health = 100; b.shield = 0; b.down = false;
+      if(path.poi){
+        b.kit=lateGuns(seed,b.id);b.skill=.83+random()*.16;b.shield=100;
+        b.gun=0;b.clip=24;b.exit=3.1+random()*4.2;
+        b.home={x:p.x+cos(a)*(15+r),z:p.z+sin(a)*(15+r)};
+      }
     }
   }
   const alive = (p) => p && !p.dead;
@@ -151,15 +156,22 @@ export function herd(world, hooks, items) {
   }
   function finish(b, by) { if (b.dead) return; b.dead = true; b.health = 0; hooks.out(b, by ?? b.downBy); }
   function fight(b, p, dt) {
+    if(b.kit){
+      const range=dist(b,p),gun=range<8?b.kit[1]:range>65&&b.kit[2]===7?7:0;
+      if(gun!==b.gun&&clock>(b.swap||0)){
+        b.clips??={};b.clips[b.gun]=b.clip;b.gun=gun;
+        b.clip=b.clips[gun]??(gun===0?24:5);b.swap=clock+.85;b.cool=max(b.cool,.2);
+      }
+    }
     const d = dist(b, p), want = atan2(p.x - b.x, p.z - b.z), kind = b.gun < 0 ? "fist" : guns[b.gun].ammo;
     b.yaw += turn(b.yaw, want) * min(1, dt * (5 + b.skill * 6)); b.pitch = -atan2(p.y - b.y, max(1, d));
     const ideal = kind === "shells" ? 5 : kind === "light" ? 14 : kind === "heavy" ? 70 : kind === "fist" ? 1.2 : 26;
-    if (!b.strafe || clock > b.strafeTill) { b.strafe = random() < .5 ? -1 : 1; b.strafeTill = clock + .6 + random() * 1.4; if (random() < .18 && b.grounded && d < 30) { b.vy = 7.2; b.grounded = false; } }
+    if (!b.strafe || clock > b.strafeTill) { b.strafe = random() < .5 ? -1 : 1; b.strafeTill = clock + .6 + random() * 1.4; if (random() < (b.kit?.39:.18) && b.grounded && d < 30) { b.vy = 7.2; b.grounded = false; } }
     const push = clamp((d - ideal) / 6, -1, 1), a = want;
     walk(b, b.x + (sin(a) * push + cos(a) * b.strafe * .8) * 3, b.z + (cos(a) * push - sin(a) * b.strafe * .8) * 3, 4.1, dt);
     b.cool -= dt;
     // Put cover up when shot at, if there is room and a little time.
-    if (b.hitBy && clock > b.wallAt && d > 9 && b.grounded && random() < b.skill * dt * 2.2) { b.wallAt = clock + 5 + random() * 4; hooks.wall(b, want); }
+    if (b.hitBy && clock > b.wallAt && d > 9 && b.grounded && random() < b.skill * dt * 2.2) { b.wallAt = clock + (b.kit?3:5 + random() * 4); hooks.wall(b, want); if(b.cover)b.peekAt=clock+.38; }
     if (b.gun < 0) { if (d < 1.9 && b.cool <= 0) { b.cool = .9; b.swing = (b.swing || 0) + 1; hooks.shoot(b, p, 20, true, null); } return; }
     b.seen += dt;
     if (b.seen < .75 - b.skill * .45 || b.cool > 0 || d > guns[b.gun].reach) return;
@@ -168,12 +180,12 @@ export function herd(world, hooks, items) {
     if (p.down && random() > dt * .6) return;
     if (b.clip <= 0) { b.clip = guns[b.gun].ammo === "medium" ? 9 : 6; b.cool = 1.5 + random() * .8; return; }
     const item = items[b.gun]; b.clip--;
-    b.cool = item.delay * (kind === "light" || kind === "medium" ? 1.7 : 1.35) + random() * .22;
+    b.cool = b.kit ? item.delay*1.18+random()*.08 : item.delay * (kind === "light" || kind === "medium" ? 1.7 : 1.35) + random() * .22;
     const pace = p.speed || 0, spread = kind === "shells" ? 1.25 : 1;
-    const odds = clamp((.22 + b.skill * .42) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .022 - (p.low ? .05 : 0), .04, .72);
+    const odds = clamp(((b.kit?.29:.22) + b.skill * .42) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .022 - (p.low ? .05 : 0), .04, .72);
     const hit = random() < odds, side = hit ? 0 : (random() - .5) * (1.2 + d * .05), up = hit ? 1 : .6 + random() * 1.6;
     const end = { x: p.x + cos(want) * side, y: p.y + (p.down ? .4 : up), z: p.z - sin(want) * side };
-    hooks.shoot(b, p, Math.round(item.damage * (bots.has(p.id) ? .4 : .5) * falloff(b.gun, d)), hit, end);
+    hooks.shoot(b, p, Math.round(item.damage * (b.kit?.72:bots.has(p.id) ? .4 : .5) * falloff(b.gun, d)), hit, end);
   }
   const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && (s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
   function step(b, dt) {
@@ -194,9 +206,13 @@ export function herd(world, hooks, items) {
       return;
     }
     if (b.down) { b.bleed -= dt * 2.2; b.speed = 0; b.vx = b.vz = 0; settle(b, dt); if (b.bleed <= 0) finish(b, b.downBy); return; }
+    if(b.cover && clock>=b.peekAt){
+      hooks.peek(b,!b.cover.open);
+      if(b.cover){b.cover.open=true;b.peekAt=clock+1.2}
+    }
     b.think -= dt;
     if (b.think <= 0) {
-      b.think = .28 + random() * .22;
+      b.think = b.kit?.15:.28 + random() * .22;
       const p = lookAround(b);
       if (p) { if (b.target !== p.id) b.seen = 0; b.target = p.id; b.lostAt = clock + 2.4; }
       else if (clock > (b.lostAt || 0)) { b.target = null; if (clock > (b.alert || 0)) b.hitBy = null; }

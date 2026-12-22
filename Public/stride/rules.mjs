@@ -5,7 +5,7 @@ import { seeded, places, clamp } from "./isle.mjs?v=2";
 const { hypot, sin, cos, PI, floor, min } = Math;
 export const CROWD = 30, STACK = 500;
 // How many people share a team in each battle royale mode.
-export const teamSizes = { solo: 1, duos: 2, trios: 3, squads: 4 };
+export const teamSizes = { lateSolo:1, lateDuos:2, lateTrios:3, solo: 1, duos: 2, trios: 3, squads: 4 };
 export const ammoNames = { light: "Light ammo", medium: "Medium ammo", shells: "Shells", heavy: "Heavy ammo" };
 // Same order as the weapon list in loadout.mjs.
 export const guns = [
@@ -69,7 +69,7 @@ export function route(seed) {
   const dx = sin(a), dz = cos(a), x = 30 + dz * off, z = 20 - dx * off;
   return { dx, dz, yaw: a, x: x - dx * length / 2, z: z - dz * length / 2, length, seconds: length / ship.speed };
 }
-export function shipAt(path, t) { const d = clamp(t / path.seconds) * path.length; return { x: path.x + path.dx * d, y: ship.height, z: path.z + path.dz * d }; }
+export function shipAt(path, t) { const d = clamp(t / path.seconds) * path.length; return { x: path.x + path.dx * d, y: path.height ?? ship.height, z: path.z + path.dz * d }; }
 
 // --- the storm -------------------------------------------------------------------
 // Seconds to wait, seconds to close, radius afterwards, damage a second outside.
@@ -85,11 +85,11 @@ export function storm(seed) {
   }
   return rings;
 }
-export function stormAt(rings, t) {
+export function stormAt(rings, t, stagesOverride = stages) {
   let start = 0;
-  for (let i = 0; i < stages.length; i++) {
-    const [wait, close, , harm] = stages[i], from = rings[i], to = rings[i + 1];
-    if (t < start + wait) return { x: from.x, z: from.z, r: from.r, harm: i ? stages[i - 1][3] : harm, next: to, left: start + wait - t, closing: false, stage: i };
+  for (let i = 0; i < stagesOverride.length; i++) {
+    const [wait, close, , harm] = stagesOverride[i], from = rings[i], to = rings[i + 1];
+    if (t < start + wait) return { x: from.x, z: from.z, r: from.r, harm: i ? stagesOverride[i - 1][3] : harm, next: to, left: start + wait - t, closing: false, stage: i };
     start += wait;
     if (t < start + close) {
       const k = (t - start) / close;
@@ -98,7 +98,7 @@ export function stormAt(rings, t) {
     start += close;
   }
   const end = rings.at(-1);
-  return { x: end.x, z: end.z, r: 0, harm: stages.at(-1)[3], next: end, left: 0, closing: false, stage: stages.length };
+  return { x: end.x, z: end.z, r: 0, harm: stagesOverride.at(-1)[3], next: end, left: 0, closing: false, stage: stagesOverride.length };
 }
 export const inside = (zone, x, z) => hypot(x - zone.x, z - zone.z) <= zone.r;
 
@@ -144,3 +144,26 @@ export function landing(seed, team, path) {
 }
 // The moment along the route that is closest to a place.
 export const bail = (path, p) => clamp(((p.x - path.x) * path.dx + (p.z - path.z) * path.dz) / path.length, .1, .9) * path.seconds;
+
+export const lateStages=[[12,29,87,2],[5,23,55,4],[4,20,30,6],[3,17,14,8],[2,14,0,12]];
+export function lateDrop(seed){
+  const rng=seeded(seed),poi=places[Math.floor(rng()*places.length)];
+  const yaw=rng()*2*Math.PI,dx=Math.sin(yaw),dz=Math.cos(yaw);
+  const path={poi,yaw,dx,dz,x:poi.x-dx*106,z:poi.z-dz*106,length:212,seconds:9,height:poi.level*3.05+96};
+  const rings=[{x:poi.x,z:poi.z,r:122}];
+  for(const [,,r] of lateStages){
+    const prev=rings.at(-1),angle=rng()*2*Math.PI,d=(prev.r-r)*.65;
+    rings.push({x:prev.x+d*Math.sin(angle),z:prev.z+d*Math.cos(angle),r});
+  }
+  return {path,rings};
+}
+export function lateGuns(seed,id){
+  let n=seed;
+  for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619);
+  const r=seeded(n);
+  return [0,3+floor(r()*4),r()<.22?7:1+floor(r()*2)];
+}
+export const awards=[[25,15],[20,10],[15,10],[10,15],[5,15],[3,10],[2,25],[1,50]];
+export function placement(before,after){
+  return awards.reduce((sum,[rank,value])=>sum+(before>rank&&after<=rank?value:0),0);
+}

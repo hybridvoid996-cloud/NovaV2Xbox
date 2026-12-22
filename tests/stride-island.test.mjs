@@ -61,13 +61,13 @@ test('healing and shields',()=>{
  assert.equal(R.falloff(3,31),0);assert.ok(R.falloff(3,4)>R.falloff(3,20));
 });
 test('duos and trios fill every team exactly and keep a party together',()=>{
- for(const [mode,size] of [['duos',2],['trios',3]]){
+ for(const [mode,size] of [['duos',2],['trios',3],['lateDuos',2],['lateTrios',3]]){
   assert.equal(R.teamSizes[mode],size);
   const teams=R.seats([{id:'a',party:'x'},{id:'m'},{id:'z',party:'x'}],size),count={};for(const t of Object.values(teams))count[t]=(count[t]||0)+1;
   assert.equal(teams.a,teams.z);assert.equal(teams.m===teams.a,size===3);assert.equal(Object.keys(teams).length,30);assert.deepEqual([...new Set(Object.values(count))],[size]);
   const r=localRoom(mode,'Me');assert.equal(r.state.size,size);
  }
- assert.equal(new Set(Object.keys(R.teamSizes).map(m=>roomCode(m,3))).size,4);
+ assert.equal(new Set(Object.keys(R.teamSizes).map(m=>roomCode(m,3))).size,7);
 });
 test('bots fill empty seats: solo mixes, squads keep friends together',()=>{
  const solo=R.seats([{id:'a'},{id:'b'}],1);
@@ -79,11 +79,11 @@ test('bots fill empty seats: solo mixes, squads keep friends together',()=>{
  const size={};for(const t of Object.values(sq))size[t]=(size[t]||0)+1;assert.ok(Object.values(size).every(n=>n<=4));assert.equal(Object.keys(sq).length,30);
  assert.deepEqual(sq,R.seats([...people].reverse(),4));
 });
-function play(seed,size){
+function play(seed,size,late=false){
  const full=new Set(world.chests.filter(c=>R.chestThere(seed,c)).map(c=>c.i)),loose=new Map();
  for(const f of world.floorLoot){const item=R.floorItem(seed,f.i);if(item)loose.set('f'+f.i,{i:'f'+f.i,x:f.x,y:f.y,z:f.z,item})}
- const path=R.route(seed),rings=R.storm(seed),teams=R.seats([],size);let t=0,list=[],drums=0,out=0,armed=0;
- const hooks={everyone:()=>list,zone:()=>R.stormAt(rings,t-path.seconds*.75),unopened:i=>full.has(i),open:i=>{full.delete(i);drums++},
+ const {path,rings}=late?R.lateDrop(seed):{path:R.route(seed),rings:R.storm(seed)},teams=R.seats([],size);let t=0,list=[],drums=0,out=0,armed=0;
+ const hooks={everyone:()=>list,zone:()=>late?R.stormAt(rings,t,R.lateStages):R.stormAt(rings,t-path.seconds*.75),unopened:i=>full.has(i),open:i=>{full.delete(i);drums++},
   loose:(x,z,r)=>[...loose.values()].filter(i=>Math.abs(i.x-x)<r&&Math.abs(i.z-z)<r),grab:id=>{const it=loose.get(id);loose.delete(id);return it?.item},blocked:()=>null,smash(){},
   shoot(b,p,amount,hit){if(hit)flock.harm(p.id,amount,b.id)},wall(){},revived:m=>flock.raise(m.id),down(){},out(){out++}};
  const flock=herd(world,hooks,items);
@@ -92,7 +92,7 @@ function play(seed,size){
  for(t=0;t<620;t+=1/20){
   list=[...flock.bots.values()].filter(b=>!b.dead).map(b=>Object.assign(b,{sky:b.state==='ride'||b.state==='dive'}));
   flock.ride(t,R.shipAt(path,t));flock.update(1/20);
-  if(Math.abs(t-100)<.03)armed=list.filter(b=>b.gun>=0).length/list.length;
+  if(Math.abs(t-(late?10:100))<.03)armed=list.filter(b=>b.gun>=0).length/list.length;
   if((storm+=1/20)>=1){storm=0;const z=hooks.zone();for(const b of list)if(t>path.seconds&&!b.sky&&!R.inside(z,b.x,b.z))flock.harm(b.id,z.harm,null,true);
    for(const b of list)if(b.down&&!list.some(q=>q.team===b.team&&q!==b&&!q.down&&!q.dead))flock.finish(b)}
   for(const b of flock.bots.values())assert.ok(Number.isFinite(b.x+b.y+b.z+b.yaw)&&b.y>-9,b.id);
@@ -178,4 +178,98 @@ test('falling stays smooth: the glider opens, tips and folds without a bad numbe
 test('the chest model has the lid the opening animation turns',()=>{
  const b=readFileSync(new URL('../Public/stride/chest.glb',import.meta.url)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
  assert.deepEqual(['base','lid'].filter(n=>!j.nodes.some(q=>q.name===n)),[]);
+});
+
+import {course,bay,zoneSeats,zoneStorm,roundResult} from '../Public/stride/zone.mjs';
+test('Zone Wars seats ten, starts in clear bays and shrinks to zero',()=>{
+ const field=isle(true);
+ assert.equal(course.end-course.start,248);
+ assert.equal(course.halfWidth*2,84);
+ assert.equal(field.solids.filter(s=>s.tag==="arch").length,4);
+ assert.ok(field.solids.some(s=>s.tag==="cover"&&s.z0>130));
+ assert.ok(zoneStorm(81,89).z>140);
+ for(let n=1;n<=11;n++){
+  const seats=zoneSeats(Array.from({length:n},(_,i)=>({id:'u'+i})));
+  assert.equal(Object.keys(seats).length,10);
+  assert.equal(Object.keys(seats).filter(k=>k.startsWith('b')).length,Math.max(0,10-n));
+ }
+ for(let i=0;i<10;i++){
+  const p=bay(i),f=field.touch({...p},p.y);
+  assert.ok(Math.abs(f.ground-p.y)<.01);
+  assert.equal(p.upper,i%2);
+  assert.notEqual(p.y,bay(i,2).y);
+  assert.ok(R.inside(zoneStorm(81,0),p.x,p.z));
+  const gate=field.solids.find(s=>s.tag==="gate"&&s.y0===p.y&&s.x0<p.x&&s.x1>p.x);
+  assert.ok(!field.clear(p.x,p.y+1,p.z,p.x,p.y+1,-66));
+  gate.open=true;
+  assert.ok(field.clear(p.x,p.y+1,p.z,p.x,p.y+1,-66));
+ }
+ for(let i=1;i<=130;i++){
+  const a=zoneStorm(81,i-1),b=zoneStorm(81,i);
+  assert.ok(b.r<=a.r && b.harm>=a.harm);
+  assert.ok(Math.hypot(b.x-a.x,b.z-a.z)+a.r-b.r<5);
+ }
+ assert.ok(zoneStorm(81,3).closing);
+ assert.ok(zoneStorm(81,88).r>0);
+ assert.equal(zoneStorm(81,89).r,0);
+ assert.ok(field.heightAt(0,-70)-field.heightAt(0,70)>20);
+ let state={};
+ for(let i=1;i<=3;i++){state=roundResult(state,"test",20);assert.equal(state.scores.test,i);assert.equal(state.setWon,i===3)}
+});
+test('public Zone Wars rolls over after ten and never fills a friend room',async t=>{
+ const {fb}=database(),rooms=[];
+ t.after(()=>rooms.forEach(r=>r.close()));
+ async function join(uid,key){
+   _useFirebase({auth:{currentUser:{uid}},db:{},fb,now:Date.now});
+   const r=await dropRoom(key?'zonePrivate':'zone',uid,key?{privateKey:key,party:'host'}:{});
+   rooms.push(r);return r;
+ }
+ const host=await join('host','session1'),guest=await join('guest','session1');
+ assert.equal(host.state.id,guest.state.id);
+ const first=await join('player0');
+ for(let i=1;i<10;i++)assert.equal((await join('player'+i)).state.id,first.state.id);
+ const extra=await join('extra');
+ await wait(300);
+ assert.notEqual(first.state.id,extra.state.id);
+ assert.equal(host.players().length,2);
+ assert.equal(first.players().length,10);
+ assert.equal(extra.players().length,1);
+ assert.equal(Object.keys(zoneSeats(host.players())).filter(id=>id.startsWith('b')).length,8);
+});
+
+test('Late Game Arena has a low synchronized route, playable rings and seeded equipment',()=>{
+ const names=new Set(),kits=new Set();
+ for(let seed=1;seed<=100;seed++){
+  const {path,rings}=R.lateDrop(seed);
+  names.add(path.poi.name);
+  assert.deepEqual({path,rings},R.lateDrop(seed));
+  const p=R.shipAt(path,path.seconds/2);
+  assert.ok(Math.hypot(p.x-path.poi.x,p.z-path.poi.z)<.01 && p.y<145);
+  const kit=R.lateGuns(seed,'p1');
+  kits.add(kit.join());
+  assert.equal(new Set(kit).size,3);
+  for(let i=1;i<rings.length;i++){
+    const a=rings[i-1],b=rings[i];
+    assert.ok(Math.hypot(a.x-b.x,a.z-b.z)+b.r<a.r);
+  }
+  assert.equal(R.stormAt(rings,129,R.lateStages).r,0);
+ }
+ assert.ok(names.size>=9 && kits.size>=8);
+ assert.equal(localRoom('lateSolo','me').state.size,1);
+});
+test('Late Game Arena rewards crossed placements without free starting points',()=>{
+ assert.equal(R.placement(30,30),0);
+ assert.equal(R.placement(30,24),15);
+ assert.equal(R.placement(15,10),15);
+ assert.equal(R.placement(10,6),0);
+ assert.equal(R.placement(5,1),85);
+ assert.equal(R.placement(2,1),50);
+});
+
+test('Late Game bot matches start equipped and reach a last team',()=>{
+ for(const size of [1,2,3]){
+   const r=play(77+size,size,true);
+   assert.equal(r.armed,1);
+   assert.ok(r.out>=30-size&&r.t<160);
+ }
 });

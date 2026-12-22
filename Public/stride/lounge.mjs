@@ -5,9 +5,11 @@ import {balance,purchase} from './wallet.mjs';
 import {catalog} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
-const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
-const modeOutfits={solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
-const isDrop=id=>['solo','duos','trios','squads'].includes(id);
+const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],zone:['Zone Wars','Public • 10 fighters • moving storm'],zonePrivate:['Zone Wars','Private • party and bots only'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
+const modeOutfits={zone:['drift','elite-agent','ramirez'],zonePrivate:['dahlia','jax'],solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
+const late=['lateSolo','lateDuos','lateTrios'];
+const arenaCodes={lateSolo:'RLS',lateDuos:'RLD',lateTrios:'RLT'};
+const isDrop=id=>[...late,'zone','zonePrivate','solo','duos','trios','squads'].includes(id);
 // Party records only know the older modes, so battle royale travels beside them.
 const packMode=id=>isDrop(id)?{mode:'pit',drop:id}:{mode:id,drop:null};
 const readMode=p=>isDrop(p?.drop)?p.drop:p?.mode;
@@ -17,11 +19,19 @@ const modeInfo={
  duos:{short:'Duos',kind:'Battle Royale',size:2,about:'You and one partner against 14 other pairs. Play with a friend from your party, or get paired with another player or a bot. Pick your partner up when they get knocked down. The last duo standing wins.'},
  trios:{short:'Trios',kind:'Battle Royale',size:3,about:'Ten teams of three on one island. A friend in your party lands on your team, and other players or bots fill the rest. Pick up teammates who get knocked down. The last trio standing wins.'},
  squads:{short:'Squads',kind:'Battle Royale',size:4,about:'The same island in teams of four. Friends in your party join your squad and bots fill the empty spots. Pick up teammates who get knocked down. The last squad standing wins.'},
+ zone:{short:'Zone Wars',kind:'Public',size:1,about:'Five seconds behind the gates. Build high or take the downhill route. Win three rounds to take the set.'},
+ zonePrivate:{short:'Zone Wars',kind:'Private',size:2,about:'Invite a Nova friend to your party before pressing Play. Fight each other in a separate match, or practice solo. Bots fill the remaining spots.'},
  duel:{short:'1v1',kind:'Duel',size:2,about:'One opponent, two facing ramps and endless materials. Build, edit and fight. You come back right after every elimination.'},
  pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Up to 12 players. Pick up weapons on the deck and drop into the arena. Builds clear every 12 minutes. Everyone is against everyone, and you jump back in seconds after you go down.'},
  grass:{short:'Playground',kind:'Private',size:1,about:'Your own field with unlimited materials and no one shooting at you. Practice building, editing and aiming, alone or with a friend.'}
 };
 const people=n=>'<svg viewBox="0 0 '+(n*9+7)+' 20" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<circle cx="'+(8+i*9)+'" cy="5.5" r="4"/><path d="M'+(2.5+i*9)+' 19v-4a5.5 5.5 0 0 1 11 0v4z"/>').join('')+'</svg>';
+for(const [i,id] of late.entries()){
+ const short=['Solo','Duos','Trios'][i];
+ modes[id]=['Late Game · '+short,'30 fighters · Ranked'];
+ modeInfo[id]={short,kind:'Late Game Arena',size:i+1,about:'Drop low over a random island landmark with full shields, three weapons and heals. Survive five fast circles.'};
+ modeOutfits[id]=[['elite-agent'],['drift','jax'],['dahlia','ramirez','drift']][i];
+}
 function modeArt(id,root){
  root.dataset.id=id;
  root.replaceChildren(...modeOutfits[id].map(outfit=>{const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp?v=2';return portrait}));
@@ -41,6 +51,59 @@ export function lounge(dialog){
  const drawer=$('drawer'), ready=$('ready'),notice=$('notice');
  const game={name:'',room:null,mode,record,leave};
  let syncCareer=false;
+ let points=0,matchScore=0,writing=false,loaded=false;
+ const steps=[0,250,500,1000,1500,2500,5000,6000,8500,12000];
+ const leagues=['Open','Contender','Champion'];
+ const league=i=>leagues[i<4?0:i<7?1:2];
+ const division=()=>steps.filter(t=>points>=t).length-1;
+ function rank(){
+   const i=division();
+   return league(i)+' • Div '+(i+1)+'  ◆ '+points+(i<9?' / '+steps[i+1]:'');
+ }
+ const card=$('arenaCard');
+ function paintRank(){
+   const i=division(),next=steps[i+1];
+   card.hidden=!late.includes(mode);
+   if(card.hidden)return;
+   $('modeNote').textContent='30 fighters · '+(db?'Ranked':'Practice');
+   card.querySelector('b').textContent=league(i)+' League';
+   card.querySelector('em').textContent='Division '+(i+1);
+   card.querySelector('progress').value=next?(points-steps[i])/(next-steps[i]):1;
+   card.querySelector('strong').textContent='◆ '+points.toLocaleString()+(next?' / '+next.toLocaleString():'');
+   card.querySelector('small').textContent=!db?'Practice • sign in to rank':!loaded?'Rank unavailable':next?(next-points).toLocaleString()+' to rank up':'Highest division';
+ }
+ async function accountScore(payload){
+   const {auth}=await import('/src/account-firebase.js'),user=auth.currentUser;
+   if(!user||user.uid!==db.uid)throw Error('Account changed');
+   const r=await fetch('/api/owner-control',{method:'POST',keepalive:true,signal:AbortSignal.timeout(12000),
+     headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},
+     body:JSON.stringify({action:'arenaPoints',...payload})});
+   if(!r.ok)throw Error('Arena unavailable');
+   const data=await r.json();
+   if(!Number.isSafeInteger(data.points))throw Error('Invalid points');
+   return data.points;
+ }
+ let confirmed=0,retries=0;
+ async function saveScore(){
+   if(writing||confirmed>=matchScore)return;
+   writing=true;
+   const score=matchScore;
+   try{
+     const total=await accountScore({operation:'save',room:game.room.code,id:game.room.state.id,score});
+     retries=0;confirmed=score;points=total+matchScore-score;loaded=true;
+     $('arenaHype')?.removeAttribute('data-pending');
+   }catch{
+     $('arenaHype')?.setAttribute('data-pending','Sync pending');
+     if(++retries<5)setTimeout(saveScore,8000);else $('arenaHype')?.setAttribute('data-pending','Score not synced');
+   }finally{writing=false}
+   if(matchScore>score)saveScore();
+ }
+ game.earnArena=(n=0)=>{
+   if(game.room?.local)return 'Practice';
+   matchScore+=n;points+=n;
+   if(n)saveScore();
+   return points;
+ };
  let stats={matches:0,kills:0,deaths:0};
 
  let owned={};
@@ -80,9 +143,10 @@ export function lounge(dialog){
  screen=title;drawer.dataset.view=title;drawer.hidden=false;const exit=button('×',close);exit.setAttribute('aria-label','Close');drawer.replaceChildren(exit,el('h2',title))
  }
  function setMode(id){
- if(peer&&id==='solo')id='duos';
- mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=peer?'Party match':id==='grass'?'Private':'Public';
- $('modeNote').textContent=modes[id][1];
+ if(peer&&id==='solo')id='duos';if(peer&&id==='lateSolo')id='lateDuos';
+ mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=id==='zonePrivate'?'Private':id==='zone'?'Public':peer?'Party match':id==='grass'?'Private':'Public';
+ $('modeNote').textContent=late.includes(id)?rank():modes[id][1];
+ paintRank();
  if(dialog.dataset.mode!==id){dialog.dataset.mode=id;modeArt(id,$('modeFace'))}
  }
  function face(name,photo,state){
@@ -296,6 +360,31 @@ export function lounge(dialog){
  }
  const body=el('div','');body.id='friendList';drawer.append(body);paintFriends()
  }
+ function arenaDetails(scoring=false){
+   panel(scoring?'Arena scoring':'Arena details');
+   const body=el('div','');body.className='arenaDetails';
+   body.append(el('h3',rank()));
+   if(scoring){
+     const grid=el('div','');grid.className='arenaGrid';
+     const size=modeInfo[mode].size;
+     for(const [label,value] of [['Bus fare',0],['Victory',50],[2,25],[3,10],[5,15],[10,15],[15,10],[20,10],[25,15],[30,10],[35,10],[50,10],['Each elimination',20]]){
+       const row=el('div',typeof label==='number'?'Reach top '+label:label);
+       if(typeof label==='number'&&label>=30/size)row.className='inactive';
+       row.append(el('b','◆ '+value));grid.append(row);
+     }
+     body.append(grid,el('p','Dimmed milestones are already met at launch and award no points. Placement counts surviving teams.'));
+   }else{
+     const track=el('div','');track.className='arenaTrack';
+     steps.forEach((v,i)=>{
+       const tile=el('div','');tile.className=i===division()?'current':'';
+       tile.append(el('small',i===division()?'You are here':league(i)),el('b','◆'),el('strong','DIV '+(i+1)),el('span',v.toLocaleString()));
+       track.append(tile);
+     });
+     body.append(track,el('p','Earn Arena points from eliminations and placement in ranked Solo, Duos and Trios. Practice matches are unranked.'));
+   }
+   body.append(button(scoring?'About':'Scoring',()=>arenaDetails(!scoring)),button('Back',close));drawer.append(body);
+ }
+ card.querySelector('button').onclick=()=>arenaDetails();
  $('party').onclick=friends;
  $('social').onclick=friends;
  // One tile per mode. Picking a tile shows it on the right, Accept makes it yours.
@@ -313,37 +402,42 @@ export function lounge(dialog){
  const board=el('div',''),about=el('section',''),name=el('h3',''),text=el('p',''),rooms=el('p',''),accept=button('Accept',()=>chooseMode(picked)),foot=el('footer','');
  board.className='modeBoard';board.setAttribute('role','radiogroup');board.setAttribute('aria-label','Game modes');about.className='modeAbout';about.setAttribute('aria-live','polite');rooms.className='modeRooms';accept.className='modeAccept';
  about.append(name,text,rooms,accept);
+ const score=el('div','');score.className='lateScore';text.after(score);
+ const order=['solo','duos','trios','squads',...late,'pit','zone','zonePrivate','duel','grass'];
  const tiles=new Map(),news=new Map();let picked=mode;
  const pick=(id,focus)=>{
  picked=id;for(const [key,tile] of tiles){const on=key===id;tile.setAttribute('aria-checked',String(on));tile.tabIndex=on?0:-1}
+ score.hidden=!late.includes(id);
+ score.replaceChildren(el('strong',rank()),el('div','Bus fare 0   •   Elimination +20'),el('div','Top 25 / 20 / 15     +15 / 10 / 10'),el('div','Top 10 / 5 / 3     +15 / 15 / 10'),el('div','Runner-up +25   •   Win +50'),el('small','Only new team placements count. Ranked points save to Nova.'));
  name.textContent=modes[id][0];text.textContent=modeInfo[id].about;rooms.textContent=news.get(id)||'';rooms.hidden=!news.get(id);
  if(focus)tiles.get(id).focus({preventScroll:true})
  };
  const tell=(id,line)=>{news.set(id,line);if(id===picked&&screen==='Choose mode'){rooms.textContent=line;rooms.hidden=!line}};
- for(const id of Object.keys(modes)){
+ for(const id of order){
  const info=modeInfo[id],tile=button('',()=>pick(id,true)),art=el('div',''),label=el('span','');
- tile.className='modeTile';tile.dataset.mode=id;tile.setAttribute('role','radio');tile.setAttribute('aria-label',modes[id][0]);
+ tile.className='modeTile';tile.dataset.mode=id;tile.setAttribute('role','radio');tile.setAttribute('aria-label',modes[id][0]+(id.startsWith('zone')?' '+info.kind:''));
  art.className='modeArt';art.setAttribute('aria-hidden','true');modeArt(id,art);
  const sub=el('small','');sub.innerHTML=people(info.size);sub.append(info.kind);label.className='modeName';label.append(el('b',info.short),sub);
  tile.append(art,label);tile.ondblclick=()=>chooseMode(id);
  // Solo has one seat, so a party can't take it.
- if(peer&&id==='solo'){tile.disabled=true;tile.title='Leave your party to play solo'}
+ if(peer&&(id==='solo'||id==='lateSolo')){tile.disabled=true;tile.title='Leave your party to play solo'}
  tiles.set(id,tile);board.append(tile)
  }
  board.onkeydown=e=>{
  if(e.key==='Enter'){e.preventDefault();return chooseMode(picked)}
- const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!step)return;e.preventDefault();
+ const step={ArrowRight:1,ArrowDown:4,ArrowLeft:-1,ArrowUp:-4}[e.key];if(!step)return;e.preventDefault();
  const open=[...tiles].filter(([,tile])=>!tile.disabled).map(([id])=>id);pick(open[(open.indexOf(picked)+step+open.length)%open.length],true)
  };
  const yes=button('',()=>chooseMode(picked)),no=button('',close);yes.append(el('kbd','Enter'),'Accept');no.append(el('kbd','Esc'),'Cancel');foot.className='modeFoot';foot.append(yes,no);
  drawer.replaceChildren(el('h2','Choose mode'),board,about,foot);
  pick(mode,true);
  for(const id of Object.keys(modes)){
+ if(id==='zonePrivate'){tell(id,'Friends only · No public matchmaking');continue}
  if(id==='grass'){tell(id,'Opens right away');continue}
  tell(id,'Checking public rooms…');
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
    if(!board.isConnected||drawer.hidden)return;
-   const found=new Map(),cap=isDrop(id)?15:id==='duel'?2:12,start={duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
+   const found=new Map(),cap=late.includes(id)?30:id==="zone"?10:isDrop(id)?15:id==='duel'?2:12,start={...arenaCodes,zone:'RZ0',duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
    for(let n=0;n<12;n++){
      const code=start+String(n).padStart(2,'0');
      rosterStops.push(watchRoomPlayers(code,players=>{
@@ -387,6 +481,7 @@ export function lounge(dialog){
  connected.then(async link=>{
  if(!link)return;
  db=link;const uid=db.uid;
+ accountScore({operation:'load'}).then(n=>{if(!confirmed)points=n+matchScore;loaded=true;paintRank()}).catch(()=>paintRank());
  const profile=async id=>(await db.get('/novaChatV2/profiles/'+id).catch(()=>null))||{};
  const nameOf=p=>String(p.displayName||p.name||'Nova player').slice(0,32);
  game.name=nameOf(await profile(uid));$('alias').textContent=game.name;party();
@@ -435,16 +530,27 @@ export function lounge(dialog){
  // With invites out, open our own room so a friend can drop straight in.
  const warming=!!sent.size&&!peer;
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=2');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=120');
+ if(mode==='zonePrivate'&&!peer){
+   if(warming)throw Error('Wait for your friend to accept before starting.');
+   game.room=localRoom(mode,shownName());
+ }else{
  await Promise.race([connected,new Promise(ok=>setTimeout(ok,6000))]);
  try{
  if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');
- game.room=await dropRoom(mode,shownName(),{party:peer&&!leader?peer:leader||warming?db.uid:'',follow:peer&&!leader?peer:'',spare:leader||warming?14000:3500,look:code=>db.get('/novaHoops/rooms/'+code+'/here')});
+ let privateKey='';
+ if(mode==='zonePrivate'){
+   const host=leader?db.uid:peer, party=await db.get('parties/'+host);
+   if(!party?.at || party.guest!==(leader?peer:db.uid))throw Error('Rejoin the party before starting.');
+   privateKey=[host,party.guest,party.at].join(':');
+ }
+ game.room=await dropRoom(mode,shownName(),{privateKey,party:peer&&!leader?peer:leader||warming?db.uid:'',follow:peer&&!leader?peer:'',spare:leader||warming?14000:3500,look:code=>db.get('/novaHoops/rooms/'+code+'/here')});
  if(leader)await db.set('parties/'+db.uid+'/started',db.now())
  }catch(error){
  // No connection is no reason to stay in the lobby.
  if(peer)throw error;
  alertUser(error.message.slice(0,90));game.room=localRoom(mode,shownName())
+ }
  }
  record('matches')
  }else if(mode!=='grass'||peer){
@@ -481,6 +587,12 @@ export function lounge(dialog){
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit') {
    setMode('pit');
    setTimeout(callback);
+ } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
+   setMode('zonePrivate');
+   import('./drop-room.mjs?v=120').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+ } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
+   setMode(new URLSearchParams(location.search).get('preview'));
+   import('./drop-room.mjs?v=120').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){setMode(again);setTimeout(join)}
  };
  return game

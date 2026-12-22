@@ -639,7 +639,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=108"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=104"><link rel="stylesheet" href="./isle.css?v=5"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=120"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=114"><link rel="stylesheet" href="./isle.css?v=120"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -841,6 +841,12 @@
 <div class="rank"><div id="portrait"></div><div>Level <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
 <h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
 </div>
+<aside id="arenaCard" hidden>
+<svg viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="gold" x2=".7" y2="1"><stop stop-color="#fff7b0"/><stop offset=".65" stop-color="#ffae25"/><stop offset="1" stop-color="#b95416"/></linearGradient></defs>
+<path fill="url(#gold)" d="M3 40L28 61 12 34 42 54 60 88 78 54 108 34 92 61 117 40 101 76 60 97 19 76Z"/>
+<path fill="#271078" stroke="url(#gold)" stroke-width="6" d="M60 7L96 28 89 63 60 86 31 63 24 28Z"/>
+<path fill="#38e9ff" stroke="#fff" stroke-width="2" d="M60 19L83 41 60 69 37 41Z"/><path fill="#3064ed" d="M60 19L83 41 60 69 65 42Z"/></svg>
+<b></b><em></em><progress max="1" aria-label="Division progress"></progress><strong></strong><small></small><button>Division details</button></aside>
 <div class="tag"><strong id="alias"></strong><br><small>In lobby</small></div>
 <div class="queue"><div class="modeFace"><div class="modeArt" id="modeFace" aria-hidden="true"></div><h3 id="privacy">Private</h3><button id="terrain">Change mode</button><div class="words"><div id="mode">Playground</div><small id="modeNote"></small></div></div><button id="ready">Play</button></div>
 <div id="notice" role="status"></div><div id="drawer" hidden></div><div id="partyRoster" aria-label="Party members"></div><button id="party">＋ Invite friend</button>
@@ -878,7 +884,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-112").catch((e) => {
+      import("./main.mjs?v=freebuild-120").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;
