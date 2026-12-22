@@ -1,3 +1,4 @@
+import {bulletMarks} from "./impacts.mjs";
 import { paint } from "./wraps.mjs?v=108";
 import { prefs } from "./settings.mjs?v=86";
 import * as T from "/vendor/three/three.module.min.js";
@@ -183,6 +184,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     pending = false,
     age = 1;
   const effects = shotEffects(scene);
+  const mark=bulletMarks(scene);
   const origin = new T.Vector3(),
     dir = new T.Vector3(),
     end = new T.Vector3(),
@@ -319,11 +321,15 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       camera.getWorldDirection(dir);
       origin.copy(camera.position);
       end.copy(origin).addScaledVector(dir, kit ? kit.guns[selected].reach : 90);
+      const floor=practice.floorHit?.(origin,dir,origin.distanceTo(end));
+      if(floor)end.copy(floor.point);
       const result = practice.pulse(origin, end, item.damage, builds, selected);
       this.onFire?.(item);
       if (result) {
         end.copy(result.point);
       }
+      if(result?.normal && result.left>0)mark(end,result.normal,result.surface,result.parent);
+      else if(!result && floor && end.distanceToSquared(floor.point)<.00001)mark(end,floor.normal);
       // Numbers are for players only. Walls just show their health bar.
       if (result?.key !== undefined && prefs.damage !== "Off")
         practice.fx?.number(result.key, result.where, result.damage, result.tone ?? "body");

@@ -3,15 +3,30 @@ import {prefs} from "./settings.mjs?v=86";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-104';
-import {items} from './loadout.mjs?v=96';
+import {Runner,rig} from './motion.mjs?v=freebuild-109';
+import {items} from './loadout.mjs?v=109';
 import {weaponModel} from './weapon-model.mjs';
 import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=3';
 import {shotEffects} from './shots.mjs?v=68';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
+ const surfaces=[];
+ const shotRay=new T.Raycaster();
+ const ground=new T.Plane(new V(0,1,0),0);
+ function floorHit(origin,dir,range){
+   shotRay.set(origin,dir);
+   shotRay.far=range;
+   const hit=shotRay.intersectObjects(surfaces,false)[0];
+   if(hit){
+     const normal=hit.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(hit.object.matrixWorld));
+     if(normal.dot(dir)>0)normal.negate();
+     return {point:hit.point,normal};
+   }
+   const point=shotRay.ray.intersectPlane(ground,new V());
+   if(point&&origin.distanceTo(point)<=range)return {point,normal:ground.normal};
+ }
  const pit=mode==='pit',limit=pit?144:mode==='duel'?44:64;
- if(mode==='grass')return {constrain(){},spawn:i=>[i?4:0,0,-6,0]};
+ if(mode==='grass')return {floorHit,constrain(){},spawn:i=>[i?4:0,0,-6,0]};
  const inner=limit-12,ring=limit-6,rampLength=78,rampWidth=12,ledgeHeight=42.7;
  const cube=new T.BoxGeometry(),solids=[];
  function box(x,y,z,w,h,d,material){
@@ -31,7 +46,7 @@ export function arena(scene,mode,builds){
  }
  const neon=new T.MeshBasicMaterial({color:0x6cffff});
  function panel(x,y,z,w,h,color,turn=0){
- const obj=new T.Mesh(new T.PlaneGeometry(w,h),color);obj.position.set(x,y,z);obj.rotation.y=turn;scene.add(obj);return obj
+ const obj=new T.Mesh(new T.PlaneGeometry(w,h),color);obj.position.set(x,y,z);obj.rotation.y=turn;scene.add(obj);surfaces.push(obj);return obj
  }
  const deck=grid(...(pit?['#ffac18','#2871ff','#173692']:['#444271','#3a3968','#7276ac']),limit/4,limit/4);
  panel(0,.008,0,limit*2,limit*2,deck).rotation.x=-Math.PI/2;
@@ -79,7 +94,7 @@ export function arena(scene,mode,builds){
  const incline=box(x,1.45,2*sign,4,.12,5.03,new T.MeshStandardMaterial({color:0x978ed6}));
  incline.rotation.x=a;
  for(const offset of [-1.95,1.95])box(x+offset,1.56,2*sign,.08,.08,5.03,neon).rotation.x=a;
- solids.push(incline)
+ solids.push(incline);surfaces.push(incline)
  }
  for(let j=-3;j<=3;j++)box(j*8,.025,sign*20,.055,.04,24,rail)
  }
@@ -105,7 +120,7 @@ export function arena(scene,mode,builds){
    const x=[along,ring,-along,-ring][side],z=[ring,-along,-ring,along][side];
    return [x,ledgeHeight,z,Math.atan2(-x,-z)];
  }
- return {limit,lootPads:pit?[-1,1].flatMap(x=>[-1,1].map(z=>[x*ring,ledgeHeight,z*ring])):[[0,0,-9],[0,0,9]],solids,protect(camera,aim){
+ return {floorHit,limit,lootPads:pit?[-1,1].flatMap(x=>[-1,1].map(z=>[x*ring,ledgeHeight,z*ring])):[[0,0,-9],[0,0,9]],solids,protect(camera,aim){
  const pos=camera.position;
  if(!pit&&Math.abs(pos.x)<4.1&&Math.abs(pos.z)<4.2&&Math.abs(aim.z)<4.1){
  const minY=Math.abs(pos.z)*3.05/4+.25;
@@ -132,6 +147,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  showHealth(200);
  const count=badge('royalePlayerCount');count.textContent='1 player';
  const pendingPieces=new Map();
+ practice.floorHit=field.floorHit;
  const interval=12*60*1000;
  const clock=()=>room?room.db.now():Date.now();
  const period=()=>Math.floor(clock()/interval)*interval;

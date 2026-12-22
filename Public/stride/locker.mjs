@@ -1,9 +1,9 @@
 import {catalog,cosmetic,styles,wear} from './catalog.mjs';
-import {items} from "./loadout.mjs?v=87";
+import {items} from "./loadout.mjs?v=109";
 import {paint,finishes,standardCount} from "./wraps.mjs?v=108";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-104";
+import { Runner, rig } from "./motion.mjs?v=freebuild-109";
 
 import {glider as makeGlider} from "./gliders.mjs?v=85";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";

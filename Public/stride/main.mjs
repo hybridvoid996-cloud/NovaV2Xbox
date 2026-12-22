@@ -3,15 +3,15 @@ import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=106";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
 import {openSettings,settingsOpen} from "./preferences.mjs?v=106";
 import { bindings } from "./bindings.mjs?v=88";
-import { loadout, items } from "./loadout.mjs?v=108";
+import { loadout, items } from "./loadout.mjs?v=109";
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-104";
-import { locker } from "./locker.mjs?v=108";
+import { Runner } from "./motion.mjs?v=freebuild-109";
+import { locker } from "./locker.mjs?v=109";
 import { island } from "./island.mjs?v=99";
 import { starPractice } from "./stars.mjs?v=91";
 import { pack } from "./pack.mjs?v=101";
-import { builder } from "./build.mjs?v=104";
+import { builder } from "./build.mjs?v=109";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -96,7 +96,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=10':'./arena.mjs?v=104');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=109':'./arena.mjs?v=109');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
@@ -231,7 +231,7 @@ function setAutoRun(on){
 }
 const keys = new Set(),
   canvas = renderer.domElement;
-const cameraDistance = 2.62, buildDistance = 3.02, sprintFov = 5, shoulderHeight = 1.245, initialPitch = 0.095;
+const cameraDistance = 2.62, sprintFov = 5, shoulderHeight = 1.245, initialPitch = 0.095;
 // Aiming brings the camera right up behind the shoulder.
 const aimDistance = 1.02, scopeDistance = 1.7, aimSide = .06;
 let yaw = online.yaw,
@@ -1002,7 +1002,7 @@ function frame(ms) {
     runner.grounded && ramp?.type === 2
       ? Math.sin(yaw) * ramp.dx + Math.cos(yaw) * ramp.dz
       : 0;
-  if (!builds.editing) slopeLook +=
+  if (!builds.active && !builds.editing) slopeLook +=
     ((prefs.steadyCamera ? 0 : facingRamp) *
       0.205 *
       (1 - T.MathUtils.smoothstep(Math.abs(pitch), 0.2, 0.65)) -
@@ -1106,11 +1106,11 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   pivot.set(pos.x, aim.y, pos.z);
   if (offset)
     aim.lerpVectors(pivot, aim, builds.cameraReach(pivot, aim) / offset);
-  // Editing from a weapon temporarily opens the blueprint. Keep the previous view.
-  const buildingView = builds.active && !(builds.editing && fromTool);
-  if(dt)boomLength+=((online.boom||(buildingView?buildDistance:cameraDistance))-boomLength)*(1-Math.exp(-dt*11));
+  // Blueprint switches must preserve follow distance and sprint zoom.
+
+  if(dt)boomLength+=((online.boom||cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
   if(dt){
-    const fast=runner.speed>5.2 && !buildingView && !gear.focused ? 1 : 0;
+    const fast=runner.speed>5.2 && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
   }
   if(dt)aimView+=(Number(gear.held&&gear.focused&&!gear.model?.item.model&&!online.boom)-aimView)*(1-Math.exp(-dt*15));

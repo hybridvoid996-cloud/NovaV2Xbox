@@ -1710,7 +1710,9 @@ export function builder(scene, runner, hud, onPlace) {
         continue;
       const h = ray.intersectObject(p.root, true)[0];
       if (h && h.distance < ray.far) {
-        contact = { p, point: h.point };
+        const normal=h.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(h.object.matrixWorld));
+        if(normal.dot(direction)>0)normal.negate();
+        contact = { p, point: h.point, normal };
         ray.far = h.distance;
       }
     }
@@ -1792,7 +1794,8 @@ export function builder(scene, runner, hud, onPlace) {
     knocked.add(p);
     p.replica=false;
     if (p.hp <= 0) fracture(p);else broadcast(p);
-    return { point, damage: dealt, left: Math.ceil(p.hp) };
+    return { point, damage: dealt, left: Math.ceil(p.hp), normal:contact.normal,
+      surface:p.metal?"metal":p.wood?"wood":"brick", parent:p.root };
   }
   return {
     async warm(renderer,camera,props=[]){

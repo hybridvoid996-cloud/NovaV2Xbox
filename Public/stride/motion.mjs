@@ -1189,20 +1189,21 @@ export function rig(model, wand) {
       const strideBob = travel * sin(cycle * 2) * .014 * (1-.7*aim);
       const mid = point("upperarm_l").lerp(point("upperarm_r"), 0.5);
       const axisAngle =
-        clamp(look, -0.65, 0.96) * (0.28 + 0.72 * aim) +
+        (item.model ? look * .28 : clamp(r.aimPitch ?? 0,-1.22,1.36)) +
         (item.wide ? .015 : .115) * (1 - aim) +
         .12 * run * (1-aim) +
         .75 * lower -
         kick * (item.wide ? .38 : .105) - .44*reload - .05 * abs(loose) + .022 * roll8 +
         out * (.36 * dip - .1);
-      const facing = 1.04 - 1.08 * aim + .42 * lower + .035 * twist + .37*reload - .15 * loose + .035 * roll8 +
+      const carry = item.model ? 1 : 1 - T.MathUtils.smoothstep(abs(look),.12,.85);
+      const facing = 1.04 * carry * (1 - aim) - .04 * aim + .42 * lower + .035 * twist + .37*reload - .15 * loose + .035 * roll8 +
         out * (1.6 - 1.04 + 1.08 * aim);
       root.visible = true;
       root.rotation.set(axisAngle, facing, -.06-.38*lower-.06*kick-.65*reload - .13*loose - .04*roll8 - .2*out, "YXZ");
       const right = mid.add(
         new V(
           -.123 - .045 * aim + .06*lower - .032*loose + .015*roll8 + .05*out,
-          -.10 + .155 * aim + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload - .012*abs(loose) + out * (.31 - .155*aim - .035*dip),
+          -.10 + .155 * aim - (item.model ? 0 : .13 * sin(axisAngle)) + strideBob + .16 * lower + .03 * air + .026*kick - .075*reload - .012*abs(loose) + out * (.31 - .155*aim - .035*dip),
           .274 - (item.wide ? .071 : .03)*kick - .02 * aim - .12 * out,
         ),
       );
