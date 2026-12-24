@@ -1,4 +1,4 @@
-import { items } from "./loadout.mjs?v=87";
+import { items } from "./loadout.mjs?v=124";
 const groups = {
   Movement: {
     KeyW: "Forward",

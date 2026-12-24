@@ -1,4 +1,4 @@
-import {prefs} from "./settings.mjs?v=86";
+import {prefs} from "./settings.mjs?v=124";
 
 export function padName(id=""){
   if(/dualsense|ps5|playstation 5|054c.*(0ce6|0df2)/i.test(id))return "PS5 controller";

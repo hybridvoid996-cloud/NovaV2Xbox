@@ -33,6 +33,7 @@ export function bulletMarks(scene){
   const materials=new Map(),pool=[],plane=new T.PlaneGeometry(1,1);
   const forward=new T.Vector3(0,0,1);
   let cursor=0;
+  for(const surface of Object.keys(edges))materials.set(surface,crater(surface));
   return (point,normal,surface="floor",parent=scene)=>{
     if(!materials.has(surface))materials.set(surface,crater(surface));
     const material=materials.get(surface);

@@ -1,13 +1,13 @@
-import {catalog,cosmetic,wear} from './catalog.mjs';
-import {prefs} from "./settings.mjs?v=86";
+import {catalog,cosmetic,restock,wear} from './catalog.mjs';
+import {prefs} from "./settings.mjs?v=124";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
 import {Runner,rig} from './motion.mjs?v=freebuild-109';
-import {items} from './loadout.mjs?v=109';
+import {items} from './loadout.mjs?v=124';
 import {weaponModel} from './weapon-model.mjs';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=3';
-import {shotEffects} from './shots.mjs?v=68';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=124';
+import {shotEffects} from './shots.mjs?v=123';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
  const surfaces=[];
@@ -226,6 +226,8 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    }).catch(()=>{if(p.weapon===item)p.weapon=null});
  }
  async function dress(p,skin,tool,pack){
+   // Someone may wear a skin that was published after this page opened.
+   if(![skin,tool,pack].every(id=>catalog.has(id)))await restock();
    if(catalog.get(skin)?.type!=='skin'||catalog.get(tool)?.type!=='tool'||catalog.get(pack)?.type!=='pack')return;
    const chosen=p.look=[skin,tool,pack].join('/');
    const [body,axe,back]=await Promise.all([skin,tool,pack].map(id=>cosmetic(loader,id)));

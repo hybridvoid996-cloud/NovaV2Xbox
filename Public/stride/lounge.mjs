@@ -1,8 +1,8 @@
-import {lobbySettings} from "./preferences.mjs?v=106";
-import {prefs} from "./settings.mjs?v=86";
+import {lobbySettings} from "./preferences.mjs?v=124";
+import {prefs} from "./settings.mjs?v=124";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
-import {balance,purchase} from './wallet.mjs';
-import {catalog} from './catalog.mjs';
+import {balance,owns,purchase} from './wallet.mjs?v=2';
+import {catalog,picture} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
 const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],zone:['Zone Wars','Public • 10 fighters • moving storm'],zonePrivate:['Zone Wars','Private • party and bots only'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
@@ -107,7 +107,7 @@ export function lounge(dialog){
  let stats={matches:0,kills:0,deaths:0};
 
  let owned={};
- game.owns=id=>catalog.get(id)?.price===0||owned[id]===true;
+ game.owns=id=>owns(catalog,owned,id);
  game.balance=()=>balance(catalog,stats.kills,owned);
  game.buy=async id=>{
  if(!db||!syncCareer)throw Error('Connect your Nova career to buy items.');
@@ -323,10 +323,10 @@ export function lounge(dialog){
  const scroll=drawer.scrollTop;
  const team=el('section','');team.className='squad';
  const me=el('div','');me.className='mate';
- const mine=game.equippedKit?.().skin||'ramirez',portrait=new Image();portrait.alt='';portrait.src='./shop/'+mine+'.webp?v=2';
+ const mine=game.equippedKit?.().skin||'ramirez',portrait=new Image();portrait.alt='';portrait.src=picture(mine);
  me.append(portrait,el('b',game.name||'You'),el('small',peer&&!leader?'Member':'Party leader'));
  const mate=el('div','');mate.className=peer?'mate':'mate empty';
- if(peer){const look=new Image();look.alt='';look.src='./shop/'+(catalog.get(mateSkin)?.type==='skin'?mateSkin:'ramirez')+'.webp?v=2';mate.append(look,el('b',nameFor(peer)),el('small',leader?'Member':'Party leader'))}
+ if(peer){const look=new Image();look.alt='';look.src=picture(catalog.get(mateSkin)?.type==='skin'?mateSkin:'ramirez');mate.append(look,el('b',nameFor(peer)),el('small',leader?'Member':'Party leader'))}
  else mate.append(el('b',sent.size?'Waiting…':'Open spot'),el('small',sent.size?'First to accept joins':'Invite a friend below'));
  team.append(me,mate);
  if(peer)team.append(button('Leave party',disband));
@@ -454,7 +454,7 @@ export function lounge(dialog){
  panel('Career');
  const kit=game.equippedKit?.()||{skin:'ramirez'},xp=stats.kills*100,level=1+Math.floor(xp/1000);
  const card=el('section','');card.className='playerCard';
- const art=new Image();art.alt='';art.src='./shop/'+kit.skin+'.webp?v=2';
+ const art=new Image();art.alt='';art.src=picture(kit.skin);
  const who=el('div','');who.append(el('strong',game.name||'Guest'),el('small','Wearing '+(catalog.get(kit.skin)?.name||'Ramirez')));
  card.append(art,who);
  const progress=el('section','');progress.className='levelCard';
@@ -467,7 +467,7 @@ export function lounge(dialog){
  }
  const closet=el('section','');closet.className='collection';closet.append(el('h3','Collection'));
  for(const [type,name] of [['skin','Outfits'],['tool','Pickaxes'],['pack','Back bling'],['glider','Gliders']]){
- const items=[...catalog].filter(([id,item])=>item.type===type&&id!=='none'&&!item.admin),have=items.filter(([id])=>game.owns(id)).length;
+ const items=[...catalog].filter(([id,item])=>item.type===type&&id!=='none'&&!item.admin&&!item.base&&(!item.retired||game.owns(id))),have=items.filter(([id])=>game.owns(id)).length;
  const row=el('div',''),meter=el('progress','');meter.max=items.length;meter.value=have;meter.setAttribute('aria-label',name+' collected');
  row.append(el('b',name),el('small',have+' of '+items.length),meter);closet.append(row)
  }

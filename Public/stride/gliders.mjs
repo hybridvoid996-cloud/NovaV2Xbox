@@ -1,7 +1,7 @@
 // Gliders: how each model hangs over a player, opens, and moves in the air.
 // The models are player supplied and credited in shop/credits.md.
 import * as T from "/vendor/three/three.module.min.js";
-import { cosmetic } from "./catalog.mjs";
+import { catalog, cosmetic } from "./catalog.mjs";
 const V = T.Vector3, Q = T.Quaternion, { sin, cos, PI, max } = Math;
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
 
@@ -46,10 +46,18 @@ const rigs = {
     } },
 };
 export const gliderIds = Object.keys(rigs);
+// Gliders from the Manager System come in one piece, already sized and facing forward.
+export const madeRig = (ride) => ({ size: 1, face: 0, ride, move() {}, ...(ride ? { grip: [.2, 1.23, .36], at: [0, .5, 0], bar: [.6, .1, .75] } : { grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1] }) });
+export const isGlider = (id) => catalog.get(id)?.type === "glider";
 
 // One glider for one person. pose(time, 0 packed … 1 open, lean) moves it.
 export async function glider(loader, id) {
-  const spec = rigs[id] || rigs["default-glider"], model = await cosmetic(loader, rigs[id] ? id : "default-glider");
+  if (!isGlider(id)) id = "default-glider";
+  const model = await cosmetic(loader, id);
+  let ride = false; model.traverse((o) => { ride ||= !!o.userData.ride; });
+  return hang(id, model, rigs[id] ?? madeRig(ride));
+}
+export function hang(id, model, spec) {
   const root = new T.Group(), holder = new T.Group(), bones = new Map();
   model.updateMatrixWorld(true);
   model.traverse((o) => {
@@ -59,7 +67,7 @@ export async function glider(loader, id) {
     bones.set(o.name.replace(/_\d+$/, ""), { o, rest: o.quaternion.clone(), above, below: above.clone().invert() });
   });
   // The models face away from the way a player faces.
-  holder.rotation.y = PI; holder.scale.setScalar(spec.size); holder.add(model);
+  holder.rotation.y = spec.face ?? PI; holder.scale.setScalar(spec.size); holder.add(model);
   root.add(holder); root.position.fromArray(spec.at); root.visible = false;
   const turn = new Q(), used = new Map();
   // Turn a joint around the glider's own left, up or forward line.

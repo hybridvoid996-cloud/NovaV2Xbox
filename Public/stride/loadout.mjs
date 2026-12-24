@@ -1,8 +1,8 @@
 import {bulletMarks} from "./impacts.mjs";
 import { paint } from "./wraps.mjs?v=108";
-import { prefs } from "./settings.mjs?v=86";
+import { prefs } from "./settings.mjs?v=124";
 import * as T from "/vendor/three/three.module.min.js";
-import { shotEffects } from "./shots.mjs?v=57";
+import { shotEffects } from "./shots.mjs?v=123";
 import { magazine } from "./magazine.mjs?v=46";
 import { weaponModel } from "./weapon-model.mjs";
 
@@ -319,7 +319,8 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       shown.mag.ammo--;
       shown.pulse = 1;
       camera.getWorldDirection(dir);
-      origin.copy(camera.position);
+      // Shots start beside the player, never at a camera behind a wall.
+      origin.copy(camera.position).addScaledVector(dir, Math.max(0, (this.sight || 0) - .1));
       end.copy(origin).addScaledVector(dir, kit ? kit.guns[selected].reach : 90);
       const floor=practice.floorHit?.(origin,dir,origin.distanceTo(end));
       if(floor)end.copy(floor.point);
@@ -362,6 +363,22 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
   }
   display();
   return {
+    // Prepare the weapons one by one while you already play.
+    async warmQuietly(renderer, camera) {
+      const nextFrame = () => new Promise(done => requestAnimationFrame(done));
+      for (const item of items) {
+        try {
+          const {root} = await fetchProp(item), shape = root.children[0], group = new T.Group();
+          paint(shape, wraps[item.id]);
+          group.add(shape.clone());
+          await renderer.compileAsync(group, camera, scene);
+          const pictures = new Set();
+          group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image) pictures.add(v); });
+          for (const texture of pictures) { await nextFrame(); renderer.initTexture(texture); }
+        } catch (error) { console.warn("Could not prepare", item.id, error); }
+        await nextFrame();
+      }
+    },
     async warm(renderer, camera) {
       // Prepare only arena loadouts, while the loading screen still covers the canvas.
       const display = new T.Group();
@@ -458,6 +475,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     refill() { if(limited){order.fill(null);stock();return}for (let i = 0; i < items.length; i++) if (!order.includes(i)) order[order.indexOf(null)] = i; stock(); },
     kit,
     focused: false,
+    sight: 0,
     sprinting: false,
     cancel() {
       if(shown)shown.mag.progress=0;

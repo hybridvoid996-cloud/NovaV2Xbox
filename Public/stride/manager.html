@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/webp" href="./cover.webp" />
+    <title>Manager System</title>
+    <link rel="stylesheet" href="./manager.css?v=1" />
+  </head>
+  <body>
+    <p id="gate" role="status">Checking your account…</p>
+    <main id="maker" hidden>
+      <section id="view" aria-label="Preview">
+        <canvas id="stage"></canvas>
+        <header>
+          <strong>Manager System</strong>
+          <button id="another" type="button" hidden>New item</button>
+        </header>
+        <label id="drop" tabindex="0">
+          <input id="file" type="file" accept=".glb" />
+          <b id="dropTitle">Drop a model here</b>
+          <span id="dropText" role="status">A .glb file of a skin, pickaxe, back bling or glider. Or click to choose one.</span>
+          <span id="dropMore" hidden>Drop another file, or click to choose one.</span>
+        </label>
+        <p id="busy" role="status" hidden></p>
+        <div id="moves" role="group" aria-label="Preview movement" hidden>
+          <button type="button" data-move="stand" aria-pressed="true">Stand</button>
+          <button type="button" data-move="run" aria-pressed="false">Run</button>
+          <button type="button" data-move="crouch" aria-pressed="false">Crouch</button>
+          <button type="button" data-move="swing" aria-pressed="false">Swing</button>
+          <button type="button" id="axe" aria-pressed="true">Pickaxe</button>
+        </div>
+      </section>
+      <form id="panel" autocomplete="off">
+        <section id="start">
+          <div id="shopRow"><div><b>Item Shop</b><small id="shopState"></small></div><button id="editShop" type="button">Edit</button></div>
+          <h1>Add an item</h1>
+          <p>Drop in a skin, pickaxe, back bling or glider and it gets sized, cleaned up, tested and fixed for you. Then name it, pick a rarity and publish it.</p>
+          <div id="shop" hidden>
+            <h2>Published items</h2>
+            <ul id="sold"></ul>
+            <p id="noSold">Nothing published yet.</p>
+            <p id="shopNote" role="status"></p>
+          </div>
+          <h2>Saved drafts</h2>
+          <ul id="drafts"></ul>
+          <p id="noDrafts">Nothing saved yet. Drafts stay in this browser.</p>
+        </section>
+        <div id="work" hidden>
+          <section>
+            <div id="card"><img id="icon" alt="Item Shop picture" /><div><b id="cardName"></b><small id="cardPrice"></small></div></div>
+            <fieldset id="kind"><legend>What is it?</legend></fieldset>
+            <label>Name<input id="name" maxlength="24" required /></label>
+            <fieldset id="rarity"><legend>Rarity</legend></fieldset>
+            <label>Price in V-Bucks<input id="price" type="number" min="0" max="10000" step="50" required /></label>
+          </section>
+          <section>
+            <h2>Checks</h2>
+            <ul id="checks"></ul>
+          </section>
+          <details id="fixes">
+            <summary>Fix how it looks</summary>
+            <label>Turn<output for="turn"></output><input id="turn" type="range" min="-180" max="180" step="5" value="0" /></label>
+            <label data-for="tool pack glider">Lean<output for="tilt"></output><input id="tilt" type="range" min="-180" max="180" step="5" value="0" /></label>
+            <label>Size<output for="size"></output><input id="size" type="range" min="70" max="130" step="1" value="100" /></label>
+            <label><span id="liftName">Height off the floor</span><output for="lift"></output><input id="lift" type="range" min="-20" max="20" step="1" value="0" /></label>
+            <label data-for="tool pack glider">Forward or back<output for="out"></output><input id="out" type="range" min="-30" max="30" step="1" value="0" /></label>
+            <label class="tick" data-for="tool pack glider"><input id="flip" type="checkbox" /> Upside down</label>
+            <label class="tick" data-for="glider"><input id="ride" type="checkbox" /> Sit on it instead of hanging from it</label>
+            <label class="tick" data-for="skin"><input id="pose" type="checkbox" /> Use the pose saved in the file</label>
+            <h3>Parts</h3>
+            <ul id="parts"></ul>
+            <button id="reset" type="button">Undo these fixes</button>
+          </details>
+          <section>
+            <h2>Credit</h2>
+            <p id="licence"></p>
+            <label>Made by<input id="author" maxlength="120" /></label>
+            <label>Licence<input id="license" maxlength="120" /></label>
+            <label>Link<input id="source" type="url" maxlength="300" /></label>
+          </section>
+          <footer>
+            <button id="publish" type="button">Publish</button>
+            <button id="save" type="submit">Save draft</button>
+            <button id="download" type="button">Download</button>
+            <p id="note" role="status"></p>
+          </footer>
+        </div>
+      </form>
+    </main>
+    <script type="module" src="./manager.mjs?v=1"></script>
+  </body>
+</html>

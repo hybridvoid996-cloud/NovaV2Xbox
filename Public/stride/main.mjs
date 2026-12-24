@@ -1,17 +1,18 @@
-import {currentPad,watchPads} from "./pad-guide.mjs?v=106";
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=106";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=86";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=106";
-import { bindings } from "./bindings.mjs?v=88";
-import { loadout, items } from "./loadout.mjs?v=109";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=124";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=124";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=124";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=124";
+import { bindings } from "./bindings.mjs?v=124";
+import { loadout, items } from "./loadout.mjs?v=124";
 import * as T from "/vendor/three/three.module.min.js";
+import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-109";
-import { locker } from "./locker.mjs?v=120";
+import { locker } from "./locker.mjs?v=137";
 import { island } from "./island.mjs?v=99";
-import { starPractice } from "./stars.mjs?v=91";
-import { pack } from "./pack.mjs?v=113";
-import { builder } from "./build.mjs?v=120";
+import { starPractice } from "./stars.mjs?v=124";
+import { pack } from "./pack.mjs?v=124";
+import { builder } from "./build.mjs?v=133";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -74,6 +75,8 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(verticalFov(prefs.fov), 1, 0.04, 250);
 const renderer = new T.WebGLRenderer({ antialias: prefs.antialias, alpha:true });
 const picker=$("#locker");
+// Builds between the camera and the player are cut open.
+renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.append(renderer.domElement);
@@ -96,7 +99,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=120':'./arena.mjs?v=111');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=137':'./arena.mjs?v=137');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
@@ -798,8 +801,16 @@ function takeMouseView() {
   }
   stickReleased = false;
 }
+const steady = mouseFilter();
+function turnView([turn, rise]) {
+  if (!turn && !rise) return;
+  yaw += turn;
+  pitch = T.MathUtils.clamp(pitch + rise, -1.22, 1.36);
+}
 function look(e) {
   if (!e.movementX && !e.movementY) return;
+  const [movedX, movedY] = locked() ? steady.step(e.movementX, e.movementY, e.timeStamp) : [e.movementX, e.movementY];
+  if (!movedX && !movedY) return;
   takeMouseView();
   if (
     locked() &&
@@ -811,8 +822,8 @@ function look(e) {
     editing: builds.editing, building: builds.active, armed: gear.selected >= 0,
     aiming: gear.focused, scoped: gear.scoped,
   });
-  const turn = -e.movementX * across;
-  const rise = e.movementY * upward;
+  const turn = -movedX * across;
+  const rise = movedY * upward;
   // Sample the arc of a flick while holding build, even at low frame rates.
   if (repeating()) {
     const steps = Math.min(12, Math.ceil(Math.abs(turn) / 0.48));
@@ -826,8 +837,7 @@ function look(e) {
       builds.place(yaw + turn * mix, aim - slopeLook, shoulder(), jump);
     }
   }
-  yaw += turn;
-  pitch = T.MathUtils.clamp(pitch + rise, -1.22, 1.36);
+  turnView([turn, rise]);
   // Physics samples at 120 Hz. Only check extra points for fast mouse strokes.
   if (repeating() && Math.max(Math.abs(yaw-sampledYaw), Math.abs(pitch-sampledPitch)) >= .045) place();
 }
@@ -869,20 +879,26 @@ const aim = new T.Vector3(),
 let last = performance.now(),
   debt = 0,
   height = shoulderHeight;
+document.addEventListener("pointerlockchange", () => { if (locked()) steady.captured(performance.now()); });
 document.addEventListener("visibilitychange",()=>{
   last=performance.now();
   debt=0;
 });
 let elapsed=0,frames=0,stable=0,ceilingTier=3;
+let lazyShadows=0,shadowTurn=0;
 function quality(){
  const detail=graphics(prefs,runtime.tier,devicePixelRatio);
- world.quality(detail);online.quality?.(detail);
+ world.quality(detail.shadows==="Off"&&video.quality==="Auto"?{...detail,shadows:"Medium"}:detail);online.quality?.(detail);
  const ratio=Math.min(devicePixelRatio,1.35)*detail.res/100;
  if(renderer.getPixelRatio()!==ratio){
   // Resizing clears the picture, so draw it again in case the match is paused.
   renderer.setPixelRatio(ratio);renderer.render(scene,camera)
  }
- renderer.shadowMap.enabled=detail.shadows!=="Off";
+ // Switching shadows off rebuilds every shader, which freezes the picture. In
+ // the middle of a match Auto keeps them and refreshes them less often.
+ lazyShadows=detail.shadows==="Off"&&video.quality==="Auto"?3:0;
+ if(!lazyShadows)renderer.shadowMap.autoUpdate=true;
+ renderer.shadowMap.enabled=lazyShadows>0||detail.shadows!=="Off";
  canvas.style.filter=pictureFilter()
 }
 // The settings screen can change anything at any time, even mid match.
@@ -936,6 +952,8 @@ let resetForDeath = false;
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
+  // One pause, or a tab in the background, says nothing about this computer.
+  if (ms - last > 250) elapsed = frames = 0;
   last = ms;
   if (picker.open || paused() || document.hidden) {
     requestAnimationFrame(frame);
@@ -978,7 +996,7 @@ function frame(ms) {
   elapsed+=dt;frames++;
   if(elapsed>=1){
     const rate=frames/elapsed;
-    online.fps.textContent=video.fps?Math.round(rate)+' FPS':'';
+    online.fps.textContent=video.fps?Math.round(rate)+" FPS"+(steady.blocked?" · "+steady.blocked+" mouse jumps blocked":""):"";
     if(video.quality==='Auto'){
       const target=Math.min(video.limit||60,60);
       stable=rate<target*.75?Math.min(-1,stable-1):rate>target*.95?Math.max(1,stable+1):0;
@@ -1113,12 +1131,36 @@ function frame(ms) {
   if ($("#state span").textContent !== speed)
     $("#state span").textContent = speed;
   hud();
+  builds.clearView(aim, camera.position, sightline);
+  if (lazyShadows) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadowTurn++ % lazyShadows === 0; }
   renderer.render(scene, camera);
   if (!$("#boot").hidden) $("#boot").hidden = true;
   requestAnimationFrame(frame);
 }
 const pivot = new T.Vector3();
-let boomDistance = Infinity, boomLength = cameraDistance, sprintView = 0, aimView = 0;
+const sightline = new T.Vector3(), behind = new T.Vector3();
+let closeUp = 0;
+// Up close your own character turns glassy, so it never hides the crosshair.
+const faded = new Map();
+function fadeDoll(amount) {
+  if (amount > .98) {
+    if (!faded.size) return;
+    for (const [m, was] of faded) { Object.assign(m, was); m.needsUpdate = true; }
+    faded.clear();
+    return;
+  }
+  doll.actor.traverse(o => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!faded.has(m)) {
+        faded.set(m, { transparent: m.transparent, opacity: m.opacity });
+        if (!m.transparent) { m.transparent = true; m.needsUpdate = true; }
+      }
+      m.opacity = faded.get(m).opacity * amount;
+    }
+  });
+}
+let shoulderRoom = 1, boomLength = cameraDistance, sprintView = 0, aimView = 0;
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const a = yaw,
     offset = shoulder() + aimSide * aimView,
@@ -1131,8 +1173,13 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
     pos.z + offset * forward,
   );
   pivot.set(pos.x, aim.y, pos.z);
-  if (offset)
-    aim.lerpVectors(pivot, aim, builds.cameraReach(pivot, aim) / offset);
+  // Beside a wall the shoulder tucks in, so the crosshair stays on your side.
+  // It goes by where you stand, never by where you look, so turning is steady.
+  if (offset) {
+    // Hold still during an edit, so only the mouse moves the crosshair.
+    if (dt && !builds.editing) shoulderRoom += (Math.min(1, builds.wallRoom(pivot) / Math.abs(offset)) - shoulderRoom) * (1 - Math.exp(-dt * 12));
+    aim.lerpVectors(pivot, aim, shoulderRoom);
+  }
   // Blueprint switches must preserve follow distance and sprint zoom.
 
   if(dt)boomLength+=((online.boom||cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
@@ -1146,31 +1193,29 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
     .set(-forward * Math.cos(tilt), Math.sin(tilt), -right * Math.cos(tilt))
     .multiplyScalar(distance)
     .add(aim);
-  // Looking up on a high platform must not orbit the camera below
-  // the player's feet. Shorten the arm along the aim line instead.
-  const drop = aim.y - camera.position.y;
-  const maxDrop = aim.y - pos.y - 0.42;
-  if (drop > maxDrop && !online.hidden) camera.position.lerp(aim, 1 - maxDrop / drop);
-  // Position clipping can collapse the boom to zero. Never derive aim from it.
-  camera.rotation.set(-tilt, a + Math.PI, 0, "YXZ");
-  // A centered edit ray is unchanged by translation along the sightline.
-  // Skip the second mesh sweep for high-frequency pointer samples.
-  if (!dt && painting && builds.editing && locked()) {
-    camera.updateMatrixWorld();
-    return;
+  // Looking up, the camera must stay above your feet. Half of that comes from
+  // sliding along the ground and half from moving in, so you stay in view.
+  const drop = aim.y - camera.position.y, maxDrop = aim.y - pos.y - .3;
+  if (drop > maxDrop && !online.hidden) {
+    camera.position.lerp(aim, (1 - maxDrop / drop) * .5);
+    camera.position.y = aim.y - maxDrop;
   }
-  const reach = builds.cameraReach(aim, camera.position);
-  // Retract immediately, ease back out after clearing a corner.
-  const clipped =
-    boomDistance >= reach
-      ? reach
-      : boomDistance + (reach - boomDistance) * (1 - Math.exp(-21 * dt));
-  const full = camera.position.distanceTo(aim);
-  // Mouse samples between frames must never ratchet the follow arm inward.
-  if (dt > 0) boomDistance = clipped;
-  if (clipped < full) camera.position.lerp(aim, 1 - clipped / full);
+  camera.rotation.set(-tilt, a + Math.PI, 0, "YXZ");
+  // Stay on your side of the builds behind you. Moving along the line of sight
+  // keeps the crosshair on the same spot, and the speed limit only shows when a
+  // build appears or ends: normal turns follow the wall with no lag.
+  camera.getWorldDirection(sightline);
+  const depth = Math.max(0, sightline.dot(aim) - sightline.dot(camera.position));
+  behind.copy(camera.position).addScaledVector(sightline, depth);
+  const want = Math.max(0, depth - builds.cameraReach(behind, camera.position));
+  if (dt) closeUp += T.MathUtils.clamp(want - closeUp, -dt * 28, dt * 28);
+  camera.position.addScaledVector(sightline, Math.min(closeUp, depth));
   (field||online).protect?.(camera,aim);
-  doll.actor.visible = camera.position.distanceToSquared(pivot) > 0.095;
+  const gap = camera.position.distanceTo(pivot);
+  doll.actor.visible = gap > .5;
+  fadeDoll(T.MathUtils.clamp((gap - .5) / .8, .15, 1));
+  camera.getWorldDirection(sightline);
+  builds.sight = gear.sight = Math.max(0, sightline.dot(aim) - sightline.dot(camera.position));
   camera.updateMatrixWorld();
 }
 if (game.mode === 'pit' || game.mode === 'duel') {
@@ -1178,8 +1223,14 @@ if (game.mode === 'pit' || game.mode === 'duel') {
   hotbar.classList.add('arenaHotbar');
   practice.enableSound();
   const thumbnails = [...hotbar.querySelectorAll('#mats img')].map(img => img.decode().catch(() => {}));
-  await Promise.all([...thumbnails, builds.warm(renderer,camera,doll.buildProps)]);
-  await gear.warm(renderer,camera);
+  await Promise.all(thumbnails);
 }
+// Prepare every build, edit and effect while the loading screen is up.
+updateCamera();
+await builds.warm(renderer,camera,doll.buildProps);
+await Promise.race([renderer.compileAsync(scene,camera),new Promise(done=>setTimeout(done,6000))]);
+if (game.mode === "pit" || game.mode === "duel") await gear.warm(renderer,camera);
 online.warm?.(renderer,camera);
+last = performance.now();
 frame(performance.now());
+if (game.mode !== "pit" && game.mode !== "duel") gear.warmQuietly(renderer,camera);

@@ -1,0 +1,36 @@
+.shopEdit{--ink:#050b1f;--line:#a9c8ff2e;box-sizing:border-box;width:min(1180px,94vw);height:min(900px,92dvh);max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#0b1738;color:#fff;font:500 15px/1.4 Inter,"Segoe UI",sans-serif;color-scheme:dark}
+.shopEdit[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.shopEdit::backdrop{background:#030716cc}
+.shopEdit *{box-sizing:border-box}
+.shopEdit [hidden]{display:none!important}
+.shopEdit button,.shopEdit input{font:inherit;color:inherit;letter-spacing:normal;text-transform:none}
+.shopEdit button{cursor:pointer;width:auto;height:auto;margin:0;border:1px solid var(--line);border-radius:10px;background:#ffffff14;padding:.55em 1em;font-weight:700;box-shadow:none}
+.shopEdit button:hover{background:#ffffff2b}
+.shopEdit button:disabled{opacity:.45;cursor:not-allowed}
+.shopEdit :focus-visible{outline:2px solid #ffc44a;outline-offset:2px}
+.shopEdit>header,.shopEdit>footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:16px 22px;position:static;transform:none;background:none;height:auto;width:auto}
+.shopEdit>header{border-bottom:1px solid var(--line)}
+.shopEdit>:is(header,footer){margin:0;inset:auto;min-width:0}
+.shopEdit>footer{border-top:1px solid var(--line)}
+.shopEdit h1{margin:0;flex:1;font-size:24px;font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.shopEdit h2{margin:0 0 10px;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.shopEdit h2 small{display:inline;text-transform:none;letter-spacing:normal;margin-left:.5em;color:#c9d8fa;font-weight:600;font-size:14px}
+.shopEdit .rows,.shopEdit .choose{overflow:auto;padding:18px 22px;scrollbar-width:thin}
+.shopEdit section{margin:0 0 26px}
+.shopEdit .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.shopEdit .cell{position:relative;min-width:0}
+.shopEdit .grid button.pic{display:block;position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;padding:0;border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 38%,var(--a,#5cc3ff),var(--b,#14529c) 85%);text-align:left}
+.shopEdit .pic img{position:absolute;inset:4% 5% 22%;width:90%;height:74%;object-fit:contain}
+.shopEdit .pic span{position:absolute;inset:auto 0 0;padding:16px 8px 7px;background:linear-gradient(transparent,#000c 45%);font-size:13px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.shopEdit .pic:hover,.shopEdit .pic:focus-visible{outline:2px solid #fff}
+.shopEdit button.gone{position:absolute;top:5px;right:5px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#050b1fd9;line-height:1}
+.shopEdit button.gone:hover{background:#d33}
+.shopEdit .grid button.more{display:grid;place-content:center;justify-items:center;width:100%;aspect-ratio:4/5;border:2px dashed #ffffff59;border-radius:12px;background:none;padding:6px;font-size:13px}
+.shopEdit .more b{font-size:26px;line-height:1}
+.shopEdit .empty{margin:8px 0 0;color:#c9d8fa}
+.shopEdit label{display:flex;align-items:center;gap:8px;font-weight:600}
+.shopEdit input[type=checkbox]{width:18px;height:18px;accent-color:#ffc44a}
+.shopEdit input[type=search]{width:min(300px,100%);padding:.55em .8em;border:1px solid var(--line);border-radius:10px;background:var(--ink)}
+.shopEdit footer p{flex:1;margin:0;color:#dce7ff;min-width:12em}
+.shopEdit button.save{border:0;background:#ffc44a;color:#1b1230;font-weight:900;padding-inline:1.8em}
+.shopEdit button.save:hover:not(:disabled){background:#ffd67d}

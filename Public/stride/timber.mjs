@@ -10,7 +10,9 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
     if(cache.has(key)) return cache.get(key);
     const positions=[], normals=[], uv=[], phases=[], indices=[];
     let serial=0;
-    function beam(a,b,w,d,face,phase){
+    // Strips 0 to 3 are pale, 4 to 7 honey and 8 to 11 dark, weathered boards.
+    const mixed=[0,2,1,0,1,2,0,0,1,0,2,1];
+    function beam(a,b,w,d,face,phase,tone=mixed[serial%12]){
       const axis=b.clone().sub(a);
       const length=axis.length();
       if(length<.025) return;
@@ -20,7 +22,7 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
       const u=w/2,v=d/2,r=Math.min(.016,u*.32,v*.35);
       const ring=[[-u+r,-v],[u-r,-v],[u,-v+r],[u,v-r],
         [u-r,v],[-u+r,v],[-u,v-r],[-u,-v+r]];
-      const strip=(serial++*7)%12;
+      const strip=tone*4+(serial++*3)%4;
       const start=.05+.21*(1+Math.sin(serial*47))*(1-Math.min(1,length/4));
       const end=Math.min(.965,start+.9*length/4);
       function vertex(origin,i,n,t){
@@ -57,15 +59,20 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
       }
     }
     const front=new V(0,0,1),up=new V(0,1,0);
+    const widths=[.24,.16,.21,.17,.22], tones=[1,0,2,0,1, 0,2,2,1,0, 0,1,2,1,0];
     function wall(){
       const corner=cornerCut(mask), dx=width/3,dy=height/3;
       const solid=(x,y)=>x>=0&&x<3&&y>=0&&y<3&&!mask.has(x+y*3);
-      function stick(x,y,X,Y,w=.14,z=0,phase=0,depth=.145){
-        beam(new V(x,y,z),new V(X,Y,z),w,depth,front,phase);
+      function stick(x,y,X,Y,w=.14,z=0,phase=0,depth=.145,tone=0){
+        beam(new V(x,y,z),new V(X,Y,z),w,depth,front,phase,tone);
       }
       function brace(x,y,X,Y){
         // Both sides are visible from inside a box.
-        for(const z of [-.071,.071]) stick(x,y,X,Y,.112,z,.84,.048);
+        for(const z of [-.082,.082]) stick(x,y,X,Y,.125,z,.84,.055,2);
+      }
+      // Short bands and a rope tie the loose boards together.
+      function band(x,y,w,tone=2,tilt=0){
+        for(const z of [-.079,.079]) for(const k of [-.034,.034]) stick(x-w/2,y+k-tilt,x+w/2,y+k+tilt,.06,z,.9,.045,tone);
       }
       if(corner){
         const side=corner.side;
@@ -87,7 +94,7 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
           const t=i/13, x=side*(half-width*t);
           const joint=x+side*.028*Math.sin(i*7);
           stick(x,start,joint,railY(joint),.284+.012*Math.cos(i*4),0,
-            .12+.68*((i*5)%13)/13,.104);
+            .12+.68*((i*5)%13)/13,.104,mixed[(i*5)%12]);
         }
         const join=-side*.23;
         brace(-side*(half-.07),base+dir*height*.12,join,railY(join)-dir*.067);
@@ -95,27 +102,33 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
       }
       for(let col=0;col<3;col++){
         spans(3,row=>solid(col,row),(start,end)=>{
-          for(let j=0;j<4;j++){
-            const i=col*4+j,x=-half+(i+.5)*width/12;
-            const lean=.011*Math.sin(3.73*i+.7);
-            stick(x-lean,start*dy+.04,x+lean,end*dy-.04,
-              .312+.012*Math.cos(i*5.2),.012*Math.sin(i*2.9),.1+.67*((i*5)%12)/12,.105);
+          // Boards of every width, some a little short, with thin gaps between.
+          let left=start===end?0:-half+col*dx;
+          for(let j=0;j<5;j++){
+            const i=col*5+j,w=widths[(i*4+col)%5]*dx,x=left+w/2;
+            left+=w;
+            const lean=.02*Math.sin(3.73*i+.7), short=.03+.05*Math.abs(Math.sin(i*2.3));
+            stick(x-lean,start*dy+short*.6,x+lean,end*dy-short,
+              w-.01-.012*Math.abs(Math.sin(i*5.2)),.022*Math.sin(i*2.9),.1+.67*((i*7)%15)/15,.095+.02*Math.sin(i*4.1),tones[i]);
           }
         });
       }
       for(let i=0;i<=3;i++){
         spans(3,x=>solid(x,i-1)!==solid(x,i),(a,b)=>{
           const y=i*dy+(solid(a,i)?.068:-.068);
-          stick(a*dx-half,y,b*dx-half,y,.136,0,.025,.174);
+          stick(a*dx-half,y,b*dx-half,y,i===3?.17:.136,0,.025,.2);
         });
         spans(3,y=>solid(i-1,y)!==solid(i,y),(a,b)=>{
           const x=i*dx-half+(solid(i,a)?.064:-.064);
-          stick(x,a*dy,x,b*dy,.128,0,0,.157);
+          if(i>0&&i<3||mask.size) stick(x,a*dy,x,b*dy,.12,0,0,.165,1);
         });
       }
       if(!mask.size){
-        brace(-1.93,1.61,-.3,height-.09);
-        brace(-.77,.09,1.93,2.64);
+        brace(-1.42,1.12,1.84,.66);
+        band(-.86,2.55,.62);band(-.02,1.72,.44,0);band(1.3,1.42,.6);band(-1.2,.8,.5,0,.01);
+        // A rope looped over the top beam.
+        for(const z of [-.112,.112]) for(let k=0;k<3;k++)
+          stick(.36+k*.05,height-.19,.52+k*.05,height+.01,.045,z,.93,.05,2);
       }else{
         for(let row=0;row<3;row++) spans(3,x=>solid(x,row),(a,b)=>{
           if(b-a>1) brace(a*dx-half+.09,row*dy+.11,b*dx-half-.09,(row+1)*dy-.11);

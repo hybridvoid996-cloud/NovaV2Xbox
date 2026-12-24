@@ -65,4 +65,10 @@ frost-axe*.webp Frostfang, modelled in code for Nova in frost.mjs.
 frost-swing.wav cut from a gameplay clip supplied by the player. frost-hit.wav made for Nova.
 
 blackout.glb, blackout.webp Blackout, modelled in code for Nova in tools/skin-forge.
+galehart.glb, galehart.webp Galehart, an original Nova design, modelled in code in tools/skin-forge/galehart.mjs.
+nightlap, brinebell, kilnfist and mothilde (.glb, .webp) Nightlap, Brinebell, Kilnfist and Mothilde, original Nova designs, modelled in code in tools/skin-forge.
 travis.glb "Travis_scott fortnite" by lilichu007 (https://sketchfab.com/lilichu007), CC-BY-4.0, supplied by the player; slimmed with tools/skin-forge/pack-rig.cjs. Admin styles and travis-*.webp made for Nova in travis-styles.mjs.
+gold-axe.webp Axe of Champions, modelled in code for Nova in goldaxe.mjs after a clip supplied by the player.
+goldaxe-hit.wav, goldaxe-swing.wav cut from that clip.
+chun-li.glb "Chun-Li fortnite By Sockpoppet mods (BETTER!!)" by MarkHarvey (https://sketchfab.com/MarkHarvey), CC-BY-4.0, https://sketchfab.com/3d-models/chun-li-fortnite-by-sockpoppet-mods-better-39ba986c21fb40e3a0f15ffc198575bb, supplied by the player; slimmed with tools/skin-forge/pack-merged.cjs. Chun-Li is a Capcom character. Styles made for Nova in chun-styles.mjs.
+aura.glb "Fortnite Aura" by AstroNatee (https://sketchfab.com/AstroNatee), CC-BY-4.0, https://sketchfab.com/3d-models/fortnite-aura-ff5c5af7339b4c2ea047ae0673e58e8e, supplied by the owner; textures resized and roughness maps removed for the web.

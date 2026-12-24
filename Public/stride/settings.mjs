@@ -61,8 +61,8 @@ export const sections=[
 ['Crosshair opacity','crossOpacity',[20,100,5],100,'Lower values make the crosshair see-through.']]},
 {title:'Mouse',icon:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0z M12 2v7',rows:[
 'Mouse sensitivity',
-['X-axis sensitivity','sensX',sens,28,'How fast you turn left and right. This uses the same scale as Fortnite, so you can type in the number you use there.','%'],
-['Y-axis sensitivity','sensY',sens,28,'How fast you look up and down. Most players keep this the same as the X-axis.','%'],
+['X-axis sensitivity','sensX',sens,12,'How fast you turn left and right. This uses the same scale as Fortnite, so you can type in the number you use there.','%'],
+['Y-axis sensitivity','sensY',sens,12,'How fast you look up and down. Most players keep this the same as the X-axis.','%'],
 ['Targeting sensitivity','ads',sens,65,'Your speed while aiming down sights, as a share of your normal speed.','%'],
 ['Scope sensitivity','scope',sens,65,'Your speed while looking through the sniper scope, as a share of your normal speed.','%'],
 ['Building sensitivity','buildSpeed',boost,100,'Your speed while building. 100% is your normal speed and 200% is twice as fast.','%'],
@@ -78,7 +78,7 @@ export const sections=[
 ['Weapon sensitivity','gearSpeed',boost,100,'Extra speed while carrying a weapon. Leave it at 100% to match Fortnite.','%'],
 ['Pickaxe sensitivity','lookSpeed',boost,100,'Extra speed with your pickaxe out. Leave it at 100% to match Fortnite.','%'],
 ['Invert vertical look','invert',toggle,false,'Move the mouse up to look down.'],
-['Disable mouse acceleration','rawMouse',toggle,false,'Use the mouse movement directly, without the speed-up Windows adds. Turn this on for the closest match to your Fortnite aim. Needs Chrome or Edge.'],
+['Disable mouse acceleration','rawMouse',toggle,true,'Use the mouse movement directly, without the speed-up Windows adds. Turn this on for the closest match to your Fortnite aim. Needs Chrome or Edge.'],
 ['Capture mouse automatically','autoLock',toggle,true,'Lock the cursor when you build, edit or take out a weapon.'],
 ['Keep mouse captured','stayLocked',toggle,true,'Keep the cursor locked after switching back to your pickaxe. Esc always frees it.']],
 note:'To enter an exact number, double-click a bar, or click it and type.\nThe green line marks the default.'},
@@ -164,7 +164,16 @@ export function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(prefs));return true}catch{return false}
  finally{globalThis.window?.dispatchEvent(new Event('royaleSettings'))}
 }
-if(globalThis.localStorage)Object.assign(prefs,restore(localStorage));
+// The first default speed was far too fast and made small moves jump. Anyone
+// who never changed it gets the calmer one, once. Chosen speeds stay.
+export const calmKey='nova.royale.mouse.calm';
+export function calm(p,storage){
+ try{if(storage.getItem(calmKey))return false;storage.setItem(calmKey,'1')}catch{return false}
+ if(p.sensX!==28||p.sensY!==28)return false;
+ Object.assign(p,{sensX:defaults.sensX,sensY:defaults.sensY,rawMouse:defaults.rawMouse});
+ return true
+}
+if(globalThis.localStorage){Object.assign(prefs,restore(localStorage));if(calm(prefs,localStorage))try{localStorage.setItem(storeKey,JSON.stringify(prefs))}catch{}}
 
 // The four options a quality preset controls.
 export const graphicsKeys=['res','view','shadows','effects'];

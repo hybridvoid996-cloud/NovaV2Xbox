@@ -21,7 +21,7 @@ export function boards(scene) {
   // Stay in the scene so the first board does not have to compile a shader.
   mesh.setColorAt(0, new T.Color(1, 1, 1)); scene.add(mesh);
   const list = [], node = new T.Object3D(), tint = new T.Color(), gold = new T.Color(0xffc43d);
-  const colors = { wood: 0xd0a05f, brick: 0xc66f48, metal: 0x9db1c6 };
+  const colors = { wood: 0xd0a05f, brick: 0xc66f48, metal: 0x5f9f9a };
   return {
     list,
     // at: where the board belongs, out: the way the surface faces, along: its grain.
@@ -31,7 +31,8 @@ export function boards(scene) {
       if (list.length > room) list.splice(0, list.length - room);
     },
     clear() { list.length = 0; mesh.count = 0; },
-    update(now) {
+    // eye: the camera. Boards shrink away before they can cover the screen.
+    update(now, eye) {
       let n = 0, kept = 0;
       for (const b of list) {
         const t = now - b.start, life = boardLife[b.kind];
@@ -45,8 +46,10 @@ export function boards(scene) {
         node.position.y += b.lift * life * far - (b.kind === "cut" ? 5.5 * t * t : 0);
         node.quaternion.setFromRotationMatrix(basis(b));
         node.rotateZ(b.spin * life * far); node.rotateX(b.roll * life * far);
+        const near = eye ? T.MathUtils.smoothstep(node.position.distanceTo(eye), 1.8, 3.2) : 1;
+        if (near < .02) continue;
         const bend = b.bow * min(1, far * 1.9) + .04;
-        node.scale.set(b.length * size * (1 - .2 * bend), max(.01, .24 * size * (.35 + bend)), .17 * size);
+        node.scale.set(b.length * size * (1 - .2 * bend), max(.01, .24 * size * (.35 + bend)), .17 * size).multiplyScalar(near);
         node.updateMatrix();
         mesh.setMatrixAt(n, node.matrix);
         tint.setHex(colors[b.stuff] ?? colors.wood).multiplyScalar(b.shade);

@@ -2,7 +2,7 @@
 // moment it shatters, red hits, the numbers over their head, which way a shot
 // came from, and the light that carries an eliminated player away.
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=86";
+import { prefs } from "./settings.mjs?v=124";
 import { Runner } from "./motion.mjs?v=freebuild-94";
 const { sin, cos, PI, min, max, random, atan2, hypot } = Math, V = T.Vector3;
 const smooth = T.MathUtils.smoothstep;

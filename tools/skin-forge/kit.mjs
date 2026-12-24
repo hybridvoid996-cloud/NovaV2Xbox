@@ -37,7 +37,7 @@ export function tube(mat,pts,r,{sides=6,closed=false,weigh,color,rect,flat=1,up}
   sheet(mat,{nu:sides,nv:n,closed:true,rect,bake:false,weigh,color,f:(u,v)=>{const k=v*n,i=min(n-1,floor(k)),t=k-i,a=u*2*PI;p.lerpVectors(P[i],P[i+1],t);const N=fr.normals[i].clone().lerp(fr.normals[i+1],t),B=fr.binormals[i].clone().lerp(fr.binormals[i+1],t);const R=typeof r==='function'?r(v):r;return p.clone().addScaledVector(N,cos(a)*R).addScaledVector(B,sin(a)*R*flat)}});
 }
 export function solid(mat,geo,matrix,{weigh,color}){geo=geo.index?geo:geo;const m=mats[mat],P=geo.attributes.position,Nn=geo.attributes.normal,nm=new T.Matrix3().getNormalMatrix(matrix),o=m.pos.length/3,c=Array.isArray(color)?()=>color:color||(()=>[255,255,255]);
-  for(let i=0;i<P.count;i++){const p=new V().fromBufferAttribute(P,i),l=p.clone();p.applyMatrix4(matrix);const n=new V().fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();vert(m,p,n,null,c(l,n),weigh(p))}
+  for(let i=0;i<P.count;i++){const p=new V().fromBufferAttribute(P,i),l=p.clone();p.applyMatrix4(matrix);const n=new V().fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();vert(m,p,n,geo.attributes.uv&&m.data?[geo.attributes.uv.getX(i),geo.attributes.uv.getY(i)]:null,c(l,n),weigh(p))}
   if(geo.index)for(const i of geo.index.array)m.ix.push(o+i);else for(let i=0;i<P.count;i++)m.ix.push(o+i)}
 // Surface nets over a distance function, normals from its gradient.
 export function net(mat,box,step,sdf,{uv,weigh,color}){
@@ -56,7 +56,7 @@ export async function glb(extra){
     const lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<n*3;i++){lo[i%3]=min(lo[i%3],m.pos[i]);hi[i%3]=max(hi[i%3],m.pos[i])}
     const A=(v,componentType,type,o={},vo={})=>{acc.push({bufferView:put(v,vo),componentType,count:o.count??n,type,...o});return acc.length-1};
     const at={POSITION:A(new Float32Array(m.pos),5126,'VEC3',{min:lo.map(Math.fround),max:hi.map(Math.fround)},{target:34962}),NORMAL:A(nor,5120,'VEC3',{normalized:true},{target:34962,byteStride:4}),JOINTS_0:A(new Uint8Array(m.jo),5121,'VEC4',{},{target:34962}),WEIGHTS_0:A(new Uint8Array(m.we),5121,'VEC4',{normalized:true},{target:34962})};
-    if(m.size)at.TEXCOORD_0=A(new Float32Array(m.uv),5126,'VEC2',{},{target:34962});else{const c=new Uint8Array(m.col.length);for(let i=0;i<c.length;i++)c[i]=i%4===3?255:pow(m.col[i]/255,2.2)*255+.5;at.COLOR_0=A(c,5121,'VEC4',{normalized:true},{target:34962})}
+    if(m.size||m.data)at.TEXCOORD_0=A(new Float32Array(m.uv),5126,'VEC2',{},{target:34962});if(!m.size){const c=new Uint8Array(m.col.length);for(let i=0;i<c.length;i++)c[i]=i%4===3?255:pow(m.col[i]/255,2.2)*255+.5;at.COLOR_0=A(c,5121,'VEC4',{normalized:true},{target:34962})}
     const ix=A(new Uint32Array(m.ix),5125,'SCALAR',{count:m.ix.length},{target:34963});
     const M={name:m.name,doubleSided:!!m.two,pbrMetallicRoughness:{metallicFactor:m.metal||0,roughnessFactor:m.rough}};if(m.size){M.pbrMetallicRoughness.baseColorTexture={index:await img(m.c,m.size,'image/webp',.9)};if(!m.plain)M.normalTexture={index:await img(m.n,m.size,'image/webp',.92)}}
     J.materials.push(M);J.meshes.push({name:m.name,primitives:[{attributes:at,indices:ix,material:J.materials.length-1}]});J.nodes.push({name:m.name,mesh:J.meshes.length-1});J.nodes[0].children.push(J.nodes.length-1)}

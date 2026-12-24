@@ -1,6 +1,9 @@
 import {hitMark,nextSpot,markSeconds,markReach,markTries,markSpread,markRange} from "./hitmark.mjs?v=1";
-import { boards } from "./planks.mjs?v=1";
-import { timberFactory } from "./timber.mjs?v=36";
+import { boards } from "./planks.mjs?v=3";
+import { rubble } from "./rubble.mjs?v=4";
+import { timberFactory } from "./timber.mjs?v=123";
+import { masonryFactory, clayMap } from "./masonry.mjs?v=1";
+import { scrapFactory, scrapMap } from "./scrap.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 
 import { edge } from "./island.mjs?v=freebuild-15";
@@ -26,6 +29,14 @@ export function validEdit(type, tiles) {
   const adjacent = (a,b) => (a ^ b) === 1 || (a ^ b) === 2;
   if (type === 1) return ids.length !== 2 || adjacent(...ids);
   return type === 2 && ids.every((v,i) => !i || adjacent(v,ids[i-1]));
+}
+// A quick swipe can miss the last square of a wall shape. Add it when exactly
+// one square makes the selection valid, rather than throwing the edit away.
+export function completeEdit(type, tiles) {
+  if (validEdit(type, tiles) || type !== 0 || tiles.size < 3) return tiles;
+  const fits = [];
+  for (let i = 0; i < 9; i++) if (!tiles.has(i) && validEdit(0, new Set([...tiles, i]))) fits.push(i);
+  return fits.length === 1 ? new Set([...tiles, fits[0]]) : tiles;
 }
 const names = ["Wall", "Floor", "Ramp", "Cone"];
 // A material is true for wood, false for brick or "metal". Walls are a little
@@ -109,55 +120,7 @@ function patch(pen, x, y, w, h, r) {
   pen.moveTo(x + r, y); pen.lineTo(x + w - r, y); pen.quadraticCurveTo(x + w, y, x + w, y + r); pen.lineTo(x + w, y + h - r); pen.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
   pen.lineTo(x + r, y + h); pen.quadraticCurveTo(x, y + h, x, y + h - r); pen.lineTo(x, y + r); pen.quadraticCurveTo(x, y, x + r, y); pen.closePath();
 }
-// Chunky hand painted bricks: lit from above, worn at the corners.
-function brickMap() {
-  const [c, b] = canvases(768, 512, "#303030");
-  c.fillStyle = "#b7a596"; c.fillRect(0, 0, 768, 512);
-  const palette = ["#c8673f", "#d97d4d", "#bb5836", "#e08b58", "#cf7145", "#b4553a"];
-  for (let row = 0; row < 6; row++)
-    for (let col = -1; col < 4; col++) {
-      // The last brick of a shifted row continues as the first, so it tiles.
-      const n = (row * 5 + ((col + 4) % 4) * 43 + row * ((col + 4) % 4)) % 6, x = col * 192 + (row % 2) * 96 + 7, y = row * 512 / 6 + 6, w = 178, h = 73;
-      patch(c, x, y + 4, w, h, 13); c.fillStyle = "#6f4034"; c.fill();
-      patch(c, x, y, w, h, 13); c.fillStyle = palette[n]; c.fill();
-      c.save(); patch(c, x, y, w, h, 13); c.clip();
-      c.fillStyle = "#ffd2a14d"; c.fillRect(x, y, w, 9); c.fillStyle = "#ffe3bd40"; c.fillRect(x, y, 8, h);
-      c.fillStyle = "#5d1e1a33"; c.fillRect(x, y + h - 13, w, 13); c.fillRect(x + w - 9, y, 9, h);
-      for (let j = 0; j < 5; j++) { c.fillStyle = j % 2 ? "#ffcf9c2e" : "#5b1f1a26"; c.beginPath(); c.ellipse(x + 20 + (j * 47 + n * 31) % 140, y + 16 + (j * 23 + n * 11) % 42, 15 + (j * 7 + n * 5) % 19, 5 + j * 1.6, .2 * sin(j + n), 0, 2 * PI); c.fill(); }
-      if (n % 3 === 0) { c.strokeStyle = "#54201b80"; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 40 + n * 12, y); c.lineTo(x + 52 + n * 12, y + 20); c.lineTo(x + 44 + n * 12, y + 34); c.stroke(); }
-      c.restore();
-      patch(b, x - 1, y - 1, w + 2, h + 2, 14); b.fillStyle = "#8a8a8a"; b.fill(); patch(b, x + 4, y + 4, w - 8, h - 8, 11); b.fillStyle = ["#e6e6e6", "#d2d2d2", "#f6f6f6"][n % 3]; b.fill();
-    }
-  return finish(c, b);
-}
-
 // Steel plates: a bolted frame around pressed ribs.
-function steelMap() {
-  const [c, b] = canvases(512, 512, "#909090");
-  c.fillStyle = "#8ea3ba"; c.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 9; i++) {
-    // Each rib is drawn as thin strips, darker in the valleys.
-    for (let k = 0; k < 24; k++) {
-      const x = 46 + (i + k / 24) * 46.7, rise = Math.min(1, 1.9 * sin((k + .5) / 24 * PI)), lit = .5 + .5 * Math.cos((k / 24 - .32) * PI * 2), up = Math.round(62 + 165 * rise);
-      c.fillStyle = "rgb(" + [102 + 82 * rise * lit, 122 + 80 * rise * lit, 146 + 74 * rise * lit].map(Math.round) + ")"; c.fillRect(x, 46, 2.4, 420);
-      b.fillStyle = "rgb(" + [up, up, up] + ")"; b.fillRect(x, 46, 2.4, 420);
-    }
-  }
-  for (let j = 0; j < 22; j++) { c.fillStyle = j % 3 ? "#eaf4ff1f" : "#2f425b24"; c.beginPath(); c.ellipse(50 + (j * 97) % 410, 60 + (j * 151) % 390, 30 + (j * 13) % 44, 4 + j % 6, -.5, 0, 2 * PI); c.fill(); }
-  for (const pen of [c, b]) {
-    const relief = pen === b;
-    for (const [x, y, w, h] of [[0, 0, 512, 46], [0, 466, 512, 46], [0, 0, 46, 512], [466, 0, 46, 512], [0, 236, 512, 40]]) {
-      pen.fillStyle = relief ? "#fff" : "#a9bccf"; pen.fillRect(x, y, w, h);
-      if (!relief) { pen.fillStyle = "#e3effb99"; pen.fillRect(x, y, w > h ? w : 5, w > h ? 5 : h); pen.fillStyle = "#3b4e6773"; pen.fillRect(w > h ? x : x + w - 5, w > h ? y + h - 5 : y, w > h ? w : 5, w > h ? 5 : h); }
-    }
-    for (let i = 0; i < 8; i++) for (const [x, y] of [[23 + i * 66.6, 23], [23 + i * 66.6, 489], [23, 23 + i * 66.6], [489, 23 + i * 66.6], [23 + i * 66.6, 256]]) {
-      pen.fillStyle = relief ? "#777" : "#52667f"; pen.beginPath(); pen.arc(x + 1, y + 2, 9, 0, 2 * PI); pen.fill();
-      pen.fillStyle = relief ? "#fff" : "#dbe8f5"; pen.beginPath(); pen.arc(x, y, 6.5, 0, 2 * PI); pen.fill();
-    }
-  }
-  return finish(c, b);
-}
-
 // Twelve boards in a row. Each beam in timber.mjs wears one of them.
 function plankMap() {
   const [pen, b] = canvases(1024, 1024, "#202020");
@@ -166,7 +129,7 @@ function plankMap() {
   pen.fillStyle = "#5b3421"; pen.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 12; i++) {
     const x = (i * 1024) / 12, w = 1024 / 12 - 3;
-    pen.fillStyle = ["#d79f5c", "#e3b06c", "#c98d4c", "#dba562", "#d09553"][i % 5]; pen.fillRect(x, 0, w, 1024);
+    pen.fillStyle = ["#eccb93", "#e6bf83", "#f0d3a0", "#e2b778", "#c99659", "#b9834a", "#d2a267", "#bf8a50", "#7c583f", "#6b4a37", "#8a6a50", "#75523b"][i]; pen.fillRect(x, 0, w, 1024);
     b.fillStyle = "#b0b0b0"; b.fillRect(x, 0, w, 1024); b.fillStyle = "#e8e8e8"; b.fillRect(x + 7, 0, w - 14, 1024);
     const knotY = 170 + random() * 664, knotX = x + 26 + random() * 30;
     // Broad painted bands follow the board and bow around its knot.
@@ -176,11 +139,11 @@ function plankMap() {
         p.beginPath();
         for (let y = start; y < start + len; y += 14) p.lineTo(u + 3 * sin(y / 90 + i) + (u - knotX) * 1.1 * Math.exp(-(((y - knotY) / 62) ** 2 + ((u - knotX) / 20) ** 2)), y);
         p.lineCap = "round"; p.lineWidth = wide;
-        p.strokeStyle = p === b ? "#7070707a" : j % 3 ? "#8c522859" : "#ffe1a15c"; p.stroke();
+        p.strokeStyle = p === b ? "#7070707a" : j % 3 ? (i > 7 ? "#3f281d66" : "#9a5f3052") : i > 7 ? "#c9a78252" : "#fff0c870"; p.stroke();
       }
     }
-    for (const [r, h, tone] of [[13, 27, "#a1642f"], [9, 19, "#c5884b"], [5, 11, "#6b3b1f"]]) { pen.fillStyle = tone; pen.beginPath(); pen.ellipse(knotX, knotY, r, h, 0, 0, 2 * PI); pen.fill(); }
-    pen.fillStyle = "#6b3a1d8c"; pen.fillRect(x + w - 8, 0, 8, 1024); pen.fillStyle = "#fff0c4c4"; pen.fillRect(x, 0, 6, 1024);
+    for (const [r, h, tone] of (i > 7 ? [[13, 27, "#4c3326"], [9, 19, "#8b6a52"], [5, 11, "#38241b"]] : [[13, 27, "#b27a42"], [9, 19, "#d8a666"], [5, 11, "#7c4c2b"]])) { pen.fillStyle = tone; pen.beginPath(); pen.ellipse(knotX, knotY, r, h, 0, 0, 2 * PI); pen.fill(); }
+    pen.fillStyle = "#6b3a1d8c"; pen.fillRect(x + w - 8, 0, 8, 1024); pen.fillStyle = i > 7 ? "#c4a07c90" : "#fff6dccc"; pen.fillRect(x, 0, 6, 1024);
     for (const [cx, cy] of [[x + 20, 34], [x + w - 21, 60], [x + 20, 984], [x + w - 21, 958]]) {
       pen.fillStyle = "#553420"; pen.beginPath(); pen.arc(cx, cy + 2, 7, 0, 2 * PI); pen.fill(); pen.fillStyle = "#b9c0c9"; pen.beginPath(); pen.arc(cx, cy, 5, 0, 2 * PI); pen.fill();
     }
@@ -195,44 +158,13 @@ export function builder(scene, runner, hud, onPlace) {
     ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const box = new T.BoxGeometry(),
-    { map: brick, relief: brickRelief } = brickMap(), { map: steel, relief: steelRelief } = steelMap(), { map: planks, relief: plankRelief } = plankMap();
-  const masonry = new T.MeshStandardMaterial({ map: brick, bumpMap: brickRelief, bumpScale: 2.2, roughness: 0.91 });
-  const plating = new T.MeshStandardMaterial({ map: steel, bumpMap: steelRelief, bumpScale: 2.4, roughness: .46, metalness: .12 });
-  const girder = new T.MeshStandardMaterial({ color: 0x8fa5bd, roughness: .5, metalness: .12 }), capstone = new T.MeshStandardMaterial({ color: 0xd6c3ab, roughness: .9 });
+    { map: brick, relief: brickRelief } = clayMap(), { map: scrap, relief: scrapRelief } = scrapMap(), { map: planks, relief: plankRelief } = plankMap();
+  const clay = new T.MeshStandardMaterial({ map: brick, bumpMap: brickRelief, bumpScale: 1.4, roughness: 0.9 });
+  const tin = new T.MeshStandardMaterial({ map: scrap, bumpMap: scrapRelief, bumpScale: 1.6, roughness: .62, metalness: .1, vertexColors: true });
   let timber = true;
   const wood = new T.MeshStandardMaterial({ map: planks, bumpMap: plankRelief, bumpScale: 1.6, roughness: 0.86 });
-  const twice = texture => {
-    const copy = texture.clone();
-    copy.wrapS = copy.wrapT = T.RepeatWrapping;
-    copy.repeat.set(2, 2);
-    copy.needsUpdate = true;
-    return copy;
-  };
-  const wallMat = new T.MeshStandardMaterial({ map: twice(brick), bumpMap: twice(brickRelief), bumpScale: 2.2, roughness: 0.91 });
-  const plateWall = plating.clone();
-  plateWall.map = twice(steel);
-  plateWall.bumpMap = twice(steelRelief);
-  // Each edited cell samples its original third of the wall. A window
-  // should not cause the surrounding bricks to shrink or change courses.
-  const sectors = Array.from({ length: 9 }, (_, i) => {
-    const g = new T.BoxGeometry();
-    const { uv, normal } = g.attributes;
-    for (let j = 0; j < uv.count; j++) {
-      const col = normal.getZ(j) < 0 ? 2 - (i % 3) : i % 3;
-      const row = Math.floor(i / 3);
-      const u = (col + uv.getX(j) * (abs(normal.getX(j)) > 0.5 ? 0.1 : 1)) / 3;
-      const v =
-        (row + uv.getY(j) * (abs(normal.getY(j)) > 0.5 ? 0.135 : 1)) / 3;
-      uv.setXY(j, u, v);
-    }
-    return g;
-  });
-  const roofs = new Map(),
-    roofMat = masonry.clone();
-  roofMat.side = T.DoubleSide;
-  const plateRoof = plating.clone();
-  plateRoof.side = T.DoubleSide;
-  const surfaceOf = p => p.wood ? wood : p.type === 3 ? (p.metal ? plateRoof : roofMat) : p.type === 0 ? (p.metal ? plateWall : wallMat) : p.metal ? plating : masonry;
+  const roofs = new Map();
+  const surfaceOf = p => p.wood ? wood : p.metal ? tin : clay;
   function roof(mask) {
     const k = [...mask].sort().join("");
     if (roofs.has(k)) return roofs.get(k);
@@ -251,27 +183,30 @@ export function builder(scene, runner, hud, onPlace) {
     roofs.set(k, geometry);
     return geometry;
   }
-  const timberShape=timberFactory(W,H,corners,roofHeight,cornerCut);
+  const timberShape=timberFactory(W,H,corners,roofHeight,cornerCut), brickShape=masonryFactory(W,H,corners,roofHeight,cornerCut), tinShape=scrapFactory(W,H,corners,roofHeight,cornerCut);
+  const shapeOf=p=>(p.wood?timberShape:p.metal?tinShape:brickShape)(p.type,p.mask);
   // Picking uses the actual openings but ignores the spaces between
   // decorative studs. Keep the collision surfaces out of the render list.
+  const solid=new T.MeshBasicMaterial({side:T.DoubleSide});
   function framedPiece(p,material){
-    const mesh=new T.Mesh(timberShape(p.type,p.mask),material);
+    const mesh=new T.Mesh(shapeOf(p),material);
+    mesh.castShadow=mesh.receiveShadow=true;
     mesh.raycast=()=>{};
     const collision=new T.Group();
     collision.visible=false;
     mesh.add(collision);
     if(p.type===0){
       const cut=cornerCut(p.mask);
-      if(cut) collision.add(new T.Mesh(cut.mesh,wallMat));
-      else if(!p.mask.size) add(collision,wallMat,0,H/2,0,W,H,.15);
+      if(cut) collision.add(new T.Mesh(cut.mesh,solid));
+      else if(!p.mask.size) add(collision,solid,0,H/2,0,W,H,.15);
       else for(let i=0;i<9;i++) if(!p.mask.has(i))
-        add(collision,wallMat,(i%3-1)*W/3,(Math.floor(i/3)+.5)*H/3,0,W/3,H/3,.15);
+        add(collision,solid,(i%3-1)*W/3,(Math.floor(i/3)+.5)*H/3,0,W/3,H/3,.15);
     }else if(p.type===1){
       for(let i=0;i<4;i++) if(!p.mask.has(i))
-        add(collision,masonry,(i%2)*2-1,-.045,(i>>1)*2-1,2,.12,2);
+        add(collision,solid,(i%2)*2-1,-.045,(i>>1)*2-1,2,.12,2);
     }else if(p.type===2){
-      add(collision,masonry,0,H/2-.075,0,W,.14,Math.hypot(H,W)).rotation.x=-Math.atan2(H,W);
-    }else collision.add(new T.Mesh(roof(p.mask),roofMat));
+      add(collision,solid,0,H/2-.075,0,W,.14,Math.hypot(H,W)).rotation.x=-Math.atan2(H,W);
+    }else collision.add(new T.Mesh(roof(p.mask),solid));
     return mesh;
   }
   function assembleDeck(material,progress,out) {
@@ -300,80 +235,54 @@ export function builder(scene, runner, hud, onPlace) {
     return material;
   }
 
+  // Each finished surface has a twin that is open up to the player. Pieces
+  // still going up and the edit grid always carry a plane, normally far away.
+  const uncut=new T.Plane(new V(0,0,1),1e6), nearCut=uncut.clone(), editCut=uncut.clone(), opened=new Map();
+  for(const material of [wood,clay,tin]){
+    const twin=material.clone();
+    twin.clippingPlanes=[nearCut];
+    twin.side=T.DoubleSide;twin.shadowSide=T.BackSide;
+    opened.set(material,twin);
+  }
   // The way a piece bulges while its boards settle, in its own space.
   const facing=(p,out)=>p.type===0?out.set(0,0,1):p.type===2?out.set(0,W,-H).normalize():out.set(0,1,0);
-  // Keep a small warm pool so isolated builds do not discard the last
-  // compiled timber shader and compile it again on the next placement.
-  const timberPool=[], formingPieces=new Set();
+  // Hand finished materials to the next piece. Throwing one away would also
+  // discard its shader, and the next placement would freeze to rebuild it.
+  const pools=new Map(), formingPieces=new Set();
+  const poolOf=surface=>{if(!pools.has(surface))pools.set(surface,[]);return pools.get(surface)};
   function releaseAssembly(p){
     const m=p.forming;
     if(!m) return;
     formingPieces.delete(p);
     p.forming=null;
-    if(m.timberProgress && timberPool.length<12) timberPool.push(m);
+    const pool=poolOf(p.surface);
+    if(pool.length<24) pool.push(m);
     else m.dispose();
   }
   const woodSeconds=2.1;
-  function assembling(p, duration = p.wood ? woodSeconds : 0.56, from = 0) {
+  function assembling(p, duration = woodSeconds, from = 0) {
     formingPieces.add(p);
     p.started = runner.t;
     p.duration = duration;
-    p.from=p.wood?from:0;
-    if(p.wood && timberPool.length){
-      const cached=timberPool.pop();
-      p.progress=cached.timberProgress;
-      facing(p,cached.timberOut.value);
+    p.from=from;
+    const pool=poolOf(p.surface);
+    if(pool.length){
+      const cached=pool.pop();
+      p.progress=cached.progress;
+      facing(p,cached.boardsOut.value);
+      cached.clippingPlanes[0].copy(uncut);
       p.progress.value=p.from;
       return cached;
     }
     const material = p.surface.clone();
     material.transparent = true;
-    material.depthWrite = p.wood;
+    material.depthWrite = true;
     material.forceSinglePass = true;
-    p.progress = { value: p.from };
-    if(p.wood){
-      material.timberProgress=p.progress;
-      material.timberOut={value:facing(p,new V())};
-      return assembleDeck(material,p.progress,material.timberOut);
-    }
-    material.onBeforeCompile = (s) => {
-      s.uniforms.progress = p.progress;
-      s.uniforms.boards = { value: Number(p.wood) };
-      // An interpolated world coordinate can jump between seeds across
-      // one sloping face. Use a single phase for the entire placed piece.
-      s.uniforms.pieceSeed = {
-        value: (p.x * 2.8 + p.y * 2.4 + p.z * 4.1) % 6.28,
-      };
-      s.fragmentShader =
-        "uniform float progress, boards, pieceSeed;\n" +
-        s.fragmentShader.replace(
-          "#include <map_fragment>",
-          `
-      #include <map_fragment>
-      float row=floor(vMapUv.y*6.);
-      vec2 id=vec2(floor(vMapUv.x*4.+.5*mod(row+1.,2.)),row);
-      id=mix(id,vec2(floor(vMapUv.x*12.),0.),boards);
-      float t=fract(sin(dot(id,vec2(41.1,97.2))+pieceSeed)*1052.43);
-      float rise=progress-.69*t-.1*(1.-vMapUv.y);
-      float fill=smoothstep(.025,.19,rise);
-      float shimmer=1.-smoothstep(.0,.09,abs(rise-.035));
-      diffuseColor.rgb=mix(vec3(.38,.74,1.)+diffuseColor.rgb*.48,diffuseColor.rgb,fill);
-      diffuseColor.rgb+=vec3(.51,.78,1.)*shimmer;
-      diffuseColor.a=mix(.38+.14*diffuseColor.r,1.,fill);
-      `,
-        );
-    };
-    return material;
+    material.clippingPlanes = [uncut.clone()];
+    p.progress = material.progress = { value: p.from };
+    material.boardsOut={value:facing(p,new V())};
+    return assembleDeck(material,p.progress,material.boardsOut);
   }
-  const stepMap = brick.clone();
-  stepMap.repeat.set(2, 0.1);
-  stepMap.wrapS = T.RepeatWrapping;
-  stepMap.needsUpdate = true;
-  const stepSurface = new T.MeshStandardMaterial({
-    map: stepMap,
-    roughness: 0.94,
-  });
-  const stepPlate = new T.MeshStandardMaterial({ color: 0xa9bccf, roughness: .5, metalness: .12 });
   const trim = new T.MeshStandardMaterial({ color: 0xd6a570 });
   const grid = new T.MeshBasicMaterial({
     color: 0x398ffc,
@@ -483,11 +392,7 @@ export function builder(scene, runner, hud, onPlace) {
     const m = new T.Mesh(box, material);
     m.position.set(x, y, z);
     m.scale.set(w, h, d);
-    m.castShadow = m.receiveShadow =
-      material === masonry ||
-      material === wallMat ||
-      material === trim ||
-      material === stepSurface || material === stepPlate || material === plating || material === plateWall || material === girder || material === capstone;
+    m.castShadow = m.receiveShadow = material === trim;
     root.add(m);
     return m;
   };
@@ -506,6 +411,7 @@ export function builder(scene, runner, hud, onPlace) {
   unused.color.setHex(0x79767a);
   unused.opacity=.94;
   unused.onBeforeCompile=editShader;
+  for(const m of [editBlue,cut,hoverBlue,hoverCut,unused,arrow,veil]) m.clippingPlanes=[editCut];
   let lane=0, directionIndex=0;
   function showStair(turn,side){
     lane=side;
@@ -554,17 +460,12 @@ export function builder(scene, runner, hud, onPlace) {
         h,
         d,
       );
-      if (p.forming && !edit) part.castShadow = part.receiveShadow = true;
       if (edit) {
         part.userData.tile = id;
         part.renderOrder=4;
       }
-      else if (p.type === 0) {
-        part.geometry = sectors[id];
-        part.material = material;
-      }
     };
-    if(!edit && !ghost && p.wood) {
+    if(!edit && !ghost) {
       root.add(framedPiece(p,material));
     } else if (p.type === 0) {
       const corner = cornerCut(p.mask);
@@ -575,12 +476,6 @@ export function builder(scene, runner, hud, onPlace) {
       } else if (!edit && !p.mask.size) {
         const face = add(root, material, 0, H / 2, 0, W, H, 0.135);
         face.castShadow = face.receiveShadow = !ghost;
-        // Finished brick and metal walls get a solid frame.
-        if (!ghost && !p.forming) {
-          const frame = p.metal ? girder : capstone;
-          for (const y of [.07, H - .07]) add(root, frame, 0, y, 0, W, .14, .185).raycast = () => {};
-          for (const x of [-HALF + .07, HALF - .07]) add(root, frame, x, H / 2, 0, .14, H - .28, .185).raycast = () => {};
-        }
       } else
         for (let i = 0; i < 9; i++) {
           const x = (((i % 3) - 1) * W) / 3,
@@ -616,32 +511,18 @@ export function builder(scene, runner, hud, onPlace) {
         root.updateMatrixWorld(true);
         return;
       }
-      const steps = !ghost && !p.wood && !p.forming;
-      add(
+            add(
         root,
         material,
         0,
-        H / 2 - (steps ? 0.105 : 0.075),
+        H / 2 - 0.075,
         0,
         W,
         0.14,
         len,
       ).rotation.x = angle;
-      if (steps)
-        for (let i = 0; i < 14; i++) {
-          add(
-            root,
-            p.metal ? stepPlate : stepSurface,
-            0,
-            (H * (i + 0.5)) / 14 - 0.076,
-            (W * (i + 0.5)) / 14 - HALF,
-            W - 0.14,
-            0.166,
-            W / 14 - 0.006,
-          );
-        }
       for (const x of [-1.96, 1.96])
-        add(root, p.metal && !ghost ? girder : edge, x, H / 2, 0, 0.09, 0.115, len).rotation.x = angle;
+        add(root, edge, x, H / 2, 0, 0.09, 0.115, len).rotation.x = angle;
     } else {
       const cap = new T.Mesh(roof(p.mask), ghost ? roofGrid : material);
       cap.castShadow = cap.receiveShadow = !ghost;
@@ -651,7 +532,7 @@ export function builder(scene, runner, hud, onPlace) {
         const axis = end.clone().sub(new V(0, H / 2, 0));
         const seam = add(
           root,
-          p.metal && !ghost ? girder : edge,
+          edge,
           end.x * 0.5,
           H / 4 + end.y * 0.5 + 0.012,
           end.z * 0.5,
@@ -669,8 +550,6 @@ export function builder(scene, runner, hud, onPlace) {
       }
     }
     for (const mesh of root.children) {
-      if (mesh.material === wood)
-        mesh.castShadow = mesh.receiveShadow = true;
       if (p.forming) mesh.castShadow = false;
     }
     root.updateMatrixWorld(true);
@@ -822,6 +701,24 @@ export function builder(scene, runner, hud, onPlace) {
       }
     }
     if(coneJump) p.jumpBase=support;
+    // Looking out of a window or a door, build in the space behind it.
+    let through = false;
+    if (wallAhead?.mask.size && wallAhead.breakAt === undefined && !cap && !coneJump && distance <= min(tx, tz) + .001) {
+      const edgeX = cx + ox + sx * distance, edgeZ = cz + oz + sz * distance;
+      const col = HALF + (edgeX - wallAhead.x) * wallAhead.dz - (edgeZ - wallAhead.z) * wallAhead.dx;
+      const at = runner.pos.y - y + 1.245 - .26 * runner.duck - Math.tan(pitch) * distance;
+      through = at > .02 && at < H - .02 && wallGap(wallAhead, col, at - .01, at + .01) > 0;
+      if (through && type === 0) {
+        // Cross the next cell along the same sight line to its first edge.
+        const nx = cx + fx * W, nz = cz + fz * W;
+        const rx = abs(sx) < .0001 ? Infinity : (Math.sign(sx) * HALF - (edgeX - nx)) / sx;
+        const rz = abs(sz) < .0001 ? Infinity : (Math.sign(sz) * HALF - (edgeZ - nz)) / sz;
+        const side = rx < rz ? (sx > 0 ? 1 : 3) : sz > 0 ? 0 : 2, [gx, gz] = step(side);
+        const beyond = { ...p, x: nx + gx * HALF, z: nz + gz * HALF, dir: side, dx: gx, dz: gz };
+        // High up, a wall out there needs something to hold on to.
+        if (y === 0 || anchor?.(beyond) || sockets(beyond).some(id => groundedJoints.has(id))) Object.assign(p, beyond);
+      }
+    }
     // Follow the crosshair through an opening to the socket below it.
     // Test the opening at the shoulder ray, not the player's feet.
     let belowEdit = false;
@@ -849,7 +746,10 @@ export function builder(scene, runner, hud, onPlace) {
         p.x=floorX;
         p.z=floorZ;
       }
-      if (belowEdit) p.y=(level-1)*H;
+      if (belowEdit) {
+        if (through && type === 0) Object.assign(p, { x: cx + fx * HALF, z: cz + fz * HALF, dir: facing, dx: fx, dz: fz });
+        p.y=(level-1)*H;
+      }
     }
     const occupied = pieces.get(key(p));
     const liningUp =
@@ -861,7 +761,7 @@ export function builder(scene, runner, hud, onPlace) {
       runner.t - support.born < 0.4;
     // Only forward stairs cross this edge. Leave jump-turn stairs underfoot.
     let throughWall = false;
-    if (type === 2 && !belowEdit && !here && wallAhead && wallAhead.breakAt === undefined) {
+    if (type === 2 && !through && !belowEdit && !here && wallAhead && wallAhead.breakAt === undefined) {
       const col = HALF + (alongX ? (pz - cz) * -wallAhead.dx : (px - cx) * wallAhead.dz);
       const foot = runner.pos.y - wallAhead.y;
       throughWall = foot + .04 < H && foot + runner.bodyHeight > 0 &&
@@ -934,7 +834,7 @@ export function builder(scene, runner, hud, onPlace) {
     onPlace();
   }
   function resume(p){
-    const left=p.wood ? woodSeconds-(runner.t-p.born) : 0;
+    const left=woodSeconds-(runner.t-p.born);
     return left>.3 ? assembling(p,left,1-left/woodSeconds) : null;
   }
   // Boards swoop onto a new piece and spring off the tiles you cut away.
@@ -996,6 +896,7 @@ export function builder(scene, runner, hud, onPlace) {
   }
   function finishEdit(save) {
     if (!editing) return;
+    if (save) selection = completeEdit(editing.type, selection);
     if (save && validEdit(editing.type, selection)) {
       const before = { mask: editing.mask, dir: editing.dir, lane: editing.lane||0 };
       if (editing.type === 2 && resetRamp && !selection.size) {
@@ -1018,7 +919,15 @@ export function builder(scene, runner, hud, onPlace) {
         // Cut tiles throw their boards off, refilled ones pull them back in.
         const gone=[...editing.mask].filter(id=>!before.mask.has(id)), back=[...before.mask].filter(id=>!editing.mask.has(id));
         if(editing.type===2) scatter(editing,"build");
-        else { if(gone.length) scatter(editing,"cut",gone); if(back.length) scatter(editing,"build",back); }
+        else { if(gone.length) {
+          const spots=partsOf(editing,gone), mid=new V();
+          for(const s of spots) mid.addScaledVector(s.at,1/spots.length);
+          // Edited tiles are pushed out on the far side, away from you.
+          const dir=spots.length ? spots[0].out.clone() : mid.clone();
+          if(dir.x*(mid.x-runner.pos.x)+dir.y*(mid.y-runner.pos.y-1)+dir.z*(mid.z-runner.pos.z)<0) dir.negate();
+          if(spots.length) ruins.burst(stuffName(editing),spots,{ground:landing(editing),light:true,blow:{point:mid,dir}});
+          ruins.update(runner.t,view);
+        } if(back.length) scatter(editing,"build",back); }
         history.push({ p: editing, before });
         // Never evict placement records, even after a long edit session.
         if (history.length > pieces.size + 96)
@@ -1265,11 +1174,32 @@ export function builder(scene, runner, hud, onPlace) {
       }
     }
   }
-  // One reusable draw call, including when an entire tower comes down.
-  const debris=new T.InstancedMesh(box,new T.MeshStandardMaterial({roughness:.93}),432);
-  debris.frustumCulled=false;
-  debris.count=0;
-  const shards=[], fragment=new T.Object3D(), tint=new T.Color();
+  const ruins=rubble(scene,{wood:planks,brick,metal:scrap}), flat=[new V(1,0,0),new V(0,0,-1),new V(0,1,0)];
+  // Where the parts of a piece sit: a grid over it, or over some of its tiles.
+  function partsOf(p,tiles){
+    const stuff=stuffName(p), n=p.type===0?3:2, spots=[];
+    let right=flat[0], up=flat[1], out=flat[2];
+    if(p.type===0){right=new V(p.dz,0,-p.dx);up=new V(0,1,0);out=new V(p.dx,0,p.dz);}
+    else if(p.type===2){right=new V(p.dz,0,-p.dx);up=new V(p.dx*W,H,p.dz*W).normalize();out=new V().crossVectors(right,up).normalize();}
+    const [cols,rows]=stuff==="brick"?[7,p.type===0?5:7]:stuff==="wood"?[5,3]:[5,p.type===0?4:5];
+    for(let i=0;i<cols*rows;i++){
+      const u=(i%cols+.5)/cols, v=(Math.floor(i/cols)+.5)/rows;
+      let x=p.x+W*(u-.5), z=p.z+W*(v-.5), y;
+      if(p.type===0){
+        if(tiles ? !tiles.includes(Math.floor(u*3)+3*Math.floor(v*3)) : wallGap(p,u*W,v*H-.01,v*H+.01)>0) continue;
+        x=p.x+W*(u-.5)*p.dz;z=p.z-W*(u-.5)*p.dx;y=p.y+v*H;
+      }else{
+        if(tiles && !tiles.includes(Math.floor(u*2)+2*Math.floor(v*2))) continue;
+        y=height(p,x,z);
+        if(!Number.isFinite(y)){if(!tiles) continue;y=p.y;}
+      }
+      spots.push({at:new V(x,y,z),right,up,out,w:W/cols,h:(p.type===0?H:p.type===2?Math.hypot(W,H):W)/rows});
+    }
+    return spots;
+  }
+  const stuffName=p=>p.metal?"metal":p.wood?"wood":"brick";
+  let groundAt=null;
+  const landing=p=>groundAt?.(p.x,p.z)??(p.y>=0?0:p.y);
   function fracture(p,remote=false) {
     if(!remote && !p.replica)broadcast(p,true);
     if(editing===p) finishEdit(false);
@@ -1282,21 +1212,12 @@ export function builder(scene, runner, hud, onPlace) {
     for(let i=history.length-1;i>=0;i--) if(history[i].p===p) history.splice(i,1);
     version++;
     last="";
-    for(let i=0;i<24;i++){
-      const u=(i%6+.5)/6, v=(Math.floor(i/6)+.5)/4;
-      let x=p.x+W*(u-.5), z=p.z+W*(v-.5), y;
-      if(p.type===0){
-        if(wallGap(p,u*W,v*H-.01,v*H+.01)>0) continue;
-        x=p.x+W*(u-.5)*p.dz;
-        z=p.z-W*(u-.5)*p.dx;
-        y=p.y+v*H;
-      }else y=height(p,x,z);
-      if(!Number.isFinite(y)) continue;
-      shards.push({x,y,z,start:runner.t,spin:(Math.random()-.5)*13,
-        vx:(Math.random()-.5)*4.5,vz:(Math.random()-.5)*4.5,vy:1+Math.random()*3.2,
-        wood:p.wood,metal:p.metal,yaw:p.dir*PI/2,shade:.68+Math.random()*.42});
-    }
-    if(shards.length>432) shards.splice(0,shards.length-432);
+    // Far away nobody can tell, and the parts are better spent close by.
+    if(!view || Math.hypot(view.position.x-p.x,view.position.z-p.z)<70)
+      ruins.burst(stuffName(p),partsOf(p),{ground:landing(p),
+        blow:p.blow && runner.t-p.blow.t<.1 ? p.blow : null});
+    // Show the parts at once, or the piece would blink away for a frame.
+    ruins.update(runner.t,view);
   }
   // A piece jolts when it is hit.
   const knocked=new Set();
@@ -1316,26 +1237,6 @@ export function builder(scene, runner, hud, onPlace) {
       }
       checked=version;
     }
-    if(!shards.length) return;
-    let n=0;
-    for(const s of shards){
-      const t=runner.t-s.start;
-      if(t>=1 || t<0) continue;
-      const k=1-T.MathUtils.smoothstep(t,.5,1);
-      fragment.position.set(s.x+s.vx*t,max(.04,s.y+s.vy*t-8*t*t),s.z+s.vz*t);
-      fragment.rotation.set(t*s.spin,s.yaw+t*s.vx,t*s.vz*2);
-      fragment.scale.set(s.wood?.2:.42,s.wood?.8:.26,s.wood?.08:.22).multiplyScalar(k);
-      fragment.updateMatrix();
-      debris.setMatrixAt(n,fragment.matrix);
-      debris.setColorAt(n,tint.setHex(s.wood?0xd9a25f:s.metal?0x9db1c6:0xc66f48).multiplyScalar(s.shade));
-      shards[n++]=s;
-    }
-    shards.length=debris.count=n;
-    if(!n) scene.remove(debris);
-    else {
-      if(!debris.parent) scene.add(debris);
-      debris.instanceMatrix.needsUpdate=debris.instanceColor.needsUpdate=true;
-    }
   }
 
   function update(
@@ -1346,9 +1247,11 @@ export function builder(scene, runner, hud, onPlace) {
     { releaseEdit = true, turbo = true } = {},
     keyName = (code) => code.slice(-1),
   ) {
+    if (camera) view = camera;
     collapse();
     hardenAll();
-    if (camera) { view = camera; drawWeakSpot(); }
+    if (camera) drawWeakSpot();
+    ruins.update(runner.t,camera);
     if (active) {
       const p = candidate(yaw, pitch, shoulder);
       const signature =
@@ -1376,7 +1279,7 @@ export function builder(scene, runner, hud, onPlace) {
         hint.textContent = names[type];
       }
     }
-    loose.update(runner.t);
+    loose.update(runner.t,camera?.position);
     for (const p of formingPieces) {
       const elapsed=(runner.t-p.started)/p.duration;
       p.progress.value=p.from+(1-p.from)*elapsed;
@@ -1424,7 +1327,7 @@ export function builder(scene, runner, hud, onPlace) {
   const boom = new T.Raycaster(),
     direction = new V(),
     hits = [];
-  function cameraReach(origin, end) {
+  function cameraReach(origin, end, only) {
     direction.subVectors(end, origin);
     const length = direction.length();
     if (length < 0.001 || !pieces.size) return length;
@@ -1433,7 +1336,8 @@ export function builder(scene, runner, hud, onPlace) {
     const close=origin.distanceTo(runner.pos)+boom.far+4.5<=12;
     for (const p of close ? localPieces() : pieces.values()) {
       if (
-        p===editing ||
+        // The piece being edited still counts, or opening an edit would move the view.
+        only && !only(p) ||
         boom.ray.distanceSqToPoint(p.root.position) > 20 ||
         origin.distanceToSquared(p.root.position) > (boom.far + 4.5) ** 2
       )
@@ -1444,6 +1348,63 @@ export function builder(scene, runner, hud, onPlace) {
     }
     return max(0, boom.far - 0.12);
   }
+  // Free space to the nearest wall at this height, in any direction.
+  function wallRoom(at){
+    let room=9;
+    for(const p of localPieces()){
+      if(p.type!==0 || at.y<p.y || at.y>p.y+H) continue;
+      const x=at.x-p.x,z=at.z-p.z;
+      room=min(room,Math.hypot(x*p.dx+z*p.dz,max(0,abs(x*p.dz-z*p.dx)-HALF)));
+    }
+    return max(0,room-.12);
+  }
+  // Builds never push the camera. Where a piece comes between it and the
+  // player, only the part nearer than the player is cut away. Everything ahead
+  // stays solid, and the piece keeps its whole shadow.
+  const hiding=[], swept=[];
+  let sight=0;
+  function hide(p){
+    if(p===editing) editCut.copy(nearCut);
+    if(p.forming) p.forming.clippingPlanes[0].copy(nearCut);
+    p.root.traverse(mesh=>{
+      const open=opened.get(mesh.material);
+      if(open){hiding.push([mesh,mesh.material,open]);mesh.material=open;}
+    });
+  }
+  // Is this wall across the sight line? Its neighbours just beside count too,
+  // or they would fill the edge of the screen.
+  function between(p,from,cam){
+    const near=(from.x-p.x)*p.dx+(from.z-p.z)*p.dz, far=(cam.x-p.x)*p.dx+(cam.z-p.z)*p.dz;
+    if(near*far>=0 && abs(far)>.1) return false;
+    const k=near*far<0 ? near/(near-far) : 1, y=from.y+(cam.y-from.y)*k-p.y;
+    const along=(from.x+(cam.x-from.x)*k-p.x)*p.dz-(from.z+(cam.z-from.z)*k-p.z)*p.dx;
+    return abs(along)<HALF+1.1 && y>-.5 && y<H+.5;
+  }
+  function clearView(from,cam,view){
+    for(const [mesh,material,open] of hiding) if(mesh.material===open) mesh.material=material;
+    hiding.length=0;
+    editCut.copy(uncut);
+    for(const p of formingPieces) p.forming?.clippingPlanes[0].copy(uncut);
+    direction.subVectors(cam,from);
+    const length=direction.length();
+    if(length<.05) return;
+    boom.set(from,direction.normalize());
+    // Leave a little room past the player for arms and tools.
+    if(view) nearCut.normal.copy(view); else nearCut.normal.copy(direction).negate();
+    nearCut.constant=-nearCut.normal.dot(from)-.3;
+    for(const p of localPieces()){
+      if(boom.ray.distanceSqToPoint(p.root.position)>20) continue;
+      if(p.type===0){if(between(p,from,cam)) hide(p);continue;}
+      swept.length=0;
+      // The lens needs a little room, or the wall is cut open right in front of it.
+      // The piece underfoot only opens where it really is in the way.
+      boom.far=length+(holdsPlayer(p)?0:.3);
+      boom.intersectObject(p.root,true,swept);
+      if(!swept.length) continue;
+      hide(p);
+    }
+  }
+  const holdsPlayer=p=>p===runner.platform;
   // Distance in the plane of a wall to the closest intact course at body
   // height. Edited doorways and corners use the same dimensions as draw().
   function wallGap(p, col, foot, head) {
@@ -1649,12 +1610,14 @@ export function builder(scene, runner, hud, onPlace) {
   function focus(camera,resetOnly=false) {
     if (editing) return editing;
     aimRay.setFromCamera(pointer.set(0,0),camera);
-    aimRay.far = camera.position.distanceTo(runner.pos)+5.5;
+    aimRay.far = camera.position.distanceTo(runner.pos)+7.5;
+    // The camera may sit behind a wall. Only what is ahead of the player counts.
+    aimRay.near = max(0,sight-.05);
     let best=null, opening=null, openingDistance=aimRay.far;
     for(const p of localPieces()){
       if(!p.root.visible) continue;
       mid.set(p.x,p.y+(p.type===0||p.type===2?H/2:0),p.z);
-      if(mid.distanceToSquared(runner.pos)>42.25 ||
+      if(mid.distanceToSquared(runner.pos)>72.25 ||
          aimRay.ray.distanceSqToPoint(mid)>12) continue;
       // Pick on the continuous surface across decorative board seams.
       // A cut or a half stair still needs the exact visible geometry.
@@ -1667,6 +1630,7 @@ export function builder(scene, runner, hud, onPlace) {
         if(at && abs(at.x-p.x)<=HALF+.005 && abs(at.z-p.z)<=HALF+.005 &&
             (p.type!==0 || abs(at.y-mid.y)<=H/2+.005)){
           const distance=at.distanceTo(camera.position);
+          if(distance<aimRay.near) continue;
           if(distance<aimRay.far){best=p;aimRay.far=distance;}
           continue;
         }
@@ -1679,7 +1643,7 @@ export function builder(scene, runner, hud, onPlace) {
         if(at && abs(at.x-p.x)<=HALF && abs(at.z-p.z)<=HALF &&
             (p.type!==0 || abs(at.y-mid.y)<=H/2)){
           const distance=at.distanceTo(camera.position);
-          if(distance<openingDistance){opening=p;openingDistance=distance;}
+          if(distance>=aimRay.near && distance<openingDistance){opening=p;openingDistance=distance;}
         }
       }
       contacts.length=0;
@@ -1689,6 +1653,12 @@ export function builder(scene, runner, hud, onPlace) {
         best=p;
         aimRay.far=hit.distance;
       }
+    }
+    aimRay.near=0;
+    // A piece further off can only be reached through an opening.
+    if(best && best.root.position.distanceToSquared(runner.pos)>49 && !(opening && opening!==best && openingDistance<aimRay.far)){
+      mid.set(best.x,best.y+(best.type===0||best.type===2?H/2:0),best.z);
+      if(mid.distanceToSquared(runner.pos)>42.25) best=null;
     }
     if(resetOnly && opening && openingDistance<=aimRay.far+.13) return opening;
     return best || opening;
@@ -1793,22 +1763,45 @@ export function builder(scene, runner, hud, onPlace) {
     p.knock = runner.t;
     knocked.add(p);
     p.replica=false;
-    if (p.hp <= 0) fracture(p);else broadcast(p);
+    const stuff=stuffName(p);
+    if (p.hp <= 0) {
+      p.blow={point:point.clone(),dir:contact.normal.clone().negate(),t:runner.t};
+      fracture(p);
+    } else { ruins.chip(stuff,point,contact.normal); broadcast(p); }
     return { point, damage: dealt, left: Math.ceil(p.hp), normal:contact.normal,
-      surface:p.metal?"metal":p.wood?"wood":"brick", parent:p.root };
+      surface:stuff, parent:p.root };
   }
   return {
     async warm(renderer,camera,props=[]){
       const group = new T.Group();
-      const wall = {type:0,dir:0,x:0,y:0,z:0,mask:new Set(),wood:true,surface:wood};
-      wall.forming = assembling(wall);
+      const samples=[{type:0,wood:true},{type:0},{type:0,metal:true}]
+        .map(p=>Object.assign(p,{dir:0,x:0,y:0,z:0,mask:new Set()}));
+      // Draw everything a first build, edit or collapse can need, so none of
+      // it is prepared in the middle of a fight.
+      const shown=[wood,clay,tin,trim,grid,roofGrid,outline,
+        editBlue,cut,hoverBlue,hoverCut,unused,arrow,veil,...opened.values()];
       try {
-        for (const material of [wall.forming,wood,grid,outline]) {
-          const mesh = new T.Mesh(timberShape(0,wall.mask),material);
-          mesh.receiveShadow = true;
+        for(const p of samples){
+          p.surface=surfaceOf(p);
+          p.forming=assembling(p);
+          group.add(new T.Mesh(shapeOf(p),p.forming));
+        }
+        for (const material of shown) {
+          const mesh = new T.Mesh(material===clay ? brickShape(0,new Set()) : material===wood ? timberShape(0,new Set()) : material===tin ? tinShape(0,new Set()) : box,material);
+          mesh.castShadow = mesh.receiveShadow = true;
           group.add(mesh);
-          if(material.map)renderer.initTexture(material.map);
-          if(material.bumpMap)renderer.initTexture(material.bumpMap);
+          for(const texture of [material.map,material.bumpMap]) if(texture)renderer.initTexture(texture);
+        }
+        // Every way a wall can be cut, so opening an edit never models it live.
+        for(const shape of [timberShape,brickShape,tinShape]){
+          for(const cutOut of wallCuts) shape(0,new Set([...cutOut].map(Number)));
+          for(const type of [1,2,3]) shape(type,new Set());
+        }
+        for(const {mesh} of Object.values(ruins.pools)){
+          mesh.count=1;
+          mesh.setMatrixAt(0,new T.Matrix4());
+          if(mesh.material.map)renderer.initTexture(mesh.material.map);
+          scene.add(mesh);
         }
         // The first held weapon uses an emissive texture and two-sided shading.
         // Prime that program without downloading every gun at the spawn deck.
@@ -1830,11 +1823,13 @@ export function builder(scene, runner, hud, onPlace) {
         renderer.render(scene,camera);
       } finally {
         group.removeFromParent();
-        releaseAssembly(wall);
+        ruins.clear();
+        for(const p of samples) releaseAssembly(p);
       }
     },
     set anchor(fn){anchor=fn},
     set terrain(fn){terrain=fn},
+    set groundAt(fn){groundAt=fn},
     // Open ground: building snaps to the storey just below the feet on slopes.
     set pay(fn){pay=fn;uphillBias=fn?.2:0},
     // First piece between two points, for bots. Cheap maths, no meshes.
@@ -1905,6 +1900,11 @@ export function builder(scene, runner, hud, onPlace) {
       }
     },
     cameraReach,
+    wallRoom,
+    clearView,
+    holdsPlayer,
+    // How far ahead of the camera the player stands.
+    set sight(value){sight=value},
     strike,
     get critical() { return critical; },
     get version() {
@@ -1955,9 +1955,8 @@ export function builder(scene, runner, hud, onPlace) {
       weak=null;
       scene.remove(target);
       local.length=0;
-      shards.length=debris.count=0;
+      ruins.clear();
       loose.clear();
-      scene.remove(debris);
       due=Infinity;
       history.length = 0;
       version++;
@@ -1966,7 +1965,7 @@ export function builder(scene, runner, hud, onPlace) {
     get active() {
       return active;
     },
-    get validSelection() { return !editing || validEdit(editing.type, selection); },
+    get validSelection() { return !editing || validEdit(editing.type, completeEdit(editing.type, selection)); },
     get edited() {
       return editing && cutting !== null;
     },

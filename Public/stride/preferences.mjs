@@ -1,7 +1,7 @@
-import {padGuide} from "./pad-guide.mjs?v=106";
+import {padGuide} from "./pad-guide.mjs?v=124";
 import {reward} from "./wallet.mjs";
-import {bindings} from "./bindings.mjs?v=88";
-import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=86";
+import {bindings} from "./bindings.mjs?v=124";
+import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=124";
 // Options worth seeing before you go back to the match.
 const pictured=new Set(["brightness","contrast","colorBlind","colorStrength","centerDot","crossColor","crossSize","crossOpacity"]);
 let box;

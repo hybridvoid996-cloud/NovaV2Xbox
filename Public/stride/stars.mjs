@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=86";
+import { prefs } from "./settings.mjs?v=124";
 import { championHit } from "./champion.mjs?v=5";
 
 const V = T.Vector3;

@@ -37,6 +37,8 @@ export function shotEffects(scene) {
   const streaks=new T.InstancedMesh(new T.CylinderGeometry(.42,1,1,6),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}),36);
   streaks.frustumCulled=false;
+  // Coloured from the start, or the first shot would rebuild its shader.
+  streaks.setColorAt(0,new T.Color(1,1,1));
   streaks.count=0;
   flash.visible=streaks.visible=false;
   scene.add(streaks,flash);

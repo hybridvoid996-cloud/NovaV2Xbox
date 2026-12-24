@@ -14,7 +14,7 @@ const hooks = registerHooks({
   },
 });
 const T = await import("/vendor/three/three.module.min.js");
-const { builder, validEdit } = await import("../Public/stride/build.mjs");
+const { builder, validEdit, completeEdit } = await import("../Public/stride/build.mjs");
 const { Runner } = await import("../Public/stride/motion.mjs");
 const { layout, restoreLayout } = await import("../Public/stride/bindings.mjs");
 hooks.deregister();
@@ -278,7 +278,7 @@ test("wood and brick previews become solid without replacing the build or losing
         assert.equal(hit.left, timber ? 58 : 67);
       }
       player.t += 1.25;
-      if(timber){
+      {
         builds.update(0,null,.137,.45);
         assert.equal(root.children[0].material.transparent,true);
         player.t+=1.5;
@@ -292,7 +292,7 @@ test("wood and brick previews become solid without replacing the build or losing
           new T.Vector3(0, 1, 2),
           32,
         );
-        assert.equal(hit.left, timber ? 68 : 58);
+        assert.equal(hit.left, timber ? 68 : 86);
       }
     }
   }
@@ -601,7 +601,7 @@ test("a bridge stays up until its last support breaks, then cascades and clears 
   update(.1);
   assert.equal(builds.count,0);
   assert.ok(scene.children.some(o=>o.isInstancedMesh && o.name!=='boards' && o.count>0));
-  update(1);
+  update(1.6);
   assert.ok(!scene.children.some(o=>o.isInstancedMesh && o.count>0));
 });
 
@@ -1018,4 +1018,120 @@ test("from uneven ground you step up through a doorway onto its floor", t=>{
   player.pos.set(0,H-.35,-6.5);player.ground=H-.35;player.grounded=true;
   run(player,builds,90);
   assert.ok(player.pos.z>-3.4,"stopped at "+player.pos.z);assert.ok(Math.abs(player.pos.y-H)<.01);
+});
+
+test("every piece builds through a window, and nothing floats high up",t=>{
+  const at=(type,y,extra=[])=>{
+    const {player,builds}=setup(t);
+    const base={dir:0,lane:0,hp:280,wood:true};
+    for(const p of extra) builds.receive({...base,mask:[],...p});
+    builds.receive({...base,type:0,x:0,z:-4,y,mask:[4]});
+    player.ground=y;player.pos.set(0,y,-5.2);
+    builds.update(0,null,.1,.32);
+    const placed=[];builds.select(type);builds.listen(p=>placed.push([p.type,p.x,p.y,p.z]));
+    builds.place(0,-.02,0);builds.place(0,-.02,0);
+    return placed;
+  };
+  assert.deepEqual(at(0,0),[[0,0,0,0]]);
+  for(const type of [1,2,3]) assert.deepEqual(at(type,0),[[type,0,0,-2]],"type "+type);
+  assert.deepEqual(at(0,3.05,[{type:0,x:0,z:-4,y:0},{type:1,x:0,z:-6,y:3.05}]),[]);
+});
+test("a piece past a window can be edited, one past a solid wall cannot",t=>{
+  const see=(mask,z)=>{
+    const {player,builds}=setup(t);
+    const base={type:0,dir:0,lane:0,hp:280,wood:true,x:0,y:0};
+    builds.receive({...base,z:-4,mask});builds.receive({...base,z,mask:[]});
+    player.pos.set(0,0,-5.2);
+    const camera=new T.PerspectiveCamera(60,1,.1,100);camera.position.set(0,1.4,-7);camera.lookAt(0,1.4,0);camera.updateMatrixWorld();
+    return builds.focus(camera)?.z;
+  };
+  assert.equal(see([4],0),0);
+  assert.equal(see([],0),-4);
+});
+test("a wall behind you never pushes the camera and never takes the edit",t=>{
+  const {player,builds}=setup(t);
+  const base={type:0,dir:0,lane:0,hp:280,wood:true,x:0,y:0,mask:[]};
+  builds.receive({...base,z:-8});builds.receive({...base,z:-4});
+  player.pos.set(0,0,-7.5);
+  const from=new T.Vector3(0,1.4,-7.5),camera=new T.PerspectiveCamera(60,1,.1,100);
+  camera.position.set(0,1.4,-9.5);camera.lookAt(0,1.4,0);camera.updateMatrixWorld();
+  assert.equal(builds.cameraReach(from,camera.position,builds.holdsPlayer),2);
+  builds.sight=2;
+  assert.equal(builds.focus(camera).z,-4);
+});
+
+test("metal scrap sheets never hang into an edited opening and all face outward",t=>{
+  const {builds,scene}=setup(t);
+  const wall={type:0,dir:0,lane:0,x:0,y:0,z:0,hp:300,wood:false,metal:true};
+  const p=new T.Vector3(),n=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
+  for(const [type,mask] of [[0,[]],[0,[4]],[0,[1,4]],[0,[3,4]],[0,[0,1,3]],[0,[1,2,5]],[0,[3,6,7]],[0,[5,7,8]],[1,[]],[1,[0]],[1,[1,3]],[2,[]],[3,[]]]){
+    builds.reset();
+    builds.receive({...wall,type,mask});
+    const mesh=scene.children.at(-1).children[0],{position,normal}=mesh.geometry.attributes,index=mesh.geometry.index;
+    assert.ok(position.count>200 && index.count/3<5200,type+" "+mask+" "+index.count/3);
+    for(let i=0;i<position.count;i++){
+      p.fromBufferAttribute(position,i);n.fromBufferAttribute(normal,i);
+      assert.ok(Number.isFinite(p.x+p.y+p.z+n.x+n.y+n.z));
+      assert.ok(Math.abs(p.x)<2.1 && Math.abs(p.z)<2.2 && p.y>-.3 && p.y<3.25,type+": "+p.toArray());
+      if(type===0 && mask.length<3){
+        const u=(p.x+2)/4*3,v=p.y/3.05*3,col=Math.floor(u),row=Math.floor(v),e=.03;
+        const inside=col>=0&&col<3&&row>=0&&row<3&&u-col>e&&col+1-u>e&&v-row>e&&row+1-v>e;
+        assert.ok(!(inside&&mask.includes(row*3+col)),"hangs into "+mask);
+      }
+      if(type===1 && mask.length){
+        const u=(p.x+2)/2,v=(p.z+2)/2,col=Math.floor(u),row=Math.floor(v),e=.03;
+        assert.ok(!(col>=0&&col<2&&row>=0&&row<2&&u-col>e&&col+1-u>e&&v-row>e&&row+1-v>e&&mask.includes(col+row*2)),"floor "+mask);
+      }
+    }
+    let wrong=0;
+    for(let i=0;i<index.count;i+=3){
+      p.fromBufferAttribute(position,index.getX(i));
+      a.fromBufferAttribute(position,index.getX(i+1)).sub(p);b.fromBufferAttribute(position,index.getX(i+2)).sub(p);
+      a.cross(b);n.fromBufferAttribute(normal,index.getX(i));
+      if(a.length()>1e-6 && a.normalize().dot(n)<0)wrong++;
+    }
+    assert.ok(wrong/(index.count/3)<.01,type+" "+mask+" faces the wrong way: "+wrong+"/"+index.count/3);
+  }
+});
+
+test("builds behind you open up instead of moving the camera",t=>{
+  const {builds,scene,player}=setup(t);
+  for(const [dir,x,z] of [[1,2,0],[1,-2,0],[0,0,2],[0,0,-2]]) builds.receive({type:0,dir,lane:0,x,y:0,z,hp:300,mask:[],wood:true});
+  const camAt=(from,turn,far=2.62)=>from.clone().add(new T.Vector3(-Math.sin(turn),.12,-Math.cos(turn)).normalize().multiplyScalar(far));
+  // Square behind you the wall is cut open, and it stays solid ahead.
+  player.pos.set(0,0,-1.6);
+  const from=new T.Vector3(0,1.4,-1.6), mesh=scene.children.at(-1).children[0], whole=mesh.material;
+  builds.clearView(from,camAt(from,0),new T.Vector3(0,0,1));
+  assert.notEqual(mesh.material,whole);
+  const [plane]=mesh.material.clippingPlanes;
+  assert.ok(plane.distanceToPoint(new T.Vector3(0,1.4,-2))<0,"behind you is open");
+  assert.ok(plane.distanceToPoint(new T.Vector3(2,1.4,0))>0,"ahead is solid");
+});
+
+test("the ramp you stand on opens up when it rises behind you",t=>{
+  const {builds,scene,player}=setup(t);
+  builds.receive({type:2,dir:0,lane:0,x:0,y:0,z:0,hp:300,mask:[],wood:true});
+  const mesh=scene.children.at(-1).children[0], whole=mesh.material;
+  player.pos.set(0,1.5,0);player.platform=[...builds.pieces??[]][0]??null;
+  const from=new T.Vector3(0,2.75,0), up=new T.Vector3(0,2.85,2.62), down=new T.Vector3(0,2.85,-2.62);
+  const cut=cam=>{builds.clearView(from,cam,from.clone().sub(cam).setY(0).normalize());return mesh.material!==whole};
+  // Only the side where the ramp climbs past the camera is cut.
+  assert.deepEqual([cut(up),cut(down)].sort(),[false,true]);
+});
+
+test("a wall edit that is one square short of a shape still goes through",t=>{
+  for(const [got,want] of [[[0,3,4],"0134"],[[1,3,4],"0134"],[[1,2,4],"1245"],[[3,4],"34"],[[4],"4"],[[0,2,6],"026"]])
+    assert.equal([...completeEdit(0,new Set(got))].sort().join(""),want);
+  assert.equal(completeEdit(1,new Set([0,1,2,3])).size,4);
+});
+
+test("room beside a wall depends on where you stand, not where you look",t=>{
+  const {builds}=setup(t);
+  builds.receive({type:0,dir:0,lane:0,x:0,y:0,z:0,hp:300,mask:[],wood:true});
+  const room=(x,y,z)=>builds.wallRoom(new T.Vector3(x,y,z));
+  assert.ok(Math.abs(room(0,1.2,.5)-.38)<1e-9);
+  assert.ok(Math.abs(room(0,1.2,-.5)-.38)<1e-9);
+  assert.equal(room(0,1.2,.05),0);
+  assert.ok(room(3,1.2,0)>.8);
+  assert.ok(room(0,4,0)>5);
 });

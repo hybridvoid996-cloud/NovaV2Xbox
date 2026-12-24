@@ -5,9 +5,19 @@ import { championAxe } from "./champion.mjs?v=5";
 import { thornAxe, thornStyles } from "./thorn.mjs?v=4";
 import { frostAxe, frostStyles } from "./frost.mjs?v=1";
 import { axeStyles } from "./axe-styles.mjs?v=1";
-import { dress } from "./blackout.mjs?v=1";
+import { dress } from "./blackout.mjs?v=2";
+import { galehart } from "./galehart.mjs?v=6";
+import { original, originals } from "./originals.mjs?v=4";
 import { travisStyles, styleTravis } from "./travis-styles.mjs?v=1";
+import { chunStyles, styleChun } from "./chun-styles.mjs?v=3";
+import { goldAxe } from "./goldaxe.mjs?v=1";
+import { stock, madeModel, madePicture } from "./made.mjs?v=3";
 export const catalog = new Map();
+export const restock = (now) => stock(catalog, now);
+export function picture(id) {
+  const made = catalog.get(id)?.made;
+  return made ? madePicture(made) : "./shop/" + id + ".webp?v=2";
+}
 function add(type, id, name, file, price, parts) {
   catalog.set(id, { type, id, name, file, price, parts });
 }
@@ -49,6 +59,13 @@ names.forEach((name, i) =>
   ),
 );
 add("skin", "blackout", "Blackout", "blackout", 800);
+add("skin", "aura", "Aura", "aura", 800);
+// Nova originals, modelled in code with tools/skin-forge.
+add("skin", "galehart", "Galehart", "galehart", 1500);
+add("skin", "nightlap", "Nightlap", "nightlap", 1500);
+add("skin", "brinebell", "Brinebell", "brinebell", 1500);
+add("skin", "kilnfist", "Kilnfist", "kilnfist", 1500);
+add("skin", "mothilde", "Mothilde", "mothilde", 1500);
 add("tool", "banana", "Banana", 1, 400);
 add("tool", "ninja", "Ninja", 2, 400);
 add("tool", "tung", "Tung Thunker", 3, 400);
@@ -56,6 +73,8 @@ add("tool", "jax-axe", "Jax Hammer", 15, 400, [28]);
 add("tool", "mira-axe", "Mira Blade", 16, 400, [0]);
 add("tool", "raven-axe", "Raven Claw", 17, 400, [15]);
 add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
+// Built in code like the admin axes, but sold in the shop.
+add("tool", "gold-axe", "Axe of Champions", "gold-axe", 2000);
 // Built in code, so they have no file or price. Only Nova's owner and admins can
 // equip them. Every style is an item of its own, shown as a choice on the first.
 export const styles = new Map();
@@ -76,6 +95,16 @@ for (const [name, looks] of [["Champion's Axe", axeStyles], ["Nightthorn", thorn
     Object.assign(catalog.get(id), { admin: true, style: travisStyles[id].name, base: id === all[0] ? null : all[0] });
   }
 }
+// Chun-Li is sold in the shop. One purchase unlocks every style: only the first
+// has a price, and the rest belong to whoever owns it.
+{
+  const all = Object.keys(chunStyles);
+  styles.set(all[0], all);
+  for (const id of all) {
+    add("skin", id, "Chun-Li", "chun-li", id === all[0] ? 5000 : null);
+    Object.assign(catalog.get(id), { style: chunStyles[id].name, base: id === all[0] ? null : all[0] });
+  }
+}
 add("glider", "default-glider", "Default Glider", "default-glider", 0);
 add("glider", "og-glider", "OG Glider", "og-glider", 0);
 add("glider", "chicken-glider", "Chicken Glider", "chicken-glider", 800);
@@ -88,13 +117,11 @@ add("pack", "hunter", "Hunters Pack", 16, 250, [1, 4]);
 add("pack", "raven-pack", "Raven Wings", 17, 250, [14]);
 
 const sources = new Map();
-async function source(loader, file) {
+async function source(loader, file, load = () => loader.loadAsync(file).then((g) => g.scene)) {
   if (!sources.has(file))
     sources.set(
       file,
-      loader
-        .loadAsync(file)
-        .then((g) => g.scene)
+      load()
         .catch((e) => {
           sources.delete(file);
           throw e;
@@ -274,11 +301,13 @@ function hold(id, model) {
   return tool.add(grip, shaft);
 }
 export async function cosmetic(loader, id) {
-  const { file, type, parts } = catalog.get(id);
+  const { file, type, parts, made } = catalog.get(id);
   if (id === "none") return null;
+  if (made) return source(loader, made.file, () => madeModel(loader, made));
   if (id in axeStyles) return championAxe(id);
   if (id in thornStyles) return thornAxe(id);
   if (id in frostStyles) return frostAxe(id);
+  if (id === "gold-axe") return goldAxe();
   const model = await source(
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",
@@ -289,18 +318,29 @@ export async function cosmetic(loader, id) {
     return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
   if (id === "blackout")
     return dress(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
+  if (originals.has(id))
+    return original(id, prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
+  if (id === "galehart")
+    return galehart(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
   // Jax is already upright. Resetting the bind pose collapses the right shoulder.
   if (id === "jax") return prepareSkin(model, id);
   if (type === "skin" && ![6, 8, 14, 16, 17, 18].includes(file)) {
     restPose(model);
-    if (file !== 11) model.rotation.x = Math.PI / 2;
-    else
+    if (![11, "chun-li"].includes(file)) model.rotation.x = Math.PI / 2;
+    else if (file === 11)
       model.traverse((o) => {
         if (o.isBone) o.name = o.name.replace(/_(\d+)$/, "_0$1");
       });
     model.scale.setScalar(
-      { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001, travis: 0.000001 }[file] || 1,
+      { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001, travis: 0.000001, "chun-li": 0.96, aura: 0.0001 }[file] || 1,
     );
+    if (id === "aura") {
+      prepareSkin(model, id);
+      // Her brows and lashes are plain black, so they must not glow grey.
+      model.traverse((o) => { if (o.isMesh && !o.material.map) o.material.emissive.setScalar(0); });
+      return model;
+    }
+    if (id in chunStyles) return styleChun(prepareSkin(model, id), id);
     return id in travisStyles ? styleTravis(prepareSkin(model, id), id) : prepareSkin(model, id);
   }
   const group = extract(model, parts);

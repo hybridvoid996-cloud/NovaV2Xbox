@@ -108,3 +108,11 @@ test("every glider opens, moves in the air and puts the handles in both hands",a
     }
   }
 });
+
+test("Chun-Li costs 5,000 once and brings every style",()=>{
+  const all=[...catalog.values()].filter(it=>it.file==="chun-li");
+  assert.equal(all.length,8);
+  assert.deepEqual(all.filter(it=>it.price).map(it=>[it.id,it.price]),[["chun-li",5000]]);
+  assert.ok(all.every(it=>it.style&&!it.admin&&it.base===(it.id==="chun-li"?null:"chun-li")));
+  for(const it of all)assert.ok(readFileSync(new URL("../Public/stride/shop/"+it.id+".webp",import.meta.url)).length>5000);
+});

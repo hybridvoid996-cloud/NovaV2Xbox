@@ -30,7 +30,7 @@ export function broaden(bones) {
 }
 // A small studio to mirror: dark room, soft boxes above and beside.
 let studio;
-function room() {
+export function room() {
   if (studio) return studio;
   const w = 128, h = 64, data = new Float32Array(w * h * 4);
   const box = (x, y, cx, cy, rx, ry, soft) => {

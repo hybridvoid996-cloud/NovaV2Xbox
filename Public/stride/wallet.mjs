@@ -4,6 +4,11 @@ export function balance(catalog, kills, owned = {}) {
   for (const [id, item] of catalog) if (owned[id] === true) value -= item.price;
   return Math.max(0, value);
 }
+// Styles have no price of their own: they come with the item they belong to.
+export function owns(catalog, owned, id) {
+  const item = catalog.get(id);
+  return item?.price === 0 || owned[id] === true || (!!item?.base && owned[item.base] === true);
+}
 export function purchase(catalog, career, id) {
   const item = catalog.get(id);
   if (

@@ -55,6 +55,7 @@ import {novaFlipAction} from '../server/nova-flip.mjs';
 import {arcadeAction} from '../server/arcade-fast.mjs';
 import {casinoAction} from '../server/shop-casino.mjs';
 import {marketAction} from '../server/shop-market.mjs';
+import {manageSkins} from '../server/royale-skins.mjs';
 import {hoopsReward,hoopsPublicKey} from '../server/hoops-rewards.mjs';
 import {battlegroundGift} from '../server/battleground-gifts.mjs';
 const integer=(n,min,max)=>{n=Number(n);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('Number must be between '+min+' and '+max);return n};
@@ -82,6 +83,7 @@ if(action==='robloxOnline')return reply(200,await robloxOnline(db,now));
 if(action==='robloxAccess'){const result=await readRobloxEntitlement(db,who.uid,now,{role:role.val(),staff:access});return reply(result.allowed?200:403,{...result,...(!result.allowed?{error:result.paused?'Roblox is paused by the owner.':result.kicked?'The owner ended your Roblox session. Please wait five minutes before rejoining.':'Roblox is available to staff and members with the RobloxAccess role. Ask the owner for access.'}:{})})}
 if(['robloxAccessStatus','robloxSubscribe','robloxSessionBeat','robloxAdminStatus','robloxAdminSave','robloxAdminKick'].includes(action))return reply(200,await robloxControl({db,uid:who.uid,role:role.val(),staff:access,b,action,now,isProtectedOwner}));
 if(action==='ownerStudioAccess'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Owner Studio is available to owners and admins only.'});return reply(200,{allowed:true})}
+if(action==='royaleSkins'){if(!['owner','admin'].includes(role.val()))return reply(403,{error:'Only owners and admins can use the Manager System.'});return reply(200,await manageSkins({db,uid:who.uid,b,now}))}
 if(action==='ownerGrantRank'){if(!owner)return reply(403,{error:'Only owners can give ranks.'});return reply(200,await ownerGrantRank({db,owner,actor:who.uid,uid:b.uid,rankId:b.rank,now}))}
 if(['rankPulse','rankProfile','rankMusic','rankMovie','rankBoard'].includes(action))return reply(200,await rankAction(db,who.uid,action,b,now));
 if(action==='supportRetryInvite')return reply(200,await accountRetryInvite({db,uid:who.uid,b,now}));

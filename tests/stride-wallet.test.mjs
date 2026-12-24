@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {balance,purchase} from "../Public/stride/wallet.mjs";
+import {balance,owns,purchase} from "../Public/stride/wallet.mjs";
 
 const catalog=new Map([["starter",{price:0}],["outfit",{price:800}],["axe",{price:400}],["pack",{price:250}]]);
 test("each recorded elimination earns 50 and a purchase preserves career stats",()=>{
@@ -21,4 +21,15 @@ test("reject missing, repeat, free and unaffordable purchases",()=>{
  assert.equal(purchase(catalog,null,"axe"),undefined);
  const exact=purchase(catalog,{kills:8},"axe");
  assert.equal(balance(catalog,exact.kills,exact.owned),0);
+});
+test("buying an item unlocks its styles, which cannot be bought on their own",()=>{
+ const shop=new Map([["hero",{price:5000}],["hero-red",{price:null,base:"hero"}],["boss-red",{price:null,base:"boss"}]]);
+ const rich={kills:100};
+ assert.equal(owns(shop,{},"hero-red"),false);
+ assert.equal(purchase(shop,rich,"hero-red"),undefined);
+ assert.equal(purchase(shop,{kills:99},"hero"),undefined);
+ const after=purchase(shop,rich,"hero");
+ assert.equal(balance(shop,after.kills,after.owned),0);
+ assert.ok(owns(shop,after.owned,"hero")&&owns(shop,after.owned,"hero-red"));
+ assert.equal(owns(shop,after.owned,"boss-red"),false);
 });

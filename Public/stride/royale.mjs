@@ -4,18 +4,18 @@ import {starfall} from "./zone-view.mjs?v=120";
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { prefs } from "./settings.mjs?v=86";
-import { catalog, cosmetic, wear } from "./catalog.mjs";
+import { prefs } from "./settings.mjs?v=124";
+import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
 import { Runner, rig } from "./motion.mjs?v=freebuild-109";
-import { items } from "./loadout.mjs?v=109";
+import { items } from "./loadout.mjs?v=124";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
-import { shotEffects } from "./shots.mjs?v=68";
+import { shotEffects } from "./shots.mjs?v=123";
 import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=120";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=3";
 import { trinket, iconOf } from "./goods.mjs?v=85";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=3";
-import { glider, gliderIds } from "./gliders.mjs?v=85";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=124";
+import { glider, gliderIds, isGlider } from "./gliders.mjs?v=86";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
 import * as R from "./rules.mjs?v=120";
@@ -290,7 +290,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const p = person(id, -1); p.real = true;
     const f = a[9]; Object.assign(p, { tx: a[0], ty: a[1], tz: a[2], yaw: a[3], pitch: a[4], run: a[5], duck: a[6], health: a[7], shield: a[8], gun: Number.isInteger(a[10]) ? a[10] : -1, at: room.now() });
     p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32);
-    p.look = [a[11], a[12], a[13]]; p.ride = gliderIds.includes(a[17]) ? a[17] : "default-glider"; p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
+    p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
     if (p.swung !== undefined && a[15] !== p.swung) p.swing = true; p.swung = a[15];
     const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
     if (p.x === camp.x && p.y === H) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
@@ -419,6 +419,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function put_(x, y, z) { runner.pos.set(x, y, z); runner.previous.copy(runner.pos); runner.ground = y; runner.vel.set(0, 0, 0); runner.vy = 0; runner.platform = null; runner.catchSurface = null; }
   { const p = { x: spawn[0], z: spawn[1] }, f = world.touch(p, wars?bay(0).y:8); put_(p.x, f.ground, p.z); Object.assign(me, { x: p.x, y: f.ground, z: p.z }); }
   builds.terrain = (r, before) => { const f = world.touch(r.pos, before.y, r.bodyHeight, r.grounded ? .46 : .3); r.overhead = f.roof; return f.ground; };
+  builds.groundAt = (x, z) => world.heightAt(x, z);
   builds.anchor = (p) => p.y <= world.heightAt(p.x, p.z) + 2 || world.around(p.x, p.z, .3).some((s) => !s.hidden && abs(world.topOf(s, p.x, p.z) - p.y) < 1);
   // Building with a material you ran out of falls back to the next one.
   const stuffs = { wood: true, brick: false, metal: "metal" };
@@ -489,6 +490,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   room.joinable = !room.local;
 
   // --- falling, gliding, crawling --------------------------------------------------------
+  // Someone may ride a glider that was published after this page opened.
+  function rideId(id) { if (isGlider(id)) return id; if (/^made-[a-z-]{1,27}$/.test(id)) restock().catch(() => {}); return "default-glider"; }
   // Everyone's glider loads when they first need it. Until then they just fall.
   function wingOf(p, id, host) {
     if (p.wingId !== id) { p.wingId = id; p.wing?.dispose(); p.wing = null; glider(loader, id).then((w) => { if (p.wingId === id) p.wing = w; }).catch((e) => { p.wingId = ""; console.warn("Glider failed to load", id, e); }); }
@@ -705,6 +708,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     p.tag = badge(""); p.tag.className = "rival mate"; p.tag.hidden = true;
   }
   async function dress(p, [skin, tool, pack]) {
+    // Someone may wear a skin that was published after this page opened.
+    if (![skin, tool, pack].every((id) => catalog.has(id))) await restock();
     if (catalog.get(skin)?.type !== "skin" || catalog.get(tool)?.type !== "tool" || catalog.get(pack)?.type !== "pack") return;
     const want = p.worn = [skin, tool, pack].join("/"), [body, axe, back] = await Promise.all([skin, tool, pack].map((id) => cosmetic(loader, id)));
     if (p.worn !== want || !p.avatar) return; const avatar = rig(body, new T.Group()); wear(avatar, back); avatar.wand.add(axe); avatar.drawWand();

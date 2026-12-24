@@ -1,11 +1,13 @@
-import {catalog,cosmetic,styles,wear} from './catalog.mjs';
-import {items} from "./loadout.mjs?v=109";
+import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
+import {rarities,shop as madeShop} from './made.mjs?v=3';
+import {kinds,lineup,today} from './lineup.mjs?v=1';
+import {items} from "./loadout.mjs?v=124";
 import {paint,finishes,standardCount} from "./wraps.mjs?v=108";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
 import { Runner, rig } from "./motion.mjs?v=freebuild-109";
 
-import {glider as makeGlider} from "./gliders.mjs?v=85";
+import {glider as makeGlider} from "./gliders.mjs?v=86";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
@@ -45,6 +47,7 @@ export async function locker(renderer,loader) {
     .then(status=>status?.owner===true).catch(()=>false);
   // A copy running on this computer is for testing, so everything is unlocked.
   const testing=["localhost","127.0.0.1"].includes(location.hostname);
+  const stocked=restock();
   const access=testing||Promise.race([check,new Promise(resolve=>setTimeout(()=>resolve(false),8000))]);
   const loaded=await Promise.allSettled(ids.map(async id=>{
 
@@ -87,7 +90,7 @@ export async function locker(renderer,loader) {
   // them, and the role is only asked for once it could matter.
   let staff=owner,asked;
   const askStaff=()=>asked??=owner?Promise.resolve(true):import("../src/control-client.js").then(m=>m.control("ownerStudioAccess"))
-    .then(a=>a?.allowed===true).catch(()=>false).then(yes=>{if(yes){staff=true;addFinishes();updateShop()}return yes});
+    .then(a=>a?.allowed===true).catch(()=>false).then(yes=>{if(yes){staff=true;addFinishes();updateShop();$("editShop").hidden=false}return yes});
   const owned=id=>catalog.get(id)?.admin?staff:owner||lounge.owns(id);
   // Styles of one item share a card; this is the item that card stands for.
   const cardOf=id=>catalog.get(id)?.base??id;
@@ -101,8 +104,8 @@ export async function locker(renderer,loader) {
       $("detailArt").replaceChildren(icons.get(id).cloneNode());
       $("detailType").textContent=names[type];
       $("detailTitle").textContent=name;
-      $("detailText").textContent={
-        skin:"Wear this outfit across all Nova Royale modes.",
+      $("detailText").textContent=styles.has(cardOf(id))?styles.get(cardOf(id)).length+" styles included. Try them all on before you buy.":{
+        skin:"Wear this outfit across all Nova Royale modes."+(catalog.get(id).made?.author?" Model by "+catalog.get(id).made.author.replace(/\s*\(https?:.*$/,"")+".":""),
         tool:"Equip this harvesting tool with any outfit.",
         pack:"Pair this back bling with any outfit in your locker.",
         glider:"Ride it down from the battle bus in every Battle Royale mode."
@@ -139,7 +142,7 @@ export async function locker(renderer,loader) {
   looks.id="kitStyles";looks.hidden=true;stage.append(looks);
   let shownStyles="";
   function showStyles(){
-    const worn=selection()[category],card=cardOf(worn),list=!shopping&&!dialog.classList.contains("lobby")&&styles.get(card);
+    const worn=selection()[category],card=cardOf(worn),list=!dialog.classList.contains("lobby")&&(!shopping||shelf.hidden&&catalog.get(card).price)&&styles.get(card);
     looks.hidden=!list;
     if(!list){shownStyles="";return}
     if(shownStyles!==card){
@@ -181,36 +184,42 @@ export async function locker(renderer,loader) {
     dialog.style.setProperty("--b-"+id,colors[1]);
     if(active&&Object.values(selection()).includes(id))refresh();
   }
-  for(const [id,{name,type,admin,base}] of catalog){
+  await stocked;
+  // Cards for everything in the game. Runs again when something new gets published.
+  function stockCards(){for(const [id,{name,type,admin,base,made}] of catalog){
+    if(icons.has(id))continue;
     const img=new Image();img.alt="";img.draggable=false;
-    if(admin)img.loading="lazy";
-    if(id!=="none")img.src="./shop/"+id+".webp?v=2";
+    if(admin||base)img.loading="lazy";
+    if(id!=="none")img.src=picture(id);
     icons.set(id,img);
-    const colors=palette[id]??=type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:["#49bcff","#193696"];
+    const colors=palette[id]??=made?rarities[made.rarity].colors:type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:["#49bcff","#193696"];
     setColors(id,colors);
     if(base)continue;
     const b=document.createElement("button");
     b.className="kitCard";b.title=name;
     if(admin)b.classList.add("staff");
-    if(id!=="none"&&!admin)img.decode().then(()=>tint(id,img)).catch(()=>{});
+    if(id!=="none"&&!admin&&!made)img.decode().then(()=>tint(id,img)).catch(()=>{});
     b.style.setProperty("--shine","var(--a-"+id+")");b.style.setProperty("--tone","var(--b-"+id+")");
     if(id!=="none")b.append(img);
     b.append(document.createElement("span"));
     b.onclick=()=>{if(!busy)previewItem(lastStyle[id]??id)};
     $(type+"Cards").append(b);buttons.set(id,b);
-  }
+  }}
+  stockCards();
   const shelf=document.createElement("section");
   shelf.id="offers";
   shelf.hidden=true;
   shelf.innerHTML=`<header><button id="storeExit">‹ Lobby</button><strong>Item Shop</strong>
     <span id="refreshes">Refreshes in <b></b></span>
+    <button id="editShop" hidden>Edit</button><a id="openManager" href="./manager.html" target="_blank" hidden>Manager</a>
     <div class="currency"><i>V</i><b id="storeBalance"></b></div></header>
     <nav id="aisles" aria-label="Shop sections"></nav><div class="aisle"></div>`;
   dialog.append(shelf);
   const tiles=new Map();
-  let previousTile,clock;
+  let previousTile,clock,shownDay;
   function countdown(){
     if(shelf.hidden||!dialog.open){clearInterval(clock);clock=0;return}
+    if(shownDay!==today()){populate();updateShop();markAisle()}
     const left=Math.floor((86400000-Date.now()%86400000)/1000);
     shelf.querySelector("#refreshes b").textContent=[left/3600,left/60%60,left%60].map(n=>String(Math.floor(n)).padStart(2,"0")).join(":");
   }
@@ -222,26 +231,16 @@ export async function locker(renderer,loader) {
     for(const [i,b] of [...$("aisles").children].entries())b.setAttribute("aria-current",String(sections[i]===now));
   }
   function populate(){
-    // Same daily rotation for everyone, independent of inventory and balance.
-    let seed=Math.floor(Date.now()/86400000);
-    function shuffled(type){
-      const list=[...catalog.values()].filter(it=>it.price&&it.type===type);
-      for(let i=list.length-1;i>0;i--){
-        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-        const j=Math.floor(seed/4294967296*(i+1));
-        [list[i],list[j]]=[list[j],list[i]];
-      }
-      return list;
-    }
-    const skins=shuffled("skin"),tools=shuffled("tool"),packs=shuffled("pack"),wings=shuffled("glider");
-    const featured=[skins.shift(),skins.shift(),skins.shift(),packs.shift(),tools.shift(),skins.shift(),tools.shift()].filter(Boolean);
-    const shelves=[["Featured",featured],["Outfits",skins],["Pickaxes",tools],["Back bling",packs],["Gliders",wings]].filter(([,list])=>list.length);
+    // The same ten of each kind for everyone, until the day ends or staff change it.
+    shownDay=today();
+    const shop=lineup(catalog,madeShop.saved);
+    const shelves=Object.entries(kinds).map(([kind,heading])=>[heading,shop[kind].map(id=>catalog.get(id))]).filter(([,list])=>list.length);
     tiles.clear();
     aisle().replaceChildren();$("aisles").replaceChildren();
     for(const [heading,list] of shelves){
     const section=document.createElement("section"),h=document.createElement("h2"),row=document.createElement("div"),link=document.createElement("button"),count=document.createElement("i");
     h.textContent=link.textContent=heading;count.textContent=list.length;link.append(count);
-    row.className="shelf";section.className=heading.toLowerCase().replace(" ","-");
+    row.className="shelf";section.className=heading.toLowerCase().replace(" ","-");if(heading===kinds.skin)section.classList.add("featured");
     section.append(h,row);aisle().append(section);$("aisles").append(link);
     link.onclick=()=>section.scrollIntoView({behavior:reduced.matches?"auto":"smooth",block:"start"});
     for(const {id,name,type} of list){
@@ -277,6 +276,19 @@ export async function locker(renderer,loader) {
     markAisle();countdown();
     clock||=setInterval(countdown,1000);
   }
+  // Shows a shop that changed while this page was open.
+  function restockShelf(){
+    stockCards();
+    if(shelf.hidden)return;
+    const top=aisle().scrollTop,focus=shelf.contains(document.activeElement)&&document.activeElement.closest(".offer");
+    populate();updateShop();aisle().scrollTop=top;markAisle();
+    if(focus)$("storeExit").focus({preventScroll:true});
+  }
+  $("editShop").onclick=async()=>{
+    $("editShop").disabled=true;
+    try{await(await import("./shop-edit.mjs?v=1")).editShop({saved:restockShelf})}catch(e){console.warn("Could not open the shop editor",e)}
+    $("editShop").disabled=false;
+  };
   $("storeExit").onclick=()=>$("playKit").click();
   function stepOffer(direction){
     if(busy||!shopping||!shelf.hidden)return;
@@ -313,13 +325,13 @@ export async function locker(renderer,loader) {
     $("cash").textContent=lounge.balance().toLocaleString();
     for(const [id,b] of buttons){
       const {name,price}=catalog.get(id);
-      b.hidden=shopping?!price:!owned(id);
+      b.hidden=shopping?!tiles.has(id):!owned(id);
       b.lastChild.textContent=name+(shopping?(owned(id)?" · Owned":" · "+price+" V"):"");
     }
     if(!shopping)filterCards();
     $("buy").hidden=!shopping;
     if(!offer||!shopping)return;
-    const {price,name}=catalog.get(offer),cost=owned(offer)?0:price;
+    const {price,name}=catalog.get(cardOf(offer)),cost=owned(offer)?0:price;
     $("priceTag").textContent=cost?price.toLocaleString()+" V-Bucks":"Owned";
     $("deal").textContent="";
     $("buy").disabled=busy||cost>lounge.balance();
@@ -330,7 +342,7 @@ export async function locker(renderer,loader) {
     const id=offer;
     busy=true;updateShop();
     try{
-      if(!owned(id))await lounge.buy(id);
+      if(!owned(id))await lounge.buy(cardOf(id));
       if(!shopping||offer!==id){busy=false;return}
       original=selection();save();busy=false;updateShop();
       $("deal").textContent=catalog.get(offer).name+" equipped";
@@ -417,7 +429,7 @@ export async function locker(renderer,loader) {
     if(!shopping)filterCards();
     if(prop)preview.remove(prop);
     prop=null;
-    if(!(id in wraps)){show();fit();if(id==="glider")loadGlider();if(shopping&&shelf.hidden)previewItem(chosen??[...catalog.values()].find(it=>it.type===id&&it.price).id);return}
+    if(!(id in wraps)){show();fit();if(id==="glider")loadGlider();if(shopping&&shelf.hidden)previewItem(chosen??[...tiles.keys()].find(key=>catalog.get(key).type===id)??[...tiles.keys()][0]);return}
     preview.remove(active.actor);
     looks.hidden=true;
     refresh();
@@ -455,12 +467,13 @@ export async function locker(renderer,loader) {
     $("lockerTitle").textContent=shop?"Item Shop":"Locker";
     if(shop){browse();$("playKit").firstChild.textContent="Back to shop "}
     updateShop();lobby(false);
-    if(!shop)askStaff();
+    askStaff().then(yes=>{$("editShop").hidden=$("openManager").hidden=!yes});
+    if(shop){const was=JSON.stringify([madeShop.saved,catalog.size]);restock().then(()=>{if(was!==JSON.stringify([madeShop.saved,catalog.size]))restockShelf()})}
     if(shop){dialog.setAttribute("aria-label","Item Shop");$("storeExit").focus()}
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=120");
+  const online=await import("./lounge.mjs?v=136");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
