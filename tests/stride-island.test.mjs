@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {airborne,drift} from '../Public/stride/air.mjs';
-import {isle,places,camp,LIMIT,SEA} from '../Public/stride/isle.mjs?v=2';
+import {isle,places,camp,bridges,climate,riverAt,LIMIT,SEA} from '../Public/stride/isle.mjs?v=2';
 import * as R from '../Public/stride/rules.mjs?v=1';
 import {herd,trail} from '../Public/stride/bots.mjs?v=1';
 import {_useFirebase} from '../Public/src/hoops/net-fire.mjs?v=drop1';
@@ -13,7 +13,7 @@ const world=isle(),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 const items=[[36,.19],[20,.1],[17,.08],[90,.9],[80,.8],[70,.4],[110,1.2],[100,1.5]].map(([damage,delay])=>({damage,delay}));
 
 test('every place is on dry land and has drums to open',()=>{
- assert.equal(places.length,12);
+ assert.equal(places.length,15);
  for(const p of places){
   assert.ok(Math.hypot(p.x,p.z)<LIMIT,p.name);
   const near=world.chests.filter(c=>Math.hypot(c.x-p.x,c.z-p.z)<p.r*1.2);
@@ -21,6 +21,18 @@ test('every place is on dry land and has drums to open',()=>{
  }
  assert.ok(world.heightAt(camp.x,camp.z)>SEA);
  assert.ok(world.chests.length>150&&world.ammo.length>80);
+});
+test('chests and ammo boxes cover the whole island, and no Late Game drop is short of them',()=>{
+ const near=(list,p,r)=>list.filter(c=>Math.hypot(c.x-p.x,c.z-p.z)<r).length;
+ for(const p of places)for(let seed=1;seed<=20;seed++){
+  const full=world.chests.filter(c=>R.chestThere(seed,c));
+  assert.ok(near(full,p,122)>=9,p.name+' chests '+near(full,p,122));assert.ok(near(world.ammo,p,122)>=16,p.name+' ammo '+near(world.ammo,p,122));
+ }
+ let land=0,bare=0;const all=[...world.chests,...world.ammo];
+ for(let x=-500;x<500;x+=20)for(let z=-500;z<500;z+=20){if(world.heightAt(x,z)<1.4||Math.hypot(x-camp.x,z-camp.z)<90)continue;land++;if(!near(all,{x,z},55))bare++}
+ assert.ok(bare/land<.05,bare+' of '+land);
+ // Two things to open never share a spot.
+ all.forEach((c,i)=>all.forEach((d,j)=>{if(j>i)assert.ok(Math.hypot(c.x-d.x,c.z-d.z)>.6||Math.abs(c.y-d.y)>1,'overlap at '+[c.x,c.y,c.z].map(Math.round))}));
 });
 test('loot is reachable: nothing sits inside a wall and doors lead to drums',()=>{
  for(const c of [...world.chests,...world.ammo,...world.floorLoot]){
@@ -30,6 +42,21 @@ test('loot is reachable: nothing sits inside a wall and doors lead to drums',()=
  const indoor=world.chests.filter(c=>c.way);let reached=0;
  for(const c of indoor){const [x,z]=c.way[0];const r=trail(world,{x,z,y:world.heightAt(x,z)},c);if(r.found)reached++}
  assert.ok(reached/indoor.length>.95,reached+' of '+indoor.length);
+});
+test('every bridge crosses its river from dry bank to dry bank and can be walked',()=>{
+ const w=isle();assert.equal(bridges.length,6);
+ for(const b of bridges){
+  const dx=b.along==='x'?1:0,dz=1-dx;
+  // Both ends are land, the middle is over water, and the deck is level all the way.
+  for(const i of [-30,30])assert.ok(w.heightAt(b.x+dx*i,b.z+dz*i)>SEA+1.5);
+  for(let i=-26;i<=26;i++){const y=w.floorAt(b.x+dx*i,b.z+dz*i,9);assert.ok(y>2.9&&y<4.5,'deck at '+b.x+','+b.z+' step '+i+' is '+y)}
+  assert.ok(w.heightAt(b.x,b.z)<SEA,'water under '+b.x+','+b.z);assert.ok(riverAt(b.x,b.z)<9);
+ }
+});
+test('five climates cover their own places, and never mix snow with desert',()=>{
+ const at=n=>{const p=places.find(p=>p.name===n);return climate(p.x,p.z)};
+ assert.ok(at('Frostcrown')[0]>.8&&at('Glacier Works')[0]>.6);assert.ok(at('Dustbowl Junction')[1]>.6&&at('Sandglass Ruins')[1]>.8);assert.ok(at('Maple Hollow')[2]>.6);assert.ok(at('Mirewood')[3]>.6);assert.ok(Math.max(...at('Crown Central'))<.35);
+ for(let x=-560;x<=560;x+=20)for(let z=-560;z<=560;z+=20){const c=climate(x,z);for(const v of c)assert.ok(v>=0&&v<=1);assert.ok(c[0]*c[1]<.05)}
 });
 test('loot, storm and route are the same on every screen and differ per match',()=>{
  for(let i=0;i<40;i++){

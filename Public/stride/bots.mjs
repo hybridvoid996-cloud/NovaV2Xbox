@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
-import { clamp, places, camp } from "./isle.mjs?v=2";
-import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=120";
+import { clamp, places, camp } from "./isle.mjs?v=139";
+import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=139";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
@@ -94,7 +94,14 @@ export function herd(world, hooks, items) {
     const t = b.trail;
     if (!t || hypot(t.x - x, t.z - z) > 3 || !t.path.length && !t.found) {
       if (t && hypot(t.x - x, t.z - z) <= 3 && t.near && !t.path.length) return "stuck";
-      if (searches > 0) { searches--; const d = hypot(x - b.x, z - b.z), r = trail(world, b, { x, y, z }); b.trail = { x, z, near: d <= 40, found: d <= 40 && r.found, path: r.path }; }
+      // Searching costs time. Take a breath between searches, and give up on a
+      // place that keeps slipping away.
+      if (clock < (b.search || 0)) { walk(b, x, z, pace, dt); return; }
+      if (searches > 0) {
+        searches--; b.search = clock + .5; const d = hypot(x - b.x, z - b.z);
+        if (d <= 40 && b.sought && hypot(b.sought.x - x, b.sought.z - z) < 1) { if (++b.sought.n > 7) { b.sought = null; b.trail = null; return "stuck"; } } else if (d <= 40) b.sought = { x, z, n: 0 };
+        const r = trail(world, b, { x, y, z }); b.trail = { x, z, near: d <= 40, found: d <= 40 && r.found, path: r.path };
+      }
       else { b.speed *= .9; b.vx *= .9; b.vz *= .9; return; }
     }
     const p = b.trail.path[0];
@@ -234,8 +241,8 @@ export function herd(world, hooks, items) {
     }
     b.state = "roam"; b.seen = 0; b.pitch *= .9;
     if (!safe || hypot(zone.next.x - b.x, zone.next.z - b.z) > zone.next.r && zone.left < 24) {
-      b.heal = 0; const a = atan2(b.x - zone.next.x, b.z - zone.next.z) + (b.i % 5 - 2) * .25, r = zone.next.r * (.25 + (b.i * .37) % .5);
-      if (go(b, zone.next.x + sin(a) * r, zone.next.z + cos(a) * r, undefined, 5.9, dt) === "stuck") b.trail = null; b.goal = null; return settle(b, dt);
+      b.heal = 0; const a = atan2(b.x - zone.next.x, b.z - zone.next.z) + (b.i % 5 - 2) * .25 + (b.dodge || 0) * .7, r = zone.next.r * (.25 + (b.i * .37 + (b.dodge || 0) * .13) % .5);
+      if (go(b, zone.next.x + sin(a) * r, zone.next.z + cos(a) * r, undefined, 5.9, dt) === "stuck") { b.trail = null; b.dodge = (b.dodge || 0) + 1; } b.goal = null; return settle(b, dt);
     }
     const s = needs(b);
     if (s >= 0 && clock > (b.alert || 0)) {

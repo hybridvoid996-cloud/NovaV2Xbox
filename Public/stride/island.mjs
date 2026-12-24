@@ -429,7 +429,7 @@ export function island(scene, open = false) {
   };
   const fullTrees=trees.count;
   let haze=1;
-  function air(){scene.fog.density=(open ? 0.0017 : lawn ? 0.0084 : 0.007)*haze}
+  function air(){scene.fog.density=(open ? 0.0013 : lawn ? 0.0084 : 0.007)*haze}
   update.quality = ({view,shadows,effects}) => {
     const count = grass.attributes.position.count;
     grass.setDrawRange(0,3*Math.floor(count*{Low:.12,Medium:.38,High:.75,Epic:1}[effects]/3));

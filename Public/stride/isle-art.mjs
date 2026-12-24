@@ -1,7 +1,7 @@
-// The cartoon look of Driftmoor: leafy trees, boulders, painted surfaces and
+// The cartoon look of Stormwake: leafy trees, boulders, painted surfaces and
 // all the trim on buildings. Nothing in here can be bumped into.
 import * as T from "/vendor/three/three.module.min.js";
-import { H, seeded, noise, clamp } from "./isle.mjs?v=2";
+import { H, seeded, noise, clamp } from "./isle.mjs?v=139";
 const V = T.Vector3, { sin, cos, PI, floor, hypot, abs, min, max, sqrt, atan2 } = Math;
 
 // --- a small sculpting kit ------------------------------------------------------
@@ -86,6 +86,34 @@ export function plants() {
     }
     out.fir = [near.done(), far.done()];
   }
+  // Red and gold maples, dark swamp trees with hanging moss, firs under snow.
+  out.maple = round([[0, 4.2, 0, 1.4], [1.05, 3.5, .4, 1.05], [-1.1, 3.55, -.2, 1.05], [.2, 3.3, -1.1, .95], [-.15, 3.25, 1.1, 1]], "#8f2f1d", "#ffa63a", oakBark,
+    [[0, -.3, 0, .05, 1.4, 0, .34, .2], [.05, 1.3, 0, -.04, 3.4, .05, .2, .12], [.03, 1.8, 0, .95, 3.2, .3, .11, .06], [0, 1.6, 0, -.95, 3.2, -.2, .11, .06], [0, -.35, 0, .01, .5, 0, .6, .26]]);
+  out.gold = round([[0, 4.3, 0, 1.25], [.8, 3.6, .3, .95], [-.85, 3.5, -.3, .95], [.05, 3.2, .8, .8]], "#a8701a", "#ffe45c", (y) => new T.Color(sin(y * 9) > .72 ? "#4a4642" : "#efe9dc"),
+    [[0, -.3, 0, .1, 2, 0, .2, .15], [.1, 1.95, 0, 0, 4.2, 0, .15, .07], [.08, 2, 0, .7, 3.4, .25, .07, .03]], 16);
+  out.mire = round([[0, 4.4, 0, 1.3], [1.5, 3.7, .5, 1.05], [-1.45, 3.85, -.4, 1.1], [.3, 3.5, -1.5, 1], [-.4, 3.4, 1.45, 1]], "#1f3d26", "#7f9a45", ramp("#2f2a22", "#5f5644", 0, 3),
+    [[0, -.3, 0, .3, 1.6, .1, .42, .22], [.3, 1.5, .1, 0, 3.7, 0, .22, .14], [.2, 2, 0, 1.4, 3.5, .5, .13, .07], [.1, 1.9, 0, -1.4, 3.6, -.4, .13, .07], [.7, -.35, .3, .15, .9, .1, .16, .1], [-.7, -.35, .2, .05, .9, 0, .16, .1], [.1, -.35, -.75, .05, .9, 0, .16, .1]], 15);
+  {
+    const near = new Clay(), far = new Clay(), needle = ramp("#1d5550", "#5f9d92", .8, 6), snow = ramp("#c9deec", "#ffffff", .8, 5), bark = flat("#54403a");
+    trunk(near, [[0, -.3, 0, 0, 5.6, 0, .26, .05]], bark); trunk(far, [[0, -.3, 0, 0, 1.8, 0, .26, .2]], bark);
+    for (let k = 0; k < 7; k++) {
+      const y = 1.25 + k * .72, s = 1.75 * (1 - k / 8.2), heart = new V(0, y - .5, 0);
+      near.solid(new T.ConeGeometry(s * .74, 1.25, 8, 1, true), new V(0, y + .28, 0), ramp("#174540", "#3d7f78", .8, 6)); near.solid(new T.ConeGeometry(s * .52, .82, 9, 1, true), new V(0, y + .55, 0), snow);
+      if (k % 2 === 0) { far.solid(new T.ConeGeometry(s * 1.02, 1.95, 8, 1, true), new V(0, y + .5, 0), needle); far.solid(new T.ConeGeometry(s * .68, 1.24, 8, 1, true), new V(0, y + .94, 0), snow); }
+      for (let i = 0, n = 9 - (k > 4 ? 3 : 0); i < n; i++) { const a = i / n * PI * 2 + k * .5 + r() * .25, d = new V(cos(a), 0, sin(a)); near.leafBough(d, y, s, needle, heart); if (i % 2) near.leafBough(d, y + .09, s * .82, snow, heart); }
+    }
+    out.frost = [near.done(), far.done()];
+  }
+  {
+    const make = (n) => {
+      const clay = new Clay(), skin = (y, v) => new T.Color("#2f7d4d").lerp(new T.Color("#8fce6a"), clamp((sin(atan2(v.z, v.x) * 7) + 1) * .32 + y * .07));
+      const limb = (x0, y0, x1, y1, a) => { const p = new V(x0, y0, 0), q = new V(x1, y1, 0), g = new T.CylinderGeometry(a, a, p.distanceTo(q), n, 1, true); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), q.clone().sub(p).normalize())); clay.solid(g, p.clone().add(q).multiplyScalar(.5), skin); for (const e of [p, q]) clay.solid(new T.SphereGeometry(a, n, 5), e, skin); };
+      limb(0, -.2, 0, 3.1, .3); limb(.1, 1.2, .82, 1.35, .17); limb(.82, 1.35, .86, 2.35, .19); limb(-.1, 1.65, -.74, 1.75, .15); limb(-.74, 1.75, -.78, 2.6, .17);
+      for (const [x, y] of [[0, 3.42], [.86, 2.56], [-.78, 2.79]]) clay.solid(new T.IcosahedronGeometry(.12, 0), new V(x, y, 0), flat("#ff6fa8"));
+      return clay.done();
+    };
+    out.cactus = [make(12), make(6)];
+  }
   {
     const near = new Clay(), far = new Clay(), paint = ramp("#2c7a35", "#b7e055", 3.6, 5.1), bark = (y) => new T.Color(sin(y * 13) > .3 ? "#b08c5e" : "#8f6d47");
     const wood = [[0, -.3, 0, .18, 1.5, 0, .24, .17], [.18, 1.45, 0, .5, 3.1, 0, .17, .14], [.5, 3.05, 0, .95, 4.6, 0, .14, .11]]; trunk(near, wood, bark); trunk(far, wood, bark);
@@ -94,8 +122,8 @@ export function plants() {
     out.palm = [near.done(), far.done()];
   }
   {
-    const make = (detail) => {
-      const clay = new Clay(), paint = (y, n) => new T.Color("#6d7b8d").lerp(new T.Color("#b9cbd6"), clamp(n.y * .8 + .25)).lerp(new T.Color("#8fae52"), n.y > .88 ? .4 : 0);
+    const make = (detail, low, high, cap, much = 0) => {
+      const clay = new Clay(), paint = (y, n) => new T.Color(low).lerp(new T.Color(high), clamp(n.y * .8 + .25)).lerp(new T.Color(cap), n.y > .88 - much * .4 ? .4 + much * .55 : 0);
       for (const [x, y, z, s, t] of [[0, .45, 0, 1.05, 1], [.85, .15, .35, .6, 2], [-.6, .1, .7, .48, 3]].slice(0, detail ? 3 : 1)) {
         const g = new T.IcosahedronGeometry(1, detail), p = g.attributes.position;
         for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), k = .78 + .46 * noise(a * 1.7 + t * 9, b * 1.4 + c * 1.9 + t * 5); p.setXYZ(i, a * k, b * k * 1.12, c * k); }
@@ -103,12 +131,12 @@ export function plants() {
       }
       return clay.done();
     };
-    out.rock = [make(1), make(0)];
+    for (const [name, ...look] of [["rock", "#6d7b8d", "#b9cbd6", "#8fae52"], ["icerock", "#6f86a3", "#c3d9ea", "#ffffff", 1], ["redrock", "#9a5636", "#e0a067", "#eab980"]]) out[name] = [make(1, ...look), make(0, ...look)];
   }
   out.shrub = round([[0, .42, 0, .55], [.4, .3, .15, .4], [-.36, .32, -.1, .42]], "#2b6a2c", "#9ad04a", oakBark, [[0, -.1, 0, 0, .3, 0, .06, .04], [0, 0, 0, 0, .2, 0, .05, .04]], 10);
   const tuft = (cell, low, high, tall) => { const clay = new Clay(), paint = ramp(low, high, 0, tall); for (let i = 0; i < 3; i++) { const a = i * PI / 3; clay.card(new V(0, tall / 2 - .04, 0), new V(cos(a), 0, sin(a)), tall, 0, cell, paint, null); } const g = clay.done(); return [g, g]; };
   out.fern = tuft(1, "#2a6b2c", "#8fd24c", .62);
-  for (const [k, color] of [["daisy", "#fff6d6"], ["poppy", "#ff5d49"], ["bell", "#8e7bff"], ["gold", "#ffd23c"]]) out[k] = tuft(3, "#3f8a34", color, .56);
+  for (const [k, color] of [["daisy", "#fff6d6"], ["poppy", "#ff5d49"], ["bell", "#8e7bff"], ["buttercup", "#ffd23c"]]) out[k] = tuft(3, "#3f8a34", color, .56);
   const map = leafSheet();
   return { shapes: out, map };
 }
@@ -142,10 +170,18 @@ export function foliage(map, clock, sway = 1) {
 
 // --- surfaces ------------------------------------------------------------------------
 export const skins = { plain: 0, brick: 1, siding: 2, shingle: 3, stone: 4, ribbed: 5, plaster: 6, planks: 7, glass: 8, carton: 9 };
+// Two boxes often share a wall or a floor line. Each look gets its own layer:
+// it is drawn a few millimetres bigger and wins the depth test, so nothing
+// flickers between two colours, close up or far away.
+export const LAYER = .005;
+export function layer(color, skin, trim = 0) {
+  let n = 0; for (let i = 0; i < color.length; i++) n = (n * 31 + color.charCodeAt(i)) % 9973;
+  return (trim ? 2 + trim : !skin ? 2 : ["stone", "planks", "shingle"].includes(skin) ? 1 : 0) + n % 5 * .2;
+}
 export function surfaces() {
   const m = new T.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float skin;varying vec3 spot;varying vec3 face;varying float coat;varying vec3 inside;varying vec3 big;")
+    s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\ngl_Position.z-=rank*5e-7*gl_Position.w;").replace("#include <common>", "#include <common>\nattribute float skin;attribute float rank;varying vec3 spot;varying vec3 face;varying float coat;varying vec3 inside;varying vec3 big;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nspot=(instanceMatrix*vec4(position,1.)).xyz;face=normalize(mat3(instanceMatrix)*normal);coat=skin;inside=position;big=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec3 spot;varying vec3 face;varying float coat;varying vec3 inside;varying vec3 big;
@@ -187,7 +223,7 @@ export function trimmings(world) {
   for (const b of world.homes) {
     const cell = (f, x, z) => b.cells.filter((c) => c.f === f).sort((p, q) => hypot(p.x - x, p.z - z) - hypot(q.x - x, q.z - z))[0]?.u;
     const side = (f, k) => b.spans.filter((s) => (k < 2 ? s.along && s.line === (k ? b.z1 : b.z0) : !s.along && s.line === (k > 2 ? b.x1 : b.x0)) && Math.abs(s.y - b.base - f * H) < .1).map((s) => s.u);
-    const { x0, z0, x1, z1, base, floors, look, pitched, wall, trim, roof } = b, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wide = x1 - x0, deep = z1 - z0, accent = pick(accents), cosy = look === "timber" || look === "plaster", shop = !cosy && look !== "metal";
+    const { x0, z0, x1, z1, base, floors, look, pitched, wall, trim, roof } = b, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wide = x1 - x0, deep = z1 - z0, accent = pick(accents), cosy = ["timber", "plaster", "lodge", "maple", "adobe"].includes(look), bare = look === "keep", shop = !cosy && !bare && look !== "metal";
     const frame = trim === white ? "#e6dcc6" : shop ? "#eef3f5" : trim;
     for (const s of b.spans) {
       own(s.u); const out = s.out, low = s.y < base + .1;
@@ -211,7 +247,7 @@ export function trimmings(world) {
         for (const a of [-1, 1]) put(sham ? far : near, 2 + a * (half + .06), y, deepAt, .15, tall + .16, .13, frame); put(sham ? far : near, 2, y + tall / 2 + .1, deepAt + .02, half * 2 + .5, .2, .19, frame); put(near, 2, y - tall / 2 - .06, deepAt + .06, half * 2 + .46, .12, .3, frame);
         if (sham) { put(near, 2, y, .15, .06, tall, .05, frame); put(near, 2, y, .15, half * 2, .06, .05, frame); }
         if (cosy) for (const a of [-1, 1]) { put(near, 2 + a * (half + .4), y, .13, .52, tall + .08, .07, accent, S.siding); }
-        if (cosy && r() < .5) { put(near, 2, y - tall / 2 - .24, .3, half * 1.8, .26, .32, "#8a5a38", S.planks); for (let i = 0; i < 6; i++) { const u = 2 + (i - 2.5) * half * .31; put(near, u, y - tall / 2 - .04, .3 + (r() - .5) * .12, .26, .24, .26, "#4e9a3e"); put(near, u + .05, y - tall / 2 + .1 + r() * .05, .33, .13, .13, .13, pick(blooms)); } }
+        if (cosy && r() < .5) { put(near, 2, y - tall / 2 - .24, .3, half * 1.8, .26, .32, "#8a5a38", S.planks); for (let i = 0; i < 6; i++) { const u = 2 + (i - 2.5) * half * .31; put(near, u, y - tall / 2 - .04, .3 + (r() - .5) * .06, .26, .24, .22, "#4e9a3e"); put(near, u + .05, y - tall / 2 + .1 + r() * .05, .4, .13, .13, .13, pick(blooms)); } }
         if (shop && low) { const n = 7, w = (half * 2 + 1) / n; for (let i = 0; i < n; i++) put(far, 2 + (i - (n - 1) / 2) * w, 2.62, .6, w, .07, 1.1, i % 2 ? white : accent, 0, .42); }
         else if (look === "brick") put(near, 2, y + tall / 2 + .24, .14, .34, .34, .2, "#f2e6cd");
       } else if (shop && low && r() < .5) { put(far, 2, 1.6, .12, 1.5, 1.9, .06, pick(["#24365c", "#7a2f5c", "#1f6a5c"])); put(near, 2, 1.95, .16, 1.1, .5, .03, accent); put(near, 2, 1.3, .16, 1.1, .14, .03, white); put(near, 2, 1.05, .16, .8, .1, .03, white); }
@@ -252,7 +288,9 @@ export function trimmings(world) {
     own(b.shelf); for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) near.push([x0 + .53, base + .55 + k * .55, z0 + 1.02 + i * .22, .12, .3 + r() * .1, .16, pick(accents), 0, 0, 0, 0]);
   }
   own();
-  return { far: far.filter((b) => b[3]), near: near.filter((b) => b[3]), shrubs };
+  // No bush grows over a chest or an ammo box.
+  const loot = [...world.chests, ...world.ammo], clear = ([x, y, z, size]) => !loot.some((c) => abs(c.y - y) < 1.2 && hypot(c.x - x, c.z - z) < .55 + size * .55);
+  return { far: far.filter((b) => b[3]), near: near.filter((b) => b[3]), shrubs: shrubs.filter(clear) };
 }
 
 // --- street furniture ---------------------------------------------------------------------

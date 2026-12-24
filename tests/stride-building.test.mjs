@@ -1135,3 +1135,16 @@ test("room beside a wall depends on where you stand, not where you look",t=>{
   assert.ok(room(3,1.2,0)>.8);
   assert.ok(room(0,4,0)>5);
 });
+
+test("a bot can shoot and smash wood, brick and metal without stopping the match", t=>{
+  const {player,builds}=setup(t);
+  for(const [k,look] of [{wood:true},{wood:false},{wood:false,metal:true}].entries())for(const type of [0,1,2,3]){
+    const d={type,x:type?k*12:k*12+2,y:0,z:type*8-6,dir:type?0:1,lane:0,hp:80,mask:[],...look};
+    builds.receive(d);const p=builds.lookup(d);assert.ok(p,"piece "+type);const full=p.hp;
+    builds.harm(p,20,{x:d.x+3,y:1,z:d.z+4});assert.equal(p.hp,full-20);
+    // Shots can also come from nowhere in particular, or from exactly on it.
+    builds.harm(p,10);builds.harm(p,10,p.root.position);assert.equal(p.hp,full-40);
+    builds.harm(p,999,{x:d.x,y:1,z:d.z-4});assert.equal(builds.has(d),false);
+    player.t+=.1;builds.update(0,null,.13,.32);
+  }
+});

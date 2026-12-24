@@ -1,6 +1,6 @@
 import {course,zoneMode,capacity,zoneSeats,bay,zoneStorm,gateSeconds,roundResult,winsToTakeSet} from "./zone.mjs?v=120";
 import {starfall} from "./zone-view.mjs?v=120";
-// One battle royale match on Driftmoor, from the waiting islet to the last team.
+// One battle royale match on Stormwake, from the waiting islet to the last team.
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
@@ -11,16 +11,16 @@ import { items } from "./loadout.mjs?v=124";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 import { shotEffects } from "./shots.mjs?v=123";
-import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=120";
-import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=3";
+import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=139";
+import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=139";
 import { trinket, iconOf } from "./goods.mjs?v=85";
 import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=124";
 import { glider, gliderIds, isGlider } from "./gliders.mjs?v=86";
 import { inventory } from "./inventory.mjs?v=86";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=120";
+import * as R from "./rules.mjs?v=139";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
-import { herd } from "./bots.mjs?v=120";
+import { herd } from "./bots.mjs?v=139";
 import { wreck } from "./wreck.mjs?v=2";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
@@ -59,7 +59,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   feed.setAttribute("aria-live", "polite"); banner.setAttribute("role", "status");
   prompt.hidden = ring.hidden = chart.hidden = results.hidden = true;
   ring.innerHTML = '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="25" pathLength="1"/></svg><b></b>';
-  const big = el("canvas", "", undefined, chart); big.width = big.height = 1000; el("p", "", "Driftmoor", chart);
+  const big = el("canvas", "", undefined, chart); big.width = big.height = 1000; el("p", "", "Stormwake", chart);
   for (const type of Object.keys(R.ammoNames)) { const b = el("span", type, undefined, ammoBox); b.title = R.ammoNames[type]; const pic = el("img", "", undefined, b); pic.src = iconOf(type); pic.alt = R.ammoNames[type]; el("b", "", "0", b); }
   el("small", "", "Click to place a marker  ·  Right click to remove it", chart);
   let bannerTimer, bag = null;
@@ -344,13 +344,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     loose: (x, z, r) => { const out = []; for (const it of loose.values()) if (abs(it.x - x) < r && abs(it.z - z) < r) out.push(it); return out; },
     grab: (id) => { const it = lift(id); if (it) room.shout({ k: "take", id }); return it; },
     blocked: (a, b) => builds.count ? builds.between({ x: a.x, y: a.y + .8, z: a.z }, b) : null,
-    smash(b, piece, dt) { b.bash = (b.bash || 0) + dt; if (b.bash > .55) { b.bash = 0; b.swing = (b.swing || 0) + 1; b.shots = (b.shots || 0) + 1; people.get(b.id).swing = true; builds.harm(piece, 50); } },
+    smash(b, piece, dt) { b.bash = (b.bash || 0) + dt; if (b.bash > .55) { b.bash = 0; b.swing = (b.swing || 0) + 1; b.shots = (b.shots || 0) + 1; people.get(b.id).swing = true; builds.harm(piece, 50, b); } },
     shoot(b, target, amount, landed, end) {
       b.shots = (b.shots || 0) + 1; const p = people.get(b.id), goal = people.get(target.id);
       if (!end) { p.swing = true; if (goal) hit(goal, amount, b.id); return; }
       b.shotAt = [end.x, end.y, end.z]; p.fire = { to: new V(end.x, end.y, end.z) };
       const wall = builds.count && builds.between(eye(b), end);
-      if (wall) builds.harm(wall, items[b.gun].damage * .6); else if (landed && goal && amount > 0) hit(goal, amount, b.id);
+      if (wall) builds.harm(wall, items[b.gun].damage * .6, b); else if (landed && goal && amount > 0) hit(goal, amount, b.id);
     },
     wall(b, yaw) {
       const dir = ((round(yaw / (PI / 2)) % 4) + 4) % 4, fx = round(sin(dir * PI / 2)), fz = round(cos(dir * PI / 2)), cx = round(b.x / 4) * 4, cz = round((b.z + 6) / 4) * 4 - 6;
@@ -533,7 +533,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (r.ground < SEA - .4 && r.pos.y < .5 || gear.using) { input.slow = true; input.fast = false; }
     return false;
   }
-  const near = (x, z) => places.find((p) => hypot(p.x - x, p.z - z) < p.r * 1.25)?.name || "Driftmoor";
+  const near = (x, z) => places.find((p) => hypot(p.x - x, p.z - z) < p.r * 1.25)?.name || "Stormwake";
   // Runs after the camera has moved, so leaning over never shakes the view.
   function settle(d, dt) {
     const a = d.actor; rush.visible = me.mode === "dive";
@@ -882,7 +882,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
 
   vitals(); pockets(); roster(); view.stock(new Set(), new Set());
   if(wars) view.gates(false);
-  else announce("Welcome to Driftmoor", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
+  else announce("Welcome to Stormwake", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
   return {
     fps, yaw: wars ? 0 : atan2(camp.x - me.x, camp.z - me.z), world, view, state: { me, people, loose, full, get flock() { return flock; }, get over() { return over; }, launch, hurtMe, zone, t },
     get dead() { return me.dead; },

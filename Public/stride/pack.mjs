@@ -7,7 +7,7 @@ import { items } from "./loadout.mjs?v=124";
 import { weaponModel } from "./weapon-model.mjs";
 import { inventory } from "./inventory.mjs?v=86";
 import { trinket } from "./goods.mjs?v=85";
-import * as R from "./rules.mjs?v=4";
+import * as R from "./rules.mjs?v=139";
 
 const { sin, cos, hypot, abs, PI, min } = Math, MOST = 40;
 const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a };

@@ -1,6 +1,6 @@
 import {capacity,zoneMode} from "./zone.mjs?v=120";
 import {joinPark} from '../src/hoops/net-fire.mjs?v=drop1';
-import {teamSizes} from './rules.mjs?v=120';
+import {teamSizes} from './rules.mjs?v=139';
 // Rooms for the battle royale. Everyone in a room shares one match. The room
 // host starts it and runs the bots; if they leave, someone else takes over.
 export const WAIT=45,ROOMS=12,SEATS=15;

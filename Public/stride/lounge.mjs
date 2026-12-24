@@ -530,7 +530,7 @@ export function lounge(dialog){
  // With invites out, open our own room so a friend can drop straight in.
  const warming=!!sent.size&&!peer;
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=120');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=139');
  if(mode==='zonePrivate'&&!peer){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
@@ -589,10 +589,10 @@ export function lounge(dialog){
    setTimeout(callback);
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=120').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=139').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=120').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=139').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){setMode(again);setTimeout(join)}
  };
  return game

@@ -1860,7 +1860,14 @@ export function builder(scene, runner, hud, onPlace) {
     },
     // The ground or a house under a build changed, so check what holds it up.
     stir(){ version++; },
-    harm(p, amount){ if(pieces.get(key(p))===p) damage({p,point:p.root.position},amount); },
+    // from: where the shot or swing came from, so chips fly back that way.
+    harm(p, amount, from){
+      if(pieces.get(key(p))!==p)return;
+      const point=p.root.position.clone(); if(p.type===0)point.y+=1.5;
+      const normal=from?new V(from.x-point.x,0,from.z-point.z):new V(0,1,0);
+      if(normal.lengthSq()<1e-6)normal.set(0,1,0);
+      damage({p,point,normal:normal.normalize()},amount);
+    },
     has(p){ return pieces.has(key(p)); },
     lookup(p){return pieces.get(key(p))},
     fresh,

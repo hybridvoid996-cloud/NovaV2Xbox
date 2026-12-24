@@ -1,7 +1,7 @@
 // Match rules shared by every player: loot, the closing storm, the Skyliner's
 // route and who plays with whom. Everything comes from the match seed, so all
 // screens agree without sending it over the network.
-import { seeded, places, clamp } from "./isle.mjs?v=2";
+import { seeded, places, clamp } from "./isle.mjs?v=139";
 const { hypot, sin, cos, PI, floor, min } = Math;
 export const CROWD = 30, STACK = 500;
 // How many people share a team in each battle royale mode.
