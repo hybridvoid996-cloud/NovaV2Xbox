@@ -95,10 +95,10 @@ for(const s of [1,-1]){const side=s>0?'l':'r';const S=at('upperarm_'+side),E=at(
   net('cloth',bx,.0041,sdf,{uv:p=>{const q=p.clone().sub(W);return [.5+.25*clamp(.5+q.dot(across)/.17)*.98+.002,.75+.25*clamp((q.dot(d1)+.035)/.25)*.98+.002]},
     weigh:p=>{const w=[];let h=cap(p,w0,W,.02,.02);for(const [a,b] of meta)h=min(h,cap(p,a,b,.01,.008));w.push([hb,h]);for(const [n,a,b] of seg)w.push([n,cap(p,a,b,.008,.008)]);const lo=min(...w.map(q=>q[1]));return w.map(([n,d])=>[n,exp(-(d-lo)/.0030)])}});
 }
-// Glove cloth: grey green with dark stars, shared by both hands.
-{const star=(x,y,r)=>{let a=atan2(y,x),d=hypot(x,y);a=abs(((a+PI/2)/(2*PI/5)%1+1)%1-.5)*2;return d-r*mix(1,.52,1-a)};
+// Glove cloth: charcoal with teal sparkles, shared by both hands.
+{const star=(x,y,r)=>{let a=atan2(y,x),d=hypot(x,y);a=abs(((a+PI/4)/(PI/2)%1+1)%1-.5)*2;return d-r*mix(1,.26,pow(1-a,.7))};
  sheet('cloth',{nu:1,nv:1,bakeOnly:1,us:[0,1],vs:[0,1],f:(u,v)=>v3(5+u*.17,5+v*.25,5),rect:[.5,.75,.25,.25],weigh:one('hand_l'),paint:(u,v,p)=>{const x=p.x-5,y=p.y-5,g=.031;let d=1;const r=floor(y/g);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const row=r+j,c=floor(x/g-(row%2?.5:0))+i,X=(c+.5+(row%2?.5:0))*g+noise(c*3.1,row*1.7)*.005,Y=(row+.5)*g+noise(c*1.3,row*5.7)*.004,q=noise(c*7.7,row*3.3)*4,dx=x-X,dy=y-Y;d=min(d,star(dx*cos(q)-dy*sin(q),dx*sin(q)+dy*cos(q),.0122+.0016*noise(c,row*9)))}
-   const t=1-smooth(-.0007,.0007,d+noise(x*420,y*420)*.0015),w=noise(x*2600,y*2600)*.5+noise(x*400,y*400)*.5;return {c:shade(blend(hex(0x3d4a4c),hex(0x20222a),t*.92),1+.14*w),h:w*.00010-.0002*t}}});
+   const t=1-smooth(-.0007,.0007,d+noise(x*420,y*420)*.0015),w=noise(x*2600,y*2600)*.5+noise(x*400,y*400)*.5;return {c:shade(blend(hex(0x25272d),hex(0x2fb8a6),t*.85),1+.14*w),h:w*.00010-.0002*t}}});
  const m=mats.cloth;m.ix.length-=6;m.pos.length-=12;m.nor.length-=12;m.uv.length-=8;m.col.length-=16;m.jo.length-=16;m.we.length-=16}
 // ---------- hood ----------
 {const R=2.62; // how far round each way
@@ -172,24 +172,23 @@ function paintFace(N,X0,Y0,Y1){const c=document.createElement('canvas');c.width=
  // Shadow under the knitted edge.
  const d=g.getImageData(0,0,N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*2*X0-X0,y=Y1-(j+.5)/N*(Y1-Y0),dy=(y-1.5245)/.0565,q=hypot(x/(.0565*(1-.16*max(0,-dy))),dy),k=(i+j*N)*4,a=1-.55*smooth(.80,1.0,q)-(y>1.5245?.12*smooth(.5,1,dy):0),n=1+.05*fbm(i*.05,j*.05,2,3);d.data[k]*=a*n;d.data[k+1]*=a*a*n;d.data[k+2]*=a*a*n}g.putImageData(d,0,0);return c}
 // ---------- cap ----------
-{const G=new T.Matrix4().makeTranslation(0,1.616,-.006).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(.075,-.36,0,'YXZ'))),tr=p=>p.applyMatrix4(G),olive=hex(0x3d4139);
+{const G=new T.Matrix4().makeTranslation(0,1.616,-.006).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(.075,-.36,0,'YXZ'))),tr=p=>p.applyMatrix4(G),olive=hex(0x4a1e26);
  const logo=emblem(512),ld=logo.getContext('2d').getImageData(0,0,512,512).data;
  const crown=(u,v)=>{const a=u*2*PI,t=v,n=curve([0,1],[.3,.995],[.5,.95],[.7,.83],[.85,.63],[.95,.37],[1,0])(t),h=.103*curve([0,0],[.3,.36],[.5,.60],[.7,.815],[.85,.93],[.95,.985],[1,1])(t),fr=max(0,cos(a));return tr(v3(sin(a)*.0868*n,h+.004*fr*fr*(1-t)-.013*(1-fr)*(1-t),cos(a)*.1035*n+.006*fr*smooth(.2,.6,t)*(1-smooth(.75,1,t))))};
  sheet('cloth',{nu:60,nv:24,closed:true,f:crown,rect:[0,0,1,.25],weigh:one('head'),paint:(u,v,p)=>{const a=((u+.5)%1)*6,e=abs(a-Math.round(a))/6*2*PI*.1*curve([0,1],[.5,.96],[.85,.67],[1,0])(v),front=u<.08||u>.92;let s=exp(-((e/.0011)**2));if(front&&v<.86)s=0;const st=exp(-(((e-.0045)/.0007)**2))*(sin(v*420)>0);const tw=sin((u*2300+v*480))*.5+noise(p.x*1800,p.y*1800,p.z*1800)*.5;
    const x=((u+.5)%1-.5)*2*PI*.104,y=v*.142-.058,q=.033,i=floor((x/q*.5+.5)*512),j=floor((.5-y/q*.46)*512);let l=0;if(i>=0&&j>=0&&i<512&&j<512)l=ld[(j*512+i)*4+3]/255;
-   const c=shade(olive,(1+.10*tw)*(1-.55*s+.12*st)*(.80+.20*smooth(0,.06,v)));return {c:blend(c,shade(hex(0xd6dccf),1+.06*tw),l),h:tw*.00007-.0007*s+l*.0010}}});
- const cb=tr(v3(0,.1035,0));solid('trim',new T.SphereGeometry(.0065,14,8).scale(1,.5,1),new T.Matrix4().makeTranslation(cb.x,cb.y,cb.z),{weigh:one('head'),color:()=>[54,58,50]});
+   const c=shade(olive,(1+.10*tw)*(1-.55*s+.12*st)*(.80+.20*smooth(0,.06,v)));return {c:blend(c,shade(hex(0xe8c47a),1+.06*tw),l),h:tw*.00007-.0007*s+l*.0010}}});
+ const cb=tr(v3(0,.1035,0));solid('trim',new T.SphereGeometry(.0065,14,8).scale(1,.5,1),new T.Matrix4().makeTranslation(cb.x,cb.y,cb.z),{weigh:one('head'),color:()=>[66,28,34]});
  // Flat brim, pale underneath.
  const brim=(u,v,y)=>{const a=(u-.5)*2.35,n=3.0,s=sin(a),c=cos(a),k=pow(pow(abs(s),n)+pow(abs(c),n),-1/n);const ix=s*.0855,iz=c*.1025,ox=s*k*.0865,oz=.090+.084*pow(max(0,1-pow(abs(s)/.93,3.2)),.5);const x=mix(ix,ox,v),z=mix(iz,max(iz,oz),v);return v3(x,.0035+y-.55*x*x-.10*max(0,z-.10),z)};
  const bl=(side)=>({nu:40,nv:12,weigh:one('head'),f:(u,v)=>tr(brim(u,v,side?.0026:-.0026))});
  sheet('cloth',{...bl(1),flip:false,rect:[0,.25,.25,.25],paint:(u,v,p)=>{const l=[.14,.28,.42,.56,.70,.84,.95].some(q=>abs(v-q)<.010),tw=noise(p.x*1800,p.y*1800,p.z*1800);return {c:shade(olive,(1+.12*tw)*(l?.80:1)*(.6+.4*smooth(0,.12,v))),h:tw*.00006-(l?.0003:0)}}});
- sheet('cloth',{...bl(0),flip:true,rect:[.25,.25,.125,.25],paint:(u,v,p)=>{const l=[.14,.28,.42,.56,.70,.84].some(q=>abs(v-q)<.012),tw=noise(p.x*1800,p.y*1800,p.z*1800);return {c:shade(hex(0x9a9fae),(1+.08*tw)*(l?.86:1)*(.35+.65*smooth(0,.5,v))),h:tw*.00005}}});
- const ed=[];for(let i=0;i<=40;i++)ed.push(tr(brim(i/40,1,0)));tube('trim',ed,.0030,{sides:6,weigh:one('head'),color:()=>[50,54,47]});
+ sheet('cloth',{...bl(0),flip:true,rect:[.25,.25,.125,.25],paint:(u,v,p)=>{const l=[.14,.28,.42,.56,.70,.84].some(q=>abs(v-q)<.012),tw=noise(p.x*1800,p.y*1800,p.z*1800);return {c:shade(hex(0x6b6f78),(1+.08*tw)*(l?.86:1)*(.35+.65*smooth(0,.5,v))),h:tw*.00005}}});
+ const ed=[];for(let i=0;i<=40;i++)ed.push(tr(brim(i/40,1,0)));tube('trim',ed,.0030,{sides:6,weigh:one('head'),color:()=>[62,26,32]});
 }
-// Eye in a triangle over a broken ring.
-function emblem(N){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.scale(N/100,N/100);g.lineJoin=g.lineCap='round';g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.arc(50,50,42,0,7);g.stroke();
- const tri=()=>{g.beginPath();g.moveTo(50,8);g.lineTo(90,80);g.lineTo(10,80);g.closePath()};g.globalCompositeOperation='destination-out';g.lineWidth=20;tri();g.stroke();g.fill();g.globalCompositeOperation='source-over';g.fillStyle='#fff';g.lineWidth=9;tri();g.stroke();g.fill();g.globalCompositeOperation='destination-out';g.lineWidth=3;
- g.beginPath();g.moveTo(12,50);g.quadraticCurveTo(50,14,88,50);g.quadraticCurveTo(50,86,12,50);g.fill();g.globalCompositeOperation='source-over';g.lineWidth=4.5;g.beginPath();g.moveTo(17,50);g.quadraticCurveTo(50,22,83,50);g.quadraticCurveTo(50,78,17,50);g.stroke();g.beginPath();g.arc(50,50,12.5,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(50,50,4.5,0,7);g.fill();return c}
+// Nova mark: a four-point sparkle in an open ring, with a small star beside it.
+function emblem(N){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.scale(N/100,N/100);g.lineCap='round';g.strokeStyle=g.fillStyle='#fff';g.lineWidth=7;g.beginPath();g.arc(50,50,40,-.35*PI,1.25*PI);g.stroke();
+ const spark=(x,y,R,r)=>{g.beginPath();for(let i=0;i<8;i++){const a=i*PI/4-PI/2,q=i%2?r:R;g.lineTo(x+cos(a)*q,y+sin(a)*q)}g.closePath();g.fill()};spark(50,52,30,7.5);spark(78,16,9,2.6);return c}
 // ---------- jeans ----------
 {const cx=curve([.10,.146],[.3,.134],[.54,.1225],[.72,.103],[.84,.085],[.93,.080]),zc=curve([.10,-.062],[.3,-.040],[.54,-.008],[.8,-.004],[.93,-.004]),rx=curve([.095,.0455],[.15,.0425],[.28,.047],[.42,.0545],[.54,.058],[.68,.067],[.80,.078],[.88,.080],[.93,.078]),rz=curve([.095,.052],[.15,.049],[.28,.054],[.42,.063],[.54,.066],[.68,.076],[.80,.090],[.88,.098],[.93,.104]);
  const wr=p=>{const k=.35+.9*bell((p.y-.56)/.10)+1.1*bell((p.y-.15)/.07)+.8*bell((p.y-.80)/.07);const n=noise(p.x*13+p.y*9,p.y*34-abs(p.x)*16,p.z*13),m=noise(p.x*22-p.y*7,p.y*52+p.z*18,p.z*20);return ((1-abs(n)*2.2)*.6+(1-abs(m)*2.2)*.3-.3)*k*.5};const waist=curve([.78,.168],[.86,.164],[.905,.157],[.93,.155]),wd=curve([.78,.104],[.86,.107],[.93,.104]);
@@ -217,21 +216,26 @@ function emblem(N){const c=document.createElement('canvas');c.width=c.height=N;c
  sheet('trim',{nu:64,nv:5,closed:true,weigh:hipW,color:(u,v,p)=>[196,200,192],f:(u,v)=>{const a=u*2*PI,o=.0075*sqrt(max(0,sin(v*PI)))+.0005;return bp(a,mix(.893,.930,v),o)}});
  for(const a of [.62,-.62,1.55,-1.55,2.5,-2.5,PI]){const p=bp(a,.9115,.0085);solid('trim',box(.010,.044,.005),new T.Matrix4().compose(p,new T.Quaternion().setFromEuler(new T.Euler(0,a,0)),v3(1,1,1)),{weigh:hipW,color:[21,23,28]})}
  for(let i=0;i<5;i++){const a=.30+i*.065,p=bp(a,.9115,.0082);solid('metal',new T.TorusGeometry(.0026,.0008,5,12),new T.Matrix4().compose(p,new T.Quaternion().setFromEuler(new T.Euler(0,a,0)),v3(1,1,1)),{weigh:hipW,color:[190,195,198]})}
- // Buckle: the eye, with green stones around it.
+ // Buckle: rounded square plate with the sparkle, teal stones in a square ring.
  const bc=bp(0,.913,.012),M=(x,y,z)=>new T.Matrix4().makeTranslation(bc.x+x,bc.y+y,bc.z+z);
- solid('metal',new T.CylinderGeometry(.0315,.0325,.005,36).rotateX(PI/2),M(0,0,0),{weigh:hipW,color:[190,196,198]});
- for(let i=0;i<30;i++){const a=i/30*2*PI;solid('metal',new T.SphereGeometry(.0030,7,5),M(cos(a)*.0275,sin(a)*.0275,.0030),{weigh:hipW,color:i%3?[26,168,92]:[214,236,224]})}
- const tr=new T.Shape([new T.Vector2(0,.030),new T.Vector2(.0285,-.019),new T.Vector2(-.0285,-.019)]);const hole=new T.Path;hole.absellipse(0,-.003,.0135,.0078,0,2*PI);tr.holes.push(hole);solid('metal',new T.ExtrudeGeometry(tr,{depth:.003,bevelSize:.0022,bevelThickness:.0016,bevelSegments:2,curveSegments:14}),M(0,0,.002),{weigh:hipW,color:[232,236,238]});
- solid('metal',new T.SphereGeometry(.0058,14,10),M(0,-.003,.0035),{weigh:hipW,color:[226,231,234]});solid('metal',new T.SphereGeometry(.0024,8,6),M(0,-.003,.0090),{weigh:hipW,color:[20,30,28]});
+ const plate=new T.Shape(),R=.0205,k=.0068;plate.moveTo(-R+k,-R);plate.lineTo(R-k,-R);plate.quadraticCurveTo(R,-R,R,-R+k);plate.lineTo(R,R-k);plate.quadraticCurveTo(R,R,R-k,R);plate.lineTo(-R+k,R);plate.quadraticCurveTo(-R,R,-R,R-k);plate.lineTo(-R,-R+k);plate.quadraticCurveTo(-R,-R,-R+k,-R);
+ solid('metal',new T.ExtrudeGeometry(plate,{depth:.004,bevelSize:.0018,bevelThickness:.0014,bevelSegments:2,curveSegments:6}),M(0,0,-.002),{weigh:hipW,color:[190,196,198]});
+ for(let i=0;i<20;i++){const t=i/20*4,sd=floor(t),f=t-sd,q=.0168,pt=[[-q+2*q*f,-q],[q,-q+2*q*f],[q-2*q*f,q],[-q,q-2*q*f]][sd];solid('metal',new T.SphereGeometry(.0021,7,5),M(pt[0],pt[1],.0035),{weigh:hipW,color:i%2?[38,190,170]:[220,240,236]})}
+ const sp=new T.Shape();for(let i=0;i<8;i++){const a=i*PI/4+PI/2,q=i%2?.0036:.0128;sp[i?'lineTo':'moveTo'](cos(a)*q,sin(a)*q)}sp.closePath();
+ solid('metal',new T.ExtrudeGeometry(sp,{depth:.003,bevelSize:.0016,bevelThickness:.0014,bevelSegments:2}),M(0,0,.003),{weigh:hipW,color:[236,240,242]});
 }
-// ---------- chain and bus ----------
+// ---------- chain and moon ----------
 {const ch=p=>[['spine_05',1]];const pts=[];for(let i=0;i<=24;i++){const t=i/12-1,x=.086*t,y=1.352+.078*pow(abs(t),1.75);const z=.1315-.066*pow(abs(t),2.2);pts.push(v3(x,y,z))}
  const c=new T.CatmullRomCurve3(pts),n=19,up=v3(0,0,1);for(let i=0;i<n;i++){const t=(i+.5)/n,p=c.getPointAt(t),d=c.getTangentAt(t),N=up.clone().addScaledVector(d,-up.dot(d)).normalize(),B=new V().crossVectors(d,N);const m=new T.Matrix4().makeBasis(d,i%2?N:B,i%2?B.clone().negate():N).setPosition(p);
   const L=.0082,W=.0048,r=.0021,k=[];for(const [x,y] of [[L,W*.45],[L*.62,W],[-L*.62,W],[-L,W*.45],[-L,-W*.45],[-L*.62,-W],[L*.62,-W],[L,-W*.45]])k.push(v3(x,y,0).applyMatrix4(m));tube('metal',k,.0017,{sides:5,closed:true,weigh:ch,color:()=>[214,219,222]})}
  const o=v3(0,1.318,.1400),put=(x,y,z,rx=0,ry=0,rz=0)=>new T.Matrix4().compose(v3(o.x+x,o.y+y,o.z+z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),v3(1,1,1)),si=[232,236,236],part=(g,m,col=si,mt='metal')=>solid(mt,g,m,{weigh:ch,color:()=>col});
- part(new T.TorusGeometry(.0058,.0018,7,16),put(.004,.030,.002));part(box(.060,.027,.014),put(.008,.004,0));part(box(.068,.0042,.020),put(.008,.0205,0),[190,197,199]);part(box(.060,.0024,.016),put(.008,.0235,0),[222,227,229]);part(box(.017,.015,.013),put(-.0295,-.003,0));part(box(.012,.011,.012),put(-.031,-.0015,.0005),[150,158,162]);part(box(.0030,.010,.0145),put(-.0385,-.0055,0),[222,227,229]);part(box(.074,.0035,.0165),put(-.001,-.0110,0),[178,186,189]);
- for(const x of [-.010,.008,.026]){part(box(.0135,.0165,.0022),put(x,.0065,.0070),[226,231,232]);part(box(.0102,.0130,.0022),put(x,.0065,.0078),[24,196,104],'trim')}
- for(const x of [-.024,.026])for(const z of [.0062]){part(new T.CylinderGeometry(.0078,.0078,.005,20).rotateX(PI/2),put(x,-.0135,z),[164,172,176]);part(new T.TorusGeometry(.0062,.0017,7,20),put(x,-.0135,z+.0025),[224,229,231]);part(new T.SphereGeometry(.0024,8,6),put(x,-.0135,z+.003),[232,236,238])}
+ // Crescent moon, horns up and to the right, with a small star in its hollow.
+ const moon=new T.Shape();moon.absarc(0,0,.024,0,2*PI,false);const bite=new T.Path();bite.absarc(.011,.006,.0195,0,2*PI,true);moon.holes.push(bite);
+ part(new T.ExtrudeGeometry(moon,{depth:.005,bevelSize:.0018,bevelThickness:.0016,bevelSegments:2,curveSegments:28}),put(0,0,-.003));
+ part(new T.TorusGeometry(.0052,.0016,7,16),put(-.004,.027,.001));
+ for(let i=0;i<9;i++){const a=PI*.62+i*.13,r=.0195;part(new T.SphereGeometry(.0023,7,5),put(cos(a)*r,sin(a)*r,.0045),i%2?[226,244,240]:[38,190,170],'trim')}
+ const st=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5+PI/2,q=i%2?.0042:.0098;st[i?'lineTo':'moveTo'](cos(a)*q,sin(a)*q)}st.closePath();
+ part(new T.ExtrudeGeometry(st,{depth:.003,bevelSize:.0012,bevelThickness:.001,bevelSegments:1}),put(.012,.002,-.001));
 }
 // ---------- shoes ----------
 for(const s of [1,-1]){const side=s>0?'l':'r',yaw=.07*s,o=v3(s*.1475,0,-.0655),c=cos(yaw),sn=sin(yaw),tr=(x,y,z)=>v3(o.x+x*c+z*sn,y,o.z-x*sn+z*c),a0=-.078,a1=.192;

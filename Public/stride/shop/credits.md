@@ -65,3 +65,4 @@ frost-axe*.webp Frostfang, modelled in code for Nova in frost.mjs.
 frost-swing.wav cut from a gameplay clip supplied by the player. frost-hit.wav made for Nova.
 
 blackout.glb, blackout.webp Blackout, modelled in code for Nova in tools/skin-forge.
+travis.glb "Travis_scott fortnite" by lilichu007 (https://sketchfab.com/lilichu007), CC-BY-4.0, supplied by the player; slimmed with tools/skin-forge/pack-rig.cjs. Admin styles and travis-*.webp made for Nova in travis-styles.mjs.

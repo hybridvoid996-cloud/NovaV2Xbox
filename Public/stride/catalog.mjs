@@ -6,6 +6,7 @@ import { thornAxe, thornStyles } from "./thorn.mjs?v=4";
 import { frostAxe, frostStyles } from "./frost.mjs?v=1";
 import { axeStyles } from "./axe-styles.mjs?v=1";
 import { dress } from "./blackout.mjs?v=1";
+import { travisStyles, styleTravis } from "./travis-styles.mjs?v=1";
 export const catalog = new Map();
 function add(type, id, name, file, price, parts) {
   catalog.set(id, { type, id, name, file, price, parts });
@@ -48,7 +49,6 @@ names.forEach((name, i) =>
   ),
 );
 add("skin", "blackout", "Blackout", "blackout", 800);
-add("skin", "travis", "Travis Scott", "travis", null);
 add("tool", "banana", "Banana", 1, 400);
 add("tool", "ninja", "Ninja", 2, 400);
 add("tool", "tung", "Tung Thunker", 3, 400);
@@ -65,6 +65,15 @@ for (const [name, looks] of [["Champion's Axe", axeStyles], ["Nightthorn", thorn
   for (const id of all) {
     add("tool", id, name, null, null);
     Object.assign(catalog.get(id), { admin: true, style: looks[id].name, base: id === all[0] ? null : all[0] });
+  }
+}
+// Travis Scott is an admin outfit with styles of its own, all one model.
+{
+  const all = Object.keys(travisStyles);
+  styles.set(all[0], all);
+  for (const id of all) {
+    add("skin", id, "Travis Scott", "travis", null);
+    Object.assign(catalog.get(id), { admin: true, style: travisStyles[id].name, base: id === all[0] ? null : all[0] });
   }
 }
 add("glider", "default-glider", "Default Glider", "default-glider", 0);
@@ -292,7 +301,7 @@ export async function cosmetic(loader, id) {
     model.scale.setScalar(
       { 7: 0.01, 9: 0.0001, 10: 0.0001, 19: 0.0001, travis: 0.000001 }[file] || 1,
     );
-    return prepareSkin(model, id);
+    return id in travisStyles ? styleTravis(prepareSkin(model, id), id) : prepareSkin(model, id);
   }
   const group = extract(model, parts);
   if (type === "skin") return fitBody(loader, group, id);
