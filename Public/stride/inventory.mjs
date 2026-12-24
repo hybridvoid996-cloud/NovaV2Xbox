@@ -1,5 +1,5 @@
 // The inventory screen: what you carry, how strong it is, and dropping it.
-import { iconOf } from "./goods.mjs?v=85";
+import { iconOf } from "./goods.mjs?v=140";
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
 const guide = {
   wood: { name: "Wood", note: "Quick to build. Chop trees, crates and fences.", rows: [["Wall health", 150], ["Build time", "4 s"]] },

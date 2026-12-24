@@ -2,7 +2,7 @@
 // about one unit across and sits around its own centre.
 import * as T from "/vendor/three/three.module.min.js";
 const { PI, sin, cos } = Math, V2 = T.Vector2;
-const brass = "#e2ad3b", deep = "#b07a1e", copper = "#c9703a", lead = "#8d94a3", steel = "#b9c3d1", dark = "#4c5566", white = "#f4f5f2", red = "#e0393e";
+const brass = "#f6c044", deep = "#b07a1e", copper = "#ea8648", lead = "#c3cbd9", steel = "#b9c3d1", dark = "#4c5566", white = "#f4f5f2", red = "#e0393e";
 
 // Parts are [shape, color, position, rotation, material]. Parts that share a
 // material join into one mesh and keep their smooth edges.
@@ -88,10 +88,10 @@ const recipes = {
     out.push([new T.TorusGeometry(.312, .02, 6, 40).rotateX(PI / 2), "#4b34c9", [0, .255, 0]], [new T.IcosahedronGeometry(.055, 1), "#5a3fe0", [.335, .25, .02]], [new T.TorusGeometry(.05, .02, 6, 14), "#6a50ee", [.37, .29, .02], [0, .6, .6]], [new T.TorusGeometry(.045, .018, 6, 14), "#4b34c9", [.36, .28, -.05], [.5, .2, .2]], [block(.05, .24, .012), "#5a3fe0", [.395, .12, .05], [0, .5, .28]], [block(.05, .2, .012), "#cfc7ff", [.44, .13, -.02], [.2, -.4, .55]]);
     return out;
   },
-  light: () => carton(round(.062, .36, .07, copper, .86), "#caa064", "#8b6630", gridOf(5, 3, .14, .15), .78, .52),
-  medium: () => carton(round(.07, .56, .12, copper), "#7f9c5c", "#47602f", gridOf(4, 3, .165, .17), .76, .58),
-  shells: () => carton(shell(.1, .56), "#b64a40", "#6d231f", gridOf(3, 2, .235, .24), .8, .56),
-  heavy: () => carton(round(.11, .78, .17, lead, .66), "#6a86b5", "#34496f", gridOf(3, 1, .26, .2), .84, .36),
+  light: () => carton(round(.062, .36, .07, copper, .86), "#e8a53a", "#a86a1c", gridOf(5, 3, .14, .15), .78, .52),
+  medium: () => carton(round(.07, .56, .12, copper), "#83c24e", "#467f2b", gridOf(4, 3, .165, .17), .76, .58),
+  shells: () => carton(shell(.1, .56), "#e64c3e", "#96211d", gridOf(3, 2, .235, .24), .8, .56),
+  heavy: () => carton(round(.11, .78, .17, lead, .66), "#5596ec", "#27529a", gridOf(3, 1, .26, .2), .84, .36),
   wood: () => [...log(0, -.15, -.17, .165, .95), ...log(.03, -.15, .17, .16, .92), ...log(-.02, .13, 0, .16, .94, .07)],
   brick: () => { const g = () => slab(.82, .3, .25, .03, .02, [[-.23, 0, .062], [0, 0, .062], [.23, 0, .062]]).rotateX(-PI / 2); return [[g(), "#b95a3c", [0, -.17, 0]], [g().rotateY(.42), "#cd6f4a", [.02, .085, 0]], [block(.83, .015, .31), "#e6b691", [0, -.04, 0]]]; },
   metal: () => [...beam(0, -.15, 0, 1, PI / 2 + .12), ...beam(.02, .17, 0, .94, PI / 2 - .34, "#b3c3d6")],

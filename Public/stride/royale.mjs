@@ -1,27 +1,29 @@
-import {course,zoneMode,capacity,zoneSeats,bay,zoneStorm,gateSeconds,roundResult,winsToTakeSet} from "./zone.mjs?v=120";
-import {starfall} from "./zone-view.mjs?v=120";
+import {course,zoneMode,capacity,zoneSeats,bay,zoneStorm,gateSeconds,roundResult,winsToTakeSet} from "./zone.mjs?v=140";
+import {starfall} from "./zone-view.mjs?v=140";
 // One battle royale match on Stormwake, from the waiting islet to the last team.
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=124";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-109";
+import { Runner, rig } from "./motion.mjs?v=freebuild-140";
 import { items } from "./loadout.mjs?v=124";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 import { shotEffects } from "./shots.mjs?v=123";
-import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=139";
-import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=139";
-import { trinket, iconOf } from "./goods.mjs?v=85";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=124";
+import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=140";
+import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=140";
+import { trinket, iconOf } from "./goods.mjs?v=140";
+import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=140";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=140";
 import { glider, gliderIds, isGlider } from "./gliders.mjs?v=86";
-import { inventory } from "./inventory.mjs?v=86";
+import { inventory } from "./inventory.mjs?v=140";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=139";
+import * as R from "./rules.mjs?v=140";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
-import { herd } from "./bots.mjs?v=139";
-import { wreck } from "./wreck.mjs?v=2";
+import { groom } from "./groom.mjs?v=140";
+import { herd } from "./bots.mjs?v=140";
+import { wreck } from "./wreck.mjs?v=140";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
@@ -102,29 +104,30 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
 
   // --- loot ------------------------------------------------------------------
   const full = new Set(), tins = new Set(), loose = new Map(); let serial = 0;
-  const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a };
   const label = (it) => it.kind === "gun" ? items[it.index].name : it.kind === "supply" ? R.supplies[it.index].name : it.kind === "ammo" ? R.ammoNames[it.type] : R.materials[R.matOf(it)];
-  function lay(id, x, y, z, item, settle = true, from = null) {
+  function lay(id, x, y, z, item, settle = true, from = null, wait = 0) {
     if (loose.has(id)) return;
     if (settle) { const p = { x, z }; const f = world.touch(p, y + .4, .6, .45, .25); x = p.x; z = p.z; y = f.ground; }
-    loose.set(id, { i: id, x, y, z, item, born: performance.now(), from });
+    loose.set(id, { i: id, x, y, z, item, born: performance.now() + wait, from });
   }
   function lift(id) { const it = loose.get(id); if (!it) return null; it.mesh?.removeFromParent(); loose.delete(id); return it.item; }
-  function scatter(prefix, x, y, z, list, yaw = 0) { list.forEach((item, k) => { const a = yaw + (k - (list.length - 1) / 2) * .62; lay(prefix + ":" + k, x + sin(a) * 1.35, y, z + cos(a) * 1.35, item, true, [x, y, z]); }); }
+  // Ammo and materials you walk over fly into your pockets.
+  const flying = [];
+  function gather(id) { const it = loose.get(id), mesh = it?.mesh, item = lift(id); if (mesh) { scene.add(mesh); flying.push({ mesh, from: mesh.position.clone(), t: 0 }); } return item; }
+  function scatter(prefix, x, y, z, list, yaw = 0, high = .5) { list.forEach((item, k) => { const a = yaw + (k - (list.length - 1) / 2) * .62; lay(prefix + ":" + k, x + sin(a) * 1.45, y, z + cos(a) * 1.45, item, true, [x, y + high, z], k * 85); }); }
   function openChest(i, bot) {
     if (!full.has(i)) return; full.delete(i); view.openCrate(i);
     const c = world.chests[i], match = matchId; if (hypot(c.x - me.x, c.z - me.z) < 16 && abs(c.y - me.y) < 4) practice.fanfare();
-    // The loot hops out once the lid is up.
-    if (!bot) setTimeout(() => { if (matchId === match) scatter("c" + i, c.x, c.y, c.z, R.chestLoot(matchId, i), c.yaw); }, 260);
+    // The loot hops out one by one once the lid is up.
+    if (!bot) setTimeout(() => { if (matchId === match) scatter("c" + i, c.x, c.y, c.z, R.chestLoot(matchId, i), c.yaw); }, 230);
   }
-  function openTin(i) { if (!tins.has(i)) return; tins.delete(i); view.openTin(i); const c = world.ammo[i]; scatter("a" + i, c.x, c.y, c.z, R.ammoLoot(matchId, i), c.yaw); }
+  function openTin(i) { if (!tins.has(i)) return; tins.delete(i); view.openTin(i); const c = world.ammo[i]; const match = matchId; if (hypot(c.x - me.x, c.z - me.z) < 16 && abs(c.y - me.y) < 4) practice.clasp(); setTimeout(() => { if (matchId === match) scatter("a" + i, c.x, c.y, c.z, R.ammoLoot(matchId, i), c.yaw, .3); }, 210); }
   const gunMeshes = new Map();
   const gunShape = (index) => { const item = items[index]; if (!gunMeshes.has(index)) gunMeshes.set(index, loader.loadAsync("./gear/" + item.id + ".glb").then((g) => { const s = propGeometry(g.scene); s.scale.setScalar(item.size); return s; }).catch((e) => { gunMeshes.delete(index); throw e; })); return gunMeshes.get(index); };
+  const serialOf = (id) => { let n = 7; for (const c of String(id)) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
   function show(it) {
-    const g = new T.Group(), item = it.item, rarity = item.kind === "gun" ? items[item.index].rarity : item.kind === "supply" ? R.supplies[item.index].rarity : "Common";
-    const disc = new T.Mesh(show.ring ??= new T.RingGeometry(.3, .36, 24).rotateX(-PI / 2), (show.inks ??= {})[rarity] ??= new T.MeshBasicMaterial({ color: colors[rarity], transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide }));
-    disc.position.y = .04; g.add(disc); const spin = new T.Group(); spin.position.y = .42; g.add(spin); g.userData.spin = spin;
-    if (item.kind === "gun") gunShape(item.index).then((s) => spin.add(s.clone())).catch(() => {}); else { const m = trinket(item.kind === "supply" ? R.supplies[item.index].id : item.kind === "ammo" ? item.type : R.matOf(item)); m.scale.setScalar(.46); spin.add(m); }
+    const item = it.item, rarity = item.kind === "gun" ? items[item.index].rarity : item.kind === "supply" ? R.supplies[item.index].rarity : "Common", look = groundLook(item.kind, rarity, serialOf(it.i)), g = look.root; g.userData.look = look;
+    if (item.kind === "gun") gunShape(item.index).then((s) => look.add(s.clone())).catch(() => {}); else { const m = trinket(item.kind === "supply" ? R.supplies[item.index].id : item.kind === "ammo" ? item.type : R.matOf(item)); m.scale.setScalar(item.kind === "supply" ? .5 : item.kind === "ammo" ? .54 : .52); look.add(m); }
     g.position.set(it.x, it.y, it.z); it.mesh = g; scene.add(g);
   }
   // Dropped things fly out of where someone stood and land in rings around it.
@@ -347,9 +350,11 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     smash(b, piece, dt) { b.bash = (b.bash || 0) + dt; if (b.bash > .55) { b.bash = 0; b.swing = (b.swing || 0) + 1; b.shots = (b.shots || 0) + 1; people.get(b.id).swing = true; builds.harm(piece, 50, b); } },
     shoot(b, target, amount, landed, end) {
       b.shots = (b.shots || 0) + 1; const p = people.get(b.id), goal = people.get(target.id);
-      if (!end) { p.swing = true; if (goal) hit(goal, amount, b.id); return; }
+      if (!end) { p.swing = true; if (goal && !(builds.count && builds.between(eye(b), eye(goal, .95)))) hit(goal, amount, b.id); return; }
+      const from = eye(b), found = { at: 1 }, wall = builds.count && builds.between(from, end, found);
+      // The bullet's trail ends at the build it hits.
+      if (wall) for (const k of ["x", "y", "z"]) end[k] = from[k] + (end[k] - from[k]) * found.at;
       b.shotAt = [end.x, end.y, end.z]; p.fire = { to: new V(end.x, end.y, end.z) };
-      const wall = builds.count && builds.between(eye(b), end);
       if (wall) builds.harm(wall, items[b.gun].damage * .6, b); else if (landed && goal && amount > 0) hit(goal, amount, b.id);
     },
     wall(b, yaw) {
@@ -382,7 +387,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function list() { hooks.list = [...people.values()].filter((p) => !p.dead && p.team >= 0); }
   function shepherd() {
     if (!room.host || flock) return;
-    flock = herd(world, hooks, items); hooks.list = [];
+    flock = herd(world, hooks, items, wars); hooks.list = [];
     for (const p of people.values()) if (p.bot && !p.dead) { const b = flock.add(p.id, p.name, p.team, p.i); if (p.at0 !== undefined) { b.x = p.x; b.y = p.y; b.z = p.z; } else { p.x = b.x; p.y = b.y; p.z = b.z; } }
     if (liftoff) {
       // Taking over from a host who left: carry on from what everyone saw last.
@@ -429,7 +434,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!k) { if (performance.now() > (kit.poor || 0)) { kit.poor = performance.now() + 2500; announce("Out of materials", "Swing your pickaxe at trees, rocks and walls", 2.4); } return null; }
     kit.mats[k] -= 10; pockets(); return stuffs[k];
   };
-  let prime = () => {};
+  let prime = () => {}, shelved = null;
+  // Draw every effect and one of each kind of loot and gun out of sight, once,
+  // behind the loading screen, so the first fight never stutters.
+  function shelve() {
+    return shelved ??= (async () => {
+      const shelf = new T.Group(), show = (kind, rarity, model) => { const look = groundLook(kind, rarity).add(model); look.update(0); shelf.add(look.root); };
+      for (const s of R.supplies) show("supply", s.rarity, trinket(s.id)); for (const k of Object.keys(R.ammoNames)) show("ammo", "Common", trinket(k)); for (const k of Object.keys(kit.mats)) show("mats", "Common", trinket(k));
+      await Promise.allSettled(R.guns.map((_, index) => gunShape(index).then((s) => { show("gun", items[index].rarity, s.clone()); shelf.add(s.clone()); })));
+      await stylist.ready(shelf);
+      shelf.traverse((o) => { o.frustumCulled = false; }); shelf.position.y = -60; scene.add(shelf); prime(); shelf.removeFromParent();
+    })().catch((error) => console.warn("Could not prepare the loot", error));
+  }
   function launch() {
     liftoff = true; began = room.now(); matchId = room.state.id; if(late)({rings,path}=R.lateDrop(matchId));else {rings = R.storm(matchId); path = R.route(matchId)}
     const teams = room.state.teams || (wars ? zoneSeats(room.players()) : R.seats(room.players().slice(0,crowdSize), size));
@@ -457,9 +473,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       pockets();vitals();
     }
     if (flock) { for (const b of flock.bots.values()) b.team = people.get(b.id).team; flock.start(matchId, path, lead); }
-    // Draw every effect and one of each kind of loot out of sight, so the first
-    // fight never stutters.
-    const shelf = new T.Group(); for (const s of R.supplies) shelf.add(trinket(s.id)); for (const k of [...Object.keys(R.ammoNames), ...Object.keys(kit.mats)]) shelf.add(trinket(k)); shelf.traverse((o) => { o.frustumCulled = false; }); shelf.position.y = -60; scene.add(shelf); prime(); shelf.removeFromParent();
+    shelve();
     if(wars){
       room.joinable=false;
       const slot=teams[me.id];
@@ -469,7 +483,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const start=bay(teams[p.id],room.state.round||1);
         Object.assign(p,start,{tx:start.x,ty:start.y,tz:start.z,leaving:false,gone:0,left:false,kills:0,hitBy:null,fire:null,sky:false,riding:false,shield:100,health:100,mode:"ground"});
         const b=flock?.bots.get(p.id);
-        if(b) Object.assign(b,start,{state:"roam",health:100,shield:100,gun:0,clip:30,grounded:true,
+        if(b) Object.assign(b,start,{state:"roam",health:100,shield:100,gun:0,clip:22,clips:{},grounded:true,
+          // The same guns everyone gets, a steady hand, and time to run out of the box.
+          kit:[0,3+matchId%4,1+matchId%2],skill:.36+(b.i*37%38)/100,fresh:7,lost:0,veer:0,bag:[2,1,0,0],target:null,hitBy:null,alert:0,wallAt:0,cover:null,
           goal:null,trail:null,aim:null,vy:0,vx:0,vz:0,yaw:0,home:{x:0,z:0}});
       }
       put_(me.x,me.y,me.z);
@@ -559,23 +575,24 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function look() {
     focus = null; if (me.dead || me.down || me.mode !== "ground") return;
     let best = 9; const fx = sin(me.yaw), fz = cos(me.yaw);
-    const weigh = (x, y, z, reach, make) => { const dx = x - me.x, dz = z - me.z, d = hypot(dx, dz); if (d > reach || abs(y - me.y) > 1.7) return; const s = d - (dx * fx + dz * fz) / max(d, .2) * .7; if (s < best) { best = s; focus = make(); } };
-    if (squads) for (const p of mates()) if (p.down && !p.dead) weigh(p.x, p.y, p.z, 2.3, () => ({ kind: "mate", p, text: "Revive " + called(p) }));
-    for (const c of world.chests) if (full.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.3, () => ({ kind: "chest", c, text: "Open chest" }));
-    for (const c of world.ammo) if (tins.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.2, () => ({ kind: "tin", c, text: "Open ammo box" }));
+    const weigh = (x, y, z, reach, make) => { const dx = x - me.x, dz = z - me.z, d = hypot(dx, dz); if (d > reach || abs(y - me.y) > 1.7) return; const s = d - (dx * fx + dz * fz) / max(d, .2) * .7; if (s < best) { best = s; focus = Object.assign({ x, y, z, high: .5 }, make()); } };
+    if (squads) for (const p of mates()) if (p.down && !p.dead) weigh(p.x, p.y, p.z, 2.3, () => ({ kind: "mate", p, verb: "Revive", name: called(p) }));
+    for (const c of world.chests) if (full.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.3, () => ({ kind: "chest", c, verb: "Open", name: "Chest", high: .75 }));
+    for (const c of world.ammo) if (tins.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.2, () => ({ kind: "tin", c, verb: "Open", name: "Ammo box" }));
     for (const it of loose.values()) {
       if (abs(it.x - me.x) > 2 || abs(it.z - me.z) > 2 || abs(it.y - me.y) > 1.7) continue;
       // Ammo and materials hop into your pockets when you walk over them.
       if (it.left) { if (hypot(it.x - me.x, it.z - me.z) > 1.8) it.left = false; else if (it.item.kind === "ammo" || it.item.kind === "mats") continue; }
-      if (it.item.kind === "ammo" || it.item.kind === "mats") { if (hypot(it.x - me.x, it.z - me.z) < 1.5 && performance.now() - it.born > 350) { const item = lift(it.i); room.shout({ k: "take", id: it.i }); pocket(item); tell("+" + item.n + " " + label(item), true); } continue; }
+      if (it.item.kind === "ammo" || it.item.kind === "mats") { if (hypot(it.x - me.x, it.z - me.z) < 1.5 && performance.now() - it.born > FLIGHT) { const item = gather(it.i); room.shout({ k: "take", id: it.i }); pocket(item); tell("+" + item.n + " " + label(item), true); } continue; }
       const item = it.item, dup = item.kind === "gun" && kit.slots.some((q) => q?.kind === "gun" && q.index === item.index), packed = !dup && !kit.slots.includes(null) && !(item.kind === "supply" && kit.slots.some((q) => q?.kind === "supply" && q.index === item.index));
-      weigh(it.x, it.y, it.z, 2, () => ({ kind: "item", it, text: (dup ? "Take ammo from " : packed ? "Swap for " : "Pick up ") + label(item) + (item.n > 1 ? " ×" + item.n : ""), rarity: item.kind === "gun" ? items[item.index].rarity : R.supplies[item.index].rarity }));
+      if (it.from) continue;
+      weigh(it.x, it.y, it.z, 2, () => ({ kind: "item", it, verb: dup ? "Take ammo" : packed ? "Swap" : "Pick up", name: label(item), rarity: item.kind === "gun" ? items[item.index].rarity : R.supplies[item.index].rarity, icon: item.kind === "gun" ? iconOf(R.guns[item.index].ammo) : "", count: item.kind === "gun" ? item.clip ?? kit.mags[item.index].capacity : item.n > 1 ? item.n : "" }));
     }
   }
   function interact() {
     if (!focus) return false; const f = focus;
     if (f.kind === "chest") { openChest(f.c.i); room.shout({ k: "chest", i: f.c.i }); }
-    else if (f.kind === "tin") { openTin(f.c.i); room.shout({ k: "tin", i: f.c.i }); practice.thud(false); }
+    else if (f.kind === "tin") { openTin(f.c.i); room.shout({ k: "tin", i: f.c.i }); }
     else if (f.kind === "mate") { if (!reviving) reviving = { p: f.p, t: 0 }; }
     else { const item = loose.get(f.it.i)?.item; if (item && pocket(item)) { lift(f.it.i); room.shout({ k: "take", id: f.it.i }); practice.cue("draw"); } }
     focus = null; return true;
@@ -690,8 +707,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // Bots wear the same outfits players do. A match picks a handful, and bots
   // in the same outfit share one model, so this stays light.
   const closet = ["drift", "ikonik", "chaos-agent", "wilder", "human-tsuki", "freddy", "bonnie", "elite-agent", "chica", "huggy-wuggy", "foxy", "wildcat", "jax", "raven-team-leader", "mira", "rumi"], axes = ["starter", "ice-breaker", "banana", "ninja", "tung", "crowbar"], loads = new Map();
+  const stylist = groom(scene);
   const deal = R.shuffle(room.state.id, closet).slice(0, 7), styleOf = (p) => { const n = (p.i * 5 + room.state.id) % (deal.length + 1); return [deal[n] || "ramirez", axes[(p.i * 3 + room.state.id) % axes.length]]; };
-  const share = (id) => { if (!loads.has(id)) loads.set(id, cosmetic(loader, id).catch((e) => { loads.delete(id); throw e; })); return loads.get(id); };
+  const share = (id) => { if (!loads.has(id)) loads.set(id, cosmetic(loader, id).then((m) => stylist.ready(m)).catch((e) => { loads.delete(id); throw e; })); return loads.get(id); };
   async function costume(p) {
     const [skin, tool] = styleOf(p); p.worn = skin;
     const [body, axe] = await Promise.all([skin, tool].map(share)); if (!p.avatar || p.dead) return;
@@ -711,7 +729,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     // Someone may wear a skin that was published after this page opened.
     if (![skin, tool, pack].every((id) => catalog.has(id))) await restock();
     if (catalog.get(skin)?.type !== "skin" || catalog.get(tool)?.type !== "tool" || catalog.get(pack)?.type !== "pack") return;
-    const want = p.worn = [skin, tool, pack].join("/"), [body, axe, back] = await Promise.all([skin, tool, pack].map((id) => cosmetic(loader, id)));
+    const want = p.worn = [skin, tool, pack].join("/"), [body, axe, back] = await Promise.all([skin, tool, pack].map((id) => cosmetic(loader, id).then((m) => stylist.ready(m))));
     if (p.worn !== want || !p.avatar) return; const avatar = rig(body, new T.Group()); wear(avatar, back); avatar.wand.add(axe); avatar.drawWand();
     p.avatar.actor.removeFromParent(); scene.add(avatar.actor); p.avatar = avatar; if (p.model) avatar.actor.add(p.model.root);
   }
@@ -799,9 +817,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!liftoff) { const n = min(crowdSize,room.players().length); set(stormBox, wars ? "Start "+clock(Math.max(0,Math.ceil(-left))) : left < 0 ? "Liftoff " + clock(Math.ceil(-left)) : "Liftoff"); set(aliveBox, wars ? n+"/10" : n + (n === 1 ? " player" : " players")); set(elimBox, crowdSize - n + " bots"); tally.dataset.state = "camp"; }
     else { const z = zone(); set(stormBox, wars && (left<0||over) ? "Round "+(room.state.round||1) : over ? "Match over" : z.left ? clock(Math.ceil(z.left)) : "Final circle"); tally.dataset.state = z.closing ? "closing" : "calm"; set(aliveBox, alive().length + " left"); set(elimBox, me.kills + (me.kills === 1 ? " elim" : " elims")); const out = !over && !me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z); haze.classList.toggle("on", out); scene.fog.color.setRGB(...(out ? [.3, .12, .62] : [.49, .87, 1])); }
     squad();
-    if (focus) { const key = document.body.classList.contains("padLook") ? "X" : interactKey(); prompt.replaceChildren(el("kbd", "", key), el("span", "", focus.text)); prompt.dataset.rarity = focus.rarity || ""; prompt.hidden = false; }
-    else if (me.mode === "ride" && left > R.ship.doors) { prompt.replaceChildren(el("kbd", "", "Space"), el("span", "", "Jump")); prompt.dataset.rarity = ""; prompt.hidden = false; }
-    else if (me.mode === "dive" && !me.glide) { prompt.replaceChildren(el("kbd", "", "Space"), el("span", "", "Open glider")); prompt.dataset.rarity = ""; prompt.hidden = false; }
+    if (focus) { const key = document.body.classList.contains("padLook") ? "X" : interactKey(); card(prompt, { ...focus, key }); }
+    else if (me.mode === "ride" && left > R.ship.doors) plain(prompt, "Space", "Jump");
+    else if (me.mode === "dive" && !me.glide) plain(prompt, "Space", "Open glider");
     else prompt.hidden = true;
   }
   let interactKey = () => "E", stageWas = "", saidTeam = false;
@@ -809,7 +827,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // --- the clock ----------------------------------------------------------------------------------
   let lastTick = performance.now();
   let prepared=0, lastCount=-1;
-  const roundHud=wars?badge("zoneRound"):null;
+  const roundHud=wars?badge("zoneRound"):null;haze.classList.toggle("wars",wars);
   function roundClock(){
     const now=room.now();
     let state=room.state;
@@ -893,7 +911,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     // Guns, blueprints and edits stay away until you are on the ground and up.
     get locked() { return me.mode !== "ground" || me.down || (wars && over); },
     get waiting(){return wars && (!liftoff || t()<0 || over)},
-    warm(renderer, camera) { prime = () => fx.warm(renderer, camera, doll().actor); prime(); },
+    // Everyone gets dressed behind the loading screen, so no outfit or gun can freeze
+    // the match later. An online bus won't wait, so there it gets less time.
+    async prepare() {
+      const from = performance.now();
+      await Promise.race([Promise.allSettled([...[...deal, ...axes, ...(wars ? [] : gliderIds)].map(share), shelve()]), new Promise((done) => setTimeout(done, wars || room.local ? 9000 : 4000))]);
+      if (room.local) room.shift(performance.now() - from);
+    },
+    warm(renderer, camera) { stylist.bind(renderer, camera); prime = () => fx.warm(renderer, camera, doll().actor); prime(); },
     motion, settle, interact, discard, quality: view.quality, map, ping,
     bag() { if (me.dead) return; if (!chart.hidden) map(); bag.show(inHand()); },
     set onPanel(fn) { onPanel = fn; },
@@ -935,7 +960,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       // Chests glitter louder the closer you get.
       if (now > hum) { hum = now + 240 + rand() * 320; let d = 15; if (!me.dead && me.mode === "ground") for (const c of view.trunks.near) if (full.has(c.i)) d = min(d, hypot(c.x - me.x, c.z - me.z) + abs(c.y - me.y) * 1.6); if (d < 15) practice.glitter((1 - d / 15) ** 1.4); }
       settleRuins(now); rubble.update(dt, camera, me);
-      for (const it of loose.values()) { const d = hypot(it.x - camera.position.x, it.z - camera.position.z); if (d < 62 && !it.mesh) show(it); if (it.mesh) { it.mesh.visible = d < 70; if (it.from) { const k = min(1, (now - it.born) / 480), f = it.from; it.mesh.position.set(f[0] + (it.x - f[0]) * k, f[1] + (it.y - f[1]) * k + sin(k * PI) * 1.3, f[2] + (it.z - f[2]) * k); if (k === 1) it.from = null; } if (d < 30) { const s = it.mesh.userData.spin; s.rotation.y = now / 900 + it.x; s.position.y = .42 + sin(now / 420 + it.z) * .05; } } }
+      for (const it of loose.values()) {
+        const d = hypot(it.x - camera.position.x, it.z - camera.position.z); if (d < 62 && !it.mesh) show(it); if (!it.mesh) continue;
+        const k = it.from ? clamp((now - it.born) / FLIGHT) : 1; it.mesh.visible = d < 70 && (!it.from || now >= it.born);
+        if (it.from) { const { along, hop } = arc(k), f = it.from; it.mesh.position.set(f[0] + (it.x - f[0]) * along, f[1] + (it.y - f[1]) * along + hop, f[2] + (it.z - f[2]) * along); if (k === 1) it.from = null; }
+        if (d < 34 || k < 1) it.mesh.userData.look.update(now / 1000, k);
+      }
+      for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.t += dt / .2; if (f.t >= 1) { f.mesh.removeFromParent(); flying.splice(i, 1); continue; } const k = f.t * f.t; f.mesh.position.set(f.from.x + (me.x - f.from.x) * k, f.from.y + (me.y + .9 - f.from.y) * k + sin(f.t * PI) * .35, f.from.z + (me.z - f.from.z) * k); f.mesh.scale.setScalar(1 - .75 * k); }
+      if (focus && !prompt.hidden) follow(prompt, camera, focus.x, focus.y + focus.high, focus.z);
       if (liftoff && wars && t()>=0) view.zone(zone());
       else if (!wars && liftoff) { const at_ = R.shipAt(path, t()); view.liner.visible = t() < path.seconds + 3; view.liner.position.set(at_.x, at_.y + sin(now / 900) * .5, at_.z); view.liner.rotation.y = path.yaw; view.zone(zone()); }
       view.update(now / 1000, me.dead ? camera.position : runner.pos); panel();

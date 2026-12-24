@@ -3,7 +3,7 @@
 // came from, and the light that carries an eliminated player away.
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=124";
-import { Runner } from "./motion.mjs?v=freebuild-94";
+import { Runner } from "./motion.mjs?v=freebuild-140";
 const { sin, cos, PI, min, max, random, atan2, hypot } = Math, V = T.Vector3;
 const smooth = T.MathUtils.smoothstep;
 // What a hit did. Shield soaks damage first, anything left goes to health.
@@ -141,18 +141,20 @@ export function combat(scene, practice) {
     glow.rotation.x = -PI / 2; glow.position.y = .05; glow.scale.setScalar(3); outer.renderOrder = inner.renderOrder = 6; outer.frustumCulled = inner.frustumCulled = false; g.add(outer, inner, glow, drone); g.visible = false; scene.add(g); return { g, outer, inner, glow, drone, busy: null };
   });
   // The body turns into blue light and comes apart from the boots up. Every
-  // outfit shares one kind of material, so there is only one to prepare.
+  // outfit shares one kind of material, so there is only one to prepare. That is
+  // why see-through edges are cut by a uniform here and not by alphaTest.
   const blank = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
   function ghost(actor, u) {
     const worn = [];
     actor.traverse((o) => {
       if (!o.isMesh || !o.material) return; worn.push([o, o.material]);
       const next = [o.material].flat().map((m) => {
-        const c = new T.MeshLambertMaterial({ map: m.map || blank, color: m.color || 0xffffff, side: T.DoubleSide, transparent: true, alphaTest: m.alphaTest || 0 });
+        const c = new T.MeshLambertMaterial({ map: m.map || blank, color: m.color || 0xffffff, side: T.DoubleSide, transparent: true });
         c.onBeforeCompile = (s) => {
-          Object.assign(s.uniforms, u);
+          Object.assign(s.uniforms, u, { gEdge: { value: m.alphaTest || 0 } });
           s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vGone;").replace("#include <project_vertex>", "#include <project_vertex>\nvGone=(modelMatrix*vec4(transformed,1.)).xyz;");
-          s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vGone;uniform float gCut,gBlue,gT;\nfloat gh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}")
+          s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vGone;uniform float gCut,gBlue,gT,gEdge;\nfloat gh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}")
+            .replace("#include <alphatest_fragment>", "if(diffuseColor.a<gEdge)discard;")
             .replace("#include <dithering_fragment>", "#include <dithering_fragment>\nfloat gn=gh(floor(vGone*26.)),ge=vGone.y-gCut-gn*.32;if(ge<0.)discard;\nfloat gl=dot(gl_FragColor.rgb,vec3(.3,.59,.11)),gs=.5+.5*sin(vGone.y*150.-gT*16.);\nvec3 gc=mix(vec3(.03,.2,.75),vec3(.6,.92,1.),clamp(gl*1.25+gs*.16,0.,1.));\ngl_FragColor.rgb=mix(gl_FragColor.rgb,gc,gBlue);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.82,.97,1.),(1.-smoothstep(0.,.11,ge))*step(.01,gBlue));gl_FragColor.a=1.;");
         };
         c.customProgramCacheKey = () => "gone"; return c;

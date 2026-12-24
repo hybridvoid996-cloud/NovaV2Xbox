@@ -1,11 +1,12 @@
 import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=1';
+import {home} from "./home.mjs?v=140";
 import {items} from "./loadout.mjs?v=124";
 import {paint,finishes,standardCount} from "./wraps.mjs?v=108";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-109";
+import { Runner, rig } from "./motion.mjs?v=freebuild-140";
 
 import {glider as makeGlider} from "./gliders.mjs?v=86";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
@@ -39,8 +40,9 @@ export async function locker(renderer,loader) {
   const cast=new Map(), picks=new Map(), icons=new Map(), buttons=new Map();
   const ids=["ramirez","starter"];
   // Approximate sizes keep the bar honest when the server omits a length.
-  const weight={ramirez:18.3e6,starter:16.4e6}, received={};
-  function progress(n){$("loadBar").value=n;$("pct").textContent=n+"%";}
+  const weight={ramirez:5.5e6,starter:.22e6}, received={};
+  home();
+  function progress(n){if(n>5)$("boot").querySelector("span").textContent=n<90?"Loading outfits":"Opening the lobby";$("loadBar").value=n;$("pct").textContent=n+"%";}
   progress(5);
 
   const check=import("../src/control-client.js").then(m=>m.control("status"))
@@ -473,7 +475,7 @@ export async function locker(renderer,loader) {
   }
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=139");
+  const online=await import("./lounge.mjs?v=140");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
   const label=document.createElement('span');
@@ -654,7 +656,6 @@ export async function locker(renderer,loader) {
             // The arena, sky and first frame take a moment to compile.
             $("bootPlace").textContent=$("mode").textContent;
             $("boot").querySelector("span").textContent=["lateSolo","lateDuos","lateTrios","solo","duos","trios","squads"].includes(lounge.mode)?"Raising the island":"Building the arena";
-            $("boot").querySelector(".hero").src=icons.get(skin).src;
             $("boot").classList.add("entering");
             $("boot").hidden=false;
           }

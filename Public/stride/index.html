@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" type="image/webp" href="./cover.webp" />
+    <link rel="preload" as="image" type="image/webp" href="./keyart.webp" />
     <title>Nova Royale</title>
     <style>
       @font-face {
@@ -639,7 +640,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=79"><link rel="stylesheet" href="./menus.css?v=137"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=114"><link rel="stylesheet" href="./isle.css?v=120"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=140"><link rel="stylesheet" href="./menus.css?v=137"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=140"><link rel="stylesheet" href="./isle.css?v=140"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -714,9 +715,9 @@
       </div>
       <span id="aimHint" hidden></span>
     </div>
-    <div id="boot" role="status"><div class="sky"></div><img class="hero" src="./shop/ramirez.webp" alt=""><div class="shade"></div><div class="snow"></div>
-      <div class="copy"><p class="place" id="bootPlace"></p><strong>Nova <i>Royale</i></strong><p class="tip" id="bootTip" aria-live="off"></p></div>
-      <div class="meter"><span>Loading outfits</span><b id="pct">0%</b><progress id="loadBar" max="100" value="0"></progress></div></div>
+    <div id="boot" role="status"><div class="art"></div><div class="rays"></div><div class="shade"></div><strong class="title">Nova Royale</strong>
+      <div class="meter"><p class="place" id="bootPlace"></p><span>Connecting</span><b id="pct">0%</b><progress id="loadBar" max="100" value="0"></progress></div>
+      <p class="tip" id="bootTip" aria-live="off"></p></div>
     <script>
       {
         const tips=[
@@ -884,7 +885,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-139").catch((e) => {
+      import("./main.mjs?v=freebuild-140").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

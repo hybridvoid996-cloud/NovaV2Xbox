@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
-import { clamp, places, camp } from "./isle.mjs?v=139";
-import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=139";
+import { clamp, places, camp } from "./isle.mjs?v=140";
+import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=140";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
@@ -42,7 +42,8 @@ export function trail(world, from, to, far = 40, limit = 1100) {
   return { path, found };
 }
 // world: the island. hooks: {everyone(), shoot(), opened(i), open(i), wall(), blocked(), out(), down(), revived(), zone()}
-export function herd(world, hooks, items) {
+// wars: Zone Wars. Open ground, everyone armed from the start, no looting.
+export function herd(world, hooks, items, wars = false) {
   const bots = new Map();
   let seed = 1, path = null, clock = 0, searches = 0;
   function add(id, name, team, i) {
@@ -91,6 +92,8 @@ export function herd(world, hooks, items) {
   }
   // Follow a searched route. Returns "there", "stuck" or nothing while walking.
   function go(b, x, z, y, pace, dt) {
+    // The course is open ground: head straight there and hop round what is in the way.
+    if (wars) return walk(b, x, z, pace, dt, 1) || hypot(x - b.x, z - b.z) < 1.4 ? "there" : b.lost > 5 ? (b.lost = 0, "stuck") : undefined;
     const t = b.trail;
     if (!t || hypot(t.x - x, t.z - z) > 3 || !t.path.length && !t.found) {
       if (t && hypot(t.x - x, t.z - z) <= 3 && t.near && !t.path.length) return "stuck";
@@ -140,7 +143,7 @@ export function herd(world, hooks, items) {
     b.speed = hypot(b.vx, b.vz);
     if (moved < pace * .35) {
       b.stuck += dt;
-      if (b.stuck > .35 && b.grounded) { b.vy = 7.2; b.grounded = false; b.stuck -= .6; b.lost = (b.lost || 0) + 1; if (!guided || b.lost > 1) { b.veer = (random() < .5 ? -1 : 1) * (.7 + random()); b.veerFor = .4 + random() * .5; } }
+      if (b.stuck > .35 && b.grounded) { b.vy = 7.2; b.grounded = false; b.stuck -= .6; b.lost = (b.lost || 0) + 1; if (wars || !guided || b.lost > 1) { b.veer = (random() < .5 ? -1 : 1) * (.7 + random()); b.veerFor = .4 + random() * .5; } }
     } else { b.stuck = max(0, b.stuck - dt); if (moved > pace * .7) b.lost = max(0, (b.lost || 0) - dt * .5); }
     if (b.veerFor > 0 && (b.veerFor -= dt) <= 0) b.veer = 0;
     return false;
@@ -189,10 +192,10 @@ export function herd(world, hooks, items) {
     const item = items[b.gun]; b.clip--;
     b.cool = b.kit ? item.delay*1.18+random()*.08 : item.delay * (kind === "light" || kind === "medium" ? 1.7 : 1.35) + random() * .22;
     const pace = p.speed || 0, spread = kind === "shells" ? 1.25 : 1;
-    const odds = clamp(((b.kit?.29:.22) + b.skill * .42) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .022 - (p.low ? .05 : 0), .04, .72);
+    const odds = clamp(((wars ? .18 : b.kit?.29:.22) + b.skill * .42) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .022 - (p.low ? .05 : 0), .04, .72);
     const hit = random() < odds, side = hit ? 0 : (random() - .5) * (1.2 + d * .05), up = hit ? 1 : .6 + random() * 1.6;
     const end = { x: p.x + cos(want) * side, y: p.y + (p.down ? .4 : up), z: p.z - sin(want) * side };
-    hooks.shoot(b, p, Math.round(item.damage * (b.kit?.72:bots.has(p.id) ? .4 : .5) * falloff(b.gun, d)), hit, end);
+    hooks.shoot(b, p, Math.round(item.damage * (wars ? .44 : b.kit?.72:bots.has(p.id) ? .4 : .5) * falloff(b.gun, d)), hit, end);
   }
   const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && (s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
   function step(b, dt) {
@@ -216,6 +219,11 @@ export function herd(world, hooks, items) {
     if(b.cover && clock>=b.peekAt){
       hooks.peek(b,!b.cover.open);
       if(b.cover){b.cover.open=true;b.peekAt=clock+1.2}
+    }
+    if (wars && b.fresh > 0) {
+      // Out of the box first: run clear of the gates before the shooting starts.
+      b.fresh = b.z > -56 || b.hitBy && b.z > -70 ? 0 : b.fresh - dt; b.state = "roam";
+      walk(b, b.z < -70 ? b.x : b.x * 2.6 + (b.i % 3 - 1) * 4, b.z + 8, 5.9, dt, 1); return settle(b, dt);
     }
     b.think -= dt;
     if (b.think <= 0) {
@@ -268,6 +276,7 @@ export function herd(world, hooks, items) {
     settle(b, dt);
   }
   function wander(b, zone) {
+    if (wars) { const a = random() * 6.3, r = Math.sqrt(random()) * max(3, zone.next.r * .62); return { x: clamp(zone.next.x + cos(a) * r, -36, 36), z: zone.next.z + sin(a) * r }; }
     const list = places.filter((p) => hypot(p.x - zone.next.x, p.z - zone.next.z) < zone.next.r + 20 && hypot(p.x - b.x, p.z - b.z) > 30);
     if (list.length && random() < .6) { const p = list[floor(random() * list.length)], a = random() * 6.3; return { x: p.x + cos(a) * p.r * .6, z: p.z + sin(a) * p.r * .6 }; }
     const a = random() * 6.3, r = Math.sqrt(random()) * zone.next.r * .8; return { x: zone.next.x + cos(a) * r, z: zone.next.z + sin(a) * r };

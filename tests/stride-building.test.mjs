@@ -1148,3 +1148,23 @@ test("a bot can shoot and smash wood, brick and metal without stopping the match
     player.t+=.1;builds.update(0,null,.13,.32);
   }
 });
+
+test("a cone goes over the stair you stand on and lifts you onto it", t=>{
+  for(const dir of [0,1,2,3])for(const full of [false,true])for(const rise of [1.2,1.8,2.3,2.7]){
+    const {builds,player,scene}=setup(t),yaw=dir*Math.PI/2,fx=Math.round(Math.sin(yaw)),fz=Math.round(Math.cos(yaw)),H=3.05;
+    builds.receive({type:2,x:0,y:0,z:-2,dir,lane:0,mask:[],hp:100,wood:true});
+    const along=(rise/H-.5)*4;
+    player.pos.set(fx*along,rise,-2+fz*along);player.previous.copy(player.pos);player.ground=rise;player.grounded=true;
+    const go=(n,z=0)=>{for(let i=0;i<n;i++)player.step(1/120,{yaw,x:0,z,jump:false},builds)};
+    go(5);assert.equal(player.platform?.type,2);
+    if(full)builds.receive({type:3,x:4*fx,y:H,z:-2+4*fz,dir:0,lane:0,mask:[],hp:100,wood:true});
+    const count=builds.count;builds.select(3);builds.place(yaw,-.42,.32);
+    assert.equal(builds.count,count+1);
+    assert.ok(scene.children.at(-1).position.distanceTo(new T.Vector3(0,H,-2))<1e-9);
+    go(60);
+    // Low on the stair the cone is a roof. Near the top you end up on it.
+    if(rise>2){assert.equal(player.platform?.type,3);assert.ok(player.pos.y>H)}
+    else assert.equal(player.platform?.type,2);
+    assert.ok(player.grounded);
+  }
+});

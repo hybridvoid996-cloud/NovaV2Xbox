@@ -2,12 +2,12 @@
 // Item Shop. Files stay in the browser until something is published.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-109";
+import { Runner, rig } from "./motion.mjs?v=freebuild-140";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
 import { hang, madeRig } from "./gliders.mjs?v=86";
-import { kinds, guess, buildItem } from "./item-intake.mjs?v=1";
+import { kinds, guess, buildItem } from "./item-intake.mjs?v=140";
 import { lineup, picked } from "./lineup.mjs?v=1";
-import { read, stand, build, pack, trial, licence, niceName, SkinError } from "./skin-intake.mjs?v=7";
+import { read, stand, build, pack, trial, licence, niceName, SkinError } from "./skin-intake.mjs?v=140";
 import { repair } from "./skin-repair.mjs?v=2";
 import { prepareMade, prepareItem, rarities, madePicture, manage, shop as saleShop } from "./made.mjs?v=3";
 const $ = (id) => document.getElementById(id), wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));

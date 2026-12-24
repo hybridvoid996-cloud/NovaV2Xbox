@@ -1,0 +1,4 @@
+<!doctype html><link rel="stylesheet" href="./royale.css"><style>body{margin:0;background:#111}canvas{width:100vw;display:block}</style><script type="module">
+import * as K from './__keyart.mjs';try{const c=await K.keyart(2560,1440);document.body.append(c);window.done=1;
+window.save=async(n,q=.9)=>{const b=await new Promise(r=>c.toBlob(r,'image/webp',q));await fetch('http://localhost:8799/'+n,{method:'POST',body:b});return b.size}}catch(e){console.error(e);document.body.innerText=e.stack;document.body.style.color='#fff'}
+</script>

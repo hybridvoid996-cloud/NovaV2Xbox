@@ -399,7 +399,21 @@ export function starPractice(scene, currentDoll, shimmer) {
     farewell(far = 0) { const k = 1 / (1 + far * .05); sound(240, 980, .7, .06 * k); setTimeout(() => { sound(700, 1500, .9, .04 * k); swish(.45, 900, 5200, .2 * k); }, 420); setTimeout(() => { sound(1500, 3100, .6, .035 * k); swish(.44, 3200, 7800, .16 * k); }, 1300); },
     // The glitter of a chest close by, and the fanfare when it opens.
     glitter(k) { const f = [1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)]; sound(f, f * 1.01, .5, .02 * k); },
-    fanfare() { swish(.5, 700, 5200, .22); [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => { sound(f, f * 1.005, .42, .06); sound(f * 2, f * 2, .3, .02); }, 90 + i * 70)); },
+    // The latch rattles and snaps, the lid creaks up, a chord blooms and every
+    // piece of loot leaves with a pop.
+    fanfare() {
+      sound(260, 170, .05, .06); setTimeout(() => sound(300, 190, .05, .06), 70);
+      setTimeout(() => { swish(.09, 5200, 1300, .34); sound(150, 62, .16, .15); sound(980, 1900, .12, .04); swish(.75, 600, 6400, .24); }, 165);
+      [392, 523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => { sound(f, f * 1.004, .62, .055); sound(f * 2, f * 2.006, .4, .018); }, 190 + i * 48));
+      [2093, 2637, 3136, 3520, 4186].forEach((f, i) => setTimeout(() => sound(f, f * 1.01, .34, .013), 470 + i * 75));
+      for (let i = 0; i < 4; i++) setTimeout(() => { sound(340 + i * 60, 760 + i * 90, .08, .05); swish(.08, 1500, 3800, .12); }, 240 + i * 85);
+    },
+    // The clips of an ammo box, its steel lid and a rattle of rounds.
+    clasp() {
+      sound(1450, 720, .045, .05); swish(.04, 6200, 2600, .3); setTimeout(() => { sound(1180, 560, .05, .05); swish(.05, 5400, 2100, .3); }, 80);
+      setTimeout(() => { sound(420, 210, .16, .07); sound(1260, 1190, .3, .022); swish(.16, 2600, 700, .26); }, 170);
+      for (let i = 0; i < 6; i++) setTimeout(() => { const f = 2500 + Math.random() * 1900; sound(f, f * .94, .06, .016); }, 235 + i * 38 + Math.random() * 20);
+    },
     chime(up) {
       sound(up ? 520 : 760, up ? 1040 : 380, 0.22, 0.07);
       if (up) sound(1040, 1560, 0.3, 0.035);

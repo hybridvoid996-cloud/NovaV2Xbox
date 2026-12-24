@@ -1,4 +1,4 @@
-import {zoneTerrain,zoneWalls} from "./zone.mjs?v=120";
+import {zoneTerrain,zoneWalls} from "./zone.mjs?v=140";
 // Stormwake, the battle royale island. Pure data and maths: no drawing here,
 // so the same world drives collision, bots, the map and the tests.
 export const H = 3.05, CELL = 4, SPAN = 300, SEA = 1;

@@ -1,7 +1,7 @@
 // The big sights of Stormwake that boxes can't make: the wheel, the
 // lighthouse, crystals, boats and flags. Also the weather around you.
 import * as T from "/vendor/three/three.module.min.js";
-import { climate, camp, clamp } from "./isle.mjs?v=139";
+import { climate, camp, clamp } from "./isle.mjs?v=140";
 const { sin, cos, PI, hypot, min } = Math, V = T.Vector3;
 const box = (w, h, d) => new T.BoxGeometry(w, h, d), tube = (a, b, h, n = 12) => new T.CylinderGeometry(a, b, h, n);
 

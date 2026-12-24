@@ -2,9 +2,10 @@
 // credited in shop/credits.md. The rest is built in code.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { plants, foliage, surfaces, skins, layer, LAYER, trimmings, carShape, lampShape } from "./isle-art.mjs?v=139";
-import { landmarks, lilies, weather } from "./isle-sights.mjs?v=139";
-import { seeded, SPAN, CELL, X0, Z0, SEA, H, noise, roadAt, climate, paved, places, camp, clamp, smooth } from "./isle.mjs?v=139";
+import { plants, foliage, surfaces, skins, layer, LAYER, trimmings, carShape, lampShape } from "./isle-art.mjs?v=140";
+import { cratesView } from "./crates.mjs?v=140";
+import { landmarks, lilies, weather } from "./isle-sights.mjs?v=140";
+import { seeded, SPAN, CELL, X0, Z0, SEA, H, noise, roadAt, climate, paved, places, camp, clamp, smooth } from "./isle.mjs?v=140";
 const V = T.Vector3, { sin, cos, PI, floor, hypot, abs, min, max } = Math;
 const UP = new V(0, 1, 0);
 
@@ -294,9 +295,7 @@ export function isleView(scene, world, ground) {
   const meadow = new T.Mesh(blades, blade); meadow.frustumCulled = false; meadow.receiveShadow = true; root.add(meadow);
 
   // --- supplies ---
-  // The chest is a player supplied model, credited in shop/credits.md. Only
-  // the ones nearby are drawn. Each remembers how far its lid is open.
-  const tins = tinsView(root, world), trunks = chestsView(root, world);
+  const crates = cratesView(root, world), { tins, trunks } = crates;
 
   const pads = lilies(world); if (pads) root.add(pads);
   const sky = weather(root, clock);
@@ -363,12 +362,12 @@ export function isleView(scene, world, ground) {
 
   return {
     root, liner, wall, tins, shake, vanish, trunks,
-    stock(chests, boxes) { trunks.stock(chests); tins.stock(boxes); },
+    stock(chests, boxes) { crates.stock(chests, boxes); },
     openCrate(i) { trunks.open(i); },
     moveTin() { tins.moved(); },
     openTin(i) { tins.open(i); },
     zone(z) { wall.visible = z.r < 655; wall.position.set(z.x, 160, z.z); wall.scale.set(max(.1, z.r), 420, max(.1, z.r)); wall.material.uniforms.radius.value = max(1, z.r); },
-    update(t, p) { const dt = clamp(t - clock.value, 0, .1); clock.value = t; jolt(dt); trunks.update(t, dt, p); tins.update(t, dt, p); center.value.set(p.x, p.z); meadow.visible = p.y < 60; for (const fn of spinning) fn(t, p); sky.update(p, dt); sort(p); },
+    update(t, p) { const dt = clamp(t - clock.value, 0, .1); clock.value = t; jolt(dt); crates.update(t, dt, p); center.value.set(p.x, p.z); meadow.visible = p.y < 60; for (const fn of spinning) fn(t, p); sky.update(p, dt); sort(p); },
     quality({ view, effects }) {
       detail = { Low: .4, Medium: .65, High: 1, Epic: 1.25 }[effects] || 1; sorted = -1;
       blades.setDrawRange(0, 9 * floor(count * { Low: .15, Medium: .4, High: .75, Epic: 1 }[effects]));
@@ -377,85 +376,3 @@ export function isleView(scene, world, ground) {
   };
 }
 
-// Ammo boxes: a steel case with a hinged lid and rows of rounds inside. Only
-// the ones nearby are drawn. An opened one stays behind, open and empty.
-function tinsView(root, world) {
-  const MOST = 48, SIZE = 1.12, green = "#4f7f45", dark = "#33542f", brass = "#f0b53c", steel = "#c9d2cb", hinge = new V(0, .37, -.22);
-  const rounds = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const x = -.26 + i * .104, z = -.11 + j * .11; rounds.push([tube(.036, .036, .2, 7), brass, x, .2, z], [new T.ConeGeometry(.036, .08, 7), "#c9713a", x, .34, z]); }
-  const shapes = [
-    fuse([[cubeOf(.76, .05, .46), dark, 0, .025], [cubeOf(.76, .34, .04), green, 0, .2, .21], [cubeOf(.76, .34, .04), green, 0, .2, -.21], [cubeOf(.04, .34, .38), green, .36, .2], [cubeOf(.04, .34, .38), green, -.36, .2], [cubeOf(.68, .02, .38), "#1c2a1b", 0, .07],
-      [cubeOf(.78, .07, .012), brass, 0, .12, .236], [cubeOf(.012, .07, .48), brass, .386, .12], [cubeOf(.012, .07, .48), brass, -.386, .12], [cubeOf(.12, .13, .03), steel, 0, .3, .245], ...[-1, 0, 1].flatMap((k) => [[cubeOf(.035, .09, .012), "#fff3df", -.23 + k * .06, .24, .236], [cubeOf(.022, .03, .012), "#fff3df", -.23 + k * .06, .3, .236]]), [cubeOf(.05, .06, .2), dark, .4, .28], [cubeOf(.05, .06, .2), dark, -.4, .28]]),
-    fuse([[cubeOf(.8, .07, .5), green, 0, .405], [cubeOf(.7, .03, .4), dark, 0, .45], [cubeOf(.84, .03, .06), brass, 0, .4, .22], [cubeOf(.05, .07, .05), steel, .13, .48], [cubeOf(.05, .07, .05), steel, -.13, .48], [cubeOf(.31, .04, .06), steel, 0, .525]]),
-    fuse(rounds)];
-  const [base, lid, filling] = shapes.map((g) => { const m = new T.InstancedMesh(g, painted(), MOST); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; root.add(m); return m; });
-  const state = world.ammo.map(() => ({ here: false, t: -1 })), body = new T.Matrix4(), turn = new T.Matrix4(), a = new T.Matrix4(), b = new T.Matrix4(), q = new T.Quaternion(), one = new V(SIZE, SIZE, SIZE), at = new V(), gone = new T.Matrix4().makeScale(0, 0, 0);
-  let sorted = -9, close = [], busy = true;
-  return {
-    state, meshes: [base, lid, filling],
-    stock(full) { state.forEach((s, i) => Object.assign(s, { here: full.has(i), t: -1 })); sorted = -9; },
-    open(i) { state[i].t = 0; busy = true; }, moved() { busy = true; },
-    update(t, dt, p) {
-      if (t - sorted > .3 || t < sorted) { sorted = t; busy = true; close = world.ammo.filter((c) => state[c.i].here && hypot(c.x - p.x, c.z - p.z) < 90).map((c) => [hypot(c.x - p.x, c.z - p.z, (c.y - p.y) * 2), c]).sort((m, n) => m[0] - n[0]).slice(0, MOST).map((r) => r[1]); }
-      if (!busy) return; busy = false;
-      close.forEach((c, k) => {
-        const s = state[c.i]; if (s.t >= 0 && s.t < 1) { s.t += dt; busy = true; }
-        const x = s.t < 0 ? 0 : min(1, s.t / .42), swing = s.t < 0 ? 0 : 1.95 * (1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2), hop = s.t < 0 ? 0 : sin(min(1, s.t / .25) * PI) * .06;
-        body.compose(at.set(c.x, c.y + hop, c.z), q.setFromAxisAngle(UP, c.yaw), one); base.setMatrixAt(k, body); filling.setMatrixAt(k, s.t > .2 ? gone : body);
-        lid.setMatrixAt(k, turn.copy(body).multiply(a.makeTranslation(hinge.x, hinge.y, hinge.z)).multiply(b.makeRotationX(-swing)).multiply(a.makeTranslation(-hinge.x, -hinge.y, -hinge.z)));
-      });
-      for (const m of [base, lid, filling]) { m.count = close.length; m.instanceMatrix.needsUpdate = true; }
-    },
-  };
-}
-
-// Treasure chests: a glowing seam while shut, a burst of light when opened.
-function chestsView(root, world) {
-  const SIZE = .6, HIGH = .68 * SIZE, MOST = 30, hinge = new V(0, .2, -.58), state = world.chests.map((c) => ({ here: false, lid: 0, t: -1, y: c.y, v: 0 }));
-  const group = new T.Group(); root.add(group); let base = null, lid = null;
-  new GLTFLoader().loadAsync("./chest.glb").then((g) => {
-    const pick = (name) => { const o = g.scene.getObjectByName(name), m = new T.InstancedMesh(o.geometry, new T.MeshLambertMaterial({ map: o.material.map, side: T.DoubleSide }), MOST); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; group.add(m); return m; };
-    base = pick("base"); lid = pick("lid"); sorted = -9;
-  }).catch((e) => console.warn("Chest failed to load", e));
-  const soft = document.createElement("canvas"); soft.width = soft.height = 128; const ctx = soft.getContext("2d"), fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, color] of [[0, "#fff6c9ff"], [.22, "#ffdf6bb8"], [.55, "#ffb52b40"], [1, "#ff9a0000"]]) fade.addColorStop(at, color); ctx.fillStyle = fade; ctx.fillRect(0, 0, 128, 128);
-  const map = new T.CanvasTexture(soft), shine = (color, opacity) => new T.MeshBasicMaterial({ map, color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide });
-  // Gold that fills the box. Its colour fades once the chest has been emptied.
-  const gold = new T.InstancedMesh(new T.PlaneGeometry(1.5, .9).rotateX(-PI / 2), new T.MeshBasicMaterial({ toneMapped: false }), MOST); gold.frustumCulled = false; gold.count = 0; group.add(gold);
-  const beamShape = new T.CylinderGeometry(1.15, .5, 2.6, 24, 1, true).translate(0, 1.3, 0), beamMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { power: { value: 0 }, time: { value: 0 } }, vertexShader: "varying vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 at;uniform float power;uniform float time;void main(){float rays=.55+.45*sin(at.x*50.+time*1.3)*sin(at.x*31.-time*.9);gl_FragColor=vec4(vec3(1.,.8,.34)*rays,power*pow(1.-at.y,1.6));}" });
-  const GLOWS = 7, glows = Array.from({ length: GLOWS }, () => {
-    const g = new T.Group(), halo = new T.Sprite(new T.SpriteMaterial({ map, color: 0xffd25a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })), pool = new T.Mesh(new T.PlaneGeometry(3, 2.6).rotateX(-PI / 2), shine(0xffc63f, .5)), ray = new T.Mesh(beamShape, beamMat.clone()), dust = new T.Points(new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(new Float32Array(42), 3)), new T.PointsMaterial({ map, color: 0xffe9a0, size: .13, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
-    dust.frustumCulled = false; pool.position.y = .03; halo.position.y = .42; ray.position.y = .42; g.add(halo, pool, ray, dust); g.visible = false; group.add(g); return { g, halo, pool, ray, dust };
-  });
-  const lamp = new T.PointLight(0xffc04a, 0, 8, 1.5); root.add(lamp);
-  let sorted = -9, close = []; const body = new T.Matrix4(), turn = new T.Matrix4(), a = new T.Matrix4(), b = new T.Matrix4(), tone = new T.Color(), one = new V(SIZE, SIZE, SIZE), q = new T.Quaternion(), spot = new V();
-  return {
-    stock(full) { state.forEach((s, i) => Object.assign(s, { here: full.has(i), lid: 0, t: -1, y: world.chests[i].y, v: 0 })); sorted = -9; },
-    open(i) { state[i].t = 0; },
-    get near() { return close; }, state,
-    update(t, dt, p) {
-      if (!base) return;
-      if (t - sorted > .3) { sorted = t; close = world.chests.filter((c) => state[c.i].here && hypot(c.x - p.x, c.z - p.z) < 95).sort((m, n) => hypot(m.x - p.x, m.z - p.z, (m.y - p.y) * 2) - hypot(n.x - p.x, n.z - p.z, (n.y - p.y) * 2)).slice(0, MOST); }
-      close.forEach((c, k) => {
-        const s = state[c.i];
-        // The floor may have been broken from under it.
-        if (s.y > c.y + .001) { s.v += 18 * dt; s.y = max(c.y, s.y - s.v * dt); } else { s.y = c.y; s.v = 0; }
-        if (s.t >= 0) { s.t += dt; const x = min(1, s.t / .5); s.lid = 1.85 * (1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2); }
-        // It rattles every now and then, as if something wants out.
-        const rest = s.t < 0 ? max(0, sin(t * 1.15 + c.i) - .93) * 14 : 0, hop = s.t >= 0 ? sin(min(1, s.t / .3) * PI) * .09 : abs(sin(t * 30)) * rest * .02;
-        body.compose(spot.set(c.x, s.y + HIGH + hop, c.z), q.setFromAxisAngle(UP, c.yaw + sin(t * 34) * rest * .02), one); base.setMatrixAt(k, body);
-        turn.copy(body).multiply(a.makeTranslation(hinge.x, hinge.y, hinge.z)).multiply(b.makeRotationX(-s.lid - rest * .05)).multiply(a.makeTranslation(-hinge.x, -hinge.y, -hinge.z)); lid.setMatrixAt(k, turn);
-        const left = s.t < 0 ? 1 : clamp(1.6 - s.t / 1.1); gold.setMatrixAt(k, turn.copy(body).multiply(a.makeTranslation(0, -.02 - .4 * (1 - left), 0))); gold.setColorAt(k, tone.setRGB(.12 + 1.5 * left, .07 + 1 * left, .03 + .36 * left));
-      });
-      base.count = lid.count = gold.count = close.length; for (const m of [base, lid, gold]) m.instanceMatrix.needsUpdate = true; if (gold.instanceColor) gold.instanceColor.needsUpdate = true;
-      let brightest = null, n = 0;
-      for (const c of close) {
-        const s = state[c.i], burst = s.t < 0 ? 0 : s.t < 1.7 ? min(1, s.t / .18) * clamp((1.7 - s.t) / 1.1) : -1; if (burst < 0) continue; if (n >= GLOWS) break; const w = glows[n++], pulse = .8 + .2 * sin(t * 2.6 + c.i);
-        w.g.visible = true; w.g.position.set(c.x, s.y, c.z); w.halo.scale.setScalar(1.9 + burst * 1.3); w.halo.material.opacity = s.t < 0 ? .5 * pulse : .6 * burst; w.pool.material.opacity = s.t < 0 ? .42 * pulse : .6 * burst; w.pool.scale.setScalar(1 + burst * .5);
-        w.ray.visible = burst > 0; w.ray.material.uniforms.power.value = burst * .85; w.ray.material.uniforms.time.value = t * 3;
-        const d = w.dust.geometry.attributes.position; for (let i = 0; i < 14; i++) { const u = (t * (.28 + burst * .9 + i % 4 * .05) + i * .618) % 1, r = (.35 + (i * 7 % 5) * .13) * (1 + burst * u), g = i * 2.4 + t * .6; d.setXYZ(i, cos(g) * r, .2 + u * (1.15 + burst * 1.6), sin(g) * r); } d.needsUpdate = true; w.dust.material.opacity = s.t < 0 ? .9 : burst;
-        if (!brightest) { brightest = c; lamp.position.set(c.x, s.y + .95, c.z); lamp.intensity = s.t < 0 ? 4.5 * pulse : 3 + 6 * burst; }
-      }
-      for (; n < GLOWS; n++) glows[n].g.visible = false; if (!brightest || hypot(brightest.x - p.x, brightest.z - p.z) > 22) lamp.intensity = 0;
-    },
-  };
-}

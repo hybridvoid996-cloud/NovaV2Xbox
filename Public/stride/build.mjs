@@ -6,7 +6,7 @@ import { masonryFactory, clayMap } from "./masonry.mjs?v=1";
 import { scrapFactory, scrapMap } from "./scrap.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 
-import { edge } from "./island.mjs?v=freebuild-15";
+import { edge } from "./island.mjs?v=140";
 
 const V = T.Vector3,
   W = 4,
@@ -751,6 +751,14 @@ export function builder(scene, runner, hud, onPlace) {
         p.y=(level-1)*H;
       }
     }
+    // At the top of a stair a cone goes over your own square when you stand
+    // still, or when the square ahead has no room for one.
+    if (type === 3 && onRamp && !here && !through && !belowEdit) {
+      const full = (q) => pieces.has(key(q)) || pieces.has(key({ ...q, type: 2 }));
+      const own = { ...p, x: cx, y: (round(support.y / H) + 1) * H, z: cz };
+      const still = cap && !nextRamp && runner.grounded && Math.hypot(runner.vel.x, runner.vel.z) < .6;
+      if ((still || full(p)) && !full(own) && runner.pos.y > support.y + H * .3) Object.assign(p, { x: own.x, y: own.y, z: own.z, overMe: true });
+    }
     const occupied = pieces.get(key(p));
     const liningUp =
       type === 2 &&
@@ -778,7 +786,7 @@ export function builder(scene, runner, hud, onPlace) {
         : "Space occupied"
       : abs(p.x) > (runner.limit ?? edge) - HALF || abs(p.z) > (runner.limit ?? edge) - HALF
         ? "Outside baseplate"
-        : "";
+        : forbid?.(p) || "";
     return p;
   }
   let broadcast=()=>{};
@@ -793,6 +801,7 @@ export function builder(scene, runner, hud, onPlace) {
       return;
     }
     delete p.jumpBase;
+    const { overMe } = p; delete p.overMe;
     // Battle royale charges for each piece and may switch the material.
     if (pay) { const choice = pay(timber); if (choice === null) return; timber = choice; }
     const root = new T.Group();
@@ -826,6 +835,11 @@ export function builder(scene, runner, hud, onPlace) {
       const rise = surface - runner.pos.y;
       if (rise > 0 && rise <= (p.type === 2 ? 2.55 : reach))
         runner.catchSurface = p;
+    }
+    // Ride up onto a cone built around your head instead of getting pinned.
+    if (overMe && runner.grounded) {
+      const rise = height(p, runner.pos.x, runner.pos.z) - runner.pos.y;
+      if (rise > 0 && rise < runner.bodyHeight + .3) { runner.grounded = false; runner.vy = 0; runner.catchSurface = p; }
     }
     history.push({ p });
     scatter(p,"build");
@@ -1307,6 +1321,18 @@ export function builder(scene, runner, hud, onPlace) {
   // Keep every height in the column for landings from tall structures.
   const local=[], localCenter=new V();
   let localVersion=-1;
+  // Bots move on the same builds. They only need what is right around them.
+  const others=[];
+  function piecesBy(r){
+    if(r===runner)return localPieces();
+    const {x,z}=r.pos;others.length=0;
+    for(let bx=Math.floor((x-3)/16);bx<=Math.floor((x+3)/16);bx++)
+      for(let bz=Math.floor((z-3)/16);bz<=Math.floor((z+3)/16);bz++){
+        const bucket=buckets.get(bx+','+bz);
+        if(bucket)for(const p of bucket.values())if(abs(x-p.x)<=3 && abs(z-p.z)<=3)others.push(p);
+      }
+    return others;
+  }
   function localPieces(){
     const {x,z}=runner.pos;
     if(localVersion!==version || abs(x-localCenter.x)>4 || abs(z-localCenter.z)>4){
@@ -1440,7 +1466,7 @@ export function builder(scene, runner, hud, onPlace) {
       farZ = p.dx ? z : z + Math.sign(p.z - before.z) * 0.05;
     const level = (s, x, z) => inside(x, z, s) && abs(height(s, x, z) - top) < 0.06;
     let up = false, on = !!pieces.get(key({ ...p, y: round(top / H) * H }))?.mask.size;
-    for (const s of localPieces()) {
+    for (const s of r===runner?localPieces():nearby) {
       if (s.type === 0 || s.breakAt !== undefined) continue;
       if (inside(before.x, before.z, s) && before.y >= height(s, before.x, before.z) - 0.03 && level(s, x, z)) up = true;
       else if (level(s, farX, farZ)) on = true;
@@ -1506,10 +1532,10 @@ export function builder(scene, runner, hud, onPlace) {
       r.vel[axis] = 0;
     }
   }
-  let terrain,anchor,pay=null,uphillBias=0;
+  let terrain,anchor,forbid=null,pay=null,uphillBias=0;
   function resolve(r, before) {
     // Recheck on physics ticks so a tap works without holding turbo build.
-    if(queuedFloor){
+    if(queuedFloor && r===runner){
       const {base,yaw,pitch,shoulder,expires}=queuedFloor;
       if(r.t>expires || !inside(r.pos.x,r.pos.z,base) ||
          pieces.get(key(base))!==base || (r.grounded ? r.platform : r.takeoff.platform)!==base ||
@@ -1524,7 +1550,7 @@ export function builder(scene, runner, hud, onPlace) {
     if(r.catchSurface?.breakAt!==undefined) r.catchSurface=null;
     const body = r.bodyHeight;
     nearby.length = 0;
-    for (const p of localPieces()) {
+    for (const p of piecesBy(r)) {
       if(p.breakAt!==undefined) continue;
       if (abs(r.pos.x - p.x) > HALF + 0.4 || abs(r.pos.z - p.z) > HALF + 0.4)
         continue;
@@ -1817,6 +1843,8 @@ export function builder(scene, runner, hud, onPlace) {
         camera.updateMatrixWorld();
         group.position.set(0,-1,-4).applyMatrix4(camera.matrixWorld);
         group.quaternion.copy(camera.quaternion);
+        // Draw all of it, shadows included, wherever the sun happens to point.
+        group.traverse(o=>{o.frustumCulled=false;if(o.isMesh)o.castShadow=true});
         scene.add(group);
         await renderer.compileAsync(group,camera,scene);
         // Some drivers defer vertex uploads and program setup until the first draw.
@@ -1828,12 +1856,17 @@ export function builder(scene, runner, hud, onPlace) {
       }
     },
     set anchor(fn){anchor=fn},
+    // Returns why a piece may not go there, or nothing.
+    set forbid(fn){forbid=fn},
     set terrain(fn){terrain=fn},
     set groundAt(fn){groundAt=fn},
     // Open ground: building snaps to the storey just below the feet on slopes.
     set pay(fn){pay=fn;uphillBias=fn?.2:0},
+    // A finished piece to look at, for scenery that should match the builds.
+    model(p) { const full={mask:new Set(),...p}; return new T.Mesh(shapeOf(full),surfaceOf(full)); },
     // First piece between two points, for bots. Cheap maths, no meshes.
-    between(a, b) {
+    // `found.at` tells how far along the line it was met, from 0 to 1.
+    between(a, b, found) {
       let best=null, at=1;
       const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
       for(const p of pieces.values()){
@@ -1846,16 +1879,31 @@ export function builder(scene, runner, hud, onPlace) {
           if(y<0||y>H||col<0||col>W||wallGap(p,col,y-.01,y+.01)>0) continue;
           at=t;best=p;
         }else{
-          let last=null;
+          // Only look at the stretch above this piece, so a long shot can
+          // never step right over it.
+          let t0=0, t1=1;
+          for(const [o,d,c] of [[a.x,dx,p.x],[a.z,dz,p.z]]){
+            if(abs(d)<1e-9){if(abs(o-c)>HALF)t1=-1;continue}
+            const u=(c-HALF-o)/d, v=(c+HALF-o)/d;
+            t0=max(t0,min(u,v));t1=min(t1,max(u,v));
+          }
+          if(t0>t1||t0>=at) continue;
+          let last=null, was=t0;
           for(let i=0;i<=8;i++){
-            const t=i/8, x=a.x+dx*t, z=a.z+dz*t;
-            if(!inside(x,z,p)){last=null;continue}
-            const gap=a.y+dy*t-height(p,x,z);
-            if(last!==null && gap*last<=0 && t<at){at=t;best=p;break}
-            last=gap;
+            const t=t0+(t1-t0)*i/8, x=a.x+dx*t, z=a.z+dz*t;
+            const top=height(p,T.MathUtils.clamp(x,p.x-HALF,p.x+HALF),T.MathUtils.clamp(z,p.z-HALF,p.z+HALF));
+            if(top===-Infinity){last=null;was=t;continue}
+            const gap=a.y+dy*t-top;
+            if(last!==null && gap*last<=0){
+              const hit=was+(t-was)*(last===gap?0:last/(last-gap));
+              if(hit<at){at=hit;best=p}
+              break;
+            }
+            last=gap;was=t;
           }
         }
       }
+      if(found)found.at=at;
       return best;
     },
     // The ground or a house under a build changed, so check what holds it up.
@@ -1869,6 +1917,7 @@ export function builder(scene, runner, hud, onPlace) {
       damage({p,point,normal:normal.normalize()},amount);
     },
     has(p){ return pieces.has(key(p)); },
+    forbidden(p){return forbid?.(p)||''},
     lookup(p){return pieces.get(key(p))},
     fresh,
     listen(fn){broadcast=fn},

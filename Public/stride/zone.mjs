@@ -65,10 +65,12 @@ export function roundResult(state,winner,now){
   return {...state,scores,winner:winner||"",next:now+4500,
     setWon:!!winner && scores[winner]>=winsToTakeSet};
 }
+export const stormSeconds=132;
 export function zoneStorm(seed,t) {
   let from={x:0,z:-42,r:58};
   const sign=seed%2?1:-1;
-  const phases=[[2,20,0,-3,48,2],[2,18,sign*8,36,38,4],[2,16,-sign*9,78,27,6],[2,14,sign*10,115,15,9],[1,12,sign*5,146,0,15]];
+  // Wait, closing time, next centre, next radius, damage a second.
+  const phases=[[10,24,0,-3,48,1],[7,22,sign*8,36,38,2],[6,20,-sign*9,78,28,3],[5,18,sign*10,115,17,5],[4,16,sign*5,146,0,8]];
   for(const [stage,[wait,duration,x,z,r,harm]] of phases.entries()){
     const next={x,z,r};
     if(t<wait+duration){
@@ -78,5 +80,5 @@ export function zoneStorm(seed,t) {
     }
     t-=wait+duration;from=next;
   }
-  return {...from,next:from,stage:5,harm:20,left:0,closing:false};
+  return {...from,next:from,stage:5,harm:10,left:0,closing:false};
 }

@@ -207,14 +207,14 @@ test('the chest model has the lid the opening animation turns',()=>{
  assert.deepEqual(['base','lid'].filter(n=>!j.nodes.some(q=>q.name===n)),[]);
 });
 
-import {course,bay,zoneSeats,zoneStorm,roundResult} from '../Public/stride/zone.mjs';
+import {course,bay,zoneSeats,zoneStorm,stormSeconds,roundResult} from '../Public/stride/zone.mjs';
 test('Zone Wars seats ten, starts in clear bays and shrinks to zero',()=>{
  const field=isle(true);
  assert.equal(course.end-course.start,248);
  assert.equal(course.halfWidth*2,84);
  assert.equal(field.solids.filter(s=>s.tag==="arch").length,4);
  assert.ok(field.solids.some(s=>s.tag==="cover"&&s.z0>130));
- assert.ok(zoneStorm(81,89).z>140);
+ assert.ok(zoneStorm(81,stormSeconds).z>140);
  for(let n=1;n<=11;n++){
   const seats=zoneSeats(Array.from({length:n},(_,i)=>({id:'u'+i})));
   assert.equal(Object.keys(seats).length,10);
@@ -231,14 +231,16 @@ test('Zone Wars seats ten, starts in clear bays and shrinks to zero',()=>{
   gate.open=true;
   assert.ok(field.clear(p.x,p.y+1,p.z,p.x,p.y+1,-66));
  }
- for(let i=1;i<=130;i++){
+ for(let i=1;i<=stormSeconds+20;i++){
   const a=zoneStorm(81,i-1),b=zoneStorm(81,i);
   assert.ok(b.r<=a.r && b.harm>=a.harm);
   assert.ok(Math.hypot(b.x-a.x,b.z-a.z)+a.r-b.r<5);
  }
- assert.ok(zoneStorm(81,3).closing);
- assert.ok(zoneStorm(81,88).r>0);
- assert.equal(zoneStorm(81,89).r,0);
+ // A calm start, then slow enough to outrun at a jog.
+ assert.ok(!zoneStorm(81,9).closing&&zoneStorm(81,11).closing);
+ assert.ok(zoneStorm(81,60).harm<=2);
+ assert.ok(zoneStorm(81,stormSeconds-1).r>0);
+ assert.equal(zoneStorm(81,stormSeconds).r,0);
  assert.ok(field.heightAt(0,-70)-field.heightAt(0,70)>20);
  let state={};
  for(let i=1;i<=3;i++){state=roundResult(state,"test",20);assert.equal(state.scores.test,i);assert.equal(state.setWon,i===3)}

@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { edge } from "./island.mjs?v=freebuild-15";
+import { edge } from "./island.mjs?v=140";
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math;
 const V = T.Vector3,
   Q = T.Quaternion;

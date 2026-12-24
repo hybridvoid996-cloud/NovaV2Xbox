@@ -21,8 +21,8 @@ const modeInfo={
  squads:{short:'Squads',kind:'Battle Royale',size:4,about:'The same island in teams of four. Friends in your party join your squad and bots fill the empty spots. Pick up teammates who get knocked down. The last squad standing wins.'},
  zone:{short:'Zone Wars',kind:'Public',size:1,about:'Five seconds behind the gates. Build high or take the downhill route. Win three rounds to take the set.'},
  zonePrivate:{short:'Zone Wars',kind:'Private',size:2,about:'Invite a Nova friend to your party before pressing Play. Fight each other in a separate match, or practice solo. Bots fill the remaining spots.'},
- duel:{short:'1v1',kind:'Duel',size:2,about:'One opponent, two facing ramps and endless materials. Build, edit and fight. You come back right after every elimination.'},
- pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Up to 12 players. Pick up weapons on the deck and drop into the arena. Builds clear every 12 minutes. Everyone is against everyone, and you jump back in seconds after you go down.'},
+ duel:{short:'1v1',kind:'Duel',size:2,about:'A big open yard with stairs in the middle. Grab guns from the racks, build with endless materials and hit the red button to clear every build. A bot spars with you until someone joins.'},
+ pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Pick your guns on the safe top deck, then drop into the pit and fight everyone. You come back up top after every elimination. Bots keep it busy until real players join.'},
  grass:{short:'Playground',kind:'Private',size:1,about:'Your own field with unlimited materials and no one shooting at you. Practice building, editing and aiming, alone or with a friend.'}
 };
 const people=n=>'<svg viewBox="0 0 '+(n*9+7)+' 20" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<circle cx="'+(8+i*9)+'" cy="5.5" r="4"/><path d="M'+(2.5+i*9)+' 19v-4a5.5 5.5 0 0 1 11 0v4z"/>').join('')+'</svg>';
@@ -530,7 +530,7 @@ export function lounge(dialog){
  // With invites out, open our own room so a friend can drop straight in.
  const warming=!!sent.size&&!peer;
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=139');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=140');
  if(mode==='zonePrivate'&&!peer){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
@@ -555,10 +555,17 @@ export function lounge(dialog){
  record('matches')
  }else if(mode!=='grass'||peer){
  await connected;
- if(!db)throw Error('Sign in to Nova for multiplayer');
+ if(!db&&(peer||warming))throw Error('Sign in to Nova for multiplayer');
  if(!peer&&!warming){
- const {publicRoom}=await import('./public-room.mjs?v=103');
- game.room=await publicRoom(mode,shownName());
+ try{
+  if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');
+  const {publicRoom}=await import('./public-room.mjs?v=103');
+  game.room=await publicRoom(mode,shownName());
+ }catch(error){
+  // No connection is no reason to stay in the lobby.
+  alertUser(error.message.slice(0,90));
+  const {soloRoom}=await import('./sparring.mjs?v=140');game.room=soloRoom();
+ }
  }else{
  const hosting=leader||warming;
  const path='rooms/'+(hosting?db.uid:peer),slot=hosting?0:1;
@@ -584,15 +591,15 @@ export function lounge(dialog){
  // "Play again" reloads the page and goes straight back in.
  let again='';
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
- if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit') {
-   setMode('pit');
-   setTimeout(callback);
+ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
+   setMode(new URLSearchParams(location.search).get('preview'));
+   import('./sparring.mjs?v=140').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=139').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=140').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=139').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=140').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){setMode(again);setTimeout(join)}
  };
  return game

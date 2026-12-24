@@ -7,12 +7,13 @@ import { loadout, items } from "./loadout.mjs?v=124";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-109";
-import { locker } from "./locker.mjs?v=139";
-import { island } from "./island.mjs?v=138";
-import { starPractice } from "./stars.mjs?v=124";
-import { pack } from "./pack.mjs?v=139";
-import { builder } from "./build.mjs?v=138";
+import { Runner } from "./motion.mjs?v=freebuild-140";
+import { locker } from "./locker.mjs?v=140";
+import { island } from "./island.mjs?v=140";
+import { meet, shadowKit } from "./groom.mjs?v=140";
+import { starPractice } from "./stars.mjs?v=140";
+import { pack } from "./pack.mjs?v=140";
+import { builder } from "./build.mjs?v=140";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -77,6 +78,8 @@ const renderer = new T.WebGLRenderer({ antialias: prefs.antialias, alpha:true })
 const picker=$("#locker");
 // Builds between the camera and the player are cut open.
 renderer.localClippingEnabled = true;
+// Checking every shader for mistakes makes the game wait for the graphics card.
+renderer.debug.checkShaderErrors = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.append(renderer.domElement);
@@ -99,14 +102,15 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=139':'./arena.mjs?v=137');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=140':'./arena.mjs?v=140');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
-if(game.mode==='pit'){camera.far=460;camera.updateProjectionMatrix()}
+if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
 const video=prefs;
 const world = island(scene, dropping);
-if(game.mode.startsWith("zone")) world.toggleFloor();
-if(game.mode!=="grass"&&!dropping){world.toggleFloor();$("#surface").textContent="Tile";}
+if(game.mode==="pit")world.bare(true,.0016);
+if(game.mode==="duel")world.bare(false,.0032);
+if(game.mode!=="grass"&&!dropping)$("#surface").textContent="Tile";
 let record=wardrobe.best;
 const runner = new Runner();
 scene.add(doll.actor);
@@ -151,8 +155,18 @@ let bagged=null;
   };
   const useKey=()=>binds.name("KeyE"),closeKey=code=>binds.translate(code)==="Tab";
   if(dropping)Object.assign(online,{interactKey:useKey,bagKey:closeKey,onPanel});
-  else bagged=pack({scene,runner,gear,builds,practice,equip:i=>equip(i),panel:onPanel,closeKey,useKey,floats:game.mode==="grass",pads:field?.lootPads});
+  else bagged=pack({scene,runner,gear,builds,practice,equip:i=>equip(i),panel:onPanel,closeKey,useKey,floats:game.mode==="grass",pads:field?.racks,stations:field?.stations,use:station});
   $("#pack").onclick=()=>{$("#pack").blur();openBag()};
+}
+// Rings on the arena floors that do something when you press the interact key.
+function station({kind}) {
+  if (kind === "kit") return bagged.outfit();
+  if (kind === "reset") return online.resetBuilds?.();
+  if (kind === "lift") {
+    const [x,y,z,turned] = field.spawn(Math.floor(Math.random()*12));
+    runner.pos.set(x,y,z);runner.previous.copy(runner.pos);runner.ground=y;runner.vel.set(0,0,0);runner.vy=0;runner.grounded=true;runner.platform=null;
+    yaw=turned;height=y+shoulderHeight;practice.cue("draw");
+  }
 }
 const glints = [
   [0.19, 0.54],
@@ -562,6 +576,7 @@ function keyDown(e) {
     if(code==="KeyE"&&online.interact())return;
   }
   if (code === "KeyM" && !game.room) $("#floor").click();
+  if (code === "KeyP" && online.resetBuilds) return online.resetBuilds();
   if (code === "KeyP") {
     targets = !targets;
     firstGear = false;
@@ -613,7 +628,6 @@ function keyDown(e) {
     practice.reset();
     yaw = 0;
     pitch = initialPitch;
-    boomDistance = Infinity;
     height = shoulderHeight;
     slopeLook = camRun = 0;
     cloud.length = 0;
@@ -948,7 +962,7 @@ const commands={
     else if(confirm&&builds.editing&&prefs.releaseEdit&&builds.edited)finishEdit(true);
   }
 };
-let resetForDeath = false;
+let resetForDeath = false, steadyFrames = 0, coldFrames = 0;
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
@@ -1134,7 +1148,11 @@ function frame(ms) {
   builds.clearView(aim, camera.position, sightline);
   if (lazyShadows) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadowTurn++ % lazyShadows === 0; }
   renderer.render(scene, camera);
-  if (!$("#boot").hidden) $("#boot").hidden = true;
+  // The first frames of a match prepare a lot. Lift the curtain once it runs smoothly.
+  if (!$("#boot").hidden) {
+    steadyFrames = performance.now() - ms < 24 ? steadyFrames + 1 : 0;
+    if (steadyFrames >= 5 || ++coldFrames > 60) $("#boot").hidden = true;
+  }
   requestAnimationFrame(frame);
 }
 const pivot = new T.Vector3();
@@ -1145,7 +1163,7 @@ const faded = new Map();
 function fadeDoll(amount) {
   if (amount > .98) {
     if (!faded.size) return;
-    for (const [m, was] of faded) { Object.assign(m, was); m.needsUpdate = true; }
+    for (const [m, was] of faded) Object.assign(m, was);
     faded.clear();
     return;
   }
@@ -1153,10 +1171,14 @@ function fadeDoll(amount) {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) {
       if (!faded.has(m)) {
-        faded.set(m, { transparent: m.transparent, opacity: m.opacity });
-        if (!m.transparent) { m.transparent = true; m.needsUpdate = true; }
+        const { transparent, opacity, blending, blendSrc, blendDst, blendAlpha, forceSinglePass } = m;
+        faded.set(m, { transparent, opacity, blending, blendSrc, blendDst, blendAlpha, forceSinglePass });
+        // Let the graphics card do the mixing. The shaders stay as they are;
+        // see-through ones would freeze the game while they are made.
+        if (!transparent) Object.assign(m, { transparent: true, forceSinglePass: true, blending: T.CustomBlending, blendSrc: T.ConstantAlphaFactor, blendDst: T.OneMinusConstantAlphaFactor });
       }
-      m.opacity = faded.get(m).opacity * amount;
+      const was = faded.get(m);
+      if (was.transparent) m.opacity = was.opacity * amount; else m.blendAlpha = amount;
     }
   });
 }
@@ -1228,9 +1250,12 @@ if (game.mode === 'pit' || game.mode === 'duel') {
 // Prepare every build, edit and effect while the loading screen is up.
 updateCamera();
 await builds.warm(renderer,camera,doll.buildProps);
+await shadowKit(renderer,camera,scene).catch(error=>console.warn('Could not prepare the shadows',error));
 await Promise.race([renderer.compileAsync(scene,camera),new Promise(done=>setTimeout(done,6000))]);
-if (game.mode === "pit" || game.mode === "duel") await gear.warm(renderer,camera);
+if (game.mode === "pit" || game.mode === "duel") { await gear.warm(renderer,camera); await bagged?.warm(renderer,camera); }
 online.warm?.(renderer,camera);
+await online.prepare?.();
+await meet(renderer);
 last = performance.now();
 frame(performance.now());
 if (game.mode !== "pit" && game.mode !== "duel") gear.warmQuietly(renderer,camera);

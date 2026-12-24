@@ -408,9 +408,9 @@ export function island(scene, open = false) {
   blades.receiveShadow = true;
   blades.frustumCulled = false;
   if (!open) scene.add(blades);
-  let version = -1;
+  let version = -1, plain = false;
   const update = (runner, camera, builds) => {
-    if (!open && lawn && runner.pos.y < 12 && version !== builds.version) {
+    if (!open && !plain && lawn && runner.pos.y < 12 && version !== builds.version) {
       version = builds.version;
       builds.groundCover(cover.image.data);
       cover.needsUpdate = true;
@@ -428,8 +428,8 @@ export function island(scene, open = false) {
     else sun.position.set(sx - 19, y + 31, sz - 13);
   };
   const fullTrees=trees.count;
-  let haze=1;
-  function air(){scene.fog.density=(open ? 0.0013 : lawn ? 0.0084 : 0.007)*haze}
+  let haze=1,thin=0;
+  function air(){scene.fog.density=(thin || (open ? 0.0013 : lawn ? 0.0084 : 0.007))*haze}
   update.quality = ({view,shadows,effects}) => {
     const count = grass.attributes.position.count;
     grass.setDrawRange(0,3*Math.floor(count*{Low:.12,Medium:.38,High:.75,Epic:1}[effects]/3));
@@ -442,6 +442,11 @@ export function island(scene, open = false) {
       sun.shadow.map?.dispose();
       sun.shadow.map=null;
     }
+  };
+  // Arenas bring their own floor. They only want the sky and the sunlight.
+  update.bare = (day, density) => {
+    for (const part of [ground, slab, hills, sea, trees, blades]) part.removeFromParent();
+    lawn = day; plain = true; setLight(); thin = density; air();
   };
   update.toggleFloor = () => {
     lawn = !lawn;

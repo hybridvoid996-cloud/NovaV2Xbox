@@ -1,7 +1,7 @@
 // The cartoon look of Stormwake: leafy trees, boulders, painted surfaces and
 // all the trim on buildings. Nothing in here can be bumped into.
 import * as T from "/vendor/three/three.module.min.js";
-import { H, seeded, noise, clamp } from "./isle.mjs?v=139";
+import { H, seeded, noise, clamp } from "./isle.mjs?v=140";
 const V = T.Vector3, { sin, cos, PI, floor, hypot, abs, min, max, sqrt, atan2 } = Math;
 
 // --- a small sculpting kit ------------------------------------------------------

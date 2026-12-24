@@ -1,137 +1,154 @@
-/* Lobby and loading screen. Mint comes from the aurora, amber from the village. */
+/* Lobby and loading screen: a festival at night, white caps, blue boxes and a yellow Play button. */
 #boot,#locker.lobby{
   --mint:#5dffc9;--amber:#ffc44a;--ink:#050b1f;--glass:#071130b8;--line:#a9c8ff2e;
-  background:#050b1f;color:#f4f8ff;
+  --navy:#0b1a5c;--box:linear-gradient(#2a62f2,#1c3fc4);--gold:#fdf61e;--sky:#3fe6ff;--heavy:900 1em/1 Inter,"Segoe UI",sans-serif;
+  background:#0a1450;color:#fff;
   font:600 clamp(12px,1.75vh,20px)/1.35 Inter,"Segoe UI",sans-serif;letter-spacing:0;text-shadow:none;
 }
-#boot .sky,#locker.lobby::before{
-  content:"";display:block;position:absolute;inset:-3%;mask:none;
-  background:linear-gradient(#040a1e66,transparent 34%,transparent 62%,#040a1ecc),url(aurora.webp) center/cover;
-}
-#boot .snow,#locker.lobby::after{
-  content:"";position:absolute;inset:-50vh 0 0;pointer-events:none;opacity:.6;
-  background:
-    radial-gradient(circle at 4% 12%,#fff 0 1.2px,transparent 2px) 0 0/100% 50vh,
-    radial-gradient(circle at 11% 71%,#fff 0 1.8px,transparent 2.6px) 0 0/100% 50vh,
-    radial-gradient(circle at 17% 38%,#fff 0 1px,transparent 1.8px) 0 0/100% 50vh,
-    radial-gradient(circle at 23% 88%,#fff 0 1.4px,transparent 2.2px) 0 0/100% 50vh,
-    radial-gradient(circle at 29% 21%,#fff 0 2.2px,transparent 3px) 0 0/100% 50vh,
-    radial-gradient(circle at 36% 57%,#fff 0 1.1px,transparent 1.9000000000000001px) 0 0/100% 50vh,
-    radial-gradient(circle at 41% 94%,#fff 0 1.6px,transparent 2.4000000000000004px) 0 0/100% 50vh,
-    radial-gradient(circle at 47% 6%,#fff 0 1.3px,transparent 2.1px) 0 0/100% 50vh,
-    radial-gradient(circle at 54% 44%,#fff 0 1px,transparent 1.8px) 0 0/100% 50vh,
-    radial-gradient(circle at 59% 79%,#fff 0 2px,transparent 2.8px) 0 0/100% 50vh,
-    radial-gradient(circle at 66% 27%,#fff 0 1.2px,transparent 2px) 0 0/100% 50vh,
-    radial-gradient(circle at 71% 63%,#fff 0 1.5px,transparent 2.3px) 0 0/100% 50vh,
-    radial-gradient(circle at 78% 9%,#fff 0 1.9px,transparent 2.7px) 0 0/100% 50vh,
-    radial-gradient(circle at 83% 52%,#fff 0 1px,transparent 1.8px) 0 0/100% 50vh,
-    radial-gradient(circle at 89% 84%,#fff 0 1.3px,transparent 2.1px) 0 0/100% 50vh,
-    radial-gradient(circle at 95% 33%,#fff 0 2.1px,transparent 2.9000000000000004px) 0 0/100% 50vh;
-}
-@media(prefers-reduced-motion:no-preference){
-  #boot .sky,#locker.lobby::before{animation:skyDrift 34s ease-in-out infinite alternate}
-  #boot .snow,#locker.lobby::after{animation:snowFall 15s linear infinite}
-  #boot .hero{animation:heroIn .7s cubic-bezier(.16,1,.3,1) both}
-  #boot.entering .meter progress{animation:barPulse 1.1s ease-in-out infinite alternate}
-}
-@keyframes skyDrift{from{transform:scale(1) translateX(-.8%)}to{transform:scale(1.05) translateX(.8%)}}
-@keyframes snowFall{to{transform:translateY(50vh)}}
-@keyframes heroIn{from{opacity:0;transform:translateX(4vw)}}
-@keyframes barPulse{to{filter:brightness(1.5)}}
 
 /* Loading screen */
-#boot:not([hidden]){display:block;z-index:100}
-#boot .hero{position:absolute;right:7%;bottom:0;height:88%;width:44%;object-fit:contain;object-position:bottom;
-  filter:drop-shadow(0 0 5vh #2b7dff88);mask-image:linear-gradient(#000 76%,transparent 97%)}
-#boot .shade{position:absolute;inset:0;background:linear-gradient(90deg,#040a1eeb,#040a1e77 45%,transparent 70%),linear-gradient(transparent 70%,#040a1ee6)}
-#boot .copy{position:absolute;left:6%;top:50%;transform:translateY(-56%);width:min(46%,38em);text-align:left}
-#boot strong{display:block;font:900 clamp(38px,min(8.6vw,17vh),150px)/.86 Inter,sans-serif;letter-spacing:-.06em;transform:none;font-style:normal}
-#boot strong i{display:block;color:var(--mint);font-style:normal}
-#boot .place{margin:0 0 1.2em;font-weight:800;font-size:1.05em;color:var(--amber)}
-#boot .tip{margin:2em 0 0;max-width:30em;min-height:4.2em;font-size:1.1em;font-weight:500;color:#d4e2ff;text-wrap:pretty}
-#boot .tip b{display:block;color:#fff;font-weight:800}
-#boot .meter{left:6%;right:6%;bottom:6.5%;width:auto;text-align:left;transform:none;display:grid;grid-template-columns:1fr auto;gap:.55em;align-items:end}
-#boot .meter span{position:static;width:auto;font:600 1em Inter,sans-serif;color:#d4e2ff;text-shadow:none}
-#boot #pct{font:900 1.7em/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-#boot #loadBar{grid-column:1/-1;height:7px;border:0;border-radius:4px;overflow:hidden;background:#ffffff24}
-#boot #loadBar::-webkit-progress-bar{background:#ffffff24}
-#boot #loadBar::-webkit-progress-value{background:linear-gradient(90deg,#2f9bff,var(--mint));border-radius:4px}
+#boot:not([hidden]){display:block;z-index:100;overflow:hidden;background:radial-gradient(circle at 50% 45%,#2f7dff,#2a128c 40%,#12063f)}
+#boot .art{position:absolute;inset:-2%;background:url(keyart.webp) center/cover}
+#boot .rays{position:absolute;inset:-60%;pointer-events:none;opacity:.5;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg at 50% 48%,transparent 0 7deg,#6fd8ff2e 8deg,transparent 10deg 17deg,#ff6ff02a 19deg,transparent 21deg 30deg);
+  mask-image:radial-gradient(circle at 50% 48%,transparent 9%,#000 22%,transparent 62%)}
+#boot .shade{position:absolute;inset:0;background:linear-gradient(transparent 66%,#0b0538e0)}
+#boot .title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#boot .meter{left:3.2%;right:auto;bottom:4.6%;width:min(38%,34em);text-align:left;transform:none;display:grid;grid-template-columns:auto 1fr;gap:.5em .7em;align-items:baseline}
+#boot .place{grid-column:1/-1;margin:0;font:italic 900 1.5em/1 Inter,sans-serif;letter-spacing:-.03em;text-transform:uppercase;color:var(--gold);text-shadow:0 2px 12px #12063f}
+#boot .place:empty{display:none}
+#boot .meter span{position:static;width:auto;font:900 clamp(20px,3.9vh,46px)/1 Inter,sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:#fff;text-shadow:0 2px 14px #12063f}
+#boot #pct{font:900 1.5em/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--sky);text-shadow:0 2px 10px #12063f}
+#boot #loadBar{grid-column:1/-1;height:.55em;border:0;border-radius:0;transform:skewX(-20deg);background:#0b0538b0}
+#boot #loadBar::-webkit-progress-bar{background:#0b0538b0}
+#boot #loadBar::-webkit-progress-value{background:linear-gradient(90deg,#2f8bff,#4ff0ff)}
+#boot #loadBar::-moz-progress-bar{background:#4ff0ff}
+#boot .tip{position:absolute;right:3.2%;bottom:4.6%;width:min(38%,30em);margin:0;text-align:right;font-size:1.02em;font-weight:600;color:#dfe6ff;text-shadow:0 1px 8px #12063f;text-wrap:pretty}
+#boot .tip b{display:block;color:#fff;font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
 #boot.entering #pct{visibility:hidden}
+#boot.entering #loadBar::-webkit-progress-value{background:repeating-linear-gradient(90deg,#2f8bff 0 3em,#4ff0ff 5em 6em,#2f8bff 8em)}
+
+/* Backdrop */
+#locker.lobby::before{content:"";display:block;position:absolute;inset:-1.5%;mask:none;background:linear-gradient(90deg,#081257d9,#08125766 20%,transparent 34%,transparent 72%,#08125780),linear-gradient(#060f4666,transparent 26%,transparent 70%,#081050b0),url(festival.webp) center/cover}
+#locker.lobby::after{content:"";position:absolute;inset:-50vh 0 0;pointer-events:none;opacity:.75;background:
+  radial-gradient(circle at 6% 18%,#8ff3ff 0 1.6px,transparent 3px) 0 0/100% 50vh,
+  radial-gradient(circle at 19% 64%,#ff9df0 0 2px,transparent 3.6px) 0 0/100% 50vh,
+  radial-gradient(circle at 31% 34%,#fff 0 1.2px,transparent 2.4px) 0 0/100% 50vh,
+  radial-gradient(circle at 44% 82%,#8ff3ff 0 1.8px,transparent 3.2px) 0 0/100% 50vh,
+  radial-gradient(circle at 58% 12%,#ffe27a 0 1.6px,transparent 3px) 0 0/100% 50vh,
+  radial-gradient(circle at 69% 55%,#fff 0 1.3px,transparent 2.5px) 0 0/100% 50vh,
+  radial-gradient(circle at 83% 28%,#ff9df0 0 1.9px,transparent 3.4px) 0 0/100% 50vh,
+  radial-gradient(circle at 94% 76%,#8ff3ff 0 1.5px,transparent 2.8px) 0 0/100% 50vh}
+@media(prefers-reduced-motion:no-preference){
+  #boot .art{animation:push 16s ease-in-out infinite alternate}
+  #boot .rays{animation:whirl 60s linear infinite}
+  #boot.entering #loadBar{animation:barPulse .8s ease-in-out infinite alternate}
+  #locker.lobby::before{animation:push 40s ease-in-out infinite alternate}
+  #locker.lobby::after{animation:rise 26s linear infinite}
+  #locker.lobby .kitBase::before{animation:column 3.4s ease-in-out infinite alternate}
+}
+@keyframes push{to{transform:scale(1.035)}}
+@keyframes whirl{to{transform:rotate(1turn)}}
+@keyframes rise{from{transform:translateY(50vh)}to{transform:none}}
+@keyframes column{from{opacity:.65}}
+@keyframes barPulse{to{filter:brightness(1.5)}}
 
 /* Top bar */
-#locker.lobby #hall nav{top:0;height:8.6vh;padding:0 3%;gap:0;align-items:stretch;justify-content:flex-start;border:0;
-  background:linear-gradient(#040a1ee0,transparent)}
-#locker.lobby #hall .logo{display:flex;align-items:center;margin-right:2.2em;font-weight:900;font-size:1.55em;letter-spacing:-.05em;white-space:nowrap}
-#locker.lobby #hall .logo i{color:var(--mint);font-style:normal;margin-left:.22em}
-#locker.lobby #hall nav button{position:relative;padding:0 1.15em;border:0;background:none!important;transform:none;
-  font:700 1.08em Inter,sans-serif;letter-spacing:-.01em;text-transform:none;color:#c9d8f8;transition:color .15s}
-#locker.lobby #hall nav button::after{content:"";position:absolute;left:1.15em;right:1.15em;bottom:1.6vh;height:3px;border-radius:2px;background:var(--mint);
-  transform:scaleX(0);transition:transform .2s cubic-bezier(.16,1,.3,1)}
-#locker.lobby #hall nav button:is(:hover,:focus-visible,:disabled){color:#fff;outline:0}
-#locker.lobby #hall nav button:is(:hover,:focus-visible,:disabled)::after{transform:none}
-#locker.lobby #hall nav button:disabled{font-weight:900}
-#locker.lobby #hall #market{color:var(--amber)}
-#locker.lobby #hall #earnBucks{top:2vh;right:3%;background:var(--glass);border:1px solid var(--line);border-radius:99px;color:#fff;font:800 1em Inter,sans-serif;padding:.42em 1em .42em .5em}
-#locker.lobby #hall #earnBucks:hover{background:#fff!important;color:var(--ink)}
+#locker#locker.lobby #hall nav{top:2.6vh;left:0;height:5.8vh;width:100%;padding:0;gap:.35em;justify-content:center;align-items:stretch;background:none;border:0}
+#locker#locker.lobby #hall .logo{display:none}
+#locker#locker.lobby #hall nav button{position:relative;padding:0 .75em;border:0;border-radius:0;background:none;transform:none;opacity:1;
+  font:900 clamp(15px,2.75vh,34px)/1 Inter,sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px #0a1450aa}
+#locker#locker.lobby #hall nav button::after{content:none}
+#locker#locker.lobby #hall nav button:disabled{background:#fff;color:#131f63;text-shadow:none}
+#locker#locker.lobby #hall nav button:enabled:is(:hover,:focus-visible){background:#ffffff2e!important;color:#fff;outline:0}
+#locker#locker.lobby #hall nav button:focus-visible{box-shadow:0 0 0 3px #fff}
+#locker#locker.lobby #hall #market.tagged::before{content:"!";position:absolute;top:-.35em;right:-.1em;width:1.15em;height:1.25em;display:grid;place-items:center;background:var(--gold);color:#131f63;font-size:.56em;line-height:1;letter-spacing:0;text-shadow:none;clip-path:polygon(0 0,100% 8%,92% 82%,55% 82%,35% 100%,35% 82%,6% 78%)}
+#locker#locker.lobby #hall :is(#social,#display,#earnBucks){top:2.6vh;height:5.8vh;margin:0;padding:0 .85em;display:flex;align-items:center;gap:.45em;border:0;border-radius:0;transform:none;background:var(--box);box-shadow:inset 0 0 0 1px #7fb0ff4d;color:#fff;font:900 1.3em/1 Inter,sans-serif;letter-spacing:-.03em;text-transform:none}
+#locker#locker.lobby #hall :is(#social,#display,#earnBucks):is(:hover,:focus-visible){background:#fff!important;color:#131f63;outline:0}
+#locker#locker.lobby #hall #social{left:3%}
+#locker#locker.lobby #hall #display{right:3%}
+#locker#locker.lobby #hall #earnBucks{right:calc(3% + 4.5em)}
+#locker#locker.lobby #hall .ico{display:block;width:1.5em;height:1.5em;flex:none}
+#locker#locker.lobby #hall .ico svg{display:block;width:100%;height:100%}
 
-/* Season progress */
-#locker.lobby #hall .season{left:3%;top:13%;width:clamp(210px,23%,360px);display:grid;grid-template-columns:1fr 1fr;
-  background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:none;overflow:hidden}
-#locker.lobby #hall .season h2{grid-column:1/-1;padding:.9em 1.15em 0;background:none;font:800 .92em Inter,sans-serif;color:var(--mint)}
-#locker.lobby #hall .season h3{display:none}
-#locker.lobby #hall .rank{grid-column:1/-1;display:grid;grid-template-columns:3.6em 1fr;gap:1em;padding:.7em 1.1em 1em;font:900 1.3em/1.1 Inter,sans-serif;letter-spacing:-.03em}
-#locker.lobby #hall #portrait{clip-path:none;border-radius:10px;aspect-ratio:1;background:linear-gradient(#3b76e8,#9fd9ff);overflow:hidden}
-#locker.lobby #hall #xp{height:6px;margin:.45em 0 .4em;border-radius:3px;overflow:hidden;background:#ffffff22}
-#locker.lobby #hall #xp::-webkit-progress-bar{background:#ffffff22}
-#locker.lobby #hall #xp::-webkit-progress-value{background:var(--mint)}
-#locker.lobby #hall .rank small{font:600 .58em Inter,sans-serif;letter-spacing:0;color:#b9cbef}
-#locker.lobby #hall .season p{display:flex;flex-direction:column-reverse;padding:.8em 1.15em;border:0;border-top:1px solid var(--line);font:600 .85em Inter,sans-serif;color:#b9cbef}
-#locker.lobby #hall .season p+p{border-left:1px solid var(--line)}
-#locker.lobby #hall .season p b{float:none;color:#fff;font-size:1.75em;font-weight:900;letter-spacing:-.04em;line-height:1.15}
+/* Season */
+#locker#locker.lobby #hall .season{left:3%;top:13.5%;width:clamp(200px,21%,390px);display:block;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible;text-shadow:0 2px 10px #0a145099}
+#locker#locker.lobby #hall .season .over{display:block;font:900 1.35em/1 Inter,sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:var(--sky)}
+#locker#locker.lobby #hall .season h2{margin:.05em 0 .35em;padding:0;background:none;color:#fff;font:italic 900 clamp(34px,7.3vh,92px)/.95 Inter,sans-serif;letter-spacing:-.065em;text-transform:uppercase;white-space:nowrap}
+#locker#locker.lobby #hall .season h3{display:none}
+#locker#locker.lobby #hall .rank{display:block;padding:0;font:900 1.55em/1 Inter,sans-serif;letter-spacing:-.03em;text-transform:uppercase}
+#locker#locker.lobby #hall #portrait{display:none}
+#locker#locker.lobby #hall #xp{height:.55em;margin:.45em 0 .4em;border:0;border-radius:0;background:#0c1a5ccc;overflow:hidden}
+#locker#locker.lobby #hall #xp::-webkit-progress-bar{background:#0c1a5ccc}
+#locker#locker.lobby #hall #xp::-webkit-progress-value{background:linear-gradient(90deg,#2f8bff,#4ff0ff)}
+#locker#locker.lobby #hall .rank small{display:block;font:800 .62em/1 Inter,sans-serif;letter-spacing:0;color:#dbe6ff;text-transform:none}
+#locker#locker.lobby #hall .fresh{display:block;width:fit-content;margin:1.3em 0 1.5em .2em;padding:.5em 1em;border:.16em solid var(--gold);border-radius:0;transform:skewX(-9deg);background:var(--box);color:#fff;font:italic 900 1.4em/1 Inter,sans-serif;letter-spacing:-.03em;text-transform:uppercase;box-shadow:0 .3em 1em #0a145088}
+#locker#locker.lobby #hall .fresh:is(:hover,:focus-visible){background:var(--gold)!important;color:#131f63;outline:0}
+#locker#locker.lobby #hall .season p{display:flex;align-items:center;gap:.6em;padding:.38em 0;border:0;font:800 1.02em/1 Inter,sans-serif;color:#e7eeff}
+#locker#locker.lobby #hall .season p .ico{width:1.35em;height:1.35em;color:var(--sky)}
+#locker#locker.lobby #hall .season p b{order:-1;float:none;min-width:1.4em;margin:0;color:#fff;font-size:1.3em;font-weight:900;letter-spacing:-.03em;line-height:1}
+#locker#locker.lobby #hall .season p .ico{order:-2}
+/* Hidden outside ranked modes, button included. */
+#locker#locker.lobby #hall #arenaCard[hidden]{display:none!important}
 
-/* Outfit stage */
-#locker.lobby .kitLayout{top:13%;height:82%;width:50%;left:25%}
-#locker.lobby .kitBase{width:min(52%,62vh);height:9%;bottom:7.5%;border:0;animation:none;
-  background:radial-gradient(ellipse,#d9fff3 0,#5dffc9aa 26%,#2f9bff55 52%,transparent 70%);
-  box-shadow:0 0 0 2px #bfffe9aa,0 0 0 .55em #5dffc91f,0 0 5vh #42c9ff88}
-#locker.lobby .kitBase::before{display:none}
-#locker.lobby #hall .tag{top:11%;padding:0;background:none;border:0;letter-spacing:0;text-shadow:0 2px 10px #030817}
-#locker.lobby #hall #alias{font:900 1.65em/1.1 Inter,sans-serif;letter-spacing:-.04em}
-#locker.lobby #hall .tag small{display:inline;font:700 .95em Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--mint)}
-#locker.lobby #hall .tag small::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.45em;border-radius:50%;background:var(--mint)}
+/* You, on your platform */
+#locker#locker.lobby .kitLayout{top:20%;height:71%;width:52%;left:24%}
+#locker#locker.lobby .kitBase{width:min(46%,46vh);height:13%;bottom:5.5%;border:0;border-radius:50%;animation:none;
+  background:radial-gradient(ellipse,#fff 0,#a8f6ff 22%,#2fb6ff 46%,#1466f0 62%,#0d2a9c 64%,#0b1a6b 71%,transparent 72%);
+  box-shadow:none;filter:drop-shadow(0 .5em .1em #081050) drop-shadow(0 0 3vh #35c8ffaa)}
+#locker#locker.lobby .kitBase::before{content:"";display:block;position:absolute;left:14%;right:14%;bottom:50%;height:44vh;inset-block-start:auto;border-radius:0;
+  background:linear-gradient(0deg,#7fe9ff8a,#3fb4ff40 45%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent)}
+#locker#locker.lobby .kitLayout::before,#locker#locker.lobby .kitLayout::after{content:"";position:absolute;bottom:14.5%;width:min(27%,28vh);height:7%;border-radius:50%;
+  background:radial-gradient(ellipse,#1b2f8f 0 44%,#4f8dff 47%,#122074 52%,#0a1350 70%,transparent 71%);filter:drop-shadow(0 .35em .1em #070d42)}
+#locker#locker.lobby .kitLayout::before{left:1%}#locker#locker.lobby .kitLayout::after{right:1%}
+#locker#locker.lobby.partyPair .kitLayout::before,#locker#locker.lobby.partyPair .kitLayout::after,#locker#locker.lobby.partyPair #hall .spot{display:none}
+#locker#locker.lobby.partyPair .kitBase{width:40%;left:30%}
+#locker#locker.lobby.partyPair .kitBase::after{transform:translateX(100%)}
+#locker#locker.lobby.partyPair #hall .tag{left:39.6%}
+#locker#locker.lobby #hall .spot{bottom:calc(9% + 21vh);width:2.05em;height:2.05em;padding:0 0 .08em;display:grid;place-items:center;transform:translateX(-50%);border:.09em solid #ffffffd9;border-radius:.18em;background:#0b1a5c73;color:#fff;font:800 clamp(18px,3.2vh,38px)/1 Inter,sans-serif}
+#locker#locker.lobby #hall .spot.left{left:calc(24.5% + min(7%,14vh))}
+#locker#locker.lobby #hall .spot.right{left:calc(75.5% - min(7%,14vh))}
+#locker#locker.lobby #hall .spot:is(:hover,:focus-visible){background:#fff!important;color:#131f63;outline:0}
+#locker#locker.lobby #hall .tag{top:20.5%;padding:0;background:none;border:0;letter-spacing:0;text-align:center;text-shadow:0 2px 10px #0a1450;z-index:3}
+#locker#locker.lobby #hall #alias{font:900 1.75em/1.05 Inter,sans-serif;letter-spacing:-.04em}
+#locker#locker.lobby #hall .tag small{display:inline-block;font:900 1em/1.2 Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--sky)}
 
-/* Party */
-#locker.lobby #hall #party{left:3%;top:auto;bottom:6%;padding:.75em 1.2em;transform:none;border-radius:10px;border:1px dashed #c7dcff99;background:var(--glass);
-  font:700 1em Inter,sans-serif;text-transform:none;color:#fff}
-#locker.lobby #hall #party:is(:hover,:focus-visible){border-style:solid;background:#fff!important;color:var(--ink)}
-#locker.lobby #hall #partyRoster{left:3%;bottom:calc(6% + 3.6em);padding:0;border:0;background:none;font:700 .95em Inter,sans-serif;color:#d4e2ff;text-shadow:0 1px 6px #030817}
+/* News */
+#locker#locker.lobby #hall .news{right:3%;top:13.5%;width:clamp(180px,17.5%,340px)}
+#locker#locker.lobby #hall .slide{position:relative;display:block;width:100%;padding:0;overflow:hidden;transform:none;border:.16em solid #fff;border-radius:0;background:#101d6b;color:#fff;text-align:left;text-transform:none;box-shadow:0 .5em 1.5em #0a145077}
+#locker#locker.lobby #hall .slide:is(:hover,:focus-visible){background:#101d6b!important;color:#fff;outline:.16em solid var(--gold);outline-offset:0}
+#locker#locker.lobby #hall .slide .art{display:block;aspect-ratio:16/9.500}
+#locker#locker.lobby #hall .slide b{display:block;padding:.6em .65em .1em;font:900 1.12em/1.05 Inter,sans-serif;letter-spacing:-.03em;text-transform:uppercase}
+#locker#locker.lobby #hall .slide small{display:block;padding:0 .78em .8em;font:600 .86em/1.250 Inter,sans-serif;letter-spacing:0;color:#c9d6ff}
+#locker#locker.lobby #hall .bars{display:flex;gap:.35em;margin-top:.2em}
+#locker#locker.lobby #hall .bars button{flex:1;height:1.5em;padding:0;border:0;transform:none;background:linear-gradient(#ffffff5e,#ffffff5e) center/100% .32em no-repeat}
+#locker#locker.lobby #hall .bars button:is([aria-current=true],:hover){background:linear-gradient(#fff,#fff) center/100% .32em no-repeat!important;outline:0}
+#locker#locker.lobby #hall .bars button:focus-visible{outline:2px solid #fff}
 
-/* Mode card and Play */
-#locker.lobby #hall .queue{right:3%;bottom:6%;width:clamp(230px,25%,400px);padding:0;text-align:left;background:none;box-shadow:none}
-#locker.lobby #hall .modeFace{position:relative;display:block;width:100%;margin:0;padding:0;height:clamp(130px,25vh,270px);overflow:hidden;transform:none;text-align:left;
-  border:1px solid #cfe0ff55;border-radius:14px 14px 0 0;background:#0d1d4a;color:#fff;text-transform:none;font:inherit}
-#locker.lobby #hall .modeFace:is(:hover,:focus-visible){background:#0d1d4a!important;color:#fff;outline-color:var(--mint)}
-#locker.lobby #hall .modeFace .modeArt{inset:0;z-index:0;mask-image:none;transition:transform .35s cubic-bezier(.16,1,.3,1)}
-#locker.lobby #hall .modeFace:hover .modeArt{transform:scale(1.05)}
-#locker.lobby .modeFace .modeArt::before{opacity:1;background:linear-gradient(120deg,var(--a),var(--b))}
-#locker.lobby[data-mode=duel]{--a:#452a9c;--b:#c04fd8}
-#locker.lobby[data-mode=pit]{--a:#a82f16;--b:#ffa32e}
-#locker.lobby[data-mode=grass]{--a:#0b6f74;--b:#37d08d}
-#locker.lobby .modeFace .modeArt img{width:56%;height:122%;right:-3%;bottom:-24%}
-#locker.lobby .modeFace .modeArt img:first-child{right:41%;bottom:-16%;height:116%}
-#locker.lobby .modeFace .modeArt img:nth-child(3){right:20%;bottom:-8%;height:104%}
-#locker.lobby .modeFace .modeArt::after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(transparent,#050b1ff2 72%)}
-#locker.lobby .modeFace .words{font-size:1em!important;position:absolute;z-index:1;left:1.1em;right:1.1em;bottom:.85em}
-#locker.lobby #hall #mode{font:900 1.85em/1.05 Inter,sans-serif;letter-spacing:-.045em}
-#locker.lobby #hall .words small{text-transform:none;font:600 .92em Inter,sans-serif;letter-spacing:0;color:#d4e2ff}
-#locker.lobby #hall #privacy{position:absolute;z-index:1;top:.9em;left:1em;margin:0;padding:.28em .7em;transform:none;border-radius:99px;background:#050b1fcc;color:#fff;font:800 .78em Inter,sans-serif;text-transform:capitalize}
-#locker.lobby #hall #terrain{position:absolute;z-index:1;top:.85em;right:.9em;width:auto;margin:0;padding:.28em .75em;transform:none;border:0;border-radius:99px;background:#fff;color:var(--ink);font:800 .78em Inter,sans-serif;text-transform:none}
-#locker.lobby #hall #terrain:hover{background:var(--mint)!important}
-#locker.lobby #hall #ready{display:block;width:100%;margin:0;padding:.42em 0;transform:none;border:0;border-radius:0 0 14px 14px;box-shadow:none;
-  background:linear-gradient(#ffd565,#ffae2b);color:#1b1230;font:900 2.35em/1.15 Inter,sans-serif;letter-spacing:-.05em;text-transform:none;transition:filter .15s}
-#locker.lobby #hall #ready:is(:hover,:focus-visible):enabled{background:linear-gradient(#ffe08a,#ffba45)!important;color:#1b1230;outline:3px solid #fff;outline-offset:2px}
-#locker.lobby #hall #ready:active:enabled{filter:brightness(.9)}
-#locker.lobby #hall #ready:disabled{font-size:1.4em;background:#c8d2ea;color:#1b2544;opacity:1}
+/* Mode and Play */
+#locker#locker.lobby #hall .queue{right:3%;bottom:calc(6.2vh + 2.6vh);width:clamp(230px,23%,440px);padding:1.15em 1.25em 1.25em;box-sizing:border-box;text-align:left;background:#0a1450b8;border:0;box-shadow:none}
+#locker#locker.lobby #hall .modeFace{position:static;display:grid;grid-template-columns:1fr auto;gap:.1em .8em;height:auto;margin:0;padding:0;overflow:visible;border:0;border-radius:0;background:none!important;color:#fff;transform:none;text-align:left;font:inherit}
+#locker#locker.lobby #hall .modeFace .modeArt{display:none}
+#locker#locker.lobby #hall .modeFace .words{position:static;grid-area:1/1;font-size:1em!important}
+#locker#locker.lobby #hall #mode{font:900 2em/1 Inter,sans-serif;letter-spacing:-.045em;text-transform:uppercase}
+#locker#locker.lobby #hall .words small{display:block;margin-top:.35em;text-transform:none;font:600 .92em/1.300 Inter,sans-serif;letter-spacing:0;color:#cbd8ff}
+#locker#locker.lobby #hall #privacy{position:static;grid-area:1/2;align-self:start;margin:0;padding:.3em .6em;transform:none;border-radius:0;background:var(--box);color:#fff;font:900 .78em/1.100 Inter,sans-serif;text-transform:uppercase}
+#locker#locker.lobby #hall #terrain{position:static;grid-column:1/-1;width:100%;margin:.9em 0 0;padding:.6em 0;border:0;border-radius:0;transform:skewX(-7deg);background:var(--box);box-shadow:inset 0 0 0 1px #7fb0ff59;color:#fff;font:italic 900 1.25em/1 Inter,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+#locker#locker.lobby #hall #terrain:is(:hover,:focus-visible){background:#fff!important;color:#131f63;outline:0}
+#locker#locker.lobby #hall #ready{display:block;width:100%;margin:.28em 0 0;padding:.42em 0;border:0;border-radius:0;transform:skewX(-7deg);background:linear-gradient(#fffc4a,#f6e600);box-shadow:none;color:#10152e;font:italic 900 2.75em/1 Inter,sans-serif;letter-spacing:-.05em;text-transform:uppercase;transition:filter .15s}
+#locker#locker.lobby #hall #ready:not(.long)::after{content:"!"}
+#locker#locker.lobby #hall #ready.long{font-size:1.5em;padding:.95em 0;letter-spacing:-.04em}
+#locker#locker.lobby #hall #ready:is(:hover,:focus-visible):enabled{background:linear-gradient(#ffffa8,#fff52e)!important;color:#10152e;outline:3px solid #fff;outline-offset:0}
+#locker#locker.lobby #hall #ready:active:enabled{filter:brightness(.9)}
+#locker#locker.lobby #hall #ready:disabled{font-size:1.5em;padding:.95em 0;background:#c8d2ea;color:#1b2544;opacity:1}
+#locker#locker.lobby #hall #ready:disabled::after{content:none}
+
+/* Bar along the bottom */
+#locker#locker.lobby #hall .dock{left:0;right:0;bottom:0;height:6.2vh;padding:0 3%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:1.5em;background:#0b1650e0;box-shadow:inset 0 1px #6f9bff3d}
+#locker#locker.lobby #hall .dock>*{position:static;transform:none;margin:0}
+#locker#locker.lobby #hall #partyRoster{display:block;max-width:none;min-width:0;padding:0;border:0;background:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 1em/1.300 Inter,sans-serif;color:#dbe6ff;text-shadow:none}
+#locker#locker.lobby #hall #party{flex:none;padding:.55em 1em;border:0;border-radius:0;background:none;color:#fff;font:900 1.05em/1 Inter,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+#locker#locker.lobby #hall #party:is(:hover,:focus-visible){background:#fff!important;color:#131f63;outline:0}
 #locker.lobby #hall #notice{top:11%;right:3%;border-left:0;border-radius:10px;background:#050b1ff2;border:1px solid var(--line);font:600 .95em Inter,sans-serif}
 
 /* Side drawer */
@@ -141,29 +158,41 @@
 #locker.lobby #hall #drawer .modeCard{width:100%;box-shadow:none;border-radius:14px;text-transform:none;font:900 1.5em/1.2 Inter,sans-serif;letter-spacing:-.04em}
 #locker.lobby #hall #drawer .modeCard small{letter-spacing:0}
 
+
 @media(max-width:1070px){
-  #locker.lobby #hall .logo{margin-right:.8em;font-size:1.25em}
-  #locker.lobby #hall nav button{padding:0 .7em;font-size:1em}
-  #locker.lobby #hall nav button::after{left:.7em;right:.7em}
-  #locker.lobby #hall #earnBucks{top:10vh}
-  #locker.lobby #hall #notice{top:17vh}
+  #locker#locker.lobby #hall nav button{font-size:clamp(13px,1.9vw,20px);padding:0 .6em}
+  #locker#locker.lobby #hall #earnBucks{top:calc(2.6vh + 6.6vh);right:3%;height:4.6vh}
+  #locker#locker.lobby #hall .news{top:18%}
 }
 @media(max-width:700px){
-  #locker.lobby #hall nav{overflow-x:auto;scrollbar-width:none;height:7.4vh}
-  #locker.lobby #hall .season{width:150px;top:15%}
-  #locker.lobby #hall .rank{grid-template-columns:1fr}
-  #locker.lobby #hall :is(#portrait,.season p){display:none}
-  #locker.lobby .kitLayout{left:10%;width:80%;top:17%;height:52%}
-  #locker.lobby #hall .tag{top:12.5%}
-  #locker.lobby #hall .queue{left:3%;width:94%;bottom:2%}
-  #locker.lobby #hall .modeFace{height:17vh}
-  #locker.lobby #hall #party{bottom:calc(17vh + 5.4em)}
-  #locker.lobby #hall #partyRoster{display:none}
-  #boot .copy{width:88%;top:32%}
-  #boot .hero{right:0;width:100%;height:60%;opacity:.75}
+  #boot .art{inset:0;background:url(keyart.webp) 50% 34%/215vw auto no-repeat;mask-image:linear-gradient(transparent 16%,#000 30% 48%,transparent 62%)}
+  #boot .meter{left:6%;width:88%;bottom:15%}
+  #boot .tip{right:6%;width:88%;text-align:left;bottom:auto;top:87.5%}
+  #locker#locker.lobby::before{background-position:center}
+  #locker#locker.lobby #hall nav{top:0;height:6.6vh;padding:0 2%;background:#0b1650b0;justify-content:space-between;gap:0}
+  #locker#locker.lobby #hall nav button{font-size:clamp(12px,3.7vw,19px);padding:0 .55em}
+  #locker#locker.lobby #hall :is(#social,#display,#earnBucks){top:8vh;height:5vh;font-size:1.1em}
+  #locker#locker.lobby #hall #earnBucks{right:calc(3% + 4.2em)}
+  #locker#locker.lobby #hall .season{top:14.5%;width:46%}
+  #locker#locker.lobby #hall .season h2{font-size:clamp(26px,8.5vw,44px)}
+  #locker#locker.lobby #hall .season p,#locker#locker.lobby #hall .news{display:none}
+  #locker#locker.lobby #hall .rank{font-size:1.1em}
+  #locker#locker.lobby #hall .fresh{font-size:1em;margin:.9em 0}
+  #locker#locker.lobby .kitLayout{left:5%;width:90%;top:23%;height:43%}
+  #locker#locker.lobby #hall .tag{top:19%;left:auto;right:3%;transform:none;text-align:right}
+  #locker#locker.lobby #hall .spot{bottom:44%}#locker#locker.lobby #hall .spot.left{left:12%}#locker#locker.lobby #hall .spot.right{left:88%}
+  #locker#locker.lobby #hall .queue{left:3%;right:3%;width:auto;bottom:8vh;padding:.9em 1em 1em}
+  #locker#locker.lobby #hall #terrain{margin-top:.6em}
+  #locker#locker.lobby #hall #mode{font-size:1.5em}#locker#locker.lobby #hall #ready{font-size:2.2em}
+  #locker#locker.lobby #hall #market.tagged::before{top:.3em}
 }
 @media(max-height:520px){
-  #locker.lobby #hall .season{top:15%}
-  #locker.lobby #hall .season p{padding:.4em 1em}
-  #locker.lobby #hall .modeFace{height:34vh}
+  #locker#locker.lobby #hall .season{top:15%}
+  #locker#locker.lobby #hall .fresh{margin:.7em 0 .5em .2em;font-size:1.1em}
+  #locker#locker.lobby #hall .season p{padding:.2em 0}
+  #locker#locker.lobby #hall .news{display:none}
+  #locker#locker.lobby #hall #mode{font-size:1.6em}
+  #locker#locker.lobby #hall .queue{padding:.7em .9em .9em;bottom:8vh}
+  #locker#locker.lobby #hall #ready{font-size:2em}
+  #locker#locker.lobby #hall .words small{display:none}
 }

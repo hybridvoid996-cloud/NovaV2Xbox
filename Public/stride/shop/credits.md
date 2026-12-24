@@ -72,3 +72,4 @@ gold-axe.webp Axe of Champions, modelled in code for Nova in goldaxe.mjs after a
 goldaxe-hit.wav, goldaxe-swing.wav cut from that clip.
 chun-li.glb "Chun-Li fortnite By Sockpoppet mods (BETTER!!)" by MarkHarvey (https://sketchfab.com/MarkHarvey), CC-BY-4.0, https://sketchfab.com/3d-models/chun-li-fortnite-by-sockpoppet-mods-better-39ba986c21fb40e3a0f15ffc198575bb, supplied by the player; slimmed with tools/skin-forge/pack-merged.cjs. Chun-Li is a Capcom character. Styles made for Nova in chun-styles.mjs.
 aura.glb "Fortnite Aura" by AstroNatee (https://sketchfab.com/AstroNatee), CC-BY-4.0, https://sketchfab.com/3d-models/fortnite-aura-ff5c5af7339b4c2ea047ae0673e58e8e, supplied by the owner; textures resized and roughness maps removed for the web.
+- Lobby backdrop (`festival.webp`) and loading picture (`keyart.webp`): made for Nova, painted from original scenes in `tools/lobby-forge`.
