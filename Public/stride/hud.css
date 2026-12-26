@@ -70,7 +70,24 @@ body:not(.building) #buildbar kbd{opacity:.85;font-size:10px;top:-8px;padding:2p
 #royaleHealth{position:fixed;z-index:4;left:clamp(8px,1.7vw,26px);bottom:clamp(8px,2.2vh,24px);width:clamp(170px,23vw,330px);display:grid;gap:5px;pointer-events:none}
 #royaleHealth>div{display:grid;grid-template-columns:20px 1fr 2.2em;align-items:center;gap:9px}
 #royaleHealth svg{width:18px;fill:var(--bar);filter:drop-shadow(0 1px 2px #02081a)}
-#royaleHealth i{box-sizing:border-box;height:clamp(13px,2vh,18px);border-radius:3px;border:2px solid #050c1eb3;background:linear-gradient(90deg,var(--bar) var(--fill),#0a1734b3 var(--fill))}
+/* --fill is where you are, --trail follows slowly after a hit, --soon is where healing will take you. */
+@property --fill{syntax:"<percentage>";inherits:true;initial-value:100%}
+@property --trail{syntax:"<percentage>";inherits:true;initial-value:100%}
+@property --soon{syntax:"<percentage>";inherits:true;initial-value:0%}
+#royaleHealth>div{--trail:var(--fill);position:relative;transition:--fill .13s ease-out}
+#royaleHealth>div.gain{transition:--fill .5s cubic-bezier(.2,.9,.3,1)}
+#royaleHealth i{position:relative;overflow:hidden;box-sizing:border-box;height:clamp(13px,2vh,18px);border-radius:3px;border:2px solid #050c1eb3;transition:--trail .55s .28s ease-in;background:linear-gradient(#ffffff3d,#fff0 45%,#0003) 0 0/var(--fill) 100% no-repeat,linear-gradient(90deg,var(--bar) var(--fill),#fff var(--fill),#fff var(--trail),#0a1734b3 var(--trail))}
+#royaleHealth .soon i:before{content:"";position:absolute;inset:0;left:var(--fill);right:calc(100% - var(--soon));background:repeating-linear-gradient(115deg,var(--bar) 0 6px,color-mix(in srgb,var(--bar) 45%,#fff) 6px 12px);background-size:26.5px 100%;opacity:.75;animation:barSoon .7s linear infinite}
+#royaleHealth .gain i:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#fffc 50%,#fff0 70%);animation:barShine .7s ease-out both}
+#royaleHealth .gain svg,#royaleHealth .gain b{animation:barPop .5s cubic-bezier(.2,1.6,.4,1)}
+#royaleHealth em{position:absolute;right:0;bottom:100%;margin-bottom:-3px;font:italic 900 clamp(17px,1.7vw,24px)/1 Inter,sans-serif;color:color-mix(in srgb,var(--bar) 55%,#fff);animation:barPlus 1.1s ease-out both}
+#royaleHealth.low .life svg,#royaleHealth.low .life:before{animation:barBeat .8s ease-in-out infinite}
+@keyframes barSoon{to{background-position:26.5px 0}}
+@keyframes barShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes barPop{0%{transform:scale(1.45)}}
+@keyframes barPlus{0%{transform:translateY(12px) scale(.6);opacity:0}20%{transform:none;opacity:1}70%{opacity:1}to{transform:translateY(-16px);opacity:0}}
+@keyframes barBeat{50%{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){#royaleHealth>div,#royaleHealth>div.gain,#royaleHealth i{transition:none}#royaleHealth :is(svg,b,em,i:before,i:after),#royaleHealth.low .life:before{animation:none}#royaleHealth .gain i:after{display:none}}
 #royaleHealth b{font:900 clamp(15px,1.4vw,20px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
 #royaleHealth .shield{--bar:#35b5ff}
 #royaleHealth .life{--bar:#46dc4b}

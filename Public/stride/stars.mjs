@@ -431,6 +431,19 @@ export function starPractice(scene, currentDoll, shimmer) {
       else if (kind === "spring") { sound(140, 780, .34, .16); swish(.5, 500, 5200, .42); }
       else { sound(310, 220, .09, .06); setTimeout(() => sound(250, 180, .09, .05), 90); }
     },
+    // Both feet on the ground after a long way down.
+    thud(soft) { real.play("tree", { gain: soft ? .34 : .5, rate: .62, dull: 1400 }); real.play("raise", { gain: .3, rate: .8, after: .03 }); },
+    // Working with your hands on a healing item: cloth for bandages, a cap that
+    // comes off, glass when it is empty. Returns how many of the steps were heard.
+    mend(s, k, step = 0, far = 0) {
+      const k_ = 1 / (1 + far * .09), glassy = s.id === "cell" || s.id === "tank";
+      if (k >= 1) { real.play("raise", { gain: .4 * k_, rate: .92 }); if (s.shield || s.fill) real.play("shield", { gain: .5 * k_, rate: .62, vary: 0 }); return 0; }
+      const steps = s.id === "bandage" ? [[.1, "raise", .32, 1.3], [.26, "raise", .26, 1.45], [.42, "raise", .28, 1.38], [.58, "raise", .26, 1.5], [.74, "raise", .28, 1.4], [.92, "edit", .3, 1.1]]
+        : s.id === "kit" ? [[.03, "rack", .3, .9], [.17, "raise", .3, 1.2], [.36, "raise", .28, 1.3], [.56, "raise", .3, 1.2], [.76, "raise", .28, 1.35], [.95, "out", .32, .9]]
+        : glassy || s.id === "thermos" ? [[.04, "raise", .26, 1.2], [s.id === "cell" ? .16 : .09, glassy ? "edit" : "rack", .34, glassy ? .85 : .8]] : [[.02, "raise", .28, 1.25]];
+      while (step < steps.length && k >= steps[step][0]) { const [, name, gain, rate] = steps[step++]; real.play(name, { gain: gain * k_, rate }); }
+      return step;
+    },
     chime(up) {
       sound(up ? 520 : 760, up ? 1040 : 380, 0.22, 0.07);
       if (up) sound(1040, 1560, 0.3, 0.035);

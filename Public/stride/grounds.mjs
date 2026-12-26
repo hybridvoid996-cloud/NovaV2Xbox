@@ -318,47 +318,29 @@ export const duelPlan=(()=>{
  return {racks,stations,blocks:[1,-1].map(s=>({x0:min(s*near,s*far),x1:max(s*near,s*far),z0:c-half,z1:c+half,y0:0,y1:high,up:['x',s]}))};
 })();
 export const duelSpawn=i=>[0,0,YARD.mid+(i%2?YARD.spawn:-YARD.spawn),i%2?PI:0];
-export function duelMap(scene,builds){
- const {x:X,z:Z,mid:C}=YARD,blocks=duelPlan.blocks,shapes=[...blocks,
+// The bases, where both players start and find their guns, and the gates behind them.
+export const pen={x:23,z0:28,z1:42.6},gates={x:14,z:43.8};
+const posts=[-1,1].flatMap(s=>[-1,1].map(q=>({x0:q*gates.x-1.35,x1:q*gates.x+1.35,z0:YARD.mid+s*gates.z-1.2,z1:YARD.mid+s*gates.z+1.2,y0:0,y1:11.4})));
+// `art` draws the arena. Without it only the parts that matter to the game are made.
+export function duelMap(scene,builds,art){
+ const {x:X,z:Z,mid:C}=YARD,blocks=duelPlan.blocks,solid=[...blocks,...posts],shapes=[...solid,
   {x0:X,x1:X+4,z0:-Z-4,z1:Z+4,y0:0,y1:40},{x0:-X-4,x1:-X,z0:-Z-4,z1:Z+4,y0:0,y1:40},{x0:-X,x1:X,z0:Z,z1:Z+4,y0:0,y1:40},{x0:-X,x1:X,z0:-Z-4,z1:-Z,y0:0,y1:40}];
  const trace=tracer(shapes);
- builds.terrain=(r,before)=>{const p=r.pos;p.x=clamp(p.x,.3-X,X-.3);p.z=clamp(p.z,.3-Z,Z-.3);return stand(blocks,p,before,0)};
+ builds.terrain=(r,before)=>{const p=r.pos;p.x=clamp(p.x,.3-X,X-.3);p.z=clamp(p.z,.3-Z,Z-.3);return stand(solid,p,before,0)};
  // Builds may hang off the two stairs.
  builds.anchor=p=>blocks.some(b=>p.x>=b.x0-2&&p.x<=b.x1+2&&abs(p.z-C)<=4&&p.y<=max(topOf(b,p.x-2,p.z),topOf(b,p.x+2,p.z))+.01);
- builds.forbid=p=>abs(p.x)>X-2||abs(p.z)>Z-2?'Edge of the map':abs(p.x)<24&&abs(abs(p.z-C)-34)<=6?'Keep the gun racks clear':p.type>1&&p.y===0&&p.z===C&&abs(p.x)===4?'The stairs are here':p.y>14*H?'Too high':'';
- const m=mason(scene);
- const floor=surface(canvas(1024,1024,g=>{
-  for(let y=0;y<4;y++)for(let x=0;x<4;x++)tile(g,x*256,y*256,256,(x+y)%2?'#a9a3cf':'#b4aed8','#7a739f',.05);
-  g.strokeStyle='#ffffff26';g.lineWidth=2;for(let y=0;y<4;y++)for(let x=0;x<4;x++)g.strokeRect(x*256+34,y*256+34,188,188);
- }),16);
- const steel=surface(canvas(512,512,g=>{
-  g.fillStyle='#8b93ab';g.fillRect(0,0,512,512);
-  for(let i=0;i<4;i++){const y=i*128,f=g.createLinearGradient(0,y,0,y+128);f.addColorStop(0,'#c3cadb');f.addColorStop(.12,'#98a1b8');f.addColorStop(.88,'#7d86a0');f.addColorStop(1,'#4d546c');g.fillStyle=f;g.fillRect(0,y,512,124);for(let x=20;x<512;x+=118){g.fillStyle='#4b5268';g.beginPath();g.arc(x,y+18,5,0,7);g.arc(x,y+104,5,0,7);g.fill();g.fillStyle='#d5dcec';g.beginPath();g.arc(x-1,y+16,2.5,0,7);g.arc(x-1,y+102,2.5,0,7);g.fill()}}
- }),4);
- const wall=surface(canvas(256,256,g=>{for(let i=0;i<4;i++)tile(g,(i%2)*128,(i>>1)*128,128,i%3?'#5b4c96':'#544689','#2c2352',.16)}),12);
- const glow=flatInk(0xb79bff,{toneMapped:false}),teams=[flatInk(0x54e4ff,{toneMapped:false}),flatInk(0xffa04d,{toneMapped:false})];
- m.flat(floor,-X,X,-Z,Z,0);
- m.side(wall,X,-Z,X,Z,0,24);m.side(wall,-X,Z,-X,-Z,0,24);m.side(wall,X,Z,-X,Z,0,24);m.side(wall,-X,-Z,X,-Z,0,24);
- for(const s of [-1,1]){m.box(glow,{x0:min(s*X,s*(X-.5)),x1:max(s*X,s*(X-.5)),z0:-Z,z1:Z,y0:23.6,y1:24.2});m.box(glow,{x0:-X,x1:X,z0:min(s*Z,s*(Z-.5)),z1:max(s*Z,s*(Z-.5)),y0:23.6,y1:24.2})}
- for(const b of blocks){
-  // The same metal stairs you build, on a closed base.
-  const s=sign(b.x0+b.x1),stair=builds.model({type:2,metal:true});
-  stair.position.set((b.x0+b.x1)/2,0,C);stair.rotation.y=s*PI/2;stair.castShadow=stair.receiveShadow=true;scene.add(stair);
-  const base={...b,y0:-.16,y1:b.y1-.16,z0:b.z0+.06,z1:b.z1-.06};if(s>0)base.x1-=.03;else base.x0+=.03;m.box(steel,base);
+ builds.forbid=p=>{const d=abs(p.z-C);return abs(p.x)>X-2||abs(p.z)>Z-2?'Edge of the map':abs(p.x)<pen.x+1&&d>=pen.z0&&d<=gates.z+2?'Keep the bases clear':p.type>1&&p.y===0&&p.z===C&&abs(p.x)===4?'The stairs are here':p.y>14*H?'Too high':''};
+ const look=art?.(scene,{X,Z,C,blocks,gates,pen,racks:duelPlan.racks,stations:duelPlan.stations});
+ const plates=[];
+ if(look){
+  for(const b of blocks){
+   // The same metal stairs you build.
+   const stair=builds.model({type:2,metal:true});stair.position.set((b.x0+b.x1)/2,.01,C);stair.rotation.y=sign(b.x0+b.x1)*PI/2;stair.castShadow=stair.receiveShadow=true;scene.add(stair);
+  }
+  for(const s of duelPlan.stations){const p=label(scene,s);p.scale.multiplyScalar(s.kind==='kit'?.42:.5);p.position.y=s.kind==='kit'?1.3:1.4;plates.push(p)}
  }
- // Painted lines: halfway, the two bases and a ring round the ramps.
- m.flat(glow,-X,X,C-.12,C+.12,.02);
- [-1,1].forEach((s,i)=>{const t=teams[i],a=C+s*28,e=C+s*40;m.flat(t,-23,23,a-.14,a+.14,.02);m.flat(t,-23,23,e-.14,e+.14,.02);for(const k of [-1,1])m.flat(t,k*23-.14,k*23+.14,min(a,e),max(a,e),.02);
-  for(const k of [-1,1])m.box(t,{x0:k*23-.3,x1:k*23+.3,z0:e-.3,z1:e+.3,y0:0,y1:6})});
- const ringMesh=new T.Mesh(new T.RingGeometry(13.8,14.1,96).rotateX(-PI/2),glow);ringMesh.position.set(0,.024,C);scene.add(ringMesh);
- const title=poster(1024,512,(g,w,h)=>{g.clearRect(0,0,w,h);words(g,'1V1',w/2,h*.46,380,'#ffd92e','#1a1030',w-60);words(g,'BUILD • EDIT • WIN',w/2,h*.88,62,'#fff','#1a1030')});
- m.sign(title.material,0,13,-Z+.5,40,20,0);m.sign(title.material,0,13,Z-.5,40,20,PI);m.sign(title.material,-X+.5,13,0,40,20,PI/2);m.sign(title.material,X-.5,13,0,40,20,-PI/2);
- m.finish(true);
- rings(scene,duelPlan.racks.map(r=>[r.x,0,r.z]),1.15,0x7df6ff);rings(scene,duelPlan.stations.filter(s=>s.kind==='kit').map(r=>[r.x,0,r.z]),1.5,0xffe45c);rings(scene,duelPlan.stations.filter(s=>s.kind==='reset').map(r=>[r.x,0,r.z]),1.5,0xff5d7d);
- // A big red button on each side of the stairs.
- const spots=duelPlan.stations.filter(s=>s.button),put=(geometry,material)=>{const q=new T.InstancedMesh(geometry,material,spots.length),at=new T.Matrix4();spots.forEach((s,i)=>q.setMatrixAt(i,at.makeTranslation(s.x,0,s.z)));q.frustumCulled=false;q.castShadow=q.receiveShadow=true;scene.add(q)};
- put(new T.CylinderGeometry(.82,.95,.2,32).translate(0,.1,0),new T.MeshLambertMaterial({color:0x2a2f45}));
- put(new T.CylinderGeometry(.56,.62,.2,32).translate(0,.28,0),new T.MeshLambertMaterial({color:0xff3b4e,emissive:0x8a0f1c}));
- const plates=duelPlan.stations.map(s=>label(scene,s));
- return {name:'duel',limit:Z,trace,racks:duelPlan.racks,stations:duelPlan.stations,floorHit:trace,spawn:i=>[...duelSpawn(i)],protect:keeper(trace,plates),show(){},safe:()=>false,constrain(){}};
+ const guard=keeper(trace);
+ return {name:'duel',limit:Z,trace,racks:duelPlan.racks,stations:duelPlan.stations,floorHit:trace,spawn:i=>[...duelSpawn(i)],look,
+  protect(camera,aim){for(const p of plates){const d=p.position.distanceToSquared(camera.position);p.visible=d>42&&d<26*26}guard(camera,aim)},
+  show(){},safe:()=>false,constrain(){}};
 }

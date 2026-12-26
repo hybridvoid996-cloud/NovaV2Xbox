@@ -446,6 +446,8 @@ export function island(scene, open = false) {
   // Arenas bring their own floor. They only want the sky and the sunlight.
   update.bare = (day, density) => {
     for (const part of [ground, slab, hills, sea, trees, blades]) part.removeFromParent();
+    // Stars belong behind everything an arena puts in the sky.
+    stars.material.transparent = false; stars.material.needsUpdate = true;
     lawn = day; plain = true; setLight(); thin = density; air();
   };
   update.toggleFloor = () => {

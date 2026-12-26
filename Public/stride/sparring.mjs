@@ -1,10 +1,10 @@
 // Someone to fight while you wait for real players in 1v1 and The Pit. The bots
 // speak the same language as the room, so hits, names, outfits and eliminations
 // all go through the normal path. They leave as soon as a real player joins.
-import {Runner} from './motion.mjs?v=freebuild-143';
-import {items} from './loadout.mjs?v=144';
+import {Runner} from './motion.mjs?v=freebuild-145';
+import {items} from './loadout.mjs?v=145';
 import {botNames,falloff,guns} from './rules.mjs?v=143';
-import {H,LEDGE,inHole} from './grounds.mjs?v=143';
+import {H,LEDGE,inHole} from './grounds.mjs?v=145';
 import {mason} from './mason.mjs?v=141';
 const {hypot,atan2,sin,cos,min,max,abs,PI,random,round}=Math;
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),clamp=(v,a=0,b=1)=>max(a,min(b,v));
@@ -50,7 +50,7 @@ export function sparring(room,{mode,field,builds,runner}){
  // --- the fighters
  function fill(){for(let i=0;i<want;i++){const id='spar'+i;if(!bots.has(id))bots.set(id,born({id,i,name:names[i%names.length]||'Sparring '+(i+1),skill:mode==='duel'?.72:.4+(i*37%50)/100,look:looks[i],body:new Runner(),kills:0}))}}
  function born(b){
-  const [x,y,z,yaw]=field.spawn(mode==='pit'?1+b.i+(b.outs||0)*5:1),r=b.body;
+  const [x,y,z,yaw]=field.spawn(mode==='pit'?1+b.i+(b.outs||0)*5:(+room.spawn||0)%2?0:1),r=b.body;
   r.limit=field.limit;r.pos.set(x+(mode==='pit'?random()*3-1.5:0),y,z);r.previous.copy(r.pos);r.ground=y;r.vel.set(0,0,0);r.vy=0;r.grounded=true;r.yaw=yaw;r.platform=null;crew.begin(b);
   return Object.assign(b,{hp:200,life:'s'+b.id+(++order),dead:0,yaw,pitch:0,wait:mode==='pit'?.6+random()*3+(b.outs?0:b.i*.8):1,target:null,seen:0,cool:.4,think:0,strafe:random()<.5?-1:1,flip:0,main:[0,1,2,0,2,1][(b.i+(b.outs||0))%6],side:[3,4,5,4][(b.i+(b.outs||0))%4],gun:0,clip:20,shot:null,hurtBy:null,hurtAt:-9,built:0,stuck:0,boxAt:0,through:null,reload:0,mark:r.pos.clone(),markAt:clock,goal:null,jump:false});
  }

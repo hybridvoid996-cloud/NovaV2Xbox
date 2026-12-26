@@ -1,5 +1,6 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { edge } from "./island.mjs?v=140";
+import { mendPose } from "./mend.mjs?v=1";
+import { edge } from "./island.mjs?v=145";
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math;
 const V = T.Vector3,
   Q = T.Quaternion;
@@ -784,6 +785,49 @@ export function rig(model, wand) {
     if (k < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), k); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - k)); }
     for (const { bone, rest } of fingers) bone.quaternion.slerp(rest, k * .8);
   }
+  // Healing. How far along it is comes from whoever uses the item; the pose fades in
+  // and out by itself, so stopping halfway never snaps.
+  let tended = null;
+  function mending(prop, held, dt, t) {
+    if (tended && tended !== prop) { const old = tended.root.children[0]?.userData.remedy; tended.mendK = tended.mendW = 0; old?.set(null); old?.wraps.removeFromParent(); tended = null; }
+    const kit = prop?.root.children[0]?.userData.remedy; if (!kit) return null;
+    if (held && prop.mend > 0) { prop.mendK = prop.mend; prop.mendW = min(1, (prop.mendW || 0) + dt / .13); }
+    else if (prop.mendK) { prop.mendW = held ? prop.mendW - dt / .17 : 0; if (!(prop.mendW > 0)) { if (prop.mendK > .9) prop.rise = 0; prop.mendK = prop.mendW = 0; kit.set(null); kit.wraps.removeFromParent(); } }
+    else kit.prepare();
+    if (!prop.mendK) return null;
+    tended = prop; const care = mendPose(prop.item.id, prop.mendK, t); care.kit = kit; care.w = T.MathUtils.smoothstep(prop.mendW, 0, 1); return care;
+  }
+  // Bring the item to the mouth or the chest and put both hands on it.
+  function tend(care, prop, right, left, palmR, palmL) {
+    const { root } = prop, { kit, w } = care, middle = point("upperarm_l").lerp(point("upperarm_r"), .5), chest = (v) => new V(...v).add(middle);
+    if (care.wrap) {
+      // The arm goes up first; the roll then circles around it.
+      left.lerp(chest(care.left.at), w); palmL.lerp(new V(...care.left.axis), w).normalize(); carryArm(arms[1], left, palmL, 1, 0);
+      const elbow = point("lowerarm_l"), wrist = point("hand_l"), along = wrist.clone().sub(elbow), long = along.length(); along.normalize();
+      const side = new V(0, 1, 0).cross(along).normalize(), high = along.clone().cross(side), a = care.wrap.round, away = side.multiplyScalar(cos(a)).addScaledVector(high, sin(a));
+      care.arm = { elbow, along, long, away }; const spot = elbow.clone().addScaledVector(along, long * (.86 - .6 * care.wrap.far)).addScaledVector(away, .17), k = w * care.wrap.on;
+      const q = new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(away.clone().cross(along).negate(), away, along));
+      root.position.lerp(spot, k); root.quaternion.slerp(q, k); right.lerp(root.position.clone().addScaledVector(along, -.05), k); palmR.lerp(along, k).normalize(); kit.set(care, root.quaternion, null, w); return;
+    }
+    const frame = new Q().setFromEuler(new T.Euler(care.tilt, care.yaw, care.roll, "YXZ")), spun = frame.clone().multiply(new Q().setFromAxisAngle(up, care.spin)), size = kit.group.scale.x;
+    const skull = get("head").getWorldQuaternion(new Q()).multiply(bones.head.q.clone().invert()), mouth = point("head").add(new V(0, .065, .135 + (care.away || 0)).applyQuaternion(skull));
+    const at = chest(care.chest).lerp(mouth.sub(new V(...care.lip).multiplyScalar(size).applyQuaternion(frame)), care.up);
+    root.position.lerp(at, w); root.quaternion.slerp(spun, w);
+    const facing = root.quaternion.clone().multiply(new Q().setFromAxisAngle(up, -care.spin * w)), item = (v) => new V(...v).multiplyScalar(size).applyQuaternion(facing).add(root.position), axis = (v) => new V(...v).normalize().applyQuaternion(facing);
+    const hand = item(care.right.at); if (care.right.off) hand.lerp(chest(care.right.spot), care.right.off); right.lerp(hand, w); palmR.lerp(axis(care.right.axis), w).normalize();
+    let cap = null;
+    if (care.left) { const spot = item(care.left.at); if (care.left.off) spot.lerp(chest(care.left.aside), care.left.off); left.lerp(spot, w); palmL.lerp(axis(care.left.axis), w).normalize(); if (care.left.aside) cap = spot.sub(root.position).applyQuaternion(root.quaternion.clone().invert()).divideScalar(size).sub(new V(...care.left.at)); }
+    kit.set(care, root.quaternion, cap, w);
+    if (kit.pad && care.pad > .02) { const palm = arms[0]; kit.pad.visible = true; kit.pad.scale.setScalar(care.pad); kit.pad.position.copy(right).add(new V(.02, -.005, -.035)).sub(root.position).applyQuaternion(root.quaternion.clone().invert()); kit.pad.quaternion.copy(root.quaternion).invert(); }
+  }
+  // The strip on the forearm, and the piece still coming off the roll.
+  function wind(care, prop) {
+    const { kit, arm, w, wrap } = care, { elbow, along, long, away } = arm; if (!kit.ribbon) return; if (kit.wraps.parent !== actor) actor.add(kit.wraps);
+    const turn = new Q().setFromUnitVectors(up, along), n = kit.bands.length;
+    kit.bands.forEach((band, i) => { const grown = clamp(wrap.far * (n + .4) - i); band.visible = grown > 0; band.position.copy(elbow).addScaledVector(along, long * (.86 - .6 * (i + .5) / n)); band.quaternion.copy(turn); band.scale.set(w, max(.05, grown) , w); });
+    const spot = elbow.clone().addScaledVector(along, long * (.86 - .6 * wrap.far)), ribbon = kit.ribbon; if (ribbon.parent !== kit.wraps) kit.wraps.add(ribbon);
+    const from = spot.addScaledVector(away, .064); ribbon.visible = wrap.on > .5 && wrap.far < 1; ribbon.position.copy(from).addScaledVector(away, .03); ribbon.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(away.clone().cross(along).negate(), away, along)); ribbon.scale.set(.006, .075, .07);
+  }
   // Emotes. A pose from emotes.mjs says where everything goes; the feet are solved
   // so they stay where the dance puts them, whatever the hips are doing.
   let danced = 0, lastSteps = null;
@@ -828,6 +872,7 @@ export function rig(model, wand) {
       prop = gear?.model;
     if (building && !nextBuild && showWand && !heldProp) draw = 0;
     if (heldProp) draw = 1;
+    const care = mending(prop, heldProp && !nextBuild, dt, r.t);
     if (nextBuild && !building) {
       raisePlan = 0;
       handFrom = arms.map((a) => get(a.hand).localToWorld(a.offset.clone()));
@@ -916,7 +961,7 @@ export function rig(model, wand) {
       .009*reverseStep*(1-lowStep) +
       0.2 * lift +
       land * 0.108 +
-      bob;
+      bob + (care ? care.drop * care.w : 0);
     const twist =
       drive * travel * (1 - 0.84 * weight) *
       (1 - .22*walk - .46*lowStep) * (ahead + .24*lateral - .54*back);
@@ -963,7 +1008,7 @@ export function rig(model, wand) {
       0.95 * lift +
       0.2 * land +
       0.014 * sin(r.t * 2.9) +
-      weight * pose[single ? 10 : 7];
+      weight * pose[single ? 10 : 7] + (care ? care.lean * care.w : 0);
     rotate(
       "spine_01",
       pitch * 0.5,
@@ -979,7 +1024,7 @@ export function rig(model, wand) {
     rotate(
       "spine_05",
       pitch + .09*pump,
-      (.13 * twist + (.095 + .09 * run) * drive * shoulders)*(1-pump) + turnBody - 1.35*chestTurn*pump,
+      (.13 * twist + (.095 + .09 * run) * drive * shoulders)*(1-pump) + turnBody - 1.35*chestTurn*pump + (care ? care.turn * care.w : 0),
       r.lean + .092 * shoulders * bank - .12 * turnBody,
     );
     rotate(
@@ -990,9 +1035,9 @@ export function rig(model, wand) {
     );
     rotate(
       "head",
-      pitch * .3 - .086 * lowStep + .52 * look + .018 * sin(r.t * 2.3) + .1 * cheek,
-      -0.15 * r.gaitYaw + 0.17 * turnBody + 0.018 * sin(r.t) * (1 - cheek),
-      r.lean * 0.2 + .16 * cheek,
+      pitch * .3 - .086 * lowStep + .52 * look * (1 - (care?.w ?? 0) * .7) + .018 * sin(r.t * 2.3) + .1 * cheek + (care ? care.head[0] * care.w : 0),
+      -0.15 * r.gaitYaw + 0.17 * turnBody + 0.018 * sin(r.t) * (1 - cheek) + (care ? care.head[1] * care.w : 0),
+      r.lean * 0.2 + .16 * cheek + (care ? care.head[2] * care.w : 0),
     );
     const ca = cos(r.yaw),
       sa = sin(r.yaw);
@@ -1262,20 +1307,23 @@ export function rig(model, wand) {
       left.lerp(point("upperarm_l").add(new V(.06,-.46,.18)),sweep);
       // Until the barrel comes round, the other hand crosses the waist.
       if (out > 0) left.lerp(point("upperarm_l").add(new V(-.2, -.36, .23)), min(1, out * 1.25));
+      const palmR = new V(0.02, 0.98, 0.17).normalize().applyQuaternion(root.quaternion), palmL = new V(0, 0.45, 0.9).normalize().applyQuaternion(root.quaternion);
+      if (care) tend(care, prop, right, left, palmR, palmL);
       carryArm(
         arms[0],
         right,
-        new V(0.02, 0.98, 0.17).normalize().applyQuaternion(root.quaternion),
+        palmR,
         1,
         0,
       );
       carryArm(
         arms[1],
         left,
-        new V(0, 0.45, 0.9).normalize().applyQuaternion(root.quaternion),
+        palmL,
         1,
         0,
       );
+      if (care?.wrap) wind(care, prop);
     } else if (carry > 0 && single) {
       const middle = point("upperarm_l").lerp(point("upperarm_r"), 0.5);
       const holder = arms[0], palm = get(holder.hand).localToWorld(holder.offset.clone());

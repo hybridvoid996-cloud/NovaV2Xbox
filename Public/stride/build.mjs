@@ -6,7 +6,7 @@ import { masonryFactory, clayMap } from "./masonry.mjs?v=1";
 import { scrapFactory, scrapMap } from "./scrap.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 
-import { edge } from "./island.mjs?v=140";
+import { edge } from "./island.mjs?v=145";
 
 const V = T.Vector3,
   W = 4,

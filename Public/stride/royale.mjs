@@ -6,16 +6,18 @@ import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=141";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-143";
-import { items } from "./loadout.mjs?v=144";
+import { Runner, rig } from "./motion.mjs?v=freebuild-145";
+import { items } from "./loadout.mjs?v=145";
 import { flashPoint } from "./magazine.mjs?v=143";
 import { weaponModel } from "./weapon-model.mjs?v=143";
 import { shotEffects } from "./shots.mjs?v=123";
 import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=140";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=140";
 import { trinket, iconOf, stocked } from "./goods.mjs?v=143";
+import { remedy, mendFx, kindOf } from "./mend.mjs?v=1";
+import { vitals as gauges } from "./vitals.mjs?v=1";
 import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=143";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=143";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=145";
 import { glider, gliderIds, isGlider } from "./gliders.mjs?v=141";
 import { inventory } from "./inventory.mjs?v=143";
 import { markers } from "./markers.mjs?v=85";
@@ -25,7 +27,7 @@ import { groom } from "./groom.mjs?v=140";
 import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=1";
 import { emoteIds } from "./emotes.mjs?v=1";
 import { gadgets, mantle } from "./gadgets.mjs?v=1";
-import { herd } from "./bots.mjs?v=143";
+import { herd } from "./bots.mjs?v=145";
 import { wreck } from "./wreck.mjs?v=143";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
@@ -37,7 +39,7 @@ const clock = (s) => floor(s / 60) + ":" + String(floor(s % 60)).padStart(2, "0"
 export function newKit() {
   return {
     slots: Array(5).fill(null), ammo: { light: 0, medium: 0, shells: 0, heavy: 0 }, mats: { wood: 0, brick: 0, metal: 0 }, guns: R.guns,
-    goods: R.supplies.map((s) => ({ ...s, kind: "Supply", delay: 0, icon: iconOf(s.id), model: () => { const m = trinket(s.id); m.scale.setScalar(.36); return m; }, right: new V(0, -.02, -.02), left: new V(0, -.03, .1) })),
+    goods: R.supplies.map((s) => ({ ...s, kind: "Supply", delay: 0, icon: iconOf(s.id), model: () => remedy(s.id), right: new V(0, -.02, -.02), left: new V(0, -.03, .1) })),
     refresh() {}, ready: () => true, used() {}, progress() {},
   };
 }
@@ -57,6 +59,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const fps = badge("frameRate"), health = badge("royaleHealth"), marker = badge("royaleHit"), edge = badge("royaleDamageEdge"), haze = badge("staticHaze");
   health.setAttribute("role", "img");
   health.innerHTML = '<div class="shield"><svg viewBox="0 0 20 20"><path d="M10 1 17 4v6c0 5-4 8-7 9-3-1-7-4-7-9V4z"/></svg><i></i><b></b></div><div class="life"><svg viewBox="0 0 20 20"><path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/></svg><i></i><b></b></div>';
+  const bars = gauges(health);
   marker.hidden = true; marker.textContent = "×";
   const corner = badge("islePanel"), mini = el("canvas", "", undefined, corner); mini.width = mini.height = 320; mini.setAttribute("aria-label", "Minimap");
   const tally = el("div", "tally", undefined, corner), stormBox = el("span", "", undefined, tally), aliveBox = el("span", "", undefined, tally), elimBox = el("span", "", undefined, tally);
@@ -177,19 +180,23 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
   kit.ready = (s) => { if (s.passive || s.fill) { if (!s.passive && R.use(s, me.health, me.shield)) return true; if (performance.now() > (kit.until || 0)) { kit.until = performance.now() + 1500; announce(s.passive ? "It works by itself when you need it" : "You’re already full", "", 1.8); } return false; } if (R.use(s, me.health, me.shield)) return true; if (kit.said !== s.id || performance.now() > (kit.until || 0)) { kit.said = s.id; kit.until = performance.now() + 1500; announce(s.health ? me.health >= 100 ? "You’re at full health" : "Bandages only heal to 75" : me.shield >= 100 ? "Your shield is full" : "Mini Shields only reach 50", "", 1.5); } return false; };
   kit.used = (s) => {
-    const r = R.use(s, me.health, me.shield); if (!r) return; Object.assign(me, r); practice.chime(true); vitals(); if (s.zest) { runner.zest = s.zest; announce("Zest!", "Extra speed for " + s.zest + " seconds", 1.8); }
+    const r = R.use(s, me.health, me.shield); if (!r) return; Object.assign(me, r); vitals(); glow.burst(me, kindOf(s), s.zest); practice.mend?.(s, 1); if (s.zest) { runner.zest = s.zest; announce("Zest!", "Extra speed for " + s.zest + " seconds", 1.8); }
     const at = kit.slots.findIndex((q) => q?.kind === "supply" && R.supplies[q.index].id === s.id), q = kit.slots[at]; if (!q) return;
     if (--q.n <= 0) { kit.slots[at] = null; pockets(); equip(gear.last); } else pockets();
   };
   // The last charge of a piece of movement gear is gone.
   kit.spent = (index) => { const at = kit.slots.findIndex((q) => q?.kind === "gun" && q.index === index); if (at >= 0) kit.slots[at] = null; pockets(); setTimeout(() => { if (gear.selected === index) equip(gear.last); }, 260); };
   let hum = 0, healing = 0, healLabel = "";
-  kit.progress = (p, s) => { healing = p; if (p) healLabel = s.name; };
+  const glow = mendFx(scene); let mendStep = 0;
+  kit.progress = (p, s) => {
+    // The bars show where this will get you before you are done.
+    if (p) { const r = healing ? null : R.use(s, me.health, me.shield); if (r) bars.soon(r.shield, r.health); mendStep = practice.mend?.(s, p, mendStep) ?? 0; } else if (healing) { bars.soon(); mendStep = 0; }
+    healing = p; if (p) healLabel = s.name;
+  };
 
   // --- health and knock downs ---------------------------------------------------
   function vitals() {
-    const parts = me.down ? [0, me.bleed] : [me.shield, me.health];
-    [...health.children].forEach((bar, i) => { bar.style.setProperty("--fill", parts[i] + "%"); bar.lastChild.textContent = Math.ceil(parts[i]); });
+    bars.show(...(me.down ? [0, me.bleed] : [me.shield, me.health]));
     health.classList.toggle("low", me.down || me.health <= 35); health.setAttribute("aria-label", "Shield " + Math.ceil(me.shield) + ", health " + Math.ceil(me.health));
   }
   const fx = practice.fx = combat(scene, practice), wince = pain(edge, health);
@@ -321,7 +328,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (id === me.id || liftoff && !people.has(id) || !a.slice(0, 10).every(Number.isFinite)) return;
     const p = person(id, -1); p.real = true;
     const f = a[9]; Object.assign(p, { tx: a[0], ty: a[1], tz: a[2], yaw: a[3], pitch: a[4], run: a[5], duck: a[6], health: a[7], shield: a[8], gun: Number.isInteger(a[10]) ? a[10] : -1, at: room.now() });
-    p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32);
+    p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32); p.curing = (f >> 6 & 15) - 1;
     p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.emote = p.down || p.sky || p.dead ? null : fromWire(a[18], room.now(), p.emote); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
     if (p.swung !== undefined && a[15] !== p.swung) p.swing = true; p.swung = a[15];
     const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; if (liftoff && !items[p.gun]?.quiet) flock?.hear(p.id, p.x, p.z, p.team); p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
@@ -334,7 +341,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const p = people.get("b" + a[0]); if (!p) continue; const f = a[7];
       if (p.at0 === undefined) { p.x = a[1]; p.y = a[2]; p.z = a[3]; } p.at0 = 1;
       Object.assign(p, { tx: a[1], ty: a[2], tz: a[3], yaw: a[4], health: a[5], shield: a[6], gun: a[8], speed: a[9], pitch: a[14] || 0, at: room.now() });
-      p.down = !!(f & 1) && !p.dead; p.sky = !!(f & 2); p.glide = !!(f & 4); p.riding = !!(f & 8); p.aim = !!(f & 16);
+      p.down = !!(f & 1) && !p.dead; p.sky = !!(f & 2); p.glide = !!(f & 4); p.riding = !!(f & 8); p.aim = !!(f & 16); p.curing = (f >> 6 & 15) - 1;
       if (p.seq !== undefined && a[10] !== p.seq) { if (p.gun < 0) p.swing = true; else p.fire = { to: new V(a[11], a[12], a[13]) }; } p.seq = a[10];
     }
   }
@@ -368,13 +375,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const watched = !room.local && [...people.values()].some((p) => p.real && p !== me && !p.gone && (p.dead || hypot(p.x - me.x, p.z - me.z) < 130));
     if (now - sentAt > (watched ? 90 : 320) && !room.local) {
       sentAt = now;
-      const flags = (builds.active ? 1 : 0) | (gear.held && gear.focused ? 2 : 0) | (me.down ? 4 : 0) | (me.mode === "dive" ? 8 : 0) | (me.glide ? 16 : 0) | (me.mode === "ride" ? 32 : 0);
+      const flags = (builds.active ? 1 : 0) | (gear.held && gear.focused ? 2 : 0) | (me.down ? 4 : 0) | (me.mode === "dive" ? 8 : 0) | (me.glide ? 16 : 0) | (me.mode === "ride" ? 32 : 0) | (healing && gear.held && gear.selected >= items.length ? (gear.selected - items.length + 1) << 6 : 0);
       room.update([tidy(me.x), tidy(me.y), tidy(me.z), tidy(r.emote?.face ?? me.yaw), tidy(pitch), tidy(r.run), tidy(r.duck), round(me.health), round(me.shield), flags, gear.held && gear.selected < items.length ? gear.selected : -1, wardrobe.skin, wardrobe.tool, wardrobe.pack,
         shot && room.now() - shot[0] < 400 ? shot : 0, swings, !watched ? 0 : [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean, r.phase].map((n) => tidy(n)), wardrobe.glider, ...(r.emote ? [toWire(r.emote, room.now())] : [])]);
     }
     if (flock && !room.local && now - streamed > 190) {
       streamed = now; round_++;
-      const rows = []; for (const b of flock.bots.values()) if (!b.dead) { const s = b.shotAt || [0, 0, 0], f = (b.down ? 1 : 0) | (b.state === "dive" ? 2 : 0) | (b.glide ? 4 : 0) | (b.state === "ride" ? 8 : 0) | (b.state === "fight" ? 16 : 0); rows.push([b.i, tidy(b.x), tidy(b.y), tidy(b.z), tidy(b.yaw), round(b.health), round(b.shield), f, b.gun, tidy(b.speed, 10), b.shots || 0, ...s.map((n) => tidy(n, 10)), tidy(b.pitch)]); }
+      const rows = []; for (const b of flock.bots.values()) if (!b.dead) { const s = b.shotAt || [0, 0, 0], f = (b.down ? 1 : 0) | (b.state === "dive" ? 2 : 0) | (b.glide ? 4 : 0) | (b.state === "ride" ? 8 : 0) | (b.state === "fight" ? 16 : 0) | (b.heal > 0 && b.remedy >= 0 ? (b.remedy + 1) << 6 : 0); rows.push([b.i, tidy(b.x), tidy(b.y), tidy(b.z), tidy(b.yaw), round(b.health), round(b.shield), f, b.gun, tidy(b.speed, 10), b.shots || 0, ...s.map((n) => tidy(n, 10)), tidy(b.pitch)]); }
       for (const p of people.values()) if (p.real && p !== me && !p.gone) {
         // Close bots go out five times a second, distant ones about once.
         const list = rows.filter((r) => round_ % 5 === r[0] % 5 || hypot(r[1] - p.x, r[3] - p.z) < 125); if (list.length) room.stream(p.id, { b: list });
@@ -801,6 +808,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (p.armed === index) return; p.armed = index; p.model?.root.removeFromParent(); p.model = null; if (!(index >= 0)) return;
     gunShape(index).then((shape) => { if (p.armed !== index || p.model || !p.avatar) return; const root = new T.Group(); root.add(shape.clone()); root.visible = false; p.avatar.actor.add(root); p.model = { root, item: items[index], rise: 0, pulse: 0, aim: 0, tip: flashPoint(shape), muzzle: new V() }; }).catch(() => { p.armed = -2; });
   }
+  // Someone else healing: their item, how far along they are, and the glow once it is done.
+  function cure(p, dt, never) {
+    const mind = p.bot && flock?.bots.get(p.id); if (mind) p.curing = mind.heal > 0 ? mind.remedy ?? -1 : -1;
+    const s = never ? undefined : R.supplies[p.curing], was = p.cures;
+    if (was && (!s || was.s !== s || was.k >= 1)) { if (was.k > .86 && !p.dead && !p.down) { glow.burst(p, kindOf(was.s), was.s.zest); if (p.far < 26) practice.mend?.(was.s, 1, 0, p.far); } was.k = 0; if (!s || was.s !== s) { p.cures = null; was.prop.root.visible = false; if (p.model) p.model.rise = 0; } }
+    if (!s || s.passive || p.far > 90) return p.cures ? (p.cures.prop.root.visible = false, p.cures = null) : null;
+    if (!p.cures) {
+      const shelf = p.shelf ??= new Map(); if (!shelf.has(s.id)) { const root = new T.Group(); root.add(remedy(s.id)); root.visible = false; shelf.set(s.id, { root, item: kit.goods[p.curing], rise: 0, pulse: 0, aim: 0, tip: new V(), muzzle: new V() }); }
+      p.cures = { s, k: 0, prop: shelf.get(s.id) }; p.cures.prop.rise = 0; if (p.model) p.model.root.visible = false;
+    }
+    const c = p.cures; if (c.prop.root.parent !== p.avatar.actor) p.avatar.actor.add(c.prop.root); c.k += dt / s.seconds; c.prop.mend = min(1, c.k); if (p.far < 45) glow.during(p, kindOf(s), c.prop.mend, dt); return c.prop;
+  }
   // Give a body without full network data a walk that matches its speed.
   const dancers = [], beats = music(practice), pace_ = (p) => hypot(p.tx - p.x || 0, p.tz - p.z || 0) + (p.speed || 0);
   // Which dance a bot does, and when, comes from its number and the clock, so everyone sees the same.
@@ -841,7 +860,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         if (!p.avatar) { if (built++) return; embody(p); }
         if (p.bot && !p.worn) costume(p).catch(() => { p.worn = "ramirez"; });
         if (p.real && p.look && p.worn !== p.look.join("/")) dress(p, p.look).catch(() => { p.worn = ""; });
-        arm(p, p.gun); const r = p.body; r.pos.set(p.x, p.y, p.z); r.yaw = p.yaw; r.aimPitch = p.pitch || 0; r.t += dt;
+        const item = !p.building && !p.sky && !p.down && !p.dead && !(p.bot && flock && !(flock.bots.get(p.id)?.heal > 0)) ? cure(p, dt) : cure(p, dt, true); if (!item) arm(p, p.gun); const r = p.body; r.pos.set(p.x, p.y, p.z); r.yaw = p.yaw; r.aimPitch = p.pitch || 0; r.t += dt;
         if (p.pose && p.real) { const q = p.pose; [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean] = q; r.run = p.run; r.duck = p.duck; r.grounded = r.air < .5; r.phase += (q[12] - r.phase - round(q[12] - r.phase)) * .12; } else stroll(r, p, dt);
         r.phase = (r.phase + dt * r.frequency * r.stride * (1 - r.air) * (1 - r.lift) + 1) % 1;
         if (p.swing) { if (!p.model && p.avatar.swing()) p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.(); p.swing = false; }
@@ -851,7 +870,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         r.emote = p.emote || null; if (r.emote) { r.emote.t += dt; dancers.push({ key: p.id, emote: r.emote, far: p.far }); }
         // Far away characters animate at half rate.
         const pace = hypot(r.stepX, r.stepZ); r.sky = p.sky ? fall(p, dt, { steep: p.bot ? .3 : clamp((p.pitch || 0) / 1.05), push: clamp(pace / 7) * .8, lean: p.bot ? clamp(((p.yaw - (p.yawWas ?? p.yaw) + PI * 3) % (PI * 2) - PI) / max(dt, .01) * -.4, -.4, .4) : r.lean || 0 }, p.avatar.actor) : null; p.yawWas = p.yaw; if (!p.sky && p.air) pack(p, r.t, dt);
-        p.lag = (p.lag || 0) + dt; if (i < 5 || (frame + i) % 2) { p.avatar.apply(r, p.lag, { active: !!p.building }, { held: !!p.model && !p.building && !p.sky && !p.down, model: p.model }); p.lag = 0; } else { p.avatar.actor.position.copy(r.pos); p.avatar.actor.rotation.y = r.yaw; }
+        p.lag = (p.lag || 0) + dt; if (i < 5 || (frame + i) % 2) { p.avatar.apply(r, p.lag, { active: !!p.building }, { held: !!(item || p.model) && !p.building && !p.sky && !p.down, model: item || p.model }); p.lag = 0; } else { p.avatar.actor.position.copy(r.pos); p.avatar.actor.rotation.y = r.yaw; }
         const a = p.avatar.actor; a.visible = true; if (p.sky) { tip(a, r.sky, r.yaw, r.t); r.sky.hold?.pose(r.t, r.sky.open, r.sky.bank); } else if (p.down) { a.rotation.x = 1.15; a.position.y += .22; }
       }
       const friend = liftoff && squads && p.team === me.team; if (!p.tag) return; p.tag.hidden = true;
@@ -993,7 +1012,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       await Promise.race([Promise.allSettled([...[...deal, ...axes, ...(wars ? [] : gliderIds)].map(share), shelve()]), new Promise((done) => setTimeout(done, wars || room.local ? 9000 : 4000))]);
       if (room.local) room.shift(performance.now() - from);
     },
-    warm(renderer, camera) { stylist.bind(renderer, camera); prime = () => fx.warm(renderer, camera, doll().actor); prime(); },
+    warm(renderer, camera) { stylist.bind(renderer, camera); prime = () => fx.warm(renderer, camera, doll().actor); prime(); glow.warm(renderer, camera).catch(() => {}); },
     motion, settle, interact, discard, quality: view.quality, map, ping,
     bag() { if (me.dead) return; if (!chart.hidden) map(); bag.show(inHand()); },
     set onPanel(fn) { onPanel = fn; },
@@ -1029,6 +1048,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (me.down) { me.bleed -= dt * 2; vitals(); if (me.bleed <= 0) die(me.hitBy); }
       advance(dt); if (!me.dead) { look(); chop(camera); }
       if (reviving) { const p = reviving.p; reviving.t += dt; if (p.dead || !p.down || hypot(p.x - me.x, p.z - me.z) > 2.8 || me.down) reviving = null; else if (reviving.t >= 5) { reviving = null; if (p.bot && flock) hooks.revived(p); else room.send(p.bot ? room.hostId : p.id, { k: "lift", id: p.id }); p.down = false; practice.chime(true); } }
+      if (healing && gear.held && !me.dead) glow.during(me, kindOf(gear.model.item), healing, dt); glow.update(dt, camera);
       const k = healing || (reviving ? reviving.t / 5 : 0); ring.hidden = !k; if (k) { ring.style.setProperty("--p", k); const text = reviving ? "Reviving " + called(reviving.p) : healLabel; if (ring.lastChild.textContent !== text) ring.lastChild.textContent = text; }
       if (!marker.hidden && now > markerUntil) marker.hidden = true;
       publish(pitch, swings); crowd(dt, camera);

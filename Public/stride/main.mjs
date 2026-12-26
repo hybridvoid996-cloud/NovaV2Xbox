@@ -1,21 +1,21 @@
 import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
 import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=144";
-import { bindings } from "./bindings.mjs?v=144";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=145";
+import { bindings } from "./bindings.mjs?v=145";
 import { gadgets } from "./gadgets.mjs?v=1";
-import { loadout, items } from "./loadout.mjs?v=144";
+import { loadout, items } from "./loadout.mjs?v=145";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-143";
-import { locker } from "./locker.mjs?v=144";
-import { island } from "./island.mjs?v=140";
+import { Runner } from "./motion.mjs?v=freebuild-145";
+import { locker } from "./locker.mjs?v=145";
+import { island } from "./island.mjs?v=145";
 import { meet, shadowKit } from "./groom.mjs?v=140";
-import { starPractice } from "./stars.mjs?v=144";
-import { pack } from "./pack.mjs?v=144";
+import { starPractice } from "./stars.mjs?v=145";
+import { pack } from "./pack.mjs?v=145";
 import { emoteWheel } from "./emote-wheel.mjs?v=1";
-import { builder } from "./build.mjs?v=144";
+import { builder } from "./build.mjs?v=145";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -105,7 +105,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=144':'./arena.mjs?v=144');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=145':'./arena.mjs?v=145');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}

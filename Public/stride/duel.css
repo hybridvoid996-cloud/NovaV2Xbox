@@ -1,0 +1,27 @@
+/* 1v1: the score at the top. */
+#duelBoard{--blue:#35d6ff;--orange:#ff8a2b;position:fixed;z-index:4;top:64px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;pointer-events:none;color:#fff;font:800 14px/1 "Inter Tight",Inter,system-ui,sans-serif;zoom:var(--hud,1);filter:drop-shadow(0 4px 10px #04021866)}
+#duelBoard .seat{--team:var(--blue);display:flex;align-items:center;gap:14px;width:236px;box-sizing:border-box;padding:7px 12px 7px 20px;background:linear-gradient(90deg,color-mix(in srgb,var(--team) 62%,#0b0724),#0b0724f0 78%);clip-path:polygon(14px 0,100% 0,100% 100%,0 100%)}
+#duelBoard .seat[data-side="1"]{--team:var(--orange)}
+#duelBoard .seat:last-child{flex-direction:row-reverse;padding:7px 20px 7px 12px;text-align:right;background:linear-gradient(270deg,color-mix(in srgb,var(--team) 62%,#0b0724),#0b0724f0 78%);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,0 100%)}
+#duelBoard .seat>div{flex:1;min-width:0;display:grid;gap:4px}
+#duelBoard .seat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.15}
+#duelBoard small{text-transform:none;letter-spacing:0}
+#duelBoard .seat small{min-height:10px;font-size:10px;font-weight:700;color:#e4defa}
+#duelBoard .seat strong{min-width:30px;text-align:center;font:italic 900 38px/1 "Inter Tight",Inter,"Arial Black",sans-serif}
+#duelBoard .middle{display:grid;place-content:center;justify-items:center;gap:5px;min-width:96px;padding:0 10px;background:#0b0724}
+#duelBoard .middle b{font:italic 900 17px/1 "Inter Tight",Inter,sans-serif;color:#ffd23a;white-space:nowrap}
+#duelBoard .middle small{font-size:10px;font-weight:700;color:#d6cef5}
+#duelBoard strong.up{animation:duelUp .55s cubic-bezier(.2,1.6,.4,1)}
+/* The mode picture, renamed so nobody keeps seeing the old one. */
+.modeArt.modeArt[data-id=duel]{--pic:url(mode-duel.webp?v=2)}
+body.duel :is(#arenaStats,#royalePlayerCount,#compass){display:none}
+body.duel #arenaFeed{top:142px}
+body.duel #royaleKillCam{top:auto;bottom:16%;border-radius:8px;border:0;background:#0b0724e0}
+body.bagOpen #duelBoard{visibility:hidden}
+#resetDuelBuilds kbd{all:unset;margin-right:.35em}
+#resetDuelBuilds kbd:after{content:" ·"}
+@keyframes duelUp{from{transform:scale(1.9);color:#ffd23a}}
+@media(min-width:1340px){#duelBoard{top:12px}body.duel #arenaFeed{top:88px}}
+@media(max-width:760px){#duelBoard .seat{width:33vw;gap:8px;padding:6px 9px}#duelBoard .seat:last-child{padding:6px 9px}#duelBoard .seat strong{font-size:28px}#duelBoard .middle{min-width:72px;padding:0 5px}}
+@media(max-height:560px){#duelBoard{top:52px}}
+@media(prefers-reduced-motion:reduce){#duelBoard strong.up{animation:none}}

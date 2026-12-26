@@ -1,4 +1,4 @@
-import {lobbySettings} from "./preferences.mjs?v=144";
+import {lobbySettings} from "./preferences.mjs?v=145";
 import {prefs} from "./settings.mjs?v=141";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,owns,purchase} from './wallet.mjs?v=2';
@@ -23,7 +23,7 @@ const modeInfo={
  squads:{short:'Squads',kind:'Battle Royale',size:4,about:'The same island in teams of four. Friends in your party join your squad and bots fill the empty spots. Pick up teammates who get knocked down. The last squad standing wins.'},
  zone:{short:'Zone Wars',kind:'Public',size:1,about:'Five seconds behind the gates. Build high or take the downhill route. Win three rounds to take the set.'},
  zonePrivate:{short:'Zone Wars',kind:'Private',size:2,about:'Invite a Nova friend to your party before pressing Play. Fight each other in a separate match, or practice solo. Bots fill the remaining spots.'},
- duel:{short:'1v1',kind:'Duel',size:2,about:'A big open yard with stairs in the middle. Grab guns from the racks, build with endless materials and hit the red button to clear every build. A bot spars with you until someone joins.'},
+ duel:{short:'1v1',kind:'Duel',size:2,about:'Non-stop 1v1 in a space stadium. Grab your guns in your base, then build and fight with endless materials. If you go down you come straight back. Hit the red button to clear every build. A bot plays you until someone joins.'},
  pit:{short:'The Pit',kind:'Free-for-all',size:3,about:'Pick your guns on the safe top deck, then drop into the pit and fight everyone. You come back up top after every elimination. Bots keep it busy until real players join.'},
  grass:{short:'Playground',kind:'Private',size:1,about:'Your own field with unlimited materials and no one shooting at you. Practice building, editing and aiming, alone or with a friend.'}
 };
@@ -632,7 +632,7 @@ export function lounge(dialog){
  }catch(error){
   // No connection is no reason to stay in the lobby.
   alertUser(error.message.slice(0,90));
-  const {soloRoom}=await import('./sparring.mjs?v=144');game.room=soloRoom();
+  const {soloRoom}=await import('./sparring.mjs?v=145');game.room=soloRoom();
  }
  }else{
  const {partyRoom}=await import('./public-room.mjs?v=142');
@@ -656,7 +656,7 @@ export function lounge(dialog){
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./sparring.mjs?v=144').then(({soloRoom})=>{game.room=soloRoom();callback()});
+   import('./sparring.mjs?v=145').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
    import('./drop-room.mjs?v=143').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});

@@ -3,19 +3,23 @@ import {prefs} from "./settings.mjs?v=141";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-143';
-import {items} from './loadout.mjs?v=144';
+import {Runner,rig} from './motion.mjs?v=freebuild-145';
+import {items} from './loadout.mjs?v=145';
 import {weaponModel} from './weapon-model.mjs?v=143';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=143';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=145';
 import {shotEffects} from './shots.mjs?v=123';
-import {pitMap,duelMap} from './grounds.mjs?v=143';
-import {sparring} from './sparring.mjs?v=144';
+import {pitMap,duelMap} from './grounds.mjs?v=145';
+import {duelArt} from './duel-art.mjs?v=1';
+import {score,duelBoard} from './duel.mjs?v=1';
+import {sparring} from './sparring.mjs?v=145';
 import {groom} from './groom.mjs?v=140';
 import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=1';
+import { vitals } from "./vitals.mjs?v=1";
 const V=T.Vector3;
+const rankInk={Common:0xd5dcea,Uncommon:0x62e03a,Rare:0x36a0ff,Epic:0xbb62ff,Legendary:0xffa03a,Mythic:0xffe14a};
 export function arena(scene,mode,builds){
  if(mode==='pit')return pitMap(scene,builds);
- if(mode==='duel')return duelMap(scene,builds);
+ if(mode==='duel')return duelMap(scene,builds,(s,plan)=>duelArt(s,{...plan,ranks:i=>rankInk[items[i].rarity]}));
  const ground=new T.Plane(new V(0,1,0),0),ray=new T.Ray();
  return {constrain(){},spawn:i=>[[0,4,-4,8][i%4],0,-6,0],floorHit(origin,dir,range){
   const point=ray.set(origin,dir).intersectPlane(ground,new V());
@@ -33,9 +37,10 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  health.setAttribute('role','img');health.dataset.combatHud=modeLabel();function modeLabel(){return game.mode==='pit'||game.mode==='duel'?'arena':'practice'}
  health.innerHTML='<div class="shield"><svg viewBox="0 0 20 20"><path d="M10 1 17 4v6c0 5-4 8-7 9-3-1-7-4-7-9V4z"/></svg><i></i><b></b></div><div class="life"><svg viewBox="0 0 20 20"><path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/></svg><i></i><b></b></div>';
  // 200 points in total: the first half is health, anything above it is shield.
+ const bars=vitals(health);
  function showHealth(total){
  const parts=[Math.max(0,total-100),Math.min(100,total)];
- [...health.children].forEach((bar,i)=>{bar.style.setProperty('--fill',parts[i]+'%');bar.lastChild.textContent=parts[i]});
+ bars.show(...parts);
  health.classList.toggle('low',total<=50);
  health.setAttribute('aria-label','Shield '+parts[0]+', health '+parts[1])
  }
@@ -93,6 +98,9 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  const focus=new V(),cameraGoal=new V(),screen=new V();
  const base=path+'/rounds/'+session;
  const write=(p,v)=>db.set(base+'/'+p,v).catch(()=>feed.textContent='Connection interrupted');
+ // The first seat in 1v1 is blue, the second orange.
+ const side=(+(room.spawn??slot)||0)%2,duel=game.mode==='duel'?score():null,panel=duel&&duelBoard(side);
+ if(duel)document.body.classList.add('duel');
  let previousPacket="",published=0;
  let hp=200,kills=0,deaths=0,streak=0,best=0,launches=0,last=-1,life=crypto.randomUUID(),roster={},stamp=0;
  const called=id=>prefs.hideNames?'Player':roster[id]?.name||'';
@@ -224,14 +232,14 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  if(!e||e.at<db.now()-6000||seen.has(key))return;seen.add(key);if(seen.size>256)seen.delete(seen.values().next().value);
  if(game.mode==="grass"||e.to!==slot||e.from===String(slot))return;
  if(e.ko){
-   kills++;streak++;best=Math.max(best,streak);field.show?.({kills,deaths,streak,best});
+   if(duel?.point(1))field.look?.roar();kills++;streak++;best=Math.max(best,streak);field.show?.({kills,deaths,streak,best});
    // Beating a bot is practice, so it pays nothing.
    if(e.bot){message('Eliminated '+(called(String(e.from))||'a bot')+(streak>1?'   ·   '+streak+' in a row':''));return}
    game.record('kills');message('Elimination   +50 V-Bucks   +100 XP');return}
  if(death||field.safe?.(runner.pos)||e.life!==life||!Number.isFinite(e.amount)||e.amount<1||e.amount>150)return;
  const before=hp;hp=Math.max(0,hp-e.amount);healthChanged();showIncomingHit(before,e.amount,e.from);
  if(hp<=0){
- deaths++;streak=0;field.show?.({kills,deaths,streak,best});if(!gym?.bots.has(String(e.from)))game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});const killer=String(e.from);
+ if(duel?.point(-1))field.look?.roar();deaths++;streak=0;field.show?.({kills,deaths,streak,best});if(!gym?.bots.has(String(e.from)))game.record('deaths');send({ko:true,to:room.public?e.from:+e.from});const killer=String(e.from);
  death={killer,seen:performance.now()+fallTime*1000,until:performance.now()+fallTime*1000+1200};
  document.body.classList.add('fallen');
  fx.eliminate(doll(),{...runner.pos,yaw:runner.yaw});spectate.hidden=false;
@@ -268,7 +276,17 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  return {point:end.clone(),damage:amount,left:victim.p.hp,key:victim.id,tone,where:()=>({x:pos.x,y:pos.y+1.78,z:pos.z})}
  }
  }
- return {fps,yaw,resetBuilds:game.mode==='duel'?resetBuilds:null,
+ // The board and the big screens: who is here and how often they got each other.
+ function scoreboard(){
+   const s=duel.state;
+   // A real player goes before a bot, and stays the rival for as long as they have a seat.
+   const others=Object.keys(roster||{}).filter(id=>id!==String(slot)&&roster[id]),foe=others.find(id=>!roster[id].bot)??others[0]??null;
+   duel.rival(foe);
+   const names=[prefs.hideNames?'You':game.name||'You',foe===null?'Waiting…':called(foe)||'Player'],order=side?[1,0]:[0,1],points=[s.mine,s.theirs];
+   panel.paint(s,names,!!roster[foe]?.bot);
+   field.look?.score(foe===null?{title:'NOVA ARENA',big:'1V1',small:'WAITING FOR AN OPPONENT'}:{title:'NOVA ARENA',names:order.map(i=>names[i]),points:order.map(i=>points[i]),big:'VS',small:'ELIMINATIONS'});
+ }
+ return {fps,yaw,quality(detail){field.look?.quality(detail)},resetBuilds:game.mode==='duel'?resetBuilds:null,
  warm(renderer,camera){stylist.bind(renderer,camera);return fx.warm(renderer,camera,doll().actor)},
  // Dress the bots while the loading screen is still up.
  async prepare(){if(gym?.active)await Promise.race([Promise.allSettled(gym.looks().map(outfit)),new Promise(done=>setTimeout(done,8000))])},
@@ -289,7 +307,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    return null;
  },
  tick(dt,heading,building,camera,gear,swingSequence){
- checkPeriod();gym?.update(dt);
+ checkPeriod();gym?.update(dt);if(duel)scoreboard();field.look?.update(dt);
  // Build broadcasts can arrive in a burst. Keep the newest state per tile
  // and leave time in each frame for input, physics and drawing.
  if(pendingPieces.size){

@@ -219,7 +219,7 @@ export function herd(world, hooks, items, wars = false) {
     const d = hypot(way.x - b.x, way.z - b.z);
     if (way.hold && d < .5) { b.speed *= .7; b.vx = b.vz = 0; } else walk(b, way.x, way.z, way.hold ? 3 : 5.9, dt, 1);
     if (b.hand.plan?.kind !== "box") return;
-    const s = needs(b); if (s < 0) return; b.heal = (b.heal || 0) + dt;
+    const s = needs(b); if (s < 0) return; b.heal = (b.heal || 0) + dt; b.remedy = s;
     if (b.heal > supplies[s].seconds) { const r = use(supplies[s], b.health, b.shield); if (r) { Object.assign(b, r); b.bag[s]--; } b.heal = 0; }
   }
   function fight(b, p, dt, way) {
@@ -326,7 +326,7 @@ export function herd(world, hooks, items, wars = false) {
     }
     const s = needs(b);
     if (s >= 0 && clock > (b.alert || 0)) {
-      b.speed *= .8; b.vx = b.vz = 0; b.heal = (b.heal || 0) + dt;
+      b.speed *= .8; b.vx = b.vz = 0; b.heal = (b.heal || 0) + dt; b.remedy = s;
       if (b.heal > supplies[s].seconds) { const r = use(supplies[s], b.health, b.shield); if (r) { Object.assign(b, r); b.bag[s]--; } b.heal = 0; }
       return settle(b, dt);
     }

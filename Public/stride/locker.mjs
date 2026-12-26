@@ -2,13 +2,13 @@ import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=141';
 import {home} from "./home.mjs?v=141";
-import {items} from "./loadout.mjs?v=144";
+import {items} from "./loadout.mjs?v=145";
 import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=141";
 import {passBoard} from "./pass-view.mjs?v=1";
 import {propGeometry} from "./props.mjs";
 import {homemade,forged} from "./forged.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-143";
+import { Runner, rig } from "./motion.mjs?v=freebuild-145";
 
 import {glider as makeGlider} from "./gliders.mjs?v=141";
 import {emotes,freeEmotes} from "./emotes.mjs?v=1";
@@ -531,7 +531,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=144");
+  const online=await import("./lounge.mjs?v=145");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{

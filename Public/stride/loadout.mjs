@@ -276,7 +276,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
   }
   async function select(index) {
     if(limited&&index>=0&&!order.includes(index))return;
-    if(shown)shown.mag.progress=0;
+    if(shown){shown.mag.progress=0;shown.mend=0}
     channel=0;
     lastLabel="";
     selected = index;
@@ -334,7 +334,8 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
         channel += dt;
         if (channel >= shown.item.seconds) { channel = 0; kit.used(shown.item); }
       } else channel = 0;
-      kit.progress(channel / (shown.item.seconds || 1), shown.item);
+      shown.mend = channel / (shown.item.seconds || 1);
+      kit.progress(shown.mend, shown.item);
     } else if (kit) kit.progress(0);
     if (
       pending &&
@@ -421,6 +422,14 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
           const pictures = new Set();
           group.traverse(o => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image) pictures.add(v); });
           for (const texture of pictures) { await nextFrame(); renderer.initTexture(texture); }
+        } catch (error) { console.warn("Could not prepare", item.id, error); }
+        await nextFrame();
+      }
+      // The healing items too, so the first sip never holds up a frame.
+      for (const item of kit?.goods ?? []) {
+        try {
+          const {root} = await fetchProp(item), group = new T.Group(); root.children[0].userData.remedy?.prepare(); group.add(root.children[0].clone());
+          await renderer.compileAsync(group, camera, scene);
         } catch (error) { console.warn("Could not prepare", item.id, error); }
         await nextFrame();
       }
