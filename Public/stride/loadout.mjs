@@ -3,14 +3,19 @@ import { paint } from "./wraps.mjs?v=141";
 import { prefs } from "./settings.mjs?v=141";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
-import { magazine } from "./magazine.mjs?v=46";
-import { weaponModel } from "./weapon-model.mjs";
+import { magazine } from "./magazine.mjs?v=143";
+import { weaponModel } from "./weapon-model.mjs?v=143";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.
 const ranks = [["Legendary","Assault Rifle"],["Epic","SMG"],["Rare","SMG"],["Epic","Shotgun"],
-  ["Uncommon","Shotgun"],["Epic","Shotgun"],["Legendary","Shotgun"],["Rare","Sniper Rifle"]];
-// Five weapons sit on the hotbar. The other three wait in the backpack.
+  ["Uncommon","Shotgun"],["Epic","Shotgun"],["Legendary","Shotgun"],["Rare","Sniper Rifle"],
+  ["Uncommon","Pistol"],["Rare","Burst Rifle"],["Epic","Marksman Rifle"],["Legendary","Minigun"],["Legendary","Rail Rifle"],
+  ["Rare","Movement"],["Epic","Movement"],["Rare","Movement"],
+  ["Rare","Shotgun"],["Epic","Revolver"],["Rare","Quiet SMG"],["Epic","Crossbow"],["Mythic","Assault Rifle"],["Mythic","Shotgun"]];
+// What the movement gear does. gadgets.mjs carries it out.
+const notes = { boinger: "Throw it close by and it bounces you away", anchorline: "Shoot a wall and it pulls you there", skyplate: "Put it down and jump on to fly up" };
+// Five weapons sit on the hotbar. The others wait in the backpack.
 export const barSize = 5;
 export const items = [
   ["scar", "SCAR", "Digit6", 0.85, 0.36, 0.11, 0.7, 0.025, 32, 0.16, 0x65d7ff],
@@ -105,6 +110,22 @@ export const items = [
     1.19,
     0x82ecae,
   ],
+  // New ones go at the end: matches and saved hotbars know a gun by its number.
+  // They have no key of their own, so you reach them from the inventory.
+  ["sidekick", "Sidekick", "", .4, .18, -.14, .25, -.195, 28, .17, 0xffa04d],
+  ["drumline", "Drumline", "", .82, .383, -.082, .63, -.033, 29, .36, 0x5aa5ff],
+  ["pathfinder", "Pathfinder", "", 1, .322, -.067, .66, 0, 62, .43, 0x6fe0a5],
+  ["whirlwind", "Whirlwind", "", .86, .056, -.115, .305, .24, 15, .07, 0xffa24a],
+  ["skyrail", "Skyrail", "", .98, .31, -.103, .47, -.077, 98, .95, 0x8ff6ff],
+  ["boinger", "Boinger", "", .3, .42, -.4, .58, -.4, 0, .8, 0xff9ac8],
+  ["anchorline", "Anchorline", "", .62, .115, -.09, .445, -.07, 0, .7, 0x6fe0a5],
+  ["skyplate", "Skyplate", "", .44, .12, 0, .3, -.07, 0, .9, 0x63f0ff],
+  ["doorknocker", "Doorknocker", "", .78, .3, -.05, .69, 0, 118, .34, 0xff8f6a],
+  ["longhorn", "Longhorn", "", .5, .11, -.1, .16, -.14, 58, .38, 0xffd27a],
+  ["nightcap", "Nightcap", "", .66, .32, -.03, .52, -.1, 19, .09, 0xb99bff],
+  ["thornbow", "Thornbow", "", .82, .36, -.06, .7, 0, 92, .3, 0x7fe08a],
+  ["sunspear", "Sunspear", "", .88, .345, -.065, .74, .02, 35, .14, 0xffd65a],
+  ["kingsroar", "Kingsroar", "", .84, .35, -.09, .74, -.03, 124, .86, 0xffb84a],
 ].map(([id, name, code, size, x, y, x2, y2, damage, delay, tint], i) => ({
   id,
   name,
@@ -115,7 +136,11 @@ export const items = [
   tint,
   rarity: ranks[i][0],
   kind: ranks[i][1],
-  wide: ["thunder","tac","havoc","legendary"].includes(id),
+  wide: ["thunder","tac","havoc","legendary","doorknocker","kingsroar"].includes(id),
+  scope: id === "hunting" || id === "skyrail" || id === "pathfinder",
+  quiet: id === "nightcap" || id === "thornbow",
+  burst: id === "drumline" ? 3 : 1,
+  gadget: id in notes, note: notes[id],
   right: new T.Vector3(0, y * size, (x - 0.5) * size),
   left: new T.Vector3(0, y2 * size, (x2 - 0.5) * size),
 }));
@@ -133,14 +158,15 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
   const keep = () => { if (!limited&&!order.includes(null)) try { localStorage.setItem("royale.hotbar", JSON.stringify(order)); } catch {} };
   try {
     const saved = JSON.parse(localStorage.getItem("royale.hotbar"));
-    if (!limited&&Array.isArray(saved) && [...saved].sort((a, b) => a - b).join() === order.join()) order = saved;
+    // Older arrangements end before the newest weapons. Those go in the backpack.
+    if (!limited&&Array.isArray(saved) && [...saved].sort((a, b) => a - b).join() === order.slice(0, saved.length).join()) order = [...saved, ...order.slice(saved.length)];
   } catch {}
   const slots = (kit || limited ? items.slice(0, barSize) : items).map((item, i) => {
     const b = document.createElement("button");
     b.dataset.slot = i;
     b.type = "button";
     b.className = "slot";
-    b.innerHTML = '<kbd data-bind="' + item.code + '"></kbd><img alt=""><b></b>';
+    b.innerHTML = '<kbd' + (item.code ? ' data-bind="' + item.code + '"' : " hidden") + '></kbd><img alt=""><b></b>';
     (i < barSize ? ui : bag).append(b);
     return b;
   });
@@ -164,7 +190,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if (!item) { b.dataset.rarity = ""; b.title = "Empty slot"; b.setAttribute("aria-label", "Empty slot"); img.src = "data:,"; b.lastChild.textContent = ""; return; }
       b.dataset.rarity = item.rarity;
       b.setAttribute("aria-label", item.name);
-      b.title = item.name + " · " + item.damage + " damage";
+      b.title = item.name + " · " + (item.note || item.damage + " damage");
       img.src = "./gear/" + item.id + ".png";
       b.lastChild.textContent = mags[order[i]].ammo;
     });
@@ -182,6 +208,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     request = 0,
     cooldown = 0,
     pending = false,
+    volley = 0,
     age = 1;
   const effects = shotEffects(scene);
   const mark=bulletMarks(scene);
@@ -255,6 +282,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     selected = index;
     if (index >= 0) last = index;
     pending = false;
+    volley = 0;
     age = 1;
     const ticket = ++request;
     display();
@@ -315,12 +343,26 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     ) {
       pending = false;
       const { item, root } = shown;
-      cooldown = item.delay;
-      shown.mag.ammo--;
-      shown.pulse = 1;
       camera.getWorldDirection(dir);
       // Shots start beside the player, never at a camera behind a wall.
       origin.copy(camera.position).addScaledVector(dir, Math.max(0, (this.sight || 0) - .1));
+      if (item.gadget) {
+        root.localToWorld(start.copy(shown.tip));
+        // Nothing to grab or no room to put it down: keep the charge.
+        if (!this.onGadget?.(item, origin, dir, start)) cooldown = .35;
+        else {
+          cooldown = item.delay; shown.pulse = 1; shown.mag.ammo--;
+          if (kit && !shown.mag.ammo) kit.spent?.(selected);
+        }
+        age = 0;
+        return effects.update(dt, null);
+      }
+      // A burst rifle empties a few rounds in a row before it waits.
+      volley = item.burst > 1 && shown.mag.ammo > 1 ? (volley + 1) % item.burst : 0;
+      cooldown = volley ? .065 : item.delay;
+      if (volley) pending = true;
+      shown.mag.ammo--;
+      shown.pulse = 1;
       end.copy(origin).addScaledVector(dir, kit ? kit.guns[selected].reach : 90);
       const floor=practice.floorHit?.(origin,dir,origin.distanceTo(end));
       if(floor)end.copy(floor.point);
@@ -341,7 +383,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     }
     if(this.held){
       const {mag,pulse,root,tip}=shown;
-      const label=shown.item.model?"Hold fire to use":mag.progress?"Reloading":kit&&!mag.ammo&&!mag.reserve()?"Out of ammo":mag.ammo<mag.capacity&&(!kit||mag.reserve())?this.reloadKey+" reload":"";
+      const label=shown.item.model?"Hold fire to use":kit&&shown.item.gadget?"":mag.progress?"Reloading":kit&&!mag.ammo&&!mag.reserve()?"Out of ammo":mag.ammo<mag.capacity&&(!kit||mag.reserve())?this.reloadKey+" reload":"";
       const signature=shown.item.id+label+mag.ammo+(kit?"/"+mag.reserve?.():"");
       if(signature!==lastLabel){
         count.textContent=mag.ammo;
@@ -460,7 +502,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if (kit ? where(last) < 0 : !order.includes(last)) return this.beside(1);
       return last;
     },
-    get scoped() { return items[this.selected]?.id === "hunting"; },
+    get scoped() { return !!items[this.selected]?.scope; },
     get held() {
       return selected >= 0 && !!shown && shown.item === all[selected] && !builds.active;
     },

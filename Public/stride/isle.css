@@ -28,6 +28,7 @@ body.dropping #arenaFeed,body.dropping #arenaStats{display:none}
 #islePrompt[data-rarity=Rare]{--rarity:#36a0ff!important}
 #islePrompt[data-rarity=Epic]{--rarity:#b55cff!important}
 #islePrompt[data-rarity=Legendary]{--rarity:#ffa03a!important}
+#islePrompt[data-rarity=Mythic]{--rarity:#ffe14a!important}
 #islePrompt kbd{min-width:26px;height:26px;box-sizing:border-box;display:grid;place-items:center;padding:0 7px;border:0;border-radius:6px;background:#fff;color:#0b1530;font:900 14px/1 Inter,sans-serif;text-shadow:none}
 
 #isleSquad{left:clamp(8px,1.7vw,26px);bottom:calc(clamp(8px,2.2vh,24px) + 92px);display:grid;gap:7px;width:clamp(120px,12vw,170px)}
@@ -108,6 +109,7 @@ body:has(#isleResults:not([hidden])) #quickbar{visibility:hidden}
 #isleBag [data-rarity=Rare]{--tone:#2d9af4;--deep:#0c4b9b}
 #isleBag [data-rarity=Epic]{--tone:#b054f5;--deep:#5c1c9b}
 #isleBag [data-rarity=Legendary]{--tone:#f49a2e;--deep:#a04a08}
+#isleBag [data-rarity=Mythic]{--tone:#ffe45c;--deep:#a87f00}
 #isleBag .card{position:absolute;left:clamp(14px,3vw,52px);top:clamp(20px,9vh,96px);width:min(370px,38vw);overflow:hidden;border-radius:10px;background:#071230e8;box-shadow:0 16px 44px #0008}
 #isleBag .card header{position:relative;inset:auto;width:auto;box-sizing:border-box;min-height:176px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:16px 18px 14px;overflow:hidden;background:radial-gradient(circle at 60% 34%,#ffffff4d,transparent 58%),linear-gradient(160deg,var(--tone),var(--deep))}
 #isleBag .card header img{position:absolute;left:8%;top:8px;width:84%;height:104px;object-fit:contain;filter:drop-shadow(0 8px 7px #0007)}

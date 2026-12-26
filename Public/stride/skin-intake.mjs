@@ -1,7 +1,7 @@
 // Turns a downloaded .glb character into a skin the game can use: finds its
 // joints, stands it up, sizes it, and writes a small clean file.
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-141";
+import { Runner, rig } from "./motion.mjs?v=freebuild-143";
 const V = T.Vector3, Q = T.Quaternion, M = T.Matrix4;
 import { giveSkeleton, lighten } from "./skin-repair.mjs?v=2";
 export class SkinError extends Error {}

@@ -3,15 +3,15 @@
 // and pick them up again. Battle royale has its own rules in royale.mjs.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { items } from "./loadout.mjs?v=141";
-import { weaponModel } from "./weapon-model.mjs";
-import { inventory } from "./inventory.mjs?v=140";
-import { trinket, iconOf } from "./goods.mjs?v=140";
-import { groundLook, arc, card } from "./drops.mjs?v=140";
-import * as R from "./rules.mjs?v=141";
+import { items } from "./loadout.mjs?v=143";
+import { weaponModel } from "./weapon-model.mjs?v=143";
+import { inventory } from "./inventory.mjs?v=143";
+import { trinket, iconOf } from "./goods.mjs?v=143";
+import { groundLook, arc, card } from "./drops.mjs?v=143";
+import * as R from "./rules.mjs?v=143";
 
 const { sin, cos, hypot, abs, PI, min } = Math, MOST = 40;
-const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a };
+const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a, Mythic: 0xffe14a };
 const signs = { kit: ["Take", "Full Loadout"], reset: ["Press", "Reset Builds"], lift: ["Ride", "Back to the Top"] };
 export function pack({ scene, runner, gear, builds, practice, equip, panel, closeKey, useKey, floats, pads, stations = [], use }) {
   const prompt = document.createElement("div"); prompt.id = "islePrompt"; prompt.hidden = true; document.body.append(prompt);
@@ -121,7 +121,7 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
       const action = owned ? "You have it" : pads && !gear.order.includes(null) ? "Swap" : "Pick up", index = focus.item.index;
       const key = owned ? "" : document.body.classList.contains("padLook") ? "X" : useKey();
       const name = label(focus.item), tier = rarity(focus.item);
-      card(prompt, { key, verb: action, name, rarity: tier, icon: iconOf(R.guns[index].ammo), count: focus.item.clip ?? gear.mags[index].capacity });
+      card(prompt, { key, verb: action, name, rarity: tier, icon: R.guns[index].gadget ? "" : iconOf(R.guns[index].ammo), count: focus.item.clip ?? gear.mags[index].capacity });
     },
   };
 }

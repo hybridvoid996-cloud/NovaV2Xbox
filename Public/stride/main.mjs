@@ -1,18 +1,19 @@
 import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
 import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=141";
-import { bindings } from "./bindings.mjs?v=141";
-import { loadout, items } from "./loadout.mjs?v=141";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=143";
+import { bindings } from "./bindings.mjs?v=143";
+import { gadgets } from "./gadgets.mjs?v=1";
+import { loadout, items } from "./loadout.mjs?v=143";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-141";
-import { locker } from "./locker.mjs?v=142";
+import { Runner } from "./motion.mjs?v=freebuild-143";
+import { locker } from "./locker.mjs?v=143";
 import { island } from "./island.mjs?v=140";
 import { meet, shadowKit } from "./groom.mjs?v=140";
-import { starPractice } from "./stars.mjs?v=141";
-import { pack } from "./pack.mjs?v=141";
+import { starPractice } from "./stars.mjs?v=143";
+import { pack } from "./pack.mjs?v=143";
 import { emoteWheel } from "./emote-wheel.mjs?v=1";
 import { builder } from "./build.mjs?v=141";
 const $ = (s) => document.querySelector(s);
@@ -104,7 +105,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=141':'./arena.mjs?v=142');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=143':'./arena.mjs?v=143');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -148,6 +149,14 @@ if(field?.limit)runner.limit=field.limit;
 const wheel=emoteWheel({slots:()=>wardrobe.emotes,runner,practice,ready:()=>!online.dead&&!online.waiting&&runner.grounded&&!runner.sky&&!runner.knees&&!builds.active});
 const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field,()=>doll);
 const binds = bindings();
+// The Playground has the movement gear too, with charges that never run out.
+const trick=game.mode==="grass"?gadgets({scene,runner,practice,cast(o,d,far){
+  const floor=practice.floorHit?.(o,d,far),found={at:1},end={x:o.x+d.x*far,y:o.y+d.y*far,z:o.z+d.z*far},wall=builds.count&&builds.between(o,end,found);
+  const reach=Math.min(floor?floor.point.distanceTo(o):Infinity,wall?found.at*far:Infinity);
+  return reach<Infinity?{point:o.clone().addScaledVector(d,reach)}:null;
+}}):null;
+const trickTip=new T.Vector3();
+if(trick)gear.onGadget=(item,origin,dir,muzzle)=>trick.fire(item.id,origin,dir,muzzle);
 let bagged=null;
 {
   // Maps and the inventory need the mouse. Give it back when they close.
@@ -628,6 +637,7 @@ function keyDown(e) {
     if(game.room)return;
     setAutoRun(false);
     runner.reset();
+    trick?.clear();
     practice.resetHealth();
     gear.cancel();
     bagged?.restore();
@@ -1051,7 +1061,10 @@ function frame(ms) {
   while (debt >= 1 / 120) {
     input.jump = jump;
     const move = dropping ? {...input} : input;
-    if(!online.motion?.(1 / 120, move, runner)) runner.step(1 / 120, move, builds);
+    if(!online.motion?.(1 / 120, move, runner)) {
+      trick?.drive(1 / 120, move.jump);
+      runner.step(1 / 120, move, builds);
+    }
     field?.constrain(runner);
     if (repeating()) place();
     jump = false;
@@ -1144,6 +1157,10 @@ function frame(ms) {
   gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
   bagged?.update(dt,camera);
+  if(trick){
+    if(gear.held)gear.model.root.localToWorld(trickTip.copy(gear.model.tip));else trickTip.copy(runner.pos).setY(runner.pos.y+1.1);
+    trick.update(dt,trickTip);
+  }
   const label = $("#state b");
   const action = builds.editing
     ? "Editing"

@@ -2,12 +2,13 @@ import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=141';
 import {home} from "./home.mjs?v=141";
-import {items} from "./loadout.mjs?v=141";
+import {items} from "./loadout.mjs?v=143";
 import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=141";
 import {passBoard} from "./pass-view.mjs?v=1";
 import {propGeometry} from "./props.mjs";
+import {homemade,forged} from "./forged.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-141";
+import { Runner, rig } from "./motion.mjs?v=freebuild-143";
 
 import {glider as makeGlider} from "./gliders.mjs?v=141";
 import {emotes,freeEmotes} from "./emotes.mjs?v=1";
@@ -262,6 +263,9 @@ export async function locker(renderer,loader) {
     shownDay=today();
     const shop=lineup(catalog,madeShop.saved);
     const shelves=Object.entries(kinds).map(([kind,heading])=>[heading,shop[kind].map(id=>catalog.get(id))]).filter(([,list])=>list.length);
+    // The new crew are all on sale every day, on a shelf of their own.
+    const crew=[...catalog.values()].filter(it=>it.crew&&!shop.skin.includes(it.id));
+    if(crew.length)shelves.splice(shelves.some(([h])=>h===kinds.skin)?1:0,0,["Crew",crew]);
     tiles.clear();
     aisle().replaceChildren();$("aisles").replaceChildren();
     for(const [heading,list] of shelves){
@@ -384,7 +388,8 @@ export async function locker(renderer,loader) {
   const allowedWrap=i=>finishes[i]&&(i<standardCount||(passWrap(i)?owner||lounge.owns(passWrap(i)):staff));
   const wraps={}, slots=new Map(), models=new Map();
   let category="skin", prop=null;
-  const gun=async id=>{if(!models.has(id))models.set(id,loader.loadAsync("./gear/"+id+".glb").then(g=>propGeometry(g.scene)));return (await models.get(id)).clone()};
+  const fetchGun=id=>homemade.includes(id)?forged(id):loader.loadAsync("./gear/"+id+".glb").then(g=>propGeometry(g.scene));
+  const gun=async id=>{if(!models.has(id))models.set(id,fetchGun(id));return (await models.get(id)).clone()};
   function button(parent,id,name,image){
     const b=document.createElement("button");
     b.title=name;
@@ -396,7 +401,7 @@ export async function locker(renderer,loader) {
   }
   button("equipped","skin","Outfit");
   button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");button("equipped","glider","Glider");button("equipped","emote","Emotes");
-  for(const {id,name} of items){
+  for(const {id,name} of items.filter(it=>!it.gadget)){
     wraps[id]=Number.isInteger(saved.wraps?.[id])&&allowedWrap(saved.wraps[id])?saved.wraps[id]:0;
     const img=new Image();
     img.src="./gear/"+id+".png";
@@ -474,7 +479,7 @@ export async function locker(renderer,loader) {
     refresh();
     draw(0);
     $("kitNames").textContent="Loading preview…";
-    if(!models.has(id))models.set(id,loader.loadAsync("./gear/"+id+".glb").then(g=>propGeometry(g.scene)));
+    if(!models.has(id))models.set(id,fetchGun(id));
     try{
       const model=await models.get(id);
       if(category!==id||!dialog.open)return;
@@ -526,7 +531,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=142");
+  const online=await import("./lounge.mjs?v=143");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{

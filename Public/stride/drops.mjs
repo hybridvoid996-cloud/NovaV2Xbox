@@ -2,9 +2,9 @@
 // into your pockets, and the card that says what you are about to pick up.
 import * as T from "/vendor/three/three.module.min.js";
 const { sin, cos, PI, min, max } = Math, clamp = (v) => max(0, min(1, v));
-export const tones = { Common: 0xc9d6e6, Uncommon: 0x3fe32b, Rare: 0x2b97ff, Epic: 0xb646ff, Legendary: 0xff9a1f };
+export const tones = { Common: 0xc9d6e6, Uncommon: 0x3fe32b, Rare: 0x2b97ff, Epic: 0xb646ff, Legendary: 0xff9a1f, Mythic: 0xffe14a };
 // How brightly each rarity lights up the floor.
-const power = { Common: .3, Uncommon: .78, Rare: .8, Epic: .82, Legendary: .86 };
+const power = { Common: .3, Uncommon: .78, Rare: .8, Epic: .82, Legendary: .86, Mythic: .95 };
 export const FLIGHT = 560;
 
 let soft; const rimmed = new Map(), inks = new Map();

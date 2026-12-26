@@ -415,6 +415,16 @@ export function starPractice(scene, currentDoll, shimmer) {
       setTimeout(() => { sound(420, 210, .16, .07); sound(1260, 1190, .3, .022); swish(.16, 2600, 700, .26); }, 170);
       for (let i = 0; i < 6; i++) setTimeout(() => { const f = 2500 + Math.random() * 1900; sound(f, f * .94, .06, .016); }, 235 + i * 38 + Math.random() * 20);
     },
+    // Movement gear, quieter the further away it goes off.
+    gadget(kind, far = 0) {
+      const k = 1 / (1 + far * .07);
+      if (kind === "pop") { sound(170, 620, .22, .16 * k); sound(520, 1500, .16, .06 * k); swish(.3, 700, 4200, .4 * k); }
+      else if (kind === "toss") { swish(.16, 900, 3600, .22); sound(420, 640, .1, .04); }
+      else if (kind === "rope") { swish(.34, 2400, 6800, .26 * k); sound(980, 520, .12, .06 * k); setTimeout(() => sound(300, 190, .09, .1 * k), 90); }
+      else if (kind === "place") { sound(260, 140, .12, .12); sound(880, 1320, .2, .04); }
+      else if (kind === "spring") { sound(140, 780, .34, .16); swish(.5, 500, 5200, .42); }
+      else { sound(310, 220, .09, .06); setTimeout(() => sound(250, 180, .09, .05), 90); }
+    },
     chime(up) {
       sound(up ? 520 : 760, up ? 1040 : 380, 0.22, 0.07);
       if (up) sound(1040, 1560, 0.3, 0.035);

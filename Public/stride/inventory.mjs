@@ -1,15 +1,15 @@
 // The inventory screen: what you carry, how strong it is, and dropping it.
-import { iconOf } from "./goods.mjs?v=140";
+import { iconOf } from "./goods.mjs?v=143";
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
 const guide = {
   wood: { name: "Wood", note: "Quick to build. Chop trees, crates and fences.", rows: [["Wall health", 150], ["Build time", "4 s"]] },
   brick: { name: "Brick", note: "A solid all-rounder. Mine rocks and stone walls.", rows: [["Wall health", 300], ["Build time", "11 s"]] },
   metal: { name: "Metal", note: "The toughest, but slow to build. Break cars, containers and metal walls.", rows: [["Wall health", 500], ["Build time", "20 s"]] },
 };
-const ranks = ["Common", "Uncommon", "Rare", "Epic", "Legendary"], HOTBAR = 5, amountOf = (n) => n === Infinity ? "∞" : n;
+const ranks = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"], HOTBAR = 5, amountOf = (n) => n === Infinity ? "∞" : n;
 export function inventory({ kit, items, rules, drop, move, panel, equip, closeKey = (code) => code === "Tab" }) {
   // The best weapon of all fills a bar completely.
-  const top = { dps: Math.max(...items.map((it) => it.damage / it.delay)), damage: Math.max(...items.map((it) => it.damage)), rate: Math.max(...items.map((it) => 1 / it.delay)) };
+  const top = { dps: Math.max(...items.map((it) => it.damage * (it.burst || 1) / (it.delay + ((it.burst || 1) - 1) * .065))), damage: Math.max(...items.map((it) => it.damage)), rate: Math.max(...items.map((it) => 1 / it.delay)) };
   const root = el("div"); root.id = "isleBag"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Inventory"); document.body.append(root);
   const card = el("section", "card", undefined, root), side = el("section", "side", undefined, root);
   el("h1", "", "Inventory", side); const tally = el("span", "", "", side.firstChild);
@@ -41,13 +41,16 @@ export function inventory({ kit, items, rules, drop, move, panel, equip, closeKe
     const [kind, id] = pick, have = holding(pick); card.replaceChildren(); card.dataset.rarity = have?.rarity || "Common";
     if (!have) { el("header", "", "Empty slot", card); el("p", "", "Weapons and healing items you pick up go here.", card); return; }
     let name, type, note = "", rows;
-    if (have.gun) {
+    const pace = (it) => (it.burst || 1) / (it.delay + ((it.burst || 1) - 1) * .065);
+    if (have.gun && have.it.gadget) {
+      const mag = kit.mags[have.s.index]; name = have.it.name; type = "Movement"; note = have.it.note + ". Landing afterwards never hurts."; rows = [["Uses left", mag.ammo + " / " + mag.capacity, mag.ammo / mag.capacity]];
+    } else if (have.gun) {
       const mag = kit.mags[have.s.index], it = have.it;
       name = it.name; type = it.kind;
-      rows = [["Damage per second", Math.round(it.damage / it.delay), it.damage / it.delay / top.dps], ["Damage", it.damage, it.damage / top.damage], ["Fire rate", (1 / it.delay).toFixed(1) + " / s", 1 / it.delay / top.rate], ["Magazine size", mag.ammo + " / " + mag.capacity, mag.ammo / mag.capacity], ["Reload time", mag.seconds.toFixed(1) + " s"], ["Uses", rules.ammoNames[kit.guns[have.s.index].ammo]]];
+      rows = [["Damage per second", Math.round(it.damage * pace(it)), it.damage * pace(it) / top.dps], ["Damage", it.damage, it.damage / top.damage], ["Fire rate", pace(it).toFixed(1) + " / s", pace(it) / top.rate], ["Magazine size", mag.ammo + " / " + mag.capacity, mag.ammo / mag.capacity], ["Reload time", mag.seconds.toFixed(1) + " s"], ["Uses", rules.ammoNames[kit.guns[have.s.index].ammo]]];
     } else if (kind === "slot") {
       const it = have.it; name = it.name; type = "Healing"; note = it.note + ".";
-      rows = [["Restores", (it.health || it.shield) + (it.health ? " health" : " shield")], ["Works up to", it.cap], ["Time to use", it.seconds + " s"], ["You have", have.n + " of " + it.stack]];
+      rows = [...(it.passive ? [] : [["Restores", it.fill ? it.fill >= 200 ? "Everything" : it.fill + " in total" : (it.health || it.shield) + (it.health ? " health" : " shield")], ["Works up to", it.fill ? "100 + 100" : it.cap], ["Time to use", it.seconds + " s"]]), ["You have", have.n + " of " + it.stack]];
     } else if (kind === "ammo") {
       name = rules.ammoNames[id]; type = "Ammo"; note = "Fits " + items.filter((_, i) => kit.guns[i].ammo === id).map((it) => it.name).join(", ") + "."; rows = [["You have", have.n === Infinity ? "Unlimited" : have.n]];
     } else { name = guide[id].name; type = "Building material"; note = guide[id].note; rows = [...guide[id].rows, ["You have", have.n === Infinity ? "Unlimited" : have.n + " of " + rules.STACK]]; }

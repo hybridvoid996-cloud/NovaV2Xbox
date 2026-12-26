@@ -1,4 +1,4 @@
-import { items } from "./loadout.mjs?v=141";
+import { items } from "./loadout.mjs?v=143";
 const groups = {
   Movement: {
     KeyW: "Forward",
@@ -17,7 +17,7 @@ const groups = {
     KeyX: "Next weapon",
     KeyF: "Use item",
     KeyP: "Practice stars",
-    ...Object.fromEntries(items.map((it, i) => [it.code, i < 5 ? "Weapon slot " + (i + 1) : "Backpack " + (i - 4)])),
+    ...Object.fromEntries(items.filter((it) => it.code).map((it, i) => [it.code, i < 5 ? "Weapon slot " + (i + 1) : "Backpack " + (i - 4)])),
   },
   Build: {
     KeyB: "Toggle building",

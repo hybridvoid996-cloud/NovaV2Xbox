@@ -13,7 +13,16 @@ export const guns = [
   { ammo: "light", odds: 24, reach: 90, round: 60 }, { ammo: "shells", odds: 12, reach: 30, round: 16 },
   { ammo: "shells", odds: 26, reach: 30, round: 16 }, { ammo: "shells", odds: 12, reach: 30, round: 12 },
   { ammo: "shells", odds: 5, reach: 34, round: 10 }, { ammo: "heavy", odds: 13, reach: 400, round: 10 },
+  { ammo: "light", odds: 22, reach: 95, round: 48 }, { ammo: "medium", odds: 16, reach: 210, round: 60 },
+  { ammo: "heavy", odds: 9, reach: 330, round: 14 }, { ammo: "light", odds: 5, reach: 95, round: 90 }, { ammo: "heavy", odds: 4, reach: 420, round: 9 },
+  // Movement gear shares the numbers but needs no ammo. `clip` is what you find.
+  { gadget: true, ammo: null, odds: 0, share: 5, reach: 0, round: 0, clip: 3 }, { gadget: true, ammo: null, odds: 0, share: 3, reach: 0, round: 0, clip: 8 }, { gadget: true, ammo: null, odds: 0, share: 3, reach: 0, round: 0, clip: 1 },
+  { ammo: "shells", odds: 9, reach: 24, round: 12 }, { ammo: "heavy", odds: 8, reach: 150, round: 12 },
+  { ammo: "light", odds: 13, reach: 85, round: 56 }, { ammo: "heavy", odds: 7, reach: 170, round: 8 },
+  // Mythics only come out of Star Chests.
+  { ammo: "medium", odds: 0, reach: 220, round: 90, myth: true }, { ammo: "shells", odds: 0, reach: 36, round: 18, myth: true },
 ];
+export const GEAR = guns.findIndex((g) => g.gadget);
 // Shotguns hit hard up close and fade quickly. Other guns fade late.
 export function falloff(index, distance) {
   const reach = guns[index].reach;
@@ -25,10 +34,19 @@ export const supplies = [
   { id: "kit", name: "Med Kit", rarity: "Uncommon", note: "Heals to full", stack: 3, give: 1, seconds: 7, health: 100, cap: 100, odds: 20, tint: 0xff5a5a },
   { id: "cell", name: "Mini Shield", rarity: "Uncommon", note: "25 shield, up to 50", stack: 6, give: 3, seconds: 1.9, shield: 25, cap: 50, odds: 30, tint: 0x4fd1ff },
   { id: "tank", name: "Big Shield", rarity: "Rare", note: "50 shield", stack: 3, give: 1, seconds: 4.4, shield: 50, cap: 100, odds: 20, tint: 0x2f7bff },
+  // The rare ones. `fill` goes to health first and what is left to shield.
+  { id: "pepper", name: "Zest Pepper", rarity: "Rare", note: "Heals 20 and you run faster for 15 seconds", stack: 4, give: 2, seconds: 1.2, health: 20, cap: 100, zest: 15, odds: 13, tint: 0xff6a3a },
+  { id: "melon", name: "Moon Melon", rarity: "Epic", note: "Restores 60, health first, then shield", stack: 2, give: 1, seconds: 2.4, fill: 60, odds: 9, tint: 0x9fe8c0 },
+  { id: "thermos", name: "Comet Thermos", rarity: "Legendary", note: "Fills your health and shield all the way", stack: 1, give: 1, seconds: 8, fill: 200, odds: 4, tint: 0xffb03a },
+  { id: "sunheart", name: "Second Sun", rarity: "Mythic", note: "Just carry it. The first time you would go out, it brings you back", stack: 1, give: 1, seconds: 1, passive: true, odds: 0, tint: 0xffe066 },
 ];
+export const SECOND_SUN = supplies.findIndex((s) => s.passive);
 export function shuffle(seed, list) { const r = dice(seed, 97, 1), out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }
 // What someone gets from using a supply, or null when it would do nothing.
 export function use(supply, health, shield) {
+  if (supply.passive) return null;
+  if (supply.fill) { const up = min(100 - health, supply.fill); return health >= 100 && shield >= 100 ? null : { health: health + up, shield: min(100, shield + supply.fill - up) }; }
+  if (supply.zest) return { health: min(supply.cap, health + supply.health), shield };
   if (supply.health) return health >= supply.cap ? null : { health: min(supply.cap, health + supply.health), shield };
   return shield >= supply.cap ? null : { health, shield: min(supply.cap, shield + supply.shield) };
 }
@@ -38,6 +56,14 @@ export function fallHarm(speed) {
   const walls = speed * speed / 40 / 3.05;
   return walls <= 3.6 ? 0 : Math.min(100, Math.round(10 + (walls - 3.6) * 22));
 }
+export const BLAST = 4.6;
+// How a bounce at `at` throws a body standing at `p`, or null when out of reach.
+export function shove(p, at) {
+  const x = p.x - at.x, y = p.y + .9 - at.y, z = p.z - at.z, d = hypot(x, y, z);
+  if (d > BLAST) return null;
+  const k = d < .01 ? 0 : 18 / d, near = 1 - .35 * d / BLAST;
+  return { x: x * k * near, y: Math.max(10.5, y * k * .55 + 6), z: z * k * near };
+}
 // Shield soaks damage before health does.
 export function hurt(health, shield, amount, storm = false) {
   const soaked = storm ? 0 : min(shield, amount);
@@ -46,16 +72,29 @@ export function hurt(health, shield, amount, storm = false) {
 const draw = (list, roll) => { let n = roll * list.reduce((a, b) => a + b.odds, 0); return list.findIndex((it) => (n -= it.odds) < 0); };
 const dice = (seed, salt, i) => { const r = seeded(Math.imul(seed ^ salt, 2654435761) + i * 7919); r(); return r; };
 const gun = (r) => { const index = draw(guns, r()); return { kind: "gun", index }; };
+export const gadget = (roll) => { const index = draw(guns.map((g) => ({ odds: g.share || 0 })), roll); return { kind: "gun", index, clip: guns[index].clip }; };
 const rounds = (type, n) => ({ kind: "ammo", type, n });
 export const materials = { wood: "Wood", brick: "Brick", metal: "Metal" };
 export const mats = (name, n) => ({ kind: "mats", wood: name === "wood", metal: name === "metal", n });
 export const matOf = (item) => item.metal ? "metal" : item.wood ? "wood" : "brick";
 const supply = (r) => { const index = draw(supplies, r()); return { kind: "supply", index, n: supplies[index].give }; };
 export const chestThere = (seed, chest) => dice(seed, 11, chest.i)() < chest.odds;
+// A few chests per match hold the best there is: a Mythic or Legendary gun,
+// rare healing and now and then a Second Sun.
+export const starChest = (seed, i) => dice(seed, 83, i)() < .024;
+function starLoot(seed, i) {
+  const r = dice(seed, 89, i), best = guns.map((g, k) => g.myth ? { k, odds: 5 } : [0, 6, 11, 12].includes(k) ? { k, odds: 3 } : null).filter(Boolean), index = best[draw(best, r())].k;
+  const heal = r() < .4 ? SECOND_SUN : r() < .5 ? SECOND_SUN - 1 : SECOND_SUN - 2;
+  return [{ kind: "gun", index }, rounds(guns[index].ammo, guns[index].round * 2), { kind: "supply", index: heal, n: 1 }, mats(r() < .5 ? "metal" : "brick", 100), gadget(r())];
+}
 export function chestLoot(seed, i) {
+  if (starChest(seed, i)) return starLoot(seed, i);
   const r = dice(seed, 23, i), g = gun(r), type = guns[g.index].ammo;
   const roll = r();
-  return [g, rounds(type, guns[g.index].round), supply(r), mats(roll < .5 ? "wood" : roll < .8 ? "brick" : "metal", 40)];
+  const loot = [g, rounds(type, guns[g.index].round), supply(r), mats(roll < .5 ? "wood" : roll < .8 ? "brick" : "metal", 40)];
+  // About every third chest also has something to get around with.
+  if (r() < .34) loot.push(gadget(r()));
+  return loot;
 }
 export function ammoLoot(seed, i) {
   const r = dice(seed, 37, i), types = Object.keys(ammoNames), a = floor(r() * 4);
@@ -63,7 +102,8 @@ export function ammoLoot(seed, i) {
 }
 export function floorItem(seed, i) {
   const r = dice(seed, 41, i), roll = r();
-  if (roll > .82) return null;
+  if (roll > .87) return null;
+  if (roll > .82) return gadget(r());
   if (roll < .42) return gun(r);
   return roll < .64 ? supply(r) : ammoLoot(seed, i + 5000)[0];
 }
@@ -167,8 +207,11 @@ export function lateGuns(seed,id){
   let n=seed;
   for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619);
   const r=seeded(n);
-  return [0,3+floor(r()*4),r()<.22?7:1+floor(r()*2)];
+  const main=r(),far=r(),pick=r();
+  return [main<.6?0:main<.85?9:11,3+floor(r()*4),far<.24?[7,10,12,17][floor(pick*4)]:[1,2,8,18][floor(pick*4)]];
 }
+// The movement gear everyone starts a Late Game or Zone Wars round with.
+export const starterGear=n=>({kind:"gun",index:GEAR+Math.abs(n)%3,clip:guns[GEAR+Math.abs(n)%3].clip});
 export const awards=[[25,15],[20,10],[15,10],[10,15],[5,15],[3,10],[2,25],[1,50]];
 export function placement(before,after){
   return awards.reduce((sum,[rank,value])=>sum+(before>rank&&after<=rank?value:0),0);

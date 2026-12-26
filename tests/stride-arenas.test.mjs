@@ -36,7 +36,7 @@ test("The Pit: start on the deck, drop in, and the only way back up is the stati
 test("The Pit: launch pads throw you into the hole and the guns are all on the deck", (t) => {
   const w = world(t, "pit"), r = w.runner;
   for (const [x, y, z] of G.pitPlan.pads) { put(r, x, y, z); walk(r, w, 0, 5, { z: 0 }); assert.ok(r.pos.y < .01 && G.inHole(r.pos.x, r.pos.z), "pad " + [x, z]); }
-  const sold = new Set(); for (const q of w.field.racks) { sold.add(q.index); assert.ok(q.y >= G.LEDGE - .01 && !G.inHole(q.x, q.z)); } assert.equal(sold.size, 8);
+  const sold = new Set(); for (const q of w.field.racks) { sold.add(q.index); assert.ok(q.y >= G.LEDGE - .01 && !G.inHole(q.x, q.z)); } assert.equal(sold.size, 17);
   for (const q of G.pitPlan.racks.filter((q) => q.y > G.LEDGE + 1)) { const side = Math.sign(q.x); put(r, side * 64, G.LEDGE, Math.sign(q.z) * 85); walk(r, w, side * Math.PI / 2, 3); assert.ok(r.pos.y > G.LEDGE + 3, "ramp up to the heavy guns"); }
 });
 test("The Pit: no building on the deck or up to it", (t) => {
@@ -51,7 +51,7 @@ test("1v1 is large, both stairs can be run up, and their sides stop you", (t) =>
     put(r, s * (far - 1), 0, -12); walk(r, w, 0, 3); assert.ok(r.pos.z < 0 && r.pos.y === 0);
     put(r, s * (far + 6), 0, G.YARD.mid); walk(r, w, -s * Math.PI / 2, 3); assert.ok(abs(r.pos.x) > far && r.pos.y === 0);
   }
-  assert.equal(w.field.stations.filter((s) => s.kind === "reset").length, 4); assert.equal(far - near, 4, "as small as the stairs you build"); assert.equal(high, G.H); assert.equal(new Set(w.field.racks.map((q) => q.index)).size, 8);
+  assert.equal(w.field.stations.filter((s) => s.kind === "reset").length, 4); assert.equal(far - near, 4, "as small as the stairs you build"); assert.equal(high, G.H); assert.equal(new Set(w.field.racks.map((q) => q.index)).size, 17);
 });
 test("shots and the camera stop at the scenery, never inside it", (t) => {
   const w = world(t, "pit"), hit = w.field.trace(new V(0, 1, 0), new V(1, 0, 0), 200);
@@ -93,7 +93,7 @@ test("bots step aside as soon as a real player joins, and come back afterwards",
 test("Zone Wars bots leave their boxes, follow the circle and finish the round", async (t) => {
   const { isle } = await import("../Public/stride/isle.mjs"), { herd } = await import("../Public/stride/bots.mjs"), { bay, zoneStorm } = await import("../Public/stride/zone.mjs");
   for (const seed of [11, 12, 13]) {
-    const field = isle(true), items = [31, 18, 22, 99, 52, 84, 112, 145].map((damage, i) => ({ damage, delay: [.15, .085, .105, .79, .4, .62, .91, 1.2][i] })); for (const s of field.solids) if (s.tag === "gate") s.open = true;
+    const field = isle(true), items = [31, 18, 22, 99, 52, 84, 112, 145, 28, 29, 62, 15, 98].map((damage, i) => ({ damage, delay: [.15, .085, .105, .79, .4, .62, .91, 1.2, .17, .36, .43, .07, .95][i] })); for (const s of field.solids) if (s.tag === "gate") s.open = true;
     let clock = 0, shots = 0, stormed = 0; const out = [], hooks = { list: [], everyone: () => hooks.list, zone: () => zoneStorm(seed, clock), unopened: () => false, loose: () => [], blocked: () => null, smash() {}, wall() {}, peek() {}, open() {}, grab() {}, revived() {}, down() {},
       shoot(b, p, amount, landed) { shots++; if (landed) flock.harm(p.id, amount, b.id); }, out(b, by) { out.push([b.id, by, clock]); if (!by) stormed++; } };
     const flock = herd(field, hooks, items, true);

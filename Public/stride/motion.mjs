@@ -119,6 +119,10 @@ export class Runner {
     this.catchSurface = null;
     this.catchHeight = -Infinity;
     this.impact = 0;
+    // Seconds of extra running speed left.
+    this.zest = 0;
+    // Thrown by movement gear: speed carries through the air and landing is soft.
+    this.flung = false;
     this.ground = 0;
     this.launchLean = 0;
     this.gaitYaw = 0;
@@ -173,7 +177,8 @@ export class Runner {
     this.slide = max(0, this.slide - dt);
     const sprint = fast && z > 0.2 && !low && !slow && !builds?.active && !builds?.editing;
     // Four world units per floor. Stay at a controllable pace during edits.
-    const top = low ? 2.4 : slow ? 2.2 : sprint ? 5.95 : z < 0 ? 3.6 : 4.3;
+    const top = low ? 2.4 : slow ? 2.2 : (sprint ? 5.95 : z < 0 ? 3.6 : 4.3) * (this.zest > 0 ? 1.22 : 1);
+    this.zest = max(0, this.zest - dt);
     const right = x / max(n, 1),
       fwd = z / max(n, 1);
     const ax = cos(yaw) * right + sin(yaw) * fwd,
@@ -189,7 +194,7 @@ export class Runner {
       const reverse = this.vel.x * ax + this.vel.z * az < 0;
       const acceleration = this.grounded
         ? (!active ? 92 : reverse ? 118 : 62)
-        : (!active ? 3 : reverse ? 52 : 26);
+        : this.flung ? (active ? 7 : .6) : (!active ? 3 : reverse ? 52 : 26);
       const change = min(
         1,
         (dt * acceleration) /
@@ -277,7 +282,8 @@ export class Runner {
       ) {
         this.land = 0.25;
         // How hard the feet hit, for the modes with fall damage.
-        this.impact = max(this.impact, -this.vy);
+        if (!this.flung) this.impact = max(this.impact, -this.vy);
+        this.flung = false;
         this.vy = 0;
         this.pos.y = this.ground;
         this.grounded = true;

@@ -3,7 +3,7 @@
 // into your pockets. No rules here, royale.mjs decides the damage.
 import * as T from "/vendor/three/three.module.min.js";
 import { hitMark, nextSpot, markSeconds, markReach, markTries, markSpread, markRange } from "./hitmark.mjs?v=1";
-import { iconOf } from "./goods.mjs?v=140";
+import { iconOf } from "./goods.mjs?v=143";
 const V = T.Vector3, { sin, cos, PI, min, max, random, hypot, floor } = Math;
 const shades = { wood: ["#c98d4e", "#e5b071", "#8a5a34", "#b0763f"], brick: ["#b5614c", "#a0503f", "#c97a5f", "#b9aa9b"], metal: ["#9db1c6", "#6f8094", "#d3dee9", "#54616f"], leaf: ["#7cc142", "#4e9a3a", "#a9d957"], rock: ["#9fb0bd", "#6d7b8d", "#c3d2db"] };
 // Width, height and depth of one piece of each material.

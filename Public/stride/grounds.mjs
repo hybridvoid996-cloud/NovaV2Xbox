@@ -172,7 +172,7 @@ function keeper(trace,plates=[]){
   const hit=trace(aim,dir,far+.25);if(hit)camera.position.copy(aim).addScaledVector(dir,max(.05,hit.distance-.25));
  };
 }
-const guns=[0,1,2,3,4,5,6,7];
+const guns=[0,1,2,3,4,5,6,7],more=[8,9,10,11,12,16,17,18,19];
 
 // --- The Pit ---------------------------------------------------------------------------------
 // A side of the deck: `along` runs beside the hole, `out` away from it.
@@ -182,6 +182,7 @@ export const pitPlan=(()=>{
  for(const s of sides){
   const at=(a,b,y=LEDGE)=>{const [x,z]=s.at(a,s.edge+b);return [x,y,z]};
   guns.forEach((index,i)=>{const [x,y,z]=at((i<4?-16.5+i*3.5:6+(i-4)*3.5),10);racks.push({x,y,z,index})});
+  more.forEach((index,i)=>{const [x,y,z]=at((i<4?-18.25+i*3.5:7.75+(i-4)*3.5),14);racks.push({x,y,z,index})});
   {const [x,y,z]=at(0,13);stations.push({kind:'kit',x,y,z})}
   for(const k of [-1,1]){pads.push(at(k*25,6));
    const [ax,,az]=at(k*7,2.4);blocks.push({x0:ax-.7,x1:ax+.7,z0:az-.7,z1:az+.7,y0:LEDGE,y1:LEDGE+7.4,arch:true})}
@@ -310,6 +311,7 @@ export const duelPlan=(()=>{
  const racks=[],stations=[],c=YARD.mid;
  for(const s of [-1,1]){
   guns.forEach((index,i)=>racks.push({x:s*(i<4?-14.5+i*3.2:4.9+(i-4)*3.2),y:0,z:c+s*34,index}));
+  more.forEach((index,i)=>racks.push({x:s*(i<4?-16.1+i*3.2:4.9+(i-4)*3.2),y:0,z:c+s*30.6,index}));
   stations.push({kind:'kit',x:0,y:0,z:c+s*33},{kind:'reset',x:s*19,y:0,z:c+s*34},{kind:'reset',x:s*9.5,y:0,z:c,button:true});
  }
  const {near,far,half,high}=YARD.ramp;

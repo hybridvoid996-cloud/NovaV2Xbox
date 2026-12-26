@@ -227,15 +227,19 @@ test("Star Wand alternates overhead arcs, then settles into carry",async t=>{
 });
 
 test("each loadout has unique zoom and sight, independent refills and an anchored flash",async t=>{
+  // Node has no pictures; this stands in for the check that WebP works.
+  globalThis.Image??=class{set src(_){queueMicrotask(()=>{this.height=1;this.onload?.()})}};
   const {doll,player}=await character(t);
   const zooms=new Set(),sights=new Set();
   for(const item of items){
     const mag=magazine(item.id);
     zooms.add(mag.fov);
     sights.add(mag.path);
-    const bytes=readFileSync(new URL("../Public/stride/gear/"+item.id+".glb",import.meta.url));
-    const src=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),"");
-    const shape=propGeometry(src.scene);
+    let shape;
+    {
+      const bytes=readFileSync(new URL("../Public/stride/gear/"+item.id+".glb",import.meta.url));
+      shape=propGeometry((await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),"")).scene);
+    }
     shape.scale.setScalar(item.size);
     const tip=flashPoint(shape);
     assert.ok(tip.toArray().every(Number.isFinite));

@@ -1,7 +1,7 @@
 // Turns a downloaded model into a pickaxe, a back bling or a glider: finds how it
 // should be held or worn, sizes it, and hands it to pack() like a skin.
 import * as T from "/vendor/three/three.module.min.js";
-import { SkinError } from "./skin-intake.mjs?v=141";
+import { SkinError } from "./skin-intake.mjs?v=143";
 import { lighten } from "./skin-repair.mjs?v=2";
 const V = T.Vector3, M = T.Matrix4, { PI, abs, max, min, hypot } = Math;
 export const kinds = {

@@ -15,6 +15,7 @@ import { emotes, prices } from "./emotes.mjs?v=1";
 import { travisStyles, styleTravis } from "./travis-styles.mjs?v=1";
 import { chunStyles, styleChun } from "./chun-styles.mjs?v=3";
 import { goldAxe } from "./goldaxe.mjs?v=1";
+import { crew, crewList } from "./roster.mjs?v=1";
 import { stock, madeModel, madePicture } from "./made.mjs?v=3";
 export const catalog = new Map();
 export const restock = (now) => stock(catalog, now);
@@ -70,6 +71,12 @@ add("skin", "nightlap", "Nightlap", "nightlap", 1500);
 add("skin", "brinebell", "Brinebell", "brinebell", 1500);
 add("skin", "kilnfist", "Kilnfist", "kilnfist", 1500);
 add("skin", "mothilde", "Mothilde", "mothilde", 1500);
+// Nova's crew, built in scripts/people. The shop keeps a shelf of them.
+for (const [id, [name, price]] of Object.entries(crewList)) {
+  if (catalog.has(id)) throw new Error("two items called " + id);
+  add("skin", id, name, id, price);
+  catalog.get(id).crew = true;
+}
 // Battle pass outfits. They have no price: pass.mjs hands them out.
 for (const [id, name, file = id] of [["channel-zero", "Channel Zero"], ["rascoon", "Rascoon"], ["glub", "Glub"], ["vaultkeeper", "Vaultkeeper"],
   ["channel-zero-gold", "Golden Channel Zero", "channel-zero"], ["rascoon-gold", "Golden Rascoon", "rascoon"], ["glub-gold", "Golden Glub", "glub"]]) {
@@ -346,6 +353,8 @@ export async function cosmetic(loader, id) {
     return type === "skin" ? prepareSkin(model, id) : prepareTool(id, model);
   if (id === "blackout")
     return dress(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
+  if (catalog.get(id).crew)
+    return crew(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model, crewList[id][2]);
   if (originals.has(id))
     return original(id, prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model);
   if (id === "galehart")

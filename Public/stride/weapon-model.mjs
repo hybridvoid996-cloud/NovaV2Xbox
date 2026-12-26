@@ -1,13 +1,16 @@
 import { propGeometry } from "./props.mjs";
-import { flashPoint } from "./magazine.mjs?v=46";
+import { homemade, forged } from "./forged.mjs?v=1";
+import { flashPoint } from "./magazine.mjs?v=143";
 
 const models = new Map();
 
 // Keep one immutable geometry and texture set for ground, local and remote guns.
 export function weaponModel(loader, item) {
   if (!models.has(item.id)) {
-    const pending = loader.loadAsync("./gear/" + item.id + ".glb?v=2").then(asset => {
-      const shape = propGeometry(asset.scene);
+    // Nova's own guns come from its workshop, the others from their makers.
+    const built = homemade.includes(item.id) ? forged(item.id).then((s) => s.clone())
+      : loader.loadAsync("./gear/" + item.id + ".glb?v=2").then(asset => propGeometry(asset.scene));
+    const pending = built.then(shape => {
       shape.scale.setScalar(item.size);
       return {shape, tip:flashPoint(shape)};
     }).catch(error => {

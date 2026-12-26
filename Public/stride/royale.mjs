@@ -6,26 +6,27 @@ import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=141";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-141";
-import { items } from "./loadout.mjs?v=141";
-import { flashPoint } from "./magazine.mjs?v=46";
-import { propGeometry } from "./props.mjs";
+import { Runner, rig } from "./motion.mjs?v=freebuild-143";
+import { items } from "./loadout.mjs?v=143";
+import { flashPoint } from "./magazine.mjs?v=143";
+import { weaponModel } from "./weapon-model.mjs?v=143";
 import { shotEffects } from "./shots.mjs?v=123";
 import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=140";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=140";
-import { trinket, iconOf } from "./goods.mjs?v=140";
-import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=140";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=141";
+import { trinket, iconOf, stocked } from "./goods.mjs?v=143";
+import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=143";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=143";
 import { glider, gliderIds, isGlider } from "./gliders.mjs?v=141";
-import { inventory } from "./inventory.mjs?v=140";
+import { inventory } from "./inventory.mjs?v=143";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=141";
+import * as R from "./rules.mjs?v=143";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
 import { groom } from "./groom.mjs?v=140";
 import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=1";
 import { emoteIds } from "./emotes.mjs?v=1";
-import { herd } from "./bots.mjs?v=141";
-import { wreck } from "./wreck.mjs?v=140";
+import { gadgets, mantle } from "./gadgets.mjs?v=1";
+import { herd } from "./bots.mjs?v=143";
+import { wreck } from "./wreck.mjs?v=143";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
@@ -118,14 +119,19 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function gather(id) { const it = loose.get(id), mesh = it?.mesh, item = lift(id); if (mesh) { scene.add(mesh); flying.push({ mesh, from: mesh.position.clone(), t: 0 }); } return item; }
   function scatter(prefix, x, y, z, list, yaw = 0, high = .5) { list.forEach((item, k) => { const a = yaw + (k - (list.length - 1) / 2) * .62; lay(prefix + ":" + k, x + sin(a) * 1.45, y, z + cos(a) * 1.45, item, true, [x, y + high, z], k * 85); }); }
   function openChest(i, bot) {
-    if (!full.has(i)) return; full.delete(i); view.openCrate(i);
+    if (!full.has(i)) return; full.delete(i); view.openCrate(i); beacons.get(i)?.removeFromParent();
     const c = world.chests[i], match = matchId; if (hypot(c.x - me.x, c.z - me.z) < 16 && abs(c.y - me.y) < 4) practice.fanfare();
     // The loot hops out one by one once the lid is up.
     if (!bot) setTimeout(() => { if (matchId === match) scatter("c" + i, c.x, c.y, c.z, R.chestLoot(matchId, i), c.yaw); }, 230);
   }
+  // A golden light stands over every Star Chest, so you can spot it from far off.
+  const beacons = new Map(), beam = new T.CylinderGeometry(.5, .75, 34, 20, 1, true).translate(0, 17, 0), shine = new T.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false });
+  function light() {
+    for (const m of beacons.values()) m.removeFromParent(); beacons.clear();
+    for (const c of world.chests) if (full.has(c.i) && R.starChest(matchId, c.i)) { const m = new T.Mesh(beam, shine); m.position.set(c.x, c.y, c.z); scene.add(m); beacons.set(c.i, m); }
+  }
   function openTin(i) { if (!tins.has(i)) return; tins.delete(i); view.openTin(i); const c = world.ammo[i]; const match = matchId; if (hypot(c.x - me.x, c.z - me.z) < 16 && abs(c.y - me.y) < 4) practice.clasp(); setTimeout(() => { if (matchId === match) scatter("a" + i, c.x, c.y, c.z, R.ammoLoot(matchId, i), c.yaw, .3); }, 210); }
-  const gunMeshes = new Map();
-  const gunShape = (index) => { const item = items[index]; if (!gunMeshes.has(index)) gunMeshes.set(index, loader.loadAsync("./gear/" + item.id + ".glb").then((g) => { const s = propGeometry(g.scene); s.scale.setScalar(item.size); return s; }).catch((e) => { gunMeshes.delete(index); throw e; })); return gunMeshes.get(index); };
+  const gunShape = (index) => weaponModel(loader, items[index]).then((made) => made.shape);
   const serialOf = (id) => { let n = 7; for (const c of String(id)) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
   function show(it) {
     const item = it.item, rarity = item.kind === "gun" ? items[item.index].rarity : item.kind === "supply" ? R.supplies[item.index].rarity : "Common", look = groundLook(item.kind, rarity, serialOf(it.i)), g = look.root; g.userData.look = look;
@@ -136,6 +142,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const burst = (x, y, z, k, n) => { if (n < 2) return [tidy(x), tidy(y), tidy(z)]; const inner = min(n, 6), far = k < inner ? 1.15 : 2.1, a = k < inner ? k / inner * PI * 2 : (k - inner) / (n - inner) * PI * 2 + .5; return [tidy(x + cos(a) * far), tidy(y), tidy(z + sin(a) * far)]; };
   function toss(rows, from) { for (const r of rows) lay(...r, true, from); room.shout({ k: "drop", rows, from }); }
   const tokenOf = (s) => s.kind === "gun" ? s.index : items.length + s.index;
+  const spare = (index) => !!R.guns[index].gadget;
   const inHand = () => kit.slots.findIndex((s) => s && tokenOf(s) === gear.selected);
   function spill(slot) {
     const s = kit.slots[slot]; if (!s) return null; kit.slots[slot] = null;
@@ -154,6 +161,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (item.kind === "supply") {
       const s = R.supplies[item.index], have = kit.slots.find((q) => q?.kind === "supply" && q.index === item.index);
       if (have) { if (have.n >= s.stack) { announce("You can’t carry more " + s.name, "", 1.8); return false; } const rest = have.n + item.n - s.stack; have.n = min(s.stack, have.n + item.n); if (rest > 0) put([{ ...item, n: rest }]); pockets(); return true; }
+    } else if (spare(item.index) && kit.slots.some((q) => q?.kind === "gun" && q.index === item.index)) {
+      const m = kit.mags[item.index]; if (m.ammo >= m.capacity) { announce("You can’t carry more " + items[item.index].name, "", 1.8); return false; }
+      m.ammo = min(m.capacity, m.ammo + (item.clip ?? R.guns[item.index].clip)); pockets(); return true;
     } else if (kit.slots.some((q) => q?.kind === "gun" && q.index === item.index)) {
       // A second copy of the same gun is only good for its ammo.
       const g = R.guns[item.index]; kit.ammo[g.ammo] += max(2, round(g.round / 3)); pockets(); return true;
@@ -161,16 +171,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     let at = kit.slots.indexOf(null), old = null;
     if (at < 0) { at = max(0, inHand()); const held = gear.selected; old = spill(at); if (held >= 0) equip(-1); }
     kit.slots[at] = item.kind === "gun" ? { kind: "gun", index: item.index } : { kind: "supply", index: item.index, n: item.n };
-    if (item.kind === "gun") kit.mags[item.index].ammo = item.clip ?? kit.mags[item.index].capacity;
+    if (item.kind === "gun") kit.mags[item.index].ammo = item.clip ?? R.guns[item.index].clip ?? kit.mags[item.index].capacity;
     pockets(); if (old) { put([old]); equip(tokenOf(kit.slots[at])); } else if (item.kind === "gun" && gear.selected < 0 && !builds.active) equip(item.index);
     return true;
   }
-  kit.ready = (s) => { if (R.use(s, me.health, me.shield)) return true; if (kit.said !== s.id || performance.now() > (kit.until || 0)) { kit.said = s.id; kit.until = performance.now() + 1500; announce(s.health ? me.health >= 100 ? "You’re at full health" : "Bandages only heal to 75" : me.shield >= 100 ? "Your shield is full" : "Mini Shields only reach 50", "", 1.5); } return false; };
+  kit.ready = (s) => { if (s.passive || s.fill) { if (!s.passive && R.use(s, me.health, me.shield)) return true; if (performance.now() > (kit.until || 0)) { kit.until = performance.now() + 1500; announce(s.passive ? "It works by itself when you need it" : "You’re already full", "", 1.8); } return false; } if (R.use(s, me.health, me.shield)) return true; if (kit.said !== s.id || performance.now() > (kit.until || 0)) { kit.said = s.id; kit.until = performance.now() + 1500; announce(s.health ? me.health >= 100 ? "You’re at full health" : "Bandages only heal to 75" : me.shield >= 100 ? "Your shield is full" : "Mini Shields only reach 50", "", 1.5); } return false; };
   kit.used = (s) => {
-    const r = R.use(s, me.health, me.shield); if (!r) return; Object.assign(me, r); practice.chime(true); vitals();
+    const r = R.use(s, me.health, me.shield); if (!r) return; Object.assign(me, r); practice.chime(true); vitals(); if (s.zest) { runner.zest = s.zest; announce("Zest!", "Extra speed for " + s.zest + " seconds", 1.8); }
     const at = kit.slots.findIndex((q) => q?.kind === "supply" && R.supplies[q.index].id === s.id), q = kit.slots[at]; if (!q) return;
     if (--q.n <= 0) { kit.slots[at] = null; pockets(); equip(gear.last); } else pockets();
   };
+  // The last charge of a piece of movement gear is gone.
+  kit.spent = (index) => { const at = kit.slots.findIndex((q) => q?.kind === "gun" && q.index === index); if (at >= 0) kit.slots[at] = null; pockets(); setTimeout(() => { if (gear.selected === index) equip(gear.last); }, 260); };
   let hum = 0, healing = 0, healLabel = "";
   kit.progress = (p, s) => { healing = p; if (p) healLabel = s.name; };
 
@@ -188,11 +200,17 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const w = wound(p.health, p.shield || 0, n); fx.hit(at, from, w.kind, w.broke, p.far || 0); p.seenHealth = w.health; p.seenShield = w.shield; p.hush = performance.now() + 700; return { ...w, head };
   }
   function hurtMe(amount, by, stormy) {
-    if (me.dead || over || !liftoff || (wars && t()<0) || me.mode === "ride" || !(amount > 0) || amount > 400) return;
+    if (me.dead || over || !liftoff || (wars && t()<0) || me.mode === "ride" || !(amount > 0) || amount > 400 || performance.now() < (me.sunny || 0)) return;
     if (by) me.hitBy = by;
     if (!stormy) { const w = wound(me.health, me.down ? 0 : me.shield, amount), foe = people.get(by); sting(w.kind, w.broke); fx.hit(chest(me), foe && foe !== me ? chest(foe) : null, w.kind, w.broke, 0, .62); if (foe && foe !== me) fx.from({ x: foe.x, z: foe.z }, w.kind); }
     if (me.down) { me.bleed -= amount * 1.6; if (me.bleed <= 0) die(by || me.hitBy); return vitals(); }
     Object.assign(me, R.hurt(me.health, me.shield, amount, stormy));
+    if (me.health <= 0 && kit.slots.some((q) => q?.kind === "supply" && q.index === R.SECOND_SUN)) {
+      // The Second Sun burns up instead of you.
+      const slot = kit.slots.findIndex((q) => q?.kind === "supply" && q.index === R.SECOND_SUN), held = inHand() === slot; kit.slots[slot] = null;
+      me.health = 60; me.shield = 40; me.sunny = performance.now() + 1500; pockets(); if (held) equip(-1); practice.fanfare(); announce("Second Sun", "You’re back in the fight", 2.6);
+      const at = [tidy(me.x), tidy(me.y + .5), tidy(me.z)]; trick.receive({ k: "pop", at, seen: 1 }); room.shout({ k: "pop", at, seen: 1 });
+    }
     if (me.health <= 0) {
       me.fell = stormy === "fall";
       if (mates().some((p) => !p.dead && !p.down)) {
@@ -284,6 +302,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if(wars && (!liftoff || over || t()<0))return;
     if (m.t === "p") { if (from === room.hostId) birds(m.b); return; }
     const who = people.get(m.id), by = people.get(m.by);
+    if (["pop", "toss", "rope", "plate"].includes(m.k)) { const p = people.get(from); trick.receive(m, p && p !== me ? () => p.dead ? null : new V(p.x, p.y + 1.1, p.z) : null); return; }
     if (m.k === "piece") { try { builds.receive(m.d); } catch {} }
     else if (m.k === "chest") openChest(m.i, m.bot); else if (m.k === "tin") openTin(m.i);
     else if (m.k === "dent") { if (Array.isArray(m.rows)) for (const [id, hp] of m.rows.slice(0, 40)) { const u = world.units[id]; if (u && !u.gone && Number.isFinite(hp) && u.hp !== Infinity && hp < u.hp) { u.hp = max(0, hp); view.shake(id, .7, .7); if (u.hp <= 0) crumble(u, sin(id), cos(id)); } } }
@@ -305,7 +324,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32);
     p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.emote = p.down || p.sky || p.dead ? null : fromWire(a[18], room.now(), p.emote); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
     if (p.swung !== undefined && a[15] !== p.swung) p.swing = true; p.swung = a[15];
-    const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; if (liftoff) flock?.hear(p.id, p.x, p.z, p.team); p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
+    const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; if (liftoff && !items[p.gun]?.quiet) flock?.hear(p.id, p.x, p.z, p.team); p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
     if (p.x === camp.x && p.y === H) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
   };
   function birds(rows) {
@@ -319,8 +338,30 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (p.seq !== undefined && a[10] !== p.seq) { if (p.gun < 0) p.swing = true; else p.fire = { to: new V(a[11], a[12], a[13]) }; } p.seq = a[10];
     }
   }
+  // --- movement gear -------------------------------------------------------------
+  const found = { at: 1 }, tipOf = new V();
+  const trick = gadgets({
+    scene, runner, practice, send: (m) => room.shout(m),
+    cast(o, d, far) {
+      const c = world.ray(o.x, o.y, o.z, d.x, d.y, d.z, far, 1); let reach = c.distance < far ? c.distance : Infinity;
+      if (builds.count) { found.at = 1; const wall = builds.between(o, { x: o.x + d.x * far, y: o.y + d.y * far, z: o.z + d.z * far }, found); if (wall) reach = min(reach, found.at * far); }
+      return reach < Infinity ? { point: new V(o.x + d.x * reach, o.y + d.y * reach, o.z + d.z * reach) } : null;
+    },
+    launched() { me.canGlide = !wars; }, popped: (at) => flock?.shove(at),
+  });
+  gear.onGadget = (item, origin, dir, muzzle) => !me.dead && !me.down && me.mode === "ground" && !runner.held && trick.fire(item.id, origin, dir, muzzle);
+  // The top of whatever solid thing is in front of you, if there is room up there.
+  const ledge = (p, dx, dz) => {
+    let top = null;
+    for (const h of [.55, 1, 1.45]) { const c = world.ray(p.x, p.y + h, p.z, dx, 0, dz, .62, 0); if (c.solid && c.distance < .62) { const y = world.topOf(c.solid, p.x + dx * (c.distance + .06), p.z + dz * (c.distance + .06)); if (top === null || y > top) top = y; } }
+    if (top === null) return null;
+    const to = { x: p.x + dx * .72, y: top + .3, z: p.z + dz * .72 };
+    if (!world.clear(p.x, top + .3, p.z, to.x, to.y, to.z) || !world.clear(p.x, top + 1.3, p.z, to.x, top + 1.3, to.z) || !world.clear(p.x, p.y + 1, p.z, p.x, top + 1.35, p.z) || !world.clear(to.x, to.y, to.z, to.x, top + 1.4, to.z)) return null;
+    if (builds.count && (builds.between({ x: p.x, y: p.y + .9, z: p.z }, { x: p.x, y: top + 1.3, z: p.z }) || builds.between({ x: p.x, y: top + .5, z: p.z }, { x: to.x, y: top + .5, z: to.z }))) return null;
+    return top;
+  };
   let shot = null, sentAt = 0, streamed = 0, round_ = 0;
-  practice.onShot = (a, b) => { if (liftoff && !me.dead) flock?.hear(me.id, me.x, me.z, me.team); shot = [room.now(), ...[...a.toArray(), ...b.toArray()].map((n) => tidy(n))]; };
+  practice.onShot = (a, b) => { if (liftoff && !me.dead && !items[gear.selected]?.quiet) flock?.hear(me.id, me.x, me.z, me.team); shot = [room.now(), ...[...a.toArray(), ...b.toArray()].map((n) => tidy(n))]; };
   function publish(pitch, swings) {
     const now = performance.now(), r = runner;
     // Full speed only while someone real is close enough to notice.
@@ -381,11 +422,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       d.by = b.id; builds.receive(d); if (!builds.has(d)) return false; raised.push(d); room.shout({ k: "piece", d }); return true;
     },
     show(b, d) { builds.receive(d); room.shout({ k: "piece", d }); },
+    // A bot throws a ball at its own feet to get away or to catch up.
+    bounce(b) { const at = { x: b.x - sin(b.yaw) * .7, y: b.y + .15, z: b.z - cos(b.yaw) * .7 }; if ([...people.values()].some((p) => p.id !== b.id && !p.dead && hypot(p.x - b.x, p.z - b.z) < 7)) return false; trick.receive({ k: "pop", at: [at.x, at.y, at.z], seen: 1 }); room.shout({ k: "pop", at: [tidy(at.x), tidy(at.y), tidy(at.z)], seen: 1 }); return true; },
     revived(mate) { const p = people.get(mate.id); if (p === me) { if (me.down) { stand(); room.shout({ k: "up", id: me.id }); } } else if (p.bot) { flock.raise(p.id); p.down = false; room.shout({ k: "up", id: p.id }); } else room.send(p.id, { k: "lift", id: p.id }); },
     down(b, by) { fell(people.get(b.id), people.get(by)); room.shout({ k: "down", id: b.id, by: by || null }); },
     out(b, by) {
       // Everything they carried, and always some ammo, healing and materials.
       const own = R.guns[b.gun]?.ammo, kinds = Object.keys(R.ammoNames), spare = kinds[(b.i + matchId) % 4], bag = [];
+      if (b.hops > 0) bag.push({ kind: "gun", index: R.GEAR, clip: b.hops });
       if (own) bag.push({ kind: "gun", index: b.gun }, { kind: "ammo", type: own, n: R.guns[b.gun].round });
       bag.push({ kind: "ammo", type: spare === own ? kinds[(b.i + matchId + 1) % 4] : spare, n: { light: 40, medium: 35, shells: 10, heavy: 6 }[spare === own ? kinds[(b.i + matchId + 1) % 4] : spare] });
       b.bag.forEach((n, index) => n && bag.push({ kind: "supply", index, n })); if (!b.bag.some(Boolean)) { const index = [0, 2, 1, 3][b.i % 4]; bag.push({ kind: "supply", index, n: R.supplies[index].give }); }
@@ -449,6 +493,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // behind the loading screen, so the first fight never stutters.
   function shelve() {
     return shelved ??= (async () => {
+      await stocked();
       const shelf = new T.Group(), show = (kind, rarity, model) => { const look = groundLook(kind, rarity).add(model); look.update(0); shelf.add(look.root); };
       for (const s of R.supplies) show("supply", s.rarity, trinket(s.id)); for (const k of Object.keys(R.ammoNames)) show("ammo", "Common", trinket(k)); for (const k of Object.keys(kit.mats)) show("mats", "Common", trinket(k));
       await Promise.allSettled(R.guns.map((_, index) => gunShape(index).then((s) => { show("gun", items[index].rarity, s.clone()); shelf.add(s.clone()); })));
@@ -465,8 +510,10 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     }
     for (const p of people.values()) { p.team = teams[p.id] ?? 900 + (p.i ?? 99); p.health = 100; p.shield = 0; p.down = p.dead = false; }
     for (const id in teams) if (id.startsWith("b")) { const p = person(id, +id.slice(1)); p.team = teams[id]; }
+    trick.clear(); me.canGlide = me.hop = false; runner.flung = false; runner.mantle = null;
     builds.reset(); full.clear(); tins.clear(); for (const it of [...loose.keys()]) lift(it);
     for (const c of world.chests) if (R.chestThere(matchId, c)) full.add(c.i); for (const c of world.ammo) tins.add(c.i);
+    light(); runner.zest = 0; me.sunny = 0;
     view.stock(full, tins); for (const f of world.floorLoot) { const item = R.floorItem(matchId, f.i); if (item) lay("f" + f.i, f.x, f.y, f.z, item, false); }
     Object.assign(me, { mode: "ride", riding: true, sky: true, health: 100, shield: 0, kills: 0 }); kit.slots.fill(null); empty(); equip(-1); pockets(); vitals();
     if(late){
@@ -477,7 +524,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         kit.slots[i]={kind:"gun",index};kit.mags[index].ammo=kit.mags[index].capacity;
       });
       kit.slots[3]={kind:"supply",index:2,n:3};
-      kit.slots[4]={kind:"supply",index:1,n:2};
+      // Something to get around with instead of a Med Kit. It differs per match.
+      {const g=R.starterGear(matchId);kit.slots[4]={kind:"gun",index:g.index};kit.mags[g.index].ammo=g.clip}
       Object.assign(kit.ammo,{medium:180,shells:48,light:180,heavy:24});
       Object.assign(kit.mats,{wood:400,brick:300,metal:200});
       pockets();vitals();
@@ -495,7 +543,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const b=flock?.bots.get(p.id);
         if(b) Object.assign(b,start,{state:"roam",health:100,shield:100,gun:0,clip:22,clips:{},grounded:true,
           // The same guns everyone gets, a steady hand, and time to run out of the box.
-          kit:[0,3+matchId%4,1+matchId%2],skill:.36+(b.i*37%38)/100,fresh:7,lost:0,veer:0,bag:[2,1,0,0],target:null,hitBy:null,alert:0,wallAt:0,boxAt:0,hand:null,through:null,last:null,heard:null,mats:600,
+          kit:[0,3+matchId%4,1+matchId%2],hops:2,push:null,soft:false,skill:.36+(b.i*37%38)/100,fresh:7,lost:0,veer:0,bag:[2,1,0,0],target:null,hitBy:null,alert:0,wallAt:0,boxAt:0,hand:null,through:null,last:null,heard:null,mats:600,
           goal:null,trail:null,aim:null,vy:0,vx:0,vz:0,yaw:0,home:{x:0,z:0}});
       }
       put_(me.x,me.y,me.z);
@@ -504,7 +552,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const guns=[0,3+matchId%4,1+matchId%2];
       guns.forEach((index,i)=>{kit.slots[i]={kind:"gun",index};kit.mags[index].ammo=kit.mags[index].capacity});
       kit.slots[3]={kind:"supply",index:2,n:3};
-      kit.slots[4]={kind:"supply",index:1,n:1};
+      {const g=R.starterGear(matchId);kit.slots[4]={kind:"gun",index:g.index};kit.mags[g.index].ammo=g.clip}
       Object.assign(kit.ammo,{medium:180,shells:48,light:180});
       Object.assign(kit.mats,{wood:300,brick:200,metal:100});
       pockets();equip(0);vitals();squad();
@@ -552,9 +600,15 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const foot = r.pos.y; r.pos.x = clamp(r.pos.x + r.vel.x * dt, -LIMIT, LIMIT); r.pos.z = clamp(r.pos.z + r.vel.z * dt, -LIMIT, LIMIT); r.pos.y += r.vy * dt;
       const f = world.touch(r.pos, foot, 1.4, .3); r.ground = f.ground; r.grounded = false; r.air = 1; r.stride = r.gaitSpeed = r.stepX = r.stepZ = 0; r.speed = hypot(r.vel.x, r.vel.z); r.label = me.glide ? "Gliding" : "Falling";
       r.yaw += atan2(sin(input.yaw - r.yaw), cos(input.yaw - r.yaw)) * (1 - Math.exp(-dt * 9)); r.lean = clamp(-x * .4, -.4, .4);
-      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; r.sky = null; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); if(late)equip(0); announce(near(r.pos.x, r.pos.z), late?"Stay inside the storm circle":"Find a weapon", 3); }
+      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; r.sky = null; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); if(me.hop)me.hop=false;else{if(late)equip(0); announce(near(r.pos.x, r.pos.z), late?"Stay inside the storm circle":"Find a weapon", 3);} }
       return true;
     }
+    runner.held = me.down || me.dead || over;
+    if (r.grounded) me.canGlide = false;
+    // A launch plate throws you high enough to open the glider again.
+    else if (me.canGlide && tap && r.vy < 14 && r.pos.y - max(SEA, world.heightAt(r.pos.x, r.pos.z)) > 4) { me.canGlide = false; me.hop = true; me.mode = "dive"; me.sky = me.glide = true; me.opened = true; r.flung = false; practice.cue("draw"); return true; }
+    if (!me.down && !gear.using && !trick.roped && mantle(r, input, dt, ledge)) return true;
+    trick.drive(dt, tap);
     if (me.down) { input.low = true; input.fast = false; input.jump = false; input.x *= .45; input.z *= .45; }
     if (r.ground < SEA - .4 && r.pos.y < .5 || gear.using) { input.slow = true; input.fast = false; }
     return false;
@@ -587,7 +641,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     let best = 9; const fx = sin(me.yaw), fz = cos(me.yaw);
     const weigh = (x, y, z, reach, make) => { const dx = x - me.x, dz = z - me.z, d = hypot(dx, dz); if (d > reach || abs(y - me.y) > 1.7) return; const s = d - (dx * fx + dz * fz) / max(d, .2) * .7; if (s < best) { best = s; focus = Object.assign({ x, y, z, high: .5 }, make()); } };
     if (squads) for (const p of mates()) if (p.down && !p.dead) weigh(p.x, p.y, p.z, 2.3, () => ({ kind: "mate", p, verb: "Revive", name: called(p) }));
-    for (const c of world.chests) if (full.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.3, () => ({ kind: "chest", c, verb: "Open", name: "Chest", high: .75 }));
+    for (const c of world.chests) if (full.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.3, () => ({ kind: "chest", c, verb: "Open", name: R.starChest(matchId, c.i) ? "Star Chest" : "Chest", rarity: R.starChest(matchId, c.i) ? "Mythic" : undefined, high: .75 }));
     for (const c of world.ammo) if (tins.has(c.i) && abs(c.x - me.x) < 3) weigh(c.x, c.y, c.z, 2.2, () => ({ kind: "tin", c, verb: "Open", name: "Ammo box" }));
     for (const it of loose.values()) {
       if (abs(it.x - me.x) > 2 || abs(it.z - me.z) > 2 || abs(it.y - me.y) > 1.7) continue;
@@ -596,7 +650,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (it.item.kind === "ammo" || it.item.kind === "mats") { if (hypot(it.x - me.x, it.z - me.z) < 1.5 && performance.now() - it.born > FLIGHT) { const item = gather(it.i); room.shout({ k: "take", id: it.i }); pocket(item); tell("+" + item.n + " " + label(item), true); } continue; }
       const item = it.item, dup = item.kind === "gun" && kit.slots.some((q) => q?.kind === "gun" && q.index === item.index), packed = !dup && !kit.slots.includes(null) && !(item.kind === "supply" && kit.slots.some((q) => q?.kind === "supply" && q.index === item.index));
       if (it.from) continue;
-      weigh(it.x, it.y, it.z, 2, () => ({ kind: "item", it, verb: dup ? "Take ammo" : packed ? "Swap" : "Pick up", name: label(item), rarity: item.kind === "gun" ? items[item.index].rarity : R.supplies[item.index].rarity, icon: item.kind === "gun" ? iconOf(R.guns[item.index].ammo) : "", count: item.kind === "gun" ? item.clip ?? kit.mags[item.index].capacity : item.n > 1 ? item.n : "" }));
+      weigh(it.x, it.y, it.z, 2, () => ({ kind: "item", it, verb: dup ? item.kind === "gun" && spare(item.index) ? "Pick up" : "Take ammo" : packed ? "Swap" : "Pick up", name: label(item), rarity: item.kind === "gun" ? items[item.index].rarity : R.supplies[item.index].rarity, icon: item.kind === "gun" && !spare(item.index) ? iconOf(R.guns[item.index].ammo) : "", count: item.kind === "gun" ? item.clip ?? R.guns[item.index].clip ?? kit.mags[item.index].capacity : item.n > 1 ? item.n : "" }));
     }
   }
   function interact() {
@@ -716,7 +770,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const bare = wardrobe.cast.get("ramirez").actor.children[0], starter = wardrobe.picks.get("starter");
   // Bots wear the same outfits players do. A match picks a handful, and bots
   // in the same outfit share one model, so this stays light.
-  const closet = ["drift", "ikonik", "chaos-agent", "wilder", "human-tsuki", "freddy", "bonnie", "elite-agent", "chica", "huggy-wuggy", "foxy", "wildcat", "jax", "raven-team-leader", "mira", "rumi"], axes = ["starter", "ice-breaker", "banana", "ninja", "tung", "crowbar"], loads = new Map();
+  const closet = ["drift", "ikonik", "chaos-agent", "wilder", "human-tsuki", "freddy", "bonnie", "elite-agent", "chica", "huggy-wuggy", "foxy", "wildcat", "jax", "raven-team-leader", "mira", "rumi", ...[...catalog.values()].filter((it) => it.crew).map((it) => it.id)], axes = ["starter", "ice-breaker", "banana", "ninja", "tung", "crowbar"], loads = new Map();
   const stylist = groom(scene);
   const deal = R.shuffle(room.state.id, closet).slice(0, 7), styleOf = (p) => { const n = (p.i * 5 + room.state.id) % (deal.length + 1); return [deal[n] || "ramirez", axes[(p.i * 3 + room.state.id) % axes.length]]; };
   const share = (id) => { if (!loads.has(id)) loads.set(id, cosmetic(loader, id).then((m) => stylist.ready(m)).catch((e) => { loads.delete(id); throw e; })); return loads.get(id); };
@@ -838,7 +892,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     squad();
     if (focus) { const key = document.body.classList.contains("padLook") ? "X" : interactKey(); card(prompt, { ...focus, key }); }
     else if (me.mode === "ride" && left > R.ship.doors) plain(prompt, "Space", "Jump");
-    else if (me.mode === "dive" && !me.glide) plain(prompt, "Space", "Open glider");
+    else if (me.mode === "dive" && !me.glide || me.canGlide && !runner.grounded) plain(prompt, "Space", "Open glider");
+    else if (trick.roped) plain(prompt, "Space", "Let go");
     else prompt.hidden = true;
   }
   let interactKey = () => "E", stageWas = "", saidTeam = false;
@@ -980,6 +1035,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       { const m = marks.get(me.id); if (m && me.mode === "ground" && hypot(m.x - me.x, m.z - me.z) < 5) mark(null); for (const p of mates()) if (p.dead && marks.get(p.id)) marks.set(p.id, null); marks.update(camera, me, yaw, me.dead || !chart.hidden || bag.open); }
       // Chests glitter louder the closer you get.
       if (now > hum) { hum = now + 240 + rand() * 320; let d = 15; if (!me.dead && me.mode === "ground") for (const c of view.trunks.near) if (full.has(c.i)) d = min(d, hypot(c.x - me.x, c.z - me.z) + abs(c.y - me.y) * 1.6); if (d < 15) practice.glitter((1 - d / 15) ** 1.4); }
+      if (gear.held) gear.model.root.localToWorld(tipOf.copy(gear.model.tip)); else tipOf.set(me.x, me.y + 1.1, me.z);
+      trick.update(dt, tipOf);
       settleRuins(now); rubble.update(dt, camera, me);
       for (const it of loose.values()) {
         const d = hypot(it.x - camera.position.x, it.z - camera.position.z); if (d < 62 && !it.mesh) show(it); if (!it.mesh) continue;

@@ -10,7 +10,7 @@ import {dropRoom,joinable,localRoom,roomCode} from '../Public/stride/drop-room.m
 
 const world=isle(),wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 // The bots only need damage and fire rate from the weapon list.
-const items=[[36,.19],[20,.1],[17,.08],[90,.9],[80,.8],[70,.4],[110,1.2],[100,1.5]].map(([damage,delay])=>({damage,delay}));
+const items=[[36,.19],[20,.1],[17,.08],[90,.9],[80,.8],[70,.4],[110,1.2],[100,1.5],[28,.17],[29,.36],[62,.43],[15,.07],[98,.95],[0,.9],[0,1.2],[0,.9],[118,.34],[58,.38],[19,.09],[92,.3],[35,.14],[124,.86]].map(([damage,delay])=>({damage,delay}));
 
 test('every place is on dry land and has drums to open',()=>{
  assert.equal(places.length,15);
