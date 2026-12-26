@@ -3,17 +3,17 @@ import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
 import {openSettings,settingsOpen} from "./preferences.mjs?v=145";
 import { bindings } from "./bindings.mjs?v=145";
-import { gadgets } from "./gadgets.mjs?v=1";
+import { gadgets } from "./gadgets.mjs?v=147";
 import { loadout, items } from "./loadout.mjs?v=145";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-145";
-import { locker } from "./locker.mjs?v=145";
+import { Runner } from "./motion.mjs?v=freebuild-147";
+import { locker } from "./locker.mjs?v=147";
 import { island } from "./island.mjs?v=145";
-import { meet, shadowKit } from "./groom.mjs?v=140";
+import { meet, shadowKit, rehearse } from "./groom.mjs?v=147";
 import { starPractice } from "./stars.mjs?v=145";
-import { pack } from "./pack.mjs?v=145";
+import { pack } from "./pack.mjs?v=147";
 import { emoteWheel } from "./emote-wheel.mjs?v=1";
 import { builder } from "./build.mjs?v=145";
 const $ = (s) => document.querySelector(s);
@@ -105,7 +105,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=145':'./arena.mjs?v=145');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=147':'./arena.mjs?v=147');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -994,7 +994,7 @@ const commands={
     else if(confirm&&builds.editing&&prefs.releaseEdit&&builds.edited)finishEdit(true);
   }
 };
-let heldGear = -1, resetForDeath = false, steadyFrames = 0, coldFrames = 0;
+let heldGear = -1, resetForDeath = false, steadyFrames = 0, coldFrames = 0, skyView = 0;
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
@@ -1132,6 +1132,7 @@ function frame(ms) {
   contact.position.set(visual.x, runner.ground + 0.022, visual.z);
   contact.visible = !runner.platform || runner.platform.type === 1;
   contact.material.opacity = 0.9 / (1 + (runner.pos.y - runner.ground) * 3);
+  const wasHeight = height;
   height +=
     (prefs.steadyCamera ? shoulderHeight + visual.y - runner.duck * .29 - height : shoulderHeight -
       0.055 * camRun +
@@ -1142,7 +1143,12 @@ function frame(ms) {
       height) *
     (1 - Math.exp(-dt * (prefs.steadyCamera ? 32 : 16)));
   // Falling is quick: the camera stays on the player instead of easing after.
-  if(online.boom)height=visual.y+shoulderHeight;
+  // Changing from the bus to the fall is a jump, so that part glides.
+  if(online.boom){
+    const goal=visual.y+shoulderHeight,step=skyMode!==online.hidden&&skyMode!==null?wasHeight-goal:0;
+    if(Math.abs(step)<12)skyLag+=step;
+    skyDrift+=(-20*skyLag-9*skyDrift)*Math.min(dt,.04);skyLag+=skyDrift*Math.min(dt,.04);height=goal+skyLag;skyMode=online.hidden;
+  }else{skyMode=null;skyLag=skyDrift=0}
   updateCamera(dt,visual);
   online.settle?.(doll,dt);
   if(online.hidden){doll.actor.visible=contact.visible=false}
@@ -1167,7 +1173,8 @@ function frame(ms) {
     builds,
   );
   online.tick(dt,yaw,builds.active,camera,gear,swingSequence,buildPitch());
-  gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView:0);
+  if(online.rush!==undefined)skyView+=(online.rush-skyView)*(1-Math.exp(-dt*3));
+  gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView+9*skyView:0);
   gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
   bagged?.update(dt,camera);
@@ -1193,10 +1200,10 @@ function frame(ms) {
   builds.clearView(aim, camera.position, sightline);
   if (lazyShadows) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = shadowTurn++ % lazyShadows === 0; }
   renderer.render(scene, camera);
-  // The first frames of a match prepare a lot. Lift the curtain once it runs smoothly.
+  // Lift the curtain once the match runs smoothly.
   if (!$("#boot").hidden) {
     steadyFrames = performance.now() - ms < 24 ? steadyFrames + 1 : 0;
-    if (steadyFrames >= 5 || ++coldFrames > 60) $("#boot").hidden = true;
+    if (steadyFrames >= 12 || ++coldFrames > 150) $("#boot").hidden = true;
   }
   requestAnimationFrame(frame);
 }
@@ -1227,6 +1234,7 @@ function fadeDoll(amount) {
     }
   });
 }
+let skyMode = null, skyLag = 0, skyDrift = 0, boomDrift = 0;
 let shoulderRoom = 1, boomLength = cameraDistance, sprintView = 0, aimView = 0;
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const a = yaw,
@@ -1249,7 +1257,9 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   }
   // Blueprint switches must preserve follow distance and sprint zoom.
 
-  if(dt)boomLength+=((online.boom||cameraDistance)-boomLength)*(1-Math.exp(-dt*11));
+  // Long moves, like leaving the bus, take their time.
+  // It is a soft spring, so it neither starts nor stops with a jolt.
+  if(dt){const step=Math.min(dt,.04),pull=online.boom?4.2:8;boomDrift+=(((online.boom||cameraDistance)-boomLength)*pull*pull-2*pull*boomDrift)*step;boomLength+=boomDrift*step}
   if(dt){
     const fast=(!mouseView || !prefs.steadyCamera) && runner.speed>5.2 && !gear.focused ? 1 : 0;
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
@@ -1294,13 +1304,22 @@ if (game.mode === 'pit' || game.mode === 'duel') {
 }
 // Prepare every build, edit and effect while the loading screen is up.
 updateCamera();
+const bootNote = (part, text) => { $("#boot").classList.remove("entering"); $("#boot span").textContent = text; $("#loadBar").value = part * 100; $("#pct").textContent = Math.round(part * 100) + "%"; };
+bootNote(.08, "Setting up your builds");
 await builds.warm(renderer,camera,doll.buildProps);
+bootNote(.2, "Lighting the arena");
 await shadowKit(renderer,camera,scene).catch(error=>console.warn('Could not prepare the shadows',error));
 await Promise.race([renderer.compileAsync(scene,camera),new Promise(done=>setTimeout(done,6000))]);
+bootNote(.35, "Loading the weapons");
 if (game.mode === "pit" || game.mode === "duel") { await gear.warm(renderer,camera); await bagged?.warm(renderer,camera); }
 online.warm?.(renderer,camera);
-await online.prepare?.();
+await online.prepare?.((part, text) => bootNote(.4 + part * .5, text));
+bootNote(.92, "Final touches");
+// Guns and healing items too. These used to load while you were already playing.
+if (game.mode !== "pit" && game.mode !== "duel") await Promise.race([gear.warmQuietly(renderer,camera), new Promise(done=>setTimeout(done,online.spare ?? 12000))]);
 await meet(renderer);
+// Everything gets drawn once before the curtain goes up.
+try { rehearse(renderer, scene, camera, await online.cast?.()); } catch (error) { console.warn("Could not rehearse", error); }
+online.begin?.();
 last = performance.now();
 frame(performance.now());
-if (game.mode !== "pit" && game.mode !== "duel") gear.warmQuietly(renderer,camera);

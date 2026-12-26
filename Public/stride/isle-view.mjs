@@ -1,11 +1,12 @@
 // Everything you can see on Stormwake. The bus is a player supplied model,
 // credited in shop/credits.md. The rest is built in code.
 import * as T from "/vendor/three/three.module.min.js";
-import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { plants, foliage, surfaces, skins, layer, LAYER, trimmings, carShape, lampShape } from "./isle-art.mjs?v=140";
+import { plants, foliage, surfaces, skins, layer, LAYER, trimmings, carShape, lampShape } from "./isle-art.mjs?v=147";
 import { cratesView } from "./crates.mjs?v=140";
-import { landmarks, lilies, weather } from "./isle-sights.mjs?v=140";
-import { seeded, SPAN, CELL, X0, Z0, SEA, H, noise, roadAt, climate, paved, places, camp, clamp, smooth } from "./isle.mjs?v=140";
+import { dockSights, dockTick } from "./dock-view.mjs?v=1";
+import { battleBus } from "./bus.mjs?v=1";
+import { landmarks, lilies, weather } from "./isle-sights.mjs?v=147";
+import { seeded, SPAN, CELL, X0, Z0, SEA, H, noise, roadAt, climate, paved, places, camp, pathAt, clamp, smooth } from "./isle.mjs?v=147";
 const V = T.Vector3, { sin, cos, PI, floor, hypot, abs, min, max } = Math;
 const UP = new V(0, 1, 0);
 
@@ -62,6 +63,7 @@ export function atlas(world, size = 2048) {
       const way = road + (n - .5) * 1.6 + (fine - .5) * .8, dust = 1 - smooth(3.4, 4.8, way), middle = 1 - smooth(.3, 1, way);
       if (dust > 0) { const k = dust * .92; mix(208 - 34 * sand - 14 * cold, 170 - 26 * sand + 18 * cold, 116 - 26 * sand + 76 * cold, k); mix(150 + 40 * sand, 142 + 10 * sand, 92, middle * .3 * dust * (1 - cold)); }
       const slab = smooth(.02, .16, town + (n - .5) * .1); if (slab > 0) mix(172 + 40 * sand + 26 * cold, 170 + 8 * sand + 34 * cold, 168 - 34 * sand + 48 * cold, slab * .92);
+      const path = pathAt(x, z) + (n - .5) * .7 + (fine - .5) * .5; if (path < .8) { mix(228 + 14 * fine, 200 + 12 * fine, 148 + 10 * n, 1 - smooth(-.3, .8, path)); }
       const far = hypot(x - crater.x, z - crater.z); if (far < 74) { const burn = 1 - smooth(44, 70, far + n * 12); mix(86 + 24 * n, 74 + 18 * n, 118 + 26 * n, burn * .9); }
     }
     const light = .9 + n * .12 + fine * .07, at = (j * size + i) * 4;
@@ -234,15 +236,17 @@ export function isleView(scene, world, ground) {
     const x = (dice() - .5) * 940 + 30, z = (dice() - .5) * 940 + 20, h = world.heightAt(x, z), roll = dice(), tone = dice(), turn = dice() * 6, meadow = noise(x / 22 + 11, z / 22);
     if (h < 2.5 || h > 25 || roadAt(x, z) < 6 || abs(world.heightAt(x + 1, z) - h) + abs(world.heightAt(x, z + 1) - h) > .25) continue;
     const air = climate(x, z); if (air[0] > .35 || air[1] > .3 || hypot(x - 52, z - 318) < 62) continue;
-    if (paved.some((p) => hypot(x - p.x, z - p.z) < p.r) || world.around(x, z, .7).some((s) => s.tag !== "tree")) continue;
+    if (pathAt(x, z) < .7 || paved.some((p) => hypot(x - p.x, z - p.z) < p.r) || world.around(x, z, .7).some((s) => s.tag !== "tree")) continue;
     if (meadow > .6) beds[petals[floor(noise(x / 34, z / 34 + 70) * 3.999)]].push({ x, y: h, z, size: .7 + roll * .6, turn, tone });
     else if (roll < .3) beds.fern.push({ x, y: h, z, size: .8 + tone * .8, turn, tone }); else if (roll < .42) beds.shrub.push({ x, y: h, z, size: .8 + tone * .9, turn, tone });
   }
   for (const kind in beds) grove(beds[kind], kind, 60, low, 0, kind === "shrub" ? 120 : 70);
 
   // --- landmarks that move ---
-  const spinning = [];
+  // The waiting island has its own group: once the bus is gone it is out of sight.
+  const spinning = [], dock = new T.Group(), idle = []; let board = null; root.add(dock);
   for (const e of world.extras) {
+    if (dockSights[e.kind]) { const m = dockSights[e.kind](e, idle); track(e.u, m, -1); if (e.kind === "board") board = m; dock.add(m); continue; }
     if (e.kind === "sails") {
       const m = new T.Mesh(fuse([0, 1, 2, 3].flatMap((i) => { const a = i * PI / 2; return [[cubeOf(.22, 7, .14), "#6b4a33", -sin(a) * 3.5, cos(a) * 3.5, 0, 0, 0, a], [cubeOf(1.3, 5, .06), "#f4ead3", -sin(a) * 4.2 + cos(a) * .7, cos(a) * 4.2 + sin(a) * .7, .02, 0, 0, a]]; })), painted());
       track(e.u, m, -1); m.position.set(e.x, e.y, e.z); root.add(m); spinning.push((t) => m.rotation.z = t * .5);
@@ -264,7 +268,7 @@ export function isleView(scene, world, ground) {
   for (let j = 0; j < world.side; j++) for (let i = 0; i < world.side; i++) {
     const h = world.heights[j * world.side + i], x = X0 + i * CELL, z = Z0 + j * CELL;
     const air = climate(x, z), bare = air[0] > .35 || air[1] > .3 || hypot(x - 52, z - 318) < 62 || paved.some((p) => hypot(x - p.x, z - p.z) < p.r);
-    field.set([h, h > 2.6 && h < 25 && roadAt(x, z) > 5 && !bare && max(abs(world.heightAt(x + 2, z) - h), abs(world.heightAt(x, z + 2) - h), abs(world.heightAt(x - 2, z) - h), abs(world.heightAt(x, z - 2) - h)) < 1.15 ? 1 : 0, 0, 1], (j * world.side + i) * 4);
+    field.set([h, h > 2.6 && h < 25 && roadAt(x, z) > 5 && pathAt(x, z) > .9 && !bare && max(abs(world.heightAt(x + 2, z) - h), abs(world.heightAt(x, z + 2) - h), abs(world.heightAt(x - 2, z) - h), abs(world.heightAt(x, z - 2) - h)) < 1.15 ? 1 : 0, 0, 1], (j * world.side + i) * 4);
   }
   const relief = new T.DataTexture(field, world.side, world.side, T.RGBAFormat, T.FloatType); relief.needsUpdate = true;
   const blades = new T.BufferGeometry(), count = 30000; {
@@ -300,11 +304,7 @@ export function isleView(scene, world, ground) {
   const pads = lilies(world); if (pads) root.add(pads);
   const sky = weather(root, clock);
   // --- the battle bus ---
-  const liner = new T.Group(); liner.visible = false; scene.add(liner);
-  new GLTFLoader().loadAsync("./bus.glb").then((g) => {
-    g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; o.material = new T.MeshLambertMaterial({ map: m.map, color: m.color.multiplyScalar(1.7), side: T.DoubleSide }); o.castShadow = true; } });
-    g.scene.scale.setScalar(1.9); g.scene.position.y = -3; liner.add(g.scene);
-  }).catch(() => {});
+  const bus = battleBus(scene), liner = bus.root;
 
   // --- the storm: a tall curtain of purple cloud ---
   const wall = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 128, 1, true), new T.ShaderMaterial({
@@ -361,13 +361,13 @@ export function isleView(scene, world, ground) {
   }
 
   return {
-    root, liner, wall, tins, shake, vanish, trunks,
+    root, liner, bus, ready: bus.ready, countdown(left) { board?.userData.paint(left); }, wall, tins, shake, vanish, trunks,
     stock(chests, boxes) { crates.stock(chests, boxes); },
     openCrate(i) { trunks.open(i); },
     moveTin() { tins.moved(); },
     openTin(i) { tins.open(i); },
     zone(z) { wall.visible = z.r < 655; wall.position.set(z.x, 160, z.z); wall.scale.set(max(.1, z.r), 420, max(.1, z.r)); wall.material.uniforms.radius.value = max(1, z.r); },
-    update(t, p) { const dt = clamp(t - clock.value, 0, .1); clock.value = t; jolt(dt); crates.update(t, dt, p); center.value.set(p.x, p.z); meadow.visible = p.y < 60; for (const fn of spinning) fn(t, p); sky.update(p, dt); sort(p); },
+    update(t, p) { const dt = clamp(t - clock.value, 0, .1); clock.value = t; jolt(dt); crates.update(t, dt, p); center.value.set(p.x, p.z); meadow.visible = p.y < 60; for (const fn of spinning) fn(t, p); dock.visible = hypot(p.x - camp.x, p.z - camp.z) < 320; if (dock.visible) { dockTick(t); for (const fn of idle) fn(t, p); } sky.update(p, dt); sort(p); },
     quality({ view, effects }) {
       detail = { Low: .4, Medium: .65, High: 1, Epic: 1.25 }[effects] || 1; sorted = -1;
       blades.setDrawRange(0, 9 * floor(count * { Low: .15, Medium: .4, High: .75, Epic: 1 }[effects]));

@@ -3,7 +3,7 @@
 // of them never hurts. Flights are pure numbers, so tests can run them.
 import * as T from "/vendor/three/three.module.min.js";
 import { soon } from "./forged.mjs?v=1";
-import { shove, BLAST } from "./rules.mjs?v=143";
+import { shove, BLAST } from "./rules.mjs?v=147";
 const { hypot, min, max, sin, exp, PI, abs } = Math, V = T.Vector3;
 export { shove, BLAST };
 export const ROPE = 36, LIFT = 23, MOST = 24;

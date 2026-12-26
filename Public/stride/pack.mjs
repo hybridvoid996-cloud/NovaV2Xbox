@@ -8,7 +8,7 @@ import { weaponModel } from "./weapon-model.mjs?v=143";
 import { inventory } from "./inventory.mjs?v=143";
 import { trinket, iconOf } from "./goods.mjs?v=143";
 import { groundLook, arc, card } from "./drops.mjs?v=143";
-import * as R from "./rules.mjs?v=143";
+import * as R from "./rules.mjs?v=147";
 
 const { sin, cos, hypot, abs, PI, min } = Math, MOST = 40;
 const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a, Mythic: 0xffe14a };

@@ -1,4 +1,5 @@
 import {zoneTerrain,zoneWalls} from "./zone.mjs?v=140";
+import { skydock } from "./skydock.mjs?v=1";
 // Stormwake, the battle royale island. Pure data and maths: no drawing here,
 // so the same world drives collision, bots, the map and the tests.
 export const H = 3.05, CELL = 4, SPAN = 300, SEA = 1;
@@ -76,6 +77,9 @@ function toSegment(x, z, [ax, az], [bx, bz]) {
 }
 const along = (lines) => (x, z) => { let best = Infinity; for (const l of lines) for (let i = 1; i < l.length; i++) best = min(best, toSegment(x, z, l[i - 1], l[i])); return best; };
 export const roadAt = along(roads), riverAt = along(rivers);
+// Sandy footpaths on the waiting island. How far you are from the nearest one.
+const trails = [[0, 20, 0], [0, -21, 0], [24, -4, 0], [22, 10, 1], [-17, -13, 0], [-17, 11, 0], [-44, -.5, 0]].map(([u, v]) => [[camp.x, camp.z], [camp.x + u, camp.z + v]]), trodden = along(trails);
+export const pathAt = (x, z) => { const out = hypot(x - camp.x, z - camp.z); return out > 60 ? 99 : min(trodden(x, z) - 1.5, abs(out - 11.5) - 1.1, out - 8.2); };
 
 // How cold, dry, autumnal and swampy it is somewhere, each from 0 to 1.
 export function climate(x, z) {
@@ -453,13 +457,6 @@ export function isle(zoneWars=false) {
     if (i % 6 === 0) house(x, z, 3 + floor(rand() * 1.4), 3, 1 + floor(rand() * 2), pick(["timber", "plaster", "brick"]), true);
     else if (i % 9 < 4) { const c = climate(x, z); things[pick(c[0] > .5 ? ["crate", "snowman", "container"] : c[1] > .5 ? ["crate", "pillar", "pillar", "stall"] : ["crate", "hay", "container", "stall"])](x, z); }
   }
-  // The landing: a ring of platforms and ramps to mess about on.
-  {
-    const h = H, { x, z } = camp;
-    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, u = x + cos(a) * 21, v = z + sin(a) * 21; begin("brick", 250); box(u - 2, h, v - 2, u + 2, h + 1.2 + i % 3 * .8, v + 2, ["#e2574c", "#f0b53c", "#3aa0a8"][i % 3], undefined, "brick"); end(); }
-    const u = begin("brick", 600); box(x - 4, h, z - 4, x + 4, h + 2.4, z + 4, "#e7dcc6", undefined, "stone"); wedge(x - 2, h, z - 9, x + 2, h + 2.4, z - 4, 2, "#c08a58", "planks"); wedge(x - 2, h, z + 4, x + 2, h + 2.4, z + 9, 3, "#c08a58", "planks");
-    box(x - .2, h + 2.4, z - .2, x + .2, h + 11, z + .2, "#5d6b74"); end(); extras.push({ u, kind: "flag", x, y: h + 10.5, z });
-  }
   // Parked cars and street lamps. They have their own dice, so adding more
   // never moves a house.
   const dice = seeded(5150);
@@ -544,6 +541,11 @@ export function isle(zoneWars=false) {
     const kind = rock ? "rock" : snow > .45 || h > 26 ? "fir" : sand > .4 ? (h < 4.2 ? "palm" : "cactus") : swamp > .4 ? "mire" : autumn > .4 ? "maple" : h < 4 && noise(x / 90, z / 90) > .5 ? "palm" : noise(x / 70 + 9, z / 70) > .54 ? "fir" : "oak";
     plant(x, h, z, size, kind);
   }
+  // The waiting island comes last, so nothing on Stormwake moves when it changes.
+  // There is nothing to loot there: what the houses put down is taken away again.
+  const kept = [chests, ammo, floorLoot].map((list) => [list, list.length]);
+  skydock({ seeded, begin, end, box, wedge, keep, house, plant, pier, wheel, lighthouse, things, extras, cars, lamps, taken, free, heightAt }, camp, H);
+  for (const [list, n] of kept) list.length = n;
   }
   chests.forEach((c, i) => c.i = i); ammo.forEach((c, i) => c.i = i); floorLoot.forEach((c, i) => c.i = i);
 

@@ -1444,7 +1444,12 @@ export function rig(model, wand) {
           -size,
         );
     }
-    if (r.sky) soar(r);
+    if (r.sky) {
+      // After landing the pose melts back into standing instead of snapping.
+      const fade = r.sky.fade ?? 1;
+      if (fade >= 1) soar(r);
+      else { const from = kneeling.map((key) => get(key).quaternion.clone()), seen = [wand, blueprint, pencil].map((o) => o.visible); soar(r); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - fade)); [wand, blueprint, pencil].forEach((o, i) => { o.visible = seen[i]; }); }
+    }
     if (r.knees) kneel(r);
     // r.emote: { pose(t), t, face }, or null. It eases in and out over a fifth of a second.
     const steps = !r.sky && !r.knees && r.emote;

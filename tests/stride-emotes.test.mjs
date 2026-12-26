@@ -62,7 +62,7 @@ test("the ground loot and the shop drop stay separate files",()=>{
 
 test("some bots stand still before liftoff, so there is time to dance",async()=>{
   const {herd}=await import("../Public/stride/bots.mjs"+new URL(import.meta.resolve("../Public/stride/bots.mjs")).search);
-  const world={heightAt:()=>0,floorAt:()=>({ground:0}),blocked:()=>false}, flock=herd(world,{zone:()=>null,list:[]},[],false);
+  const world={heightAt:()=>0,floorAt:()=>({ground:0}),blocked:()=>false,around:()=>[]}, flock=herd(world,{zone:()=>null,list:[]},[],false);
   for(let i=0;i<20;i++)flock.add("b"+i,"B",i,i);
   assert.ok([...flock.bots.values()].filter(b=>b.state==="camp"&&b.rest>=6).length>=8);
 });

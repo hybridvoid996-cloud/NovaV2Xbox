@@ -193,3 +193,32 @@ body.dropping #quickbar #mats button{transition:transform .1s}
 
 #zoneRound{position:fixed;z-index:4;top:9%;left:50%;transform:translateX(-50%);padding:6px 13px;background:linear-gradient(105deg,#102557ed,#281558db);border-bottom:2px solid #56edff;white-space:pre;color:white;font:900 clamp(10px,1vw,14px)/1.2 Inter,sans-serif;letter-spacing:.035em;pointer-events:none}
 @media(max-width:800px){#zoneRound{top:15%}body:has(#zoneRound) #isleBanner{top:23%}}
+
+/* The offer to leave early sits low, out of the way while you build. */
+body #islePrompt.low{left:50%;top:auto;bottom:13%;transform:translateX(-50%)}
+
+/* The flash between the waiting island and the sky. */
+#busFlash{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff 0,#e8f6ff 45%,#9fdcff)}
+
+/* Late Game: your points under the minimap, and a pop for every award. */
+body #arenaHype{position:static;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 8px;margin-top:6px;padding:7px 9px 8px;border:0;border-radius:10px;background:linear-gradient(120deg,#1c1250eb,#0b1530e0);box-shadow:inset 0 0 0 1.5px #a678ff66,0 4px 14px #0005;color:#fff;font:800 13px/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#arenaHype>svg{width:clamp(28px,2.5vw,38px);filter:drop-shadow(0 2px 3px #0007)}
+#arenaHype .sum{display:grid;gap:1px;min-width:0}
+#arenaHype .sum small{font:700 clamp(9px,.72vw,11px)/1.2 Inter,sans-serif;color:#d9c8ff;letter-spacing:0;text-transform:none;white-space:nowrap}
+#arenaHype .sum b{font:italic 900 clamp(17px,1.55vw,25px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+#arenaHype .run{padding:4px 7px;border-radius:7px;background:#ffffff1c;color:#fff;font:900 clamp(11px,.9vw,14px)/1 Inter,sans-serif}
+#arenaHype.up .run{background:#ffd95a;color:#251600;text-shadow:none}
+#arenaHype .goal{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 6px;margin-top:6px;font:700 clamp(10px,.78vw,12px)/1.1 Inter,sans-serif}
+#arenaHype .goal em{font-style:normal}#arenaHype .goal strong{color:#ffe27a;font:900 1em/1.1 Inter,sans-serif;letter-spacing:0}
+#arenaHype .goal i{flex:0 0 100%;height:5px;border-radius:9px;background:linear-gradient(90deg,#b57bff,#ffd95a) no-repeat left/calc(var(--k,0)*100%) 100%,#ffffff24;transition:background-size .5s}
+#arenaHype[data-pending]::after{grid-column:1/-1;margin-top:5px;font:700 11px/1.1 Inter,sans-serif}
+#arenaHype.hit{animation:pointHit .5s ease-out}
+@keyframes pointHit{30%{transform:scale(1.09);box-shadow:inset 0 0 0 2px #ffe27a,0 0 26px #b57bffaa}}
+#pointPops{position:fixed;left:50%;top:27%;z-index:4;display:grid;justify-items:center;gap:6px;transform:translateX(-50%);pointer-events:none}
+#pointPops p{display:flex;align-items:center;gap:9px;margin:0;padding:6px 16px 6px 8px;border-radius:12px;background:linear-gradient(100deg,#3a1b9ae8,#0b1530d9);box-shadow:inset 0 0 0 1.5px #b993ff80;color:#fff;font:800 clamp(14px,1.15vw,18px)/1 Inter,sans-serif;text-shadow:0 1px 3px #02081a;white-space:nowrap;animation:pointPop 2.7s both}
+#pointPops svg{width:30px}
+#pointPops b{color:#ffe27a;font:italic 900 clamp(21px,1.9vw,30px)/1 "Inter Tight",Inter,sans-serif}
+@keyframes pointPop{0%{opacity:0;transform:scale(.6)}9%{opacity:1;transform:scale(1.1)}16%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+.bagOpen #pointPops{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#arenaHype.hit{animation:none}#pointPops p{animation:none}}
+@media(max-width:700px){#arenaHype>svg,#arenaHype .goal{display:none}body #arenaHype{grid-template-columns:1fr auto}}

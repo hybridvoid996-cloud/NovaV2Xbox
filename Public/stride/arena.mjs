@@ -3,16 +3,16 @@ import {prefs} from "./settings.mjs?v=141";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-145';
+import {Runner,rig} from './motion.mjs?v=freebuild-147';
 import {items} from './loadout.mjs?v=145';
 import {weaponModel} from './weapon-model.mjs?v=143';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=145';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=147';
 import {shotEffects} from './shots.mjs?v=123';
 import {pitMap,duelMap} from './grounds.mjs?v=145';
 import {duelArt} from './duel-art.mjs?v=1';
 import {score,duelBoard} from './duel.mjs?v=1';
-import {sparring} from './sparring.mjs?v=145';
-import {groom} from './groom.mjs?v=140';
+import {sparring} from './sparring.mjs?v=147';
+import {groom} from './groom.mjs?v=147';
 import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=1';
 import { vitals } from "./vitals.mjs?v=1";
 const V=T.Vector3;
@@ -289,7 +289,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  return {fps,yaw,quality(detail){field.look?.quality(detail)},resetBuilds:game.mode==='duel'?resetBuilds:null,
  warm(renderer,camera){stylist.bind(renderer,camera);return fx.warm(renderer,camera,doll().actor)},
  // Dress the bots while the loading screen is still up.
- async prepare(){if(gym?.active)await Promise.race([Promise.allSettled(gym.looks().map(outfit)),new Promise(done=>setTimeout(done,8000))])},
+ async prepare(say=()=>{}){if(!gym?.active)return;let done=0;const jobs=gym.looks().map(outfit),step=()=>say(++done/jobs.length,'Getting everyone ready');for(const job of jobs)job.then(step,step);await Promise.race([Promise.allSettled(jobs),new Promise(done=>setTimeout(done,30000))])},
  get dead(){return !!death},say:message,
  deathView(dt,camera){
    if(!death)return null;

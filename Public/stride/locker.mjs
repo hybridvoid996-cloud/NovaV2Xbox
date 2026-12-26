@@ -8,7 +8,7 @@ import {passBoard} from "./pass-view.mjs?v=1";
 import {propGeometry} from "./props.mjs";
 import {homemade,forged} from "./forged.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-145";
+import { Runner, rig } from "./motion.mjs?v=freebuild-147";
 
 import {glider as makeGlider} from "./gliders.mjs?v=141";
 import {emotes,freeEmotes} from "./emotes.mjs?v=1";
@@ -531,7 +531,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=145");
+  const online=await import("./lounge.mjs?v=147");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{

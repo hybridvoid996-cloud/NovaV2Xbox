@@ -1,52 +1,70 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
-import { clamp, places, camp } from "./isle.mjs?v=140";
-import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=143";
+import { clamp, places, camp } from "./isle.mjs?v=147";
+import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=147";
 import { mason, H } from "./mason.mjs?v=141";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
 // Way around buildings: a short grid search that knows about doors and stairs.
 // Long trips are searched a stretch at a time. Ends at the closest spot found.
-export function trail(world, from, to, far = 40, limit = 1100) {
+export function trail(world, from, to, far, limit) { const s = search(world, from, to, far, limit); while (!s.step(limit || 1100)); return s; }
+// The same search a few steps at a time, so planning a route never holds up a frame.
+// step(n) looks at n more spots and returns true once path and found are ready.
+export function search(world, from, to, far = 40, limit = 1100) {
+  from = { x: from.x, y: from.y, z: from.z }; // whoever asked keeps walking
   const d = hypot(to.x - from.x, to.z - from.z), whole = d <= far, k = whole ? 1 : far / d;
   const gx = from.x + (to.x - from.x) * k, gz = from.z + (to.z - from.z) * k, gy = whole ? to.y : undefined;
   const key = (i, j, y) => i * 4194304 + j * 64 + floor(y / 1.5 + .5), guess = (x, z, y) => (hypot(gx - x, gz - z) + (gy === undefined ? 0 : abs(gy - y) * 1.5)) * 1.35;
-  const heap = [], seen = new Map();
+  const heap = [], seen = new Map(), felt = new Map();
   // Height you end up at when standing there, or null when you do not fit.
   const stand = (x, z, y) => {
     const p = { x, z }, g = world.touch(p, y, 1.4, .95, .3).ground; if (hypot(p.x - x, p.z - z) > .12 || g - y > .95) return null;
     if (g - y > .25) { world.touch(p, g, 1.4, .3, .3); if (hypot(p.x - x, p.z - z) > .12) return null; }
     return g;
   };
+  // Neighbours ask about the same spot again and again. h: half steps from the start.
+  const at = (i, j, y) => { const id = i * 16777216 + j * 4096 + floor(y * 25) + y % .04; let v = felt.get(id); if (v === undefined) felt.set(id, v = stand(from.x + i / 2 - 1000, from.z + j / 2 - 1000, y)); return v; };
   const push = (n) => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
   const pop = () => { const top = heap[0], n = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= n.f) break; heap[i] = heap[c]; i = c; } heap[i] = n; } return top; };
   const first = { x: from.x, z: from.z, y: from.y, g: 0, f: guess(from.x, from.z, from.y), i: 1000, j: 1000 }; first.h = first.f;
-  push(first); seen.set(key(1000, 1000, from.y), 0); let best = first, found = false;
-  for (let n = 0; heap.length && n < limit; n++) {
+  push(first); seen.set(key(1000, 1000, from.y), 0); let best = first, found = false; // found: got all the way there
+  let n = 0; const s = { path: null, found: false, step(more) {
+  for (const stop = min(limit, n + more); heap.length && n < stop; n++) {
     const c = pop(); if (c.h < best.h) best = c;
-    if (hypot(gx - c.x, gz - c.z) < (whole ? 1.1 : 4) && (gy === undefined || abs(gy - c.y) < 1.3)) { best = c; found = true; break; }
+    if (hypot(gx - c.x, gz - c.z) < (whole ? 1.1 : 4) && (gy === undefined || abs(gy - c.y) < 1.3)) { best = c; found = true; n = limit; break; }
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
       if (!a && !b) continue;
-      const x = from.x + c.i - 1000 + a, z = from.z + c.j - 1000 + b, y = stand(x, z, c.y);
+      const x = from.x + c.i - 1000 + a, z = from.z + c.j - 1000 + b, y = at((c.i + a) * 2, (c.j + b) * 2, c.y);
       if (y === null) continue;
       const g = c.g + hypot(a, b) + max(0, abs(y - c.y) - .3) * .8 + (y < .6 ? 1 : 0), id = key(c.i + a, c.j + b, y); if ((seen.get(id) ?? Infinity) <= g) continue;
       // Walls are thinner than a step, so look halfway too.
-      if (stand(x - a / 2, z - b / 2, c.y) === null) continue;
+      if (at(c.i * 2 + a, c.j * 2 + b, c.y) === null) continue;
       seen.set(id, g); const h = guess(x, z, y); push({ x, z, y, g, h, f: g + h, i: c.i + a, j: c.j + b, up: c });
     }
   }
+  if (heap.length && n < limit) return false;
   const path = []; for (let c = best; c.up; c = c.up) {
     // Only keep the corners.
     const p = path[0]; if (p && c.up.up && c.i - c.up.i === p.di && c.j - c.up.j === p.dj && abs(c.y - c.up.y) < .25) continue; path.unshift({ x: c.x, z: c.z, y: c.y, di: c.i - c.up.i, dj: c.j - c.up.j });
   }
-  return { path, found };
+  s.path = path; s.found = found; return true;
+  } }; return s;
 }
 // world: the island. hooks: {everyone(), shoot(), opened(i), open(i), wall(), blocked(), out(), down(), revived(), zone()}
 // wars: Zone Wars. Open ground, everyone armed from the start, no looting.
 export function herd(world, hooks, items, wars = false) {
   const bots = new Map();
-  let seed = 1, path = null, clock = 0, searches = 0;
+  let seed = 1, path = null, clock = 0;
+  // Bots waiting for a route. Everyone shares the same small amount of thinking per frame.
+  const hunts = [];
+  function hunt(steps) {
+    while (hunts.length && steps > 0) {
+      const b = hunts[0], h = b.hunt; if (!h || b.dead || b.down) { b.hunt = null; hunts.shift(); continue; }
+      const share = min(steps, 40); steps -= share;
+      if (h.way.step(share)) { b.trail = { x: h.x, z: h.z, near: h.near, found: h.near && h.way.found, path: h.way.path }; b.hunt = null; hunts.shift(); }
+    }
+  }
   // Building costs them materials too.
   const crew = hooks.put ? mason(hooks.builds, { now: () => clock, put: (b, d) => b.mats >= 10 && hooks.put(b, d) && (b.mats -= 10, true), show: hooks.show }) : null;
   function add(id, name, team, i) {
@@ -55,6 +73,7 @@ export function herd(world, hooks, items, wars = false) {
       id, name, team, i, x: camp.x + sin(a) * r, z: camp.z + cos(a) * r, y: 0, vy: 0, yaw: random() * 6, speed: 0, vx: 0, vz: 0, health: 100, shield: 0, gun: -1, clip: 0, bag: [0, 0, 0, 0],
       state: "camp", rest: i % 2 ? 6 + random() * 8 : 0, skill: .25 + random() * .6, down: false, dead: false, fire: 0, aim: null, glide: false, think: random() * .4, goal: null, seen: 0, target: null, cool: 0, busy: 0, stuck: 0, kills: 0, pitch: 0, wallAt: 0, hitBy: null, mats: 60, hand: null,
     };
+    if (!wars) for (let n = 1; n < 30 && world.around(b.x, b.z, .5).length; n++) { const w = a + n * .4, d = 9 + (i * 7 + n * 3) % 24; b.x = camp.x + sin(w) * d; b.z = camp.z + cos(w) * d; }
     b.y = world.heightAt(b.x, b.z); bots.set(id, b); return b;
   }
   function start(matchSeed, route, lead) {
@@ -111,13 +130,13 @@ export function herd(world, hooks, items, wars = false) {
       if (t && hypot(t.x - x, t.z - z) <= 3 && t.near && !t.path.length) return "stuck";
       // Searching costs time. Take a breath between searches, and give up on a
       // place that keeps slipping away.
-      if (clock < (b.search || 0)) { walk(b, x, z, pace, dt); return; }
-      if (searches > 0) {
-        searches--; b.search = clock + .5; const d = hypot(x - b.x, z - b.z);
+      if (!b.hunt) {
+        if (clock < (b.search || 0)) { walk(b, x, z, pace, dt); return; }
+        b.search = clock + .5; const d = hypot(x - b.x, z - b.z);
         if (d <= 40 && b.sought && hypot(b.sought.x - x, b.sought.z - z) < 1) { if (++b.sought.n > 7) { b.sought = null; b.trail = null; return "stuck"; } } else if (d <= 40) b.sought = { x, z, n: 0 };
-        const r = trail(world, b, { x, y, z }); b.trail = { x, z, near: d <= 40, found: d <= 40 && r.found, path: r.path };
+        b.hunt = { x, z, near: d <= 40, way: search(world, b, { x, y, z }) }; hunts.push(b);
       }
-      else { b.speed *= .9; b.vx *= .9; b.vz *= .9; return; }
+      b.speed *= .9; b.vx *= .9; b.vz *= .9; return;
     }
     const p = b.trail.path[0];
     if (!p) { if (b.trail.near) return b.trail.found ? "there" : "stuck"; b.trail = null; return; }
@@ -264,7 +283,10 @@ export function herd(world, hooks, items, wars = false) {
     if (b.state === "camp") {
       // Now and then a bot stops for a few seconds, long enough to dance.
       if (b.rest > 0) { b.rest -= dt; b.speed = 0; b.vx = b.vz = 0; return settle(b, dt); }
-      if (!b.goal || walk(b, b.goal.x, b.goal.z, 3.4, dt)) if (b.goal && random() < .6) { b.rest = 4 + random() * 6; b.goal = null; } else { const a = random() * 6.3, r = random() * 32; b.goal = { x: camp.x + cos(a) * r, z: camp.z + sin(a) * r }; }
+      // Something in the way: go somewhere else.
+      if (b.lost > 1.2) { b.goal = null; b.lost = 0; }
+      if (!b.goal || walk(b, b.goal.x, b.goal.z, 3.4, dt)) if (b.goal && random() < .6) { b.rest = 4 + random() * 6; b.goal = null; } else if (random() < .4) b.goal = { x: camp.x + 26 + (random() - .5) * 7, z: camp.z - 4 + (random() - .5) * 8 }; // the dance floor
+        else { const a = random() * 6.3, r = 9 + random() * 23; b.goal = { x: camp.x + cos(a) * r, z: camp.z + sin(a) * r }; }
       if (random() < dt * .25 && b.grounded) { b.vy = 7.2; b.grounded = false; }
       return settle(b, dt);
     }
@@ -373,6 +395,6 @@ export function herd(world, hooks, items, wars = false) {
         Object.assign(b, { state: "dive", x: at.x + (random() - .5) * 6, y: at.y - 3, z: at.z + (random() - .5) * 6, yaw: path.yaw, glide: false });
       } else if (b.state === "dive" && b.lead) { const lead = hooks.everyone().find((p) => p.id === b.lead); if (alive(lead) && !lead.riding) b.home = { x: lead.x + cos(b.i * 1.9) * 7, z: lead.z + sin(b.i * 1.9) * 7 }; }
     },
-    update(dt) { clock += dt; searches = 1; for (const b of bots.values()) step(b, dt); },
+    update(dt) { clock += dt; hunt(max(60, min(1100, dt * 4200))); for (const b of bots.values()) step(b, dt); },
   };
 }

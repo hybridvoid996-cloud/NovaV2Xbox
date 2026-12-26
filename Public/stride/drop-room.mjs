@@ -1,7 +1,7 @@
 import {capacity,zoneMode} from "./zone.mjs?v=140";
 import {joinPark} from '../src/hoops/net-fire.mjs?v=drop1';
 import {roomFor} from './party.mjs?v=1';
-import {teamSizes} from './rules.mjs?v=143';
+import {teamSizes} from './rules.mjs?v=147';
 // Rooms for the battle royale. Everyone in a room shares one match. The room
 // host starts it and runs the bots; if they leave, someone else takes over.
 export const WAIT=45,ROOMS=12,SEATS=15;
@@ -13,7 +13,7 @@ export const joinable=(match,now,spare=3500)=>match?.kind==='drop'&&match.start-
 
 // No connection needed: you against bots.
 export function localRoom(mode,name){
- let state=newMatch(Date.now(),mode,zoneMode(mode)?5:mode.startsWith('late')?6:14);
+ let state=newMatch(Date.now(),mode,zoneMode(mode)?5:25);
  const me={id:'me',name};
  return {local:true,id:'me',now:Date.now,get host(){return true},hostId:'me',players:()=>[me],get state(){return state},setState(v){state=v},
   shift(ms){state={...state,start:state.start+ms}},update(){},send(){},stream(){},shout(){},on:{},close(){}}

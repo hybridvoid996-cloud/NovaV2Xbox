@@ -30,6 +30,23 @@ export async function meet(renderer) {
     if (performance.now() - at > 6) { await pause(0); at = performance.now(); }
   }
 }
+// A dress rehearsal behind the loading screen: draw everything there is once, seen
+// or not, near or far, and wait for the graphics card to finish. Whatever turns
+// up later has then been drawn before. extra: things that are not on stage yet.
+export function rehearse(renderer, scene, camera, extra = []) {
+  const wing = new T.Group(), was = []; for (const o of new Set(extra)) if (o?.isObject3D && !o.parent) wing.add(o);
+  // Switching a light on or off would change every shader, so those stay as they are.
+  const lit = (o) => { let found = false; o.traverse((c) => { found ||= !!c.isLight; }); return found; };
+  wing.position.y = -40; scene.add(wing);
+  scene.traverse((o) => {
+    if (o.isLight) return; const mine = [o, o.visible, o.frustumCulled, o.count];
+    if (!o.visible && !lit(o)) o.visible = true;
+    if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { o.frustumCulled = false; if (o.isInstancedMesh && !o.count && o.instanceMatrix.count) o.count = 1; }
+    was.push(mine);
+  });
+  try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+  finally { for (const [o, visible, culled, count] of was) { o.visible = visible; o.frustumCulled = culled; if (count !== undefined) o.count = count; } wing.removeFromParent(); for (const o of [...wing.children]) wing.remove(o); }
+}
 export function groom(scene) {
   let tools = null, wake; const live = new Promise((done) => wake = done), done = new WeakMap(), sent = new WeakSet(); let line = Promise.resolve();
   async function prepare(model) {
