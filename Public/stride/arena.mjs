@@ -17,7 +17,7 @@ export function arena(scene,mode,builds){
  if(mode==='pit')return pitMap(scene,builds);
  if(mode==='duel')return duelMap(scene,builds);
  const ground=new T.Plane(new V(0,1,0),0),ray=new T.Ray();
- return {constrain(){},spawn:i=>[i?4:0,0,-6,0],floorHit(origin,dir,range){
+ return {constrain(){},spawn:i=>[[0,4,-4,8][i%4],0,-6,0],floorHit(origin,dir,range){
   const point=ray.set(origin,dir).intersectPlane(ground,new V());
   if(point&&origin.distanceTo(point)<=range)return {point,normal:ground.normal};
  }};

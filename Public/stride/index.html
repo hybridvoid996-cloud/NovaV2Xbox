@@ -640,7 +640,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=141"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=141"><link rel="stylesheet" href="./menus.css?v=141"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./pass.css?v=1"><link rel="stylesheet" href="./emotes.css?v=1"><link rel="stylesheet" href="./hud.css?v=140"><link rel="stylesheet" href="./isle.css?v=140"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=141"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=142"><link rel="stylesheet" href="./menus.css?v=141"><link rel="stylesheet" href="./panels.css?v=142"><link rel="stylesheet" href="./pass.css?v=1"><link rel="stylesheet" href="./emotes.css?v=1"><link rel="stylesheet" href="./hud.css?v=140"><link rel="stylesheet" href="./isle.css?v=140"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -850,8 +850,8 @@
 <path fill="#38e9ff" stroke="#fff" stroke-width="2" d="M60 19L83 41 60 69 37 41Z"/><path fill="#3064ed" d="M60 19L83 41 60 69 65 42Z"/></svg>
 <b></b><em></em><progress max="1" aria-label="Division progress"></progress><strong></strong><small></small><button>Division details</button></aside>
 <div class="tag"><strong id="alias"></strong><br><small>In lobby</small></div>
-<div class="queue"><div class="modeFace"><div class="modeArt" id="modeFace" aria-hidden="true"></div><h3 id="privacy">Private</h3><button id="terrain">Change mode</button><div class="words"><div id="mode">Playground</div><small id="modeNote"></small></div></div><button id="ready">Play</button></div>
-<div id="notice" role="status"></div><div id="drawer" hidden></div><div id="partyRoster" aria-label="Party members"></div><button id="party">＋ Invite friend</button>
+<div class="queue"><div class="modeFace"><div class="modeArt" id="modeFace" aria-hidden="true"></div><h3 id="privacy">Private</h3><button id="terrain">Change mode</button><div class="words"><div id="mode">Playground</div><small id="modeNote"></small></div></div><div id="readyLine" role="status" hidden></div><button id="ready">Play</button></div>
+<div id="notice" role="status"></div><div id="drawer" hidden></div><div id="partyRoster" role="group" aria-label="Party members"></div><button id="party">＋ Invite friend</button>
 
 </section><button id="prevOffer" aria-label="Previous item">‹</button><button id="nextOffer" aria-label="Next item">›</button><div class="kitLayout">
         <div class="kitChoices">
@@ -887,7 +887,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-141").catch((e) => {
+      import("./main.mjs?v=freebuild-142").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

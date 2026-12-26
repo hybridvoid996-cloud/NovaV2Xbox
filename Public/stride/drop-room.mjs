@@ -1,5 +1,6 @@
 import {capacity,zoneMode} from "./zone.mjs?v=140";
 import {joinPark} from '../src/hoops/net-fire.mjs?v=drop1';
+import {roomFor} from './party.mjs?v=1';
 import {teamSizes} from './rules.mjs?v=141';
 // Rooms for the battle royale. Everyone in a room shares one match. The room
 // host starts it and runs the bots; if they leave, someone else takes over.
@@ -23,8 +24,7 @@ export async function dropRoom(mode,name,{party='',privateKey='',follow='',look,
  if(mode==='zonePrivate'){
   if(!privateKey || !party)throw Error("Join a party first");
   // A dedicated party room, never included in the public scan.
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(privateKey));
-  const code='ZP'+Array.from(new Uint8Array(bytes).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const code=await roomFor('match:'+privateKey,'1');
   const room=await open(code,mode,name,party,join,spare);
   if(!room){throw Error("Party match already started")}
   return room;

@@ -5,6 +5,7 @@ import {balance,owns,purchase} from './wallet.mjs?v=2';
 import {books,buyPass,claim,hasPass,levelOf} from './pass.mjs?v=1';
 import {catalog,picture} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
+import {partyLine,fitMode,SIZE} from './party.mjs?v=1';
 const $=id=>document.getElementById(id);
 const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],zone:['Zone Wars','Public • 10 fighters • moving storm'],zonePrivate:['Zone Wars','Private • party and bots only'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
 const modeOutfits={zone:['drift','elite-agent','ramirez'],zonePrivate:['dahlia','jax'],solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
@@ -45,10 +46,10 @@ function el(tag,text,action){
 const button=(text,fn)=>el('button',text,fn);
 export function lounge(dialog){
  let friendsReady=false;
- let db,mode='solo',peer='',leader=false,busy=false,screen='',stopParty,friendNames={},pictures={},pending={},msgTimer;
- // Friend id -> when we invited them. Several invites can be out at once; the first to accept joins.
+ let db,mode='solo',party=null,seed='',busy=false,screen='',friendNames={},pictures={},pending={},msgTimer;
+ // Friend id -> when we invited them. Several invites can be out at once.
  const sent=new Map(),presence={},hidden={};
- let search='',presenceOn=false,mateSkin='';
+ let search='',presenceOn=false;
  const drawer=$('drawer'), ready=$('ready'),notice=$('notice');
  const game={name:'',room:null,mode,record,leave};
  let syncCareer=false;
@@ -160,6 +161,9 @@ export function lounge(dialog){
  if(syncCareer)db.update('career/'+db.uid,stats).catch(()=>{syncCareer=false})
  }
  }
+ // Everyone in your party, you first. Alone, that is just you.
+ const crew=()=>party?.size>1?party.members:[{uid:db?.uid||'me',me:true,leader:true,here:true,name:game.name,ready:false,busy}];
+ const crowded=()=>!!party&&party.size>1,leads=()=>!crowded()||party.leads;
  const shownName=()=>prefs.anonymous?'Anonymous':game.name||'Player';
  function alertUser(text){clearTimeout(msgTimer);notice.textContent=text;msgTimer=setTimeout(()=>notice.textContent='',5500)}
  let rosterStops=[];
@@ -170,8 +174,8 @@ export function lounge(dialog){
  screen=title;drawer.dataset.view=title;drawer.hidden=false;const exit=button('×',close);exit.setAttribute('aria-label','Close');drawer.replaceChildren(exit,el('h2',title))
  }
  function setMode(id){
- if(peer&&id==='solo')id='duos';if(peer&&id==='lateSolo')id='lateDuos';
- mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=id==='zonePrivate'?'Private':id==='zone'?'Public':peer?'Party match':id==='grass'?'Private':'Public';
+ if(!busy)id=fitMode(id,crew().length);
+ mode=id;game.mode=id;$('mode').textContent=modes[id][0];$('privacy').textContent=id==='zonePrivate'?'Private':id==='zone'?'Public':crowded()?'Party match':id==='grass'?'Private':'Public';
  $('modeNote').textContent=late.includes(id)?rank():modes[id][1];
  paintRank();
  if(dialog.dataset.mode!==id){dialog.dataset.mode=id;modeArt(id,$('modeFace'))}
@@ -186,82 +190,110 @@ export function lounge(dialog){
  return node
  }
  const nameFor=id=>friendNames[id]||'Friend';
- function party(){
- if(!peer)game.showTeammate?.(null);
- const others=peer?[nameFor(peer)]:[...sent.keys()].map(id=>'Waiting for '+nameFor(id));
- $('partyRoster').textContent=[game.name||'You',...others].join('  •  ');
- $('party').textContent=peer?nameFor(peer)+' is in your party':sent.size?'Invites sent':'＋ Invite friend';
- ready.disabled=busy||!!peer&&!leader;
- ready.textContent=busy?'Joining…':peer&&!leader?'Waiting for host':sent.size?'Play while you wait':'Play';
- ready.classList.toggle('long',ready.textContent.length>8);
- setMode(mode)
+ const callName=m=>m.me?game.name||'You':friendNames[m.uid]||m.name||'Player';
+ const lookOf=kit=>{const skin=catalog.get(kit?.skin)?.type==='skin'?kit.skin:'ramirez';return {skin,tool:kit?.tool,pack:kit?.pack}};
+ const stateOf=m=>!m.here?['away','Reconnecting…']:m.busy?['busy','In a match']:m.ready?['ready','Ready']:['idle','Not ready'];
+ // Kick asks once more before it does anything.
+ function kickButton(m){
+ const b=button('Kick',()=>{
+ if(b.dataset.sure)return party.kick(m.uid);
+ b.dataset.sure='1';b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Kick'},3500)
+ });
+ b.className='kick';b.setAttribute('aria-label','Kick '+callName(m)+' from the party');return b
  }
- game.publishKit=async ({skin,tool,pack})=>{
-   if(!db||!peer||catalog.get(skin)?.type!=='skin')return;
-   const prefix=leader?'host':'guest';
-   try{await db.update('parties/'+(leader?db.uid:peer),{[prefix+'Skin']:skin,[prefix+'Tool']:tool,[prefix+'Pack']:pack})}
-   catch{alertUser('Could not update party outfit')}
- };
+ function crownButton(m){
+ const b=button('Make leader',()=>party.promote(m.uid));b.className='promote';b.disabled=!m.here;
+ b.setAttribute('aria-label','Make '+callName(m)+' the party leader');return b
+ }
+ let painted='';
+ // Repaints only when something changed, so a Kick button never disappears under the mouse.
+ function paintParty(){
+ const all=crew(),together=crowded(),boss=leads(),me=all[0],ready_=all.filter(m=>m.ready&&m.here&&!m.busy).length;
+ const waiting=all.filter(m=>!m.me&&!(m.ready&&m.here&&!m.busy));
+ ready.disabled=busy;
+ ready.textContent=busy?'Joining…':together?me.ready?'Cancel':'Ready up':sent.size?'Play while you wait':'Play';
+ ready.classList.toggle('long',ready.textContent.length>8);ready.classList.toggle('off',together&&me.ready);
+ ready.setAttribute('aria-pressed',String(together&&me.ready));
+ const line=$('readyLine');line.hidden=!together;
+ line.textContent=!together?'':!me.ready?ready_+' of '+all.length+' ready':waiting.length?'Waiting for '+waiting.map(callName).join(' and '):'Starting…';
+ $('terrain').disabled=!boss;$('terrain').textContent=boss?'Change mode':'Leader picks the mode';
+ const key=JSON.stringify([boss,together,[...sent.keys()],all.map(m=>[m.uid,callName(m),m.leader,stateOf(m)[0],lookOf(m.me?game.equippedKit?.():m.kit)])]);
+ if(key===painted)return;
+ painted=key;
+ dialog.dataset.party=String(all.length);
+ game.showParty?.(together?all.map(m=>({uid:m.uid,me:m.me,name:callName(m),leader:m.leader,state:stateOf(m),...lookOf(m.kit),buttons:boss&&!m.me?[crownButton(m),kickButton(m)]:[]})):null);
+ // The bar along the bottom: everyone's card, then the open places.
+ const cards=all.map(m=>{
+ const card=button('',friends),face_=new Image();face_.alt='';face_.src=picture(lookOf(m.me?game.equippedKit?.():m.kit).skin);
+ const [state,words]=stateOf(m);card.className='seat';card.dataset.state=together?state:'idle';
+ const name=el('b',callName(m));if(together&&m.leader)name.prepend(crown());
+ card.append(face_,name,el('small',together?words:'In lobby'));
+ card.setAttribute('aria-label',callName(m)+(together&&m.leader?', party leader':'')+(together?', '+words:''));
+ return card
+ });
+ if(boss)for(let i=all.length;i<SIZE;i++){
+ const friend=[...sent.keys()][i-all.length],card=button(friend?'…':'+',friends);
+ card.className='seat open';card.title=friend?'Waiting for '+nameFor(friend):'Invite a friend';card.setAttribute('aria-label',card.title);cards.push(card)
+ }
+ $('partyRoster').replaceChildren(...cards);
+ $('party').textContent=together?'Party '+all.length+'/'+SIZE:sent.size?'Invites sent':'＋ Invite friend';
+ }
+ function crown(){const c=el('span','');c.className='crown';c.innerHTML='<svg viewBox="0 0 24 18" role="img" aria-label="Party leader"><path d="M2 3l5.500 5L12 1l4.500 7L22 3l-2 13H4z"/></svg>';return c}
+ function refreshParty(){setMode(mode);paintParty();refreshFriends()}
+ game.publishKit=({skin,tool,pack})=>{if(catalog.get(skin)?.type==='skin'){party?.set({kit:{skin,tool,pack}});paintParty()}};
  async function unsend(ids=[...sent.keys()]){
  for(const id of ids)sent.delete(id);
  await Promise.all(ids.map(id=>db.set('invites/'+id+'/'+db.uid,null).catch(()=>{})))
  }
- function disband(){
- if(db&&peer)db.set('parties/'+(leader?db.uid:peer),null).catch(()=>{});
- if(db)unsend();
- stopParty?.();stopParty=null;peer='';leader=false;party();refreshFriends()
+ // The match your party is in, so a friend who joins late can still drop in.
+ let running=null;
+ const roomLeft=()=>{const r=game.room;return !!r&&(r.party?true:!!r.state&&r.state.kind==='drop'&&!r.state.teams&&r.state.start-r.now()>4000)};
+ function openParty(){
+ party=partyLine({uid:db.uid,name:shownName,now:()=>db.now(),
+ // Someone is allowed in while their invite is out.
+ allowed:id=>sent.has(id),
+ save(v){try{v?sessionStorage.setItem('royale-party',JSON.stringify(v)):sessionStorage.removeItem('royale-party')}catch{}},
+ on:{
+ change(){if(!busy&&party.size>1&&!party.leads&&readMode(party.mode) in modes)setMode(readMode(party.mode));refreshParty()},
+ joined(id){
+ if(party.leads){
+ sent.delete(id);if(party.size>=SIZE)unsend();
+ if(!busy){setMode(mode);party.setMode(packMode(mode))}
+ if(busy&&running&&roomLeft())party.start({...running,at:db.now()},[id])
  }
- function watchParty(host){
- stopParty?.();
- const hosting=host===db.uid;
- stopParty=db.watch('parties/'+host,p=>{
- const other=hosting?p.guest:p.guest===db.uid?host:'';
- if(!other){
- if(peer){alertUser(nameFor(peer)+' left the party');peer='';leader=false;party();refreshFriends()}
- return
+ // A new name can take a second to arrive.
+ setTimeout(()=>{const m=party.members.find(m=>m.uid===id);if(m)alertUser(callName(m)+' joined your party')},400)
+ },
+ left:id=>alertUser(nameFor(id)+' left the party'),
+ kicked(){unready();alertUser('You were removed from the party')},
+ over(){unready();alertUser('The party has ended')},
+ moved:id=>alertUser(id===db.uid?'You are the party leader now':(friendNames[id]||'Someone else')+' is the party leader now'),
+ go(){if(dialog.open&&!busy)join()},
+ start(info){
+ if(busy||!dialog.open||!enter||!(info?.at>db.now()-30000)||!(readMode(info) in modes))return;
+ seed=String(info.seed||'');mode=readMode(info);game.mode=mode;join()
  }
- if(!peer){
- if(hosting){
- db.disconnect('parties/'+host).catch(()=>{});
- sent.delete(other);unsend();
+ }})
  }
- alertUser(hosting?nameFor(other)+' joined your party':'You joined '+nameFor(other)+'’s party')
- }
- const joining=peer!==other;
- const startWarmup=hosting&&!peer&&busy&&(game.room?.slot===0||game.room?.joinable);
- peer=other;leader=hosting;mateSkin=hosting?p.guestSkin:p.hostSkin;
- game.showTeammate?.(peer,nameFor(peer),leader?p.guestSkin:p.hostSkin,leader?p.guestTool:p.hostTool,leader?p.guestPack:p.hostPack);
- setMode(readMode(p) in modes?readMode(p):'grass');party();if(joining)close();else refreshFriends();
- if(startWarmup)db.set('parties/'+host+'/started',db.now()).catch(()=>alertUser('Could not start the party match'));
- if(p.started&&!leader&&!busy&&dialog.open&&p.started>db.now()-30000)readyGuest()
- },()=>{if(peer){peer='';leader=false;party();alertUser('Party unavailable')}})
- }
+ function unready(){party.set({ready:false})}
  const inviteData=()=>({at:db.now(),...packMode(mode),...game.equippedKit?.()});
  async function invite(id){
- if(peer)return;
- const first=!sent.size;
- sent.set(id,db.now());party();refreshFriends();
+ if(!leads()||crew().length+sent.size>=SIZE)return alertUser(leads()?'Your party is full':'Only the party leader can invite');
+ sent.set(id,db.now());refreshParty();
  try{
- if(first){
- // Clear a party left behind by a closed tab, or nobody could join this one.
- await db.set('parties/'+db.uid,null);
- watchParty(db.uid)
- }
+ if(!party.open){party.set({kit:game.equippedKit?.()});await party.host(packMode(mode))}
  await db.set('invites/'+id+'/'+db.uid,inviteData());
  db.disconnect('invites/'+id+'/'+db.uid).catch(()=>{});
  const stop=db.watch('invites/'+id+'/'+db.uid,v=>{
  if(v.at)return;
  setTimeout(()=>stop());
+ // Accepting clears the invite too, but by then they are already in the party.
  if(!sent.has(id))return;
- // Accepting also clears the invite, so check the party before calling it a no.
- db.get('parties/'+db.uid).then(p=>{
- if(p?.guest===id||!sent.has(id))return;
- sent.delete(id);alertUser(nameFor(id)+' can’t play right now');party();refreshFriends()
- }).catch(()=>{})
+ sent.delete(id);alertUser(nameFor(id)+' can’t play right now');refreshParty()
  },()=>{});
  alertUser('Invite sent to '+nameFor(id))
  }catch{sent.delete(id);alertUser('Could not send the invite. Try again.')}
- party();refreshFriends()
+ refreshParty()
  }
  const decline=id=>{delete pending[id];showInvite();refreshFriends();db.set('invites/'+db.uid+'/'+id,null).catch(()=>{})};
  async function accept(id){
@@ -270,19 +302,17 @@ export function lounge(dialog){
  if(busy){
  // A match is running, so go back to the lobby and join from there.
  try{sessionStorage.setItem('royale-join',id)}catch{}
- await leave();location.reload();return
+ party.leave();await new Promise(ok=>setTimeout(ok,350));await leave();location.reload();return
  }
  for(let i=0;i<3&&!dialog.classList.contains('lobby');i++)$('playKit').click();
  try{
- if(peer)disband();else await unsend();
- const kit=game.equippedKit?.()||{};
- await db.set('parties/'+id,{guest:db.uid,...packMode(readMode(offer)),at:db.now(),hostSkin:offer.skin||'ramirez',hostTool:offer.tool||'starter',hostPack:offer.pack||'none',guestSkin:kit.skin||'ramirez',guestTool:kit.tool||'starter',guestPack:kit.pack||'none'});
- watchParty(id);db.disconnect('parties/'+id).catch(()=>{});
- decline(id);
- // Their match may already be open while they wait for us.
- const seat=await db.get('rooms/'+id+'/seats/0');
- if(!busy&&seat?.uid===id&&seat.at>=offer.at&&seat.at>db.now()-30000){peer=id;leader=false;setMode(readMode(offer));readyGuest()}
+ await unsend();party.leave();
+ party.set({kit:game.equippedKit?.()});
+ alertUser('Joining '+nameFor(id)+'…');
+ if(!await party.enter(id))throw Error();
+ decline(id);close();alertUser('You joined '+nameFor(id)+'’s party')
  }catch{alertUser('Could not join. The party may be full or closed.')}
+ refreshParty()
  }
  const inviteCard=el('section','');inviteCard.id='inviteCard';inviteCard.hidden=true;inviteCard.setAttribute('role','alertdialog');
  const openInvites=()=>db&&prefs.invites?Object.keys(pending).filter(id=>friendNames[id]&&live(pending[id],db.now())):[];
@@ -309,7 +339,7 @@ export function lounge(dialog){
  if(!db)return;
  const now=db.now();
  for(const [id,at] of sent)if(!live({at},now)){
- unsend([id]);alertUser(nameFor(id)+' didn’t answer');party();refreshFriends()
+ unsend([id]);alertUser(nameFor(id)+' didn’t answer');refreshParty()
  }
  for(const id in pending)if(!live(pending[id],now)){delete pending[id];badge();showInvite();refreshFriends()}
  for(const clock of document.querySelectorAll('#drawer time,#inviteCard time'))clock.textContent=timeLeft(clock.dataset.at,now)
@@ -337,10 +367,10 @@ export function lounge(dialog){
  const yes=button('Join',()=>accept(id));yes.className='yes';
  label.lastChild.append('  ',clock(offer.at));
  row.append(yes,button('Decline',()=>decline(id)))
- }else if(!peer&&sent.has(id)){
+ }else if(sent.has(id)){
  label.lastChild.replaceChildren('Invite sent  ',clock(sent.get(id)));
- row.append(button('Cancel',async()=>{await unsend([id]);party();refreshFriends()}))
- }else if(!peer){
+ row.append(button('Cancel',async()=>{await unsend([id]);refreshParty()}))
+ }else if(leads()&&crew().length+sent.size<SIZE){
  const b=button('Invite',()=>invite(id));b.className='invite';b.setAttribute('aria-label','Invite '+nameFor(id));row.append(b)
  }
  return row
@@ -349,14 +379,20 @@ export function lounge(dialog){
  const body=$('friendList');if(!body)return;
  const scroll=drawer.scrollTop;
  const team=el('section','');team.className='squad';
- const me=el('div','');me.className='mate';
- const mine=game.equippedKit?.().skin||'ramirez',portrait=new Image();portrait.alt='';portrait.src=picture(mine);
- me.append(portrait,el('b',game.name||'You'),el('small',peer&&!leader?'Member':'Party leader'));
- const mate=el('div','');mate.className=peer?'mate':'mate empty';
- if(peer){const look=new Image();look.alt='';look.src=picture(catalog.get(mateSkin)?.type==='skin'?mateSkin:'ramirez');mate.append(look,el('b',nameFor(peer)),el('small',leader?'Member':'Party leader'))}
- else mate.append(el('b',sent.size?'Waiting…':'Open spot'),el('small',sent.size?'First to accept joins':'Invite a friend below'));
- team.append(me,mate);
- if(peer)team.append(button('Leave party',disband));
+ const all=crew(),together=crowded(),boss=leads();
+ for(const m of all){
+ const mate=el('div',''),look=new Image();mate.className='mate';look.alt='';look.src=picture(lookOf(m.me?game.equippedKit?.():m.kit).skin);
+ const [state,words]=stateOf(m),name=el('b',callName(m));if(m.leader)name.prepend(crown());
+ mate.dataset.state=together?state:'idle';
+ mate.append(look,name,el('small',(m.leader?'Party leader':'Member')+(together?' · '+words:'')));
+ if(boss&&!m.me){const tools=el('div','');tools.className='tools';tools.append(crownButton(m),kickButton(m));mate.append(tools)}
+ team.append(mate)
+ }
+ if(boss)for(let i=all.length;i<SIZE;i++){
+ const friend=[...sent.keys()][i-all.length],mate=el('div','');mate.className='mate empty';
+ mate.append(el('b',friend?'Waiting…':'Open spot'),el('small',friend?nameFor(friend):'Invite a friend below'));team.append(mate)
+ }
+ if(together){const out=button('Leave party',()=>{party.leave();unsend();alertUser('You left the party');refreshParty()});out.className='out';team.append(out)}
  body.replaceChildren(team);
  const note=text=>body.append(el('p',text));
  if(!db)return note('Sign in to Nova to see your friends and invite them.');
@@ -366,7 +402,7 @@ export function lounge(dialog){
  const now=db.now(),groups={Invites:[],'In Nova Royale':[],Online:[],Offline:[]};
  const q=search.trim().toLowerCase();
  for(const id of ids.sort((a,b)=>friendNames[a].localeCompare(friendNames[b]))){
- if(id===peer||q&&!friendNames[id].toLowerCase().includes(q))continue;
+ if(crew().some(m=>m.uid===id)||q&&!friendNames[id].toLowerCase().includes(q))continue;
  const info=friendState(presence[id],hidden[id],now);
  groups[live(pending[id],now)?'Invites':['In Nova Royale','Online','Offline'][info.rank]].push(friendRow(id,info))
  }
@@ -418,13 +454,13 @@ export function lounge(dialog){
  async function chooseMode(id){
  setMode(id);close();$('ready').focus({preventScroll:true});
  try{
- if(leader)await db.update('parties/'+db.uid,packMode(mode));
+ party?.setMode(packMode(mode));
  // Friends who haven't answered yet should see the new mode.
  for(const [friend,at] of sent)await db.set('invites/'+friend+'/'+db.uid,{...inviteData(),at})
  }catch{alertUser('Could not change the party mode')}
  }
  $('terrain').onclick=()=>{
- if(peer&&!leader)return alertUser('The party host picks the mode');
+ if(!leads())return alertUser('The party leader picks the mode');
  panel('Choose mode');
  const board=el('div',''),about=el('section',''),name=el('h3',''),text=el('p',''),rooms=el('p',''),accept=button('Accept',()=>chooseMode(picked)),foot=el('footer','');
  board.className='modeBoard';board.setAttribute('role','radiogroup');board.setAttribute('aria-label','Game modes');about.className='modeAbout';about.setAttribute('aria-live','polite');rooms.className='modeRooms';accept.className='modeAccept';
@@ -446,8 +482,8 @@ export function lounge(dialog){
  art.className='modeArt';art.setAttribute('aria-hidden','true');modeArt(id,art);
  const sub=el('small','');sub.innerHTML=people(info.size);sub.append(info.kind);label.className='modeName';label.append(el('b',info.short),sub);
  tile.append(art,label);tile.ondblclick=()=>chooseMode(id);
- // Solo has one seat, so a party can't take it.
- if(peer&&(id==='solo'||id==='lateSolo')){tile.disabled=true;tile.title='Leave your party to play solo'}
+ // Some modes have too few seats for the whole party.
+ if(fitMode(id,crew().length)!==id){tile.disabled=true;tile.title='Your party is too big for this mode'}
  tiles.set(id,tile);board.append(tile)
  }
  board.onkeydown=e=>{
@@ -503,15 +539,15 @@ export function lounge(dialog){
  if(!db)drawer.append(el('p','Sign in to Nova to save your career and play online.'))
  };
  lobbySettings();
- record();party();
+ record();refreshParty();
  const connected=connect().catch(()=>null);
  connected.then(async link=>{
  if(!link)return;
- db=link;const uid=db.uid;
+ db=link;const uid=db.uid;openParty();
  accountScore({operation:'load'}).then(n=>{if(!confirmed)points=n+matchScore;loaded=true;paintRank()}).catch(()=>paintRank());
  const profile=async id=>(await db.get('/novaChatV2/profiles/'+id).catch(()=>null))||{};
  const nameOf=p=>String(p.displayName||p.name||'Nova player').slice(0,32);
- game.name=nameOf(await profile(uid));$('alias').textContent=game.name;party();
+ game.name=nameOf(await profile(uid));$('alias').textContent=game.name;refreshParty();
  const saved=await db.get('career/'+uid).then(v=>{syncCareer=true;return v}).catch(()=>null);
  owned=saved?.owned||{};game.uid=uid;
  let cached;try{cached=JSON.parse(localStorage.getItem('royale.stats.'+uid))}catch{}
@@ -530,6 +566,14 @@ export function lounge(dialog){
  }));
  await addFriends(Object.keys(await db.get('/novaChatV2/friends/'+uid)||{}));
  friendsReady=true;refreshFriends();
+ if(!joinFrom){
+ // Back from a match, the party picks up where it was.
+ let old;try{old=JSON.parse(sessionStorage.getItem('royale-party'))}catch{}
+ party.set({kit:game.equippedKit?.(),busy});
+ if(old&&!busy)party.restore(old).then(back=>{
+ if(back&&party.leads&&readMode(party.mode) in modes)setMode(readMode(party.mode));
+ if(back&&again){again='';party.set({ready:true})}}).catch(()=>{})
+ }
  // New friends can be invited without reloading the game.
  db.watch('/novaChatV2/friends/'+uid,async v=>{
  for(const id in friendNames)if(!v[id]){delete friendNames[id];delete pictures[id]}
@@ -545,48 +589,45 @@ export function lounge(dialog){
  else alertUser('That invite ran out. Ask for a new one.')
  },()=>alertUser('Invites unavailable'))
  }).catch(()=>alertUser('Offline • battle royale with bots and Playground available'));
- let beat,exitPath,enter;
+ let enter,again='';
  async function leave(){
- clearInterval(beat);game.room?.close?.();
- if(exitPath)await db.set(exitPath,null).catch(()=>{});
- exitPath=null;game.room=null;disband()
+ // Your party stays together; only the match closes.
+ game.room?.close?.();game.room=null;party?.pause()
  }
  async function join(){
- if(busy)return;busy=true;party();
+ if(busy)return;
+ // A friend is on the way, so leave them a seat.
+ if(sent.size&&!crowded())setMode(fitMode(mode,2));
+ busy=true;refreshParty();
  try{
  // With invites out, open our own room so a friend can drop straight in.
- const warming=!!sent.size&&!peer;
+ const warming=!!sent.size&&!crowded(),together=crowded()||warming,boss=leads();
+ if(boss)seed=together?crypto.randomUUID():'';
+ const head=together?crowded()?party.leader:db.uid:'';
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=141');
- if(mode==='zonePrivate'&&!peer){
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=142');
+ if(mode==='zonePrivate'&&!crowded()){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
  }else{
  await Promise.race([connected,new Promise(ok=>setTimeout(ok,6000))]);
  try{
  if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');
- let privateKey='';
- if(mode==='zonePrivate'){
-   const host=leader?db.uid:peer, party=await db.get('parties/'+host);
-   if(!party?.at || party.guest!==(leader?peer:db.uid))throw Error('Rejoin the party before starting.');
-   privateKey=[host,party.guest,party.at].join(':');
- }
- game.room=await dropRoom(mode,shownName(),{privateKey,party:peer&&!leader?peer:leader||warming?db.uid:'',follow:peer&&!leader?peer:'',spare:leader||warming?14000:3500,look:code=>db.get('/novaHoops/rooms/'+code+'/here')});
- if(leader)await db.set('parties/'+db.uid+'/started',db.now())
+ game.room=await dropRoom(mode,shownName(),{privateKey:mode==='zonePrivate'?seed:'',party:head,follow:boss?'':head,spare:boss&&together?14000:3500,look:code=>db.get('/novaHoops/rooms/'+code+'/here')});
  }catch(error){
  // No connection is no reason to stay in the lobby.
- if(peer)throw error;
+ if(crowded())throw error;
  alertUser(error.message.slice(0,90));game.room=localRoom(mode,shownName())
  }
  }
  record('matches')
- }else if(mode!=='grass'||peer){
+ }else if(mode!=='grass'||together){
  await connected;
- if(!db&&(peer||warming))throw Error('Sign in to Nova for multiplayer');
- if(!peer&&!warming){
+ if(!db&&together)throw Error('Sign in to Nova for multiplayer');
+ if(!together){
  try{
   if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');
-  const {publicRoom}=await import('./public-room.mjs?v=103');
+  const {publicRoom}=await import('./public-room.mjs?v=142');
   game.room=await publicRoom(mode,shownName());
  }catch(error){
   // No connection is no reason to stay in the lobby.
@@ -594,40 +635,40 @@ export function lounge(dialog){
   const {soloRoom}=await import('./sparring.mjs?v=141');game.room=soloRoom();
  }
  }else{
- const hosting=leader||warming;
- const path='rooms/'+(hosting?db.uid:peer),slot=hosting?0:1;
- const seats=await db.get(path+'/seats')||{};
- const session=hosting?crypto.randomUUID():seats[0]?.session;
- if(!session)throw Error('The host left the party');
- const seat=path+'/seats/'+slot;
- const renew=()=>db.set(seat,{session,uid:db.uid,name:shownName(),at:db.now()});
- await renew();exitPath=seat;await db.disconnect(seat);
- beat=setInterval(()=>renew().catch(()=>clearInterval(beat)),10000);
- game.room={path,slot,db,peer,session};
- if(leader)await db.set('parties/'+db.uid+'/started',db.now());
+ const {partyRoom}=await import('./public-room.mjs?v=142');
+ game.room=await partyRoom(seed,mode,shownName());
  }
  record('matches')
  }
+ if(together&&boss){running={...packMode(mode),seed};if(crowded())party.start({...running,at:db.now()})}
+ party?.set({busy:true});
  close();enter()
- }catch(e){if(exitPath)await leave();busy=false;party();alertUser(e.message.slice(0,90))}
+ }catch(e){busy=false;running=null;game.room?.close?.();game.room=null;party?.set({ready:false});refreshParty();alertUser(e.message.slice(0,90))}
  }
- function readyGuest(){if(enter)join()}
- game.start=callback=>{enter=callback;join()};
+ game.start=callback=>{
+ enter=callback;
+ // Alone you go straight in. In a party everyone readies up first.
+ if(crowded())party.set({ready:!party.ready});else join()
+ };
  game.bind=callback=>{
  enter=callback;
  // "Play again" reloads the page and goes straight back in.
- let again='';
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
    import('./sparring.mjs?v=141').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=141').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=142').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=141').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
- } else if(isDrop(again)){setMode(again);setTimeout(join)}
+   import('./drop-room.mjs?v=142').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+ } else if(isDrop(again)){
+   let old;try{old=sessionStorage.getItem('royale-party')}catch{}
+   // With a party, playing again means being ready when they are.
+   if(!old){setMode(again);again='';setTimeout(join)}
+   else if(crowded()){again='';party.set({ready:true})}
+ }
  };
  return game
 }

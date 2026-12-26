@@ -1,4 +1,5 @@
 import {joinPark} from '../src/hoops/net-fire.mjs';
+import {roomFor} from './party.mjs?v=1';
 
 // A zero keeps Royale out of the private Hoops code alphabet.
 export async function publicRoom(mode,name,join=joinPark){
@@ -9,6 +10,13 @@ export async function publicRoom(mode,name,join=joinPark){
    catch(error){if(!error.message.includes(' is full'))throw error}
  }
  throw Error('All rooms are full. Try again soon.')
+}
+
+// A room only your party can find.
+export async function partyRoom(seed,mode,name,join=joinPark){
+ if(!seed)throw Error('The party leader has to start the match');
+ const room=await open(await roomFor('match:'+seed,'1'),mode==='pit'?12:4,name,join);
+ room.party=true;return room
 }
 
 async function open(code,max,name,join){

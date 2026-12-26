@@ -39,7 +39,7 @@ export async function locker(renderer,loader) {
   function frame(width,height,y) {
     Object.assign(camera,{left:-width/2,right:width/2,top:height/2,bottom:-height/2});
     camera.position.set(0,y,5);
-    camera.updateProjectionMatrix();
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
   const cast=new Map(), picks=new Map(), icons=new Map(), buttons=new Map();
   const ids=["ramirez","starter"];
@@ -526,7 +526,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=141");
+  const online=await import("./lounge.mjs?v=142");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{
@@ -541,25 +541,42 @@ export async function locker(renderer,loader) {
   });
   lounge.passChanged=()=>board.paint();
   board.badge();
-  const label=document.createElement('span');
-  label.className='mateName';label.hidden=true;stage.append(label);
-  const mateRunner=new Runner(),anchor=new T.Vector3();
-  let mate=null,mateKey='';
-  lounge.showTeammate=async(id,name,chosen,pick,back)=>{
-    const outfit=catalog.get(chosen)?.type==='skin'?chosen:'ramirez';
-    const toolId=catalog.get(pick)?.type==='tool'?pick:'starter',packId=catalog.get(back)?.type==='pack'?back:'none';
-    const key=id?[id,outfit,toolId,packId].join('/') : '';
-    if(key===mateKey)return;
-    mateKey=key;
-    if(mate)preview.remove(mate.actor);
-    mate=null;label.hidden=true;dialog.classList.remove('partyPair');
-    if(!id)return;
+  // Your party stands beside you: a glowing floor plate and a name card each.
+  const floor=document.createElement('div'),cards=document.createElement('div');
+  floor.id='crewFloor';cards.id='crew';stage.prepend(floor);$("hall").append(cards);
+  const crew=new Map(),anchor=new T.Vector3();
+  // Where each person stands, closer together when the screen is narrow.
+  const places=[[0],[-.5,.5],[0,-.86,.86],[-.32,.32,-.96,.96]],reach=.74;
+  function person(){
+    const disc=document.createElement('i'),plate=document.createElement('div'),name=document.createElement('b'),line=document.createElement('small'),tools=document.createElement('div');
+    plate.className='plate';tools.className='tools';plate.append(name,line,tools);floor.append(disc);cards.append(plate);
+    return {disc,plate,name,line,tools,key:'',rig:null,runner:new Runner()};
+  }
+  async function dress(one,m){
+    const outfit=catalog.get(m.skin)?.type==='skin'?m.skin:'ramirez';
+    const toolId=catalog.get(m.tool)?.type==='tool'?m.tool:'starter',packId=catalog.get(m.pack)?.type==='pack'?m.pack:'none';
+    const key=[outfit,toolId,packId].join('/');
+    if(key===one.key)return;
+    one.key=key;
     try{
-      const [model,axe,bag]=await Promise.all([outfit,toolId,packId].map(key=>cosmetic(loader,key)));
-      if(mateKey!==key)return;
-      mate=rig(model,new T.Group());mate.wand.add(axe);wear(mate,bag);mate.drawWand();label.dataset.tool=toolId;label.dataset.pack=packId;preview.add(mate.actor);
-      label.textContent=name;label.dataset.outfit=outfit;dialog.classList.add('partyPair');fit();
-    }catch{if(mateKey===key)mateKey=''}
+      const [model,axe,bag]=await Promise.all([outfit,toolId,packId].map(id=>cosmetic(loader,id)));
+      if(one.key!==key||one.gone)return;
+      if(one.rig)preview.remove(one.rig.actor);
+      one.rig=rig(model,new T.Group());one.rig.wand.add(axe);wear(one.rig,bag);one.rig.drawWand();preview.add(one.rig.actor);
+    }catch{if(one.key===key)one.key=''}
+  }
+  lounge.showParty=list=>{
+    const all=list||[];
+    for(const [id,one] of crew)if(!all.some(m=>m.uid===id)){one.gone=true;if(one.rig)preview.remove(one.rig.actor);one.disc.remove();one.plate.remove();crew.delete(id)}
+    all.forEach((m,n)=>{
+      let one=crew.get(m.uid);if(!one)crew.set(m.uid,one=person());
+      one.me=m.me;one.at=places[all.length-1][n];one.wide=Math.max(...places[all.length-1])||1;
+      one.disc.dataset.state=one.plate.dataset.state=m.state[0];one.disc.dataset.me=String(!!m.me);
+      one.name.textContent=m.name;one.line.textContent=m.state[1];one.plate.dataset.leader=String(m.leader);
+      one.tools.replaceChildren(...m.buttons);
+      if(!m.me)dress(one,m);
+    });
+    dialog.classList.toggle('partyPair',all.length>1);cards.hidden=!all.length;fit();
   };
   function save(){
     if(dialog.classList.contains("lobby")||!shopping)lounge.publishKit?.(selection());
@@ -626,6 +643,10 @@ export async function locker(renderer,loader) {
     const home=dialog.classList.contains("lobby");
     const wing=runner.sky?.hold;
     const height=wing?Math.max(wing.ride?2.9:3.5,(wing.ride?3:4)*h/w):prop?Math.max(.8,1.27*h/w):home||shopping||category==="tool"?Math.max(1.78,2.35*h/w):Math.max(1.95,1.4*h/w);
+    if(home){
+      const box=pad.getBoundingClientRect(),hall=$("hall").getBoundingClientRect();
+      Object.assign(cards.style,{left:box.left-hall.left+'px',top:box.top-hall.top+'px',width:w+'px',height:h+'px'});
+    }
     frame(height*w/h,height,wing?wing.ride?.95:1.46:prop?0:height*(home?.434:.41));
     draw(0);
   }
@@ -639,19 +660,27 @@ export async function locker(renderer,loader) {
     active.apply(runner,dt);
     if(category!=="tool"&&!dialog.classList.contains("lobby"))active.wand.visible=false;
     active.actor.rotation.y=rotation;
-    const paired=!!mate&&dialog.classList.contains('lobby');
-    if(mate)mate.actor.visible=paired;
-    label.hidden=!paired;
-    if(paired){
-      const offset=camera.right*.40;
-      active.actor.position.x-=offset;
-      mateRunner.t+=dt;mate.apply(mateRunner,dt);
-      mate.actor.position.set(offset,0,-.22);mate.actor.rotation.y=rotation;
-      anchor.set(offset,1.70,-.22).project(camera);
-      label.style.left=(50+50*anchor.x)+'%';label.style.top=(50-50*anchor.y)+'%';
+    const together=crew.size>1&&dialog.classList.contains('lobby');
+    let mine=0;
+    for(const one of crew.values()){
+      const x=one.at*Math.min(1,camera.right*reach/one.wide);
+      if(one.me)mine=x;
+      else if(one.rig){
+        one.rig.actor.visible=together;
+        if(together){one.runner.t+=dt;one.rig.apply(one.runner,dt);one.rig.actor.position.set(x,0,-.3);one.rig.actor.rotation.y=rotation}
+      }
+      if(!together)continue;
+      const left=(50+50*x/camera.right)+'%';
+      if(one.left!==left||one.high!==camera.top){
+        one.left=left;one.high=camera.top;one.disc.style.left=left;
+        one.disc.style.top=(50-50*anchor.set(x,.02,0).project(camera).y)+'%';
+        one.plate.style.left=left;
+        one.plate.style.top=(50-50*anchor.set(x,1.5,0).project(camera).y)+'%';
+      }
     }
+    if(together)active.actor.position.x+=mine;
     renderer.render(preview,camera);
-    if(paired)active.actor.position.x+=camera.right*.40;
+    if(together)active.actor.position.x-=mine;
   }
   let last=0;
   function animate(ms){
