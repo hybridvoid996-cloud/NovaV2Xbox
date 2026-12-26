@@ -2,7 +2,7 @@
 // speak the same language as the room, so hits, names, outfits and eliminations
 // all go through the normal path. They leave as soon as a real player joins.
 import {Runner} from './motion.mjs?v=freebuild-143';
-import {items} from './loadout.mjs?v=143';
+import {items} from './loadout.mjs?v=144';
 import {botNames,falloff,guns} from './rules.mjs?v=143';
 import {H,LEDGE,inHole} from './grounds.mjs?v=143';
 import {mason} from './mason.mjs?v=141';

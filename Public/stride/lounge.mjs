@@ -1,4 +1,4 @@
-import {lobbySettings} from "./preferences.mjs?v=143";
+import {lobbySettings} from "./preferences.mjs?v=144";
 import {prefs} from "./settings.mjs?v=141";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,owns,purchase} from './wallet.mjs?v=2';
@@ -632,7 +632,7 @@ export function lounge(dialog){
  }catch(error){
   // No connection is no reason to stay in the lobby.
   alertUser(error.message.slice(0,90));
-  const {soloRoom}=await import('./sparring.mjs?v=143');game.room=soloRoom();
+  const {soloRoom}=await import('./sparring.mjs?v=144');game.room=soloRoom();
  }
  }else{
  const {partyRoom}=await import('./public-room.mjs?v=142');
@@ -656,7 +656,7 @@ export function lounge(dialog){
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./sparring.mjs?v=143').then(({soloRoom})=>{game.room=soloRoom();callback()});
+   import('./sparring.mjs?v=144').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
    import('./drop-room.mjs?v=143').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});

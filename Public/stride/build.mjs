@@ -849,7 +849,7 @@ export function builder(scene, runner, hud, onPlace) {
     scatter(p,"build");
     lastPlace = runner.t;
     last = "";
-    onPlace();
+    onPlace("place", stuffName(p));
   }
   function resume(p){
     const left=woodSeconds-(runner.t-p.born);
@@ -1231,7 +1231,9 @@ export function builder(scene, runner, hud, onPlace) {
     version++;
     last="";
     // Far away nobody can tell, and the parts are better spent close by.
-    if(!view || Math.hypot(view.position.x-p.x,view.position.z-p.z)<70)
+    const far=view ? Math.hypot(view.position.x-p.x,view.position.z-p.z) : 0;
+    onPlace("break",stuffName(p),far);
+    if(far<70)
       ruins.burst(stuffName(p),partsOf(p),{ground:landing(p),
         blow:p.blow && runner.t-p.blow.t<.1 ? p.blow : null});
     // Show the parts at once, or the piece would blink away for a frame.
@@ -1735,7 +1737,7 @@ export function builder(scene, runner, hud, onPlace) {
       aimRay.setFromCamera(pointer.set(0,0),view);
       critical=weak?.p===contact.p && aimRay.ray.distanceToPoint(weak.point)<markReach;
     }
-    hitKey=key(contact.p);
+    hitKey=key(contact.p);struck=stuffName(contact.p);
     hitUntil=runner.t+1.5;
     const result=damage(contact,critical ? 100 : 50);
     weak=null;
@@ -1766,7 +1768,7 @@ export function builder(scene, runner, hud, onPlace) {
   }
   // After a pickaxe hit, a weak spot shows up nearby. Aim the next swing at
   // it for double damage.
-  let weak=null, view=null, critical=false;
+  let weak=null, view=null, critical=false, struck="wood";
   const target=hitMark(), spot=new V();
   function showWeakSpot(p,near){
     weak=null;
@@ -1971,7 +1973,7 @@ export function builder(scene, runner, hud, onPlace) {
       const contact = segment(start, end, true);
       if (contact && contact.point.distanceTo(start) <= start.distanceTo(end))
       {
-        hitKey = key(contact.p);
+        hitKey = key(contact.p);struck = stuffName(contact.p);
         hitUntil = runner.t + 1.5;
         return damage(contact, amount);
       }
@@ -1984,6 +1986,8 @@ export function builder(scene, runner, hud, onPlace) {
     set sight(value){sight=value},
     strike,
     get critical() { return critical; },
+    // What the last hit landed on.
+    get struck() { return struck; },
     get version() {
       return version;
     },

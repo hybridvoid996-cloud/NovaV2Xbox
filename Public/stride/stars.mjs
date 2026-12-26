@@ -94,6 +94,8 @@ function ribbon(scene) {
   };
 }
 
+import { soundbox } from "./sounds.mjs?v=1";
+
 export function starPractice(scene, currentDoll, shimmer) {
   const template = practiceStar();
   const targets = [
@@ -144,7 +146,7 @@ export function starPractice(scene, currentDoll, shimmer) {
   let away=false;
   function bus(name){
     if(!audio)return null;
-    if(!buses.main){buses.main=audio.createGain();buses.main.connect(audio.destination)}
+    if(!buses.main){buses.main=audio.createGain();const limit=audio.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=5;limit.attack.value=.002;limit.release.value=.12;buses.main.connect(limit).connect(audio.destination)}
     if(!buses[name]){buses[name]=audio.createGain();buses[name].connect(buses.main)}
     mix();
     return buses[name];
@@ -158,6 +160,9 @@ export function starPractice(scene, currentDoll, shimmer) {
   addEventListener("royaleSettings",mix);
   addEventListener("blur",()=>{away=true;mix()});
   addEventListener("focus",()=>{away=false;mix()});
+  const real = soundbox({ audio: () => audio, bus });
+  // Fetched ahead of time, once the page has settled.
+  if (globalThis.OfflineAudioContext) setTimeout(() => real.warm(), 1200);
   let noise;
   function swish(length, high, low, level, out=bus("tools")) {
     if (!audio) return;
@@ -209,6 +214,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     return true;
   }
   const hitLevel = .62, swingLevel = .42;
+  const cued = { action: "", at: 0 };
   // Hit points ring higher the longer you keep hitting them.
   let streak = 0;
   function chime(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); }
@@ -243,8 +249,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     if (began) whoosh = !!special && play(special.sound + "-swing", swingLevel);
     const active = doll.swinging && t >= 0.21 && previous < 0.42;
     if (t >= 0.21 && previous < 0.21 && active && !whoosh) {
-      swish(0.26, 3900, 260, 0.29);
-      sound(440, 85, 0.16, 0.025);
+      real.play("swing", { gain: .5, vary: .06 });
     }
     elapsed += dt;
     flare.update(dt, camera);
@@ -266,9 +271,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         doll.impact();
         if (special) { flare.play(point, special.hit); special.struck?.(); elapsed = 1; }
         if (!special || !play(special.sound + "-hit", hitLevel)) {
-          swish(0.09, 6800, 510, 0.4);
-          sound(150, 43, 0.15, 0.13);
-          sound(1240, 420, 0.077, 0.04);
+          real.hit(builds.struck ?? "wood");
         }
         // A clean hit on the hit point rings.
         streak = builds.critical ? streak + 1 : 0;
@@ -356,6 +359,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         }
       }
       let result = builds.pulse(origin, end, amount);
+      const wall = !!result;
       if (!result && nearestStar) {
         const damage = Math.min(amount, nearestStar.hp);
         nearestStar.hp -= damage;
@@ -366,35 +370,37 @@ export function starPractice(scene, currentDoll, shimmer) {
         }
         result = { damage, left: nearestStar.hp, point: end };
       }
-      if(audio)sound(570, 105, 0.095, 0.04, bus("guns"));
       if (result) {
         elapsed = 0;
         burst.position.copy(result.point);
-        if(audio)sound(result.left ? 740 : 1020, 1680, 0.16, 0.04, bus("guns"));
+        // The bullet lands: what it hit answers a moment later.
+        if (wall) this.land(builds.struck ?? "wood", origin.distanceTo(result.point));
+        else sound(result.left ? 740 : 1020, 1680, 0.16, 0.04, bus("guns"));
       }
       return result;
     },
     // Pickaxe against a tree, a rock, a wall or a player of the island.
-    strike(soft, point) {
+    strike(kind, point) {
       if (special) { flare.play(point, special.hit); special.struck?.(); }
-      if (!special || !play(special.sound + "-hit", hitLevel)) this.thud(soft);
+      if (!special || !play(special.sound + "-hit", hitLevel)) real.hit(kind);
     },
-    thud(soft) {
-      swish(0.09, soft ? 2400 : 6800, soft ? 300 : 510, 0.36);
-      sound(soft ? 190 : 330, soft ? 60 : 120, 0.14, 0.12);
-    },
+    // One shot of the gun in your hands.
+    shot(item) { this.enableSound(); real.shot(item.id); },
+    // Hands on the gun while it reloads, and a click when it is empty.
+    handle(item, was, now) { for (const [at, name] of real.steps(item.id)) if (was < at && now >= at) real.hand(name); },
+    dry() { real.hand("dry"); },
+    land(kind, far) { real.play(kind, { gain: .17 / (1 + far * .02), rate: 1.25, after: Math.min(.12, far / 343), out: bus("guns") }); },
     // Something gave way: a low boom with a crackle that fits the material.
-    crack(stuff, far = 0) {
-      const k = 1 / (1 + far * .09), [high, low, tone] = { wood: [1900, 240, 170], brick: [1100, 120, 110], metal: [5200, 900, 420] }[stuff];
-      swish(.34, high, low, .6 * k); sound(tone, tone * .28, .3, .16 * k); setTimeout(() => swish(.2, high * 1.5, low * 1.6, .34 * k), 70);
-      if (stuff === "metal") sound(1310, 640, .4, .05 * k);
+    crack(stuff, far = 0, out = bus("tools")) {
+      const k = 1 / (1 + far * .09);
+      real.play("break-" + stuff, { gain: .7 * k, vary: .06, dull: far > 8 ? 14000 * k : 0, out });
     },
     ring: chime,
     // Glass when a shield takes it, a thump when a body does.
     hurt(kind, broke, far = 0) {
       const k = 1 / (1 + far * .05);
-      if (kind === "shield") { sound(1900, 900, .09, .05 * k); sound(3100, 2300, .07, .025 * k); swish(.07, 6200, 3000, .16 * k); } else { sound(210, 70, .1, .11 * k); swish(.07, 1500, 400, .26 * k); }
-      if (broke) { swish(.36, 8200, 2100, .5 * k); [2637, 3520, 2093, 2960, 1760].forEach((f, i) => setTimeout(() => sound(f, f * .82, .2, .045 * k), i * 34)); sound(520, 90, .3, .1 * k); }
+      real.play(kind === "shield" ? "shield" : "body", { gain: .5 * k, vary: .06 });
+      if (broke) real.play("shatter", { gain: .62 * k });
     },
     // The light comes down, hums and takes them away.
     farewell(far = 0) { const k = 1 / (1 + far * .05); sound(240, 980, .7, .06 * k); setTimeout(() => { sound(700, 1500, .9, .04 * k); swish(.45, 900, 5200, .2 * k); }, 420); setTimeout(() => { sound(1500, 3100, .6, .035 * k); swish(.44, 3200, 7800, .16 * k); }, 1300); },
@@ -437,26 +443,23 @@ export function starPractice(scene, currentDoll, shimmer) {
     },
     reset,
     update,
-    cue(action) {
+    cue(action, stuff = "wood") {
       this.enableSound();
-      if (action === "draw") {
-        swish(0.3, 980, 6700, 0.15);
-        sound(1360, 2150, 0.18, 0.016);
-        sound(2970, 3950, 0.11, 0.012);
-      } else if (action === "edit") {
+      // Leaving the blueprints and picking a tool can both ask for the same sound.
+      const now = performance.now(); if (action === cued.action && now - cued.at < 70 && action !== "place") return; cued.action = action; cued.at = now;
+      if (action === "axe") real.play("draw", { gain: .55 });
+      else if (action === "gun") real.play("raise", { gain: .5, out: bus("guns") });
+      else if (action === "draw") real.play("raise", { gain: .3, rate: 1.12 });
+      else if (action === "edit") {
         const out=bus("build");
-        swish(0.17, 4800, 1300, 0.17, out);
-        sound(760, 280, 0.074, 0.038, out);
-        sound(1850, 2450, 0.09, 0.016, out);
+        real.play("edit", { gain: .42, out });
       } else {
         const out=bus("build");
-        swish(0.12, 3500, 710, 0.2, out);
-        sound(202, 62, 0.12, 0.07, out);
-        sound(980, 310, 0.045, 0.016, out);
+        real.play("put-" + stuff, { gain: .46, vary: .06, out });
       }
     },
     // Another player's shot, placed where it happened.
-    hear(point, camera, wide) {
+    hear(point, camera, wide, id) {
       this.onHear?.(point);
       if (!audio || !prefs.volOthers || !prefs.volume) return;
       const place = point.clone().applyMatrix4(camera.matrixWorldInverse);
@@ -466,9 +469,8 @@ export function starPractice(scene, currentDoll, shimmer) {
         positionX: place.x, positionY: place.y, positionZ: place.z,
       });
       panner.connect(bus("others"));
-      sound(wide ? 300 : 570, wide ? 60 : 105, wide ? 0.2 : 0.095, 0.16, panner);
-      swish(wide ? 0.22 : 0.1, 2600, 300, wide ? 0.34 : 0.2, panner);
-      setTimeout(() => panner.disconnect(), 900);
+      real.far(id ?? (wide ? "tac" : "scar"), place.length(), panner);
+      setTimeout(() => panner.disconnect(), 2600);
     },
     // The beat of one emote, from t seconds in. Yours may switch the sound on.
     tune(id, t, mine = false) {

@@ -2,7 +2,7 @@ import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=141';
 import {home} from "./home.mjs?v=141";
-import {items} from "./loadout.mjs?v=143";
+import {items} from "./loadout.mjs?v=144";
 import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=141";
 import {passBoard} from "./pass-view.mjs?v=1";
 import {propGeometry} from "./props.mjs";
@@ -531,7 +531,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=143");
+  const online=await import("./lounge.mjs?v=144");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{

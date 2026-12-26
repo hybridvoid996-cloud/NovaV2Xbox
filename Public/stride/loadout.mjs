@@ -311,7 +311,10 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     age += dt;
     if (shown) {
       const mag=shown.mag;
+      const before=mag.progress;
       if(this.held)mag.tick(dt);
+      if(mag.progress>before)practice.handle?.(shown.item,before<=.0011?0:before,mag.progress);
+      if(pending && !mag.ammo && !mag.progress && !shown.item.model && !cooldown ){practice.dry?.();pending=false}
       // Sprinting can interrupt a reload. It starts over once you slow down.
       if(this.sprinting && prefs.sprintCancels)mag.progress=0;
       else if(this.held && !mag.ammo && !cooldown && prefs.autoReload)mag.reload();
@@ -368,6 +371,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       if(floor)end.copy(floor.point);
       const result = practice.pulse(origin, end, item.damage, builds, selected);
       this.onFire?.(item);
+      practice.shot?.(item);
       if (result) {
         end.copy(result.point);
       }

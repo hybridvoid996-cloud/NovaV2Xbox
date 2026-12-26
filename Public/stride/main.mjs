@@ -1,21 +1,21 @@
 import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
 import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=143";
-import { bindings } from "./bindings.mjs?v=143";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=144";
+import { bindings } from "./bindings.mjs?v=144";
 import { gadgets } from "./gadgets.mjs?v=1";
-import { loadout, items } from "./loadout.mjs?v=143";
+import { loadout, items } from "./loadout.mjs?v=144";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-143";
-import { locker } from "./locker.mjs?v=143";
+import { locker } from "./locker.mjs?v=144";
 import { island } from "./island.mjs?v=140";
 import { meet, shadowKit } from "./groom.mjs?v=140";
-import { starPractice } from "./stars.mjs?v=143";
-import { pack } from "./pack.mjs?v=143";
+import { starPractice } from "./stars.mjs?v=144";
+import { pack } from "./pack.mjs?v=144";
 import { emoteWheel } from "./emote-wheel.mjs?v=1";
-import { builder } from "./build.mjs?v=141";
+import { builder } from "./build.mjs?v=144";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -105,7 +105,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=143':'./arena.mjs?v=143');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=144':'./arena.mjs?v=144');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -136,8 +136,15 @@ const shimmer = new T.SpriteMaterial({
   depthWrite: false,
 });
 const practice = starPractice(scene, () => doll, shimmer);
-const builds = builder(scene, runner, $("#buildbar"), (action = "place") => {
-  practice.cue(action);
+// A whole tower can fall at once. A few cracks tell that story better than forty.
+let crumbled = 0, crumbles = 0;
+function crumble(stuff, far) {
+  const now = performance.now(); if (now - crumbled > 260) { crumbled = now; crumbles = 0; }
+  if (far < 60 && crumbles++ < 3) practice.crack(stuff, far);
+}
+const builds = builder(scene, runner, $("#buildbar"), (action = "place", stuff, far) => {
+  if (action === "break") return void crumble(stuff, far);
+  practice.cue(action, stuff);
   doll.signal(action);
 });
 const equipment = new T.Group();
@@ -369,7 +376,7 @@ function buildMode(i, keepCapture = false) {
     i !== null && (builds.active ? placing : locked() && lockedSwing);
   fromTool = false;
   painting = lockedSwing = false;
-  if (builds.active && i === null && gear.selected < 0) practice.cue("draw");
+  if (builds.active && i === null && gear.selected < 0) practice.cue("axe");
   builds.select(i);
   placing = continueBuilding;
   // Don't drop the floor in a quick wall → floor → ramp sequence
@@ -517,7 +524,7 @@ function equip(index) {
   doll.cancel();
   gear.select(index);
   practice.reset();
-  practice.cue("draw");
+  practice.cue(index === -1 ? "axe" : "gun");
   if (index === -1) {
     if (previous >= 0) doll.drawWand();
   } else {

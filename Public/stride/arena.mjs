@@ -4,12 +4,12 @@ import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
 import {Runner,rig} from './motion.mjs?v=freebuild-143';
-import {items} from './loadout.mjs?v=143';
+import {items} from './loadout.mjs?v=144';
 import {weaponModel} from './weapon-model.mjs?v=143';
 import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=143';
 import {shotEffects} from './shots.mjs?v=123';
 import {pitMap,duelMap} from './grounds.mjs?v=143';
-import {sparring} from './sparring.mjs?v=143';
+import {sparring} from './sparring.mjs?v=144';
 import {groom} from './groom.mjs?v=140';
 import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=1';
 const V=T.Vector3;
@@ -329,7 +329,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  if(!going)p.avatar.apply(r,dt,{active:p.building},{held:!!p.model&&!p.building,model:p.model});
  const muzzle=p.model?.root.visible?p.model.root.localToWorld(p.model.muzzle.copy(p.model.tip)):null;
  if(firing){
-   practice.hear(muzzle||firing.start,camera,firing.wide);
+   practice.hear(muzzle||firing.start,camera,firing.wide,p.weapon?.id);
    p.effects??=shotEffects(scene);
    p.effects.burst(muzzle||firing.start,firing.end,camera,firing.wide);
    p.fire=null;

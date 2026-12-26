@@ -7,7 +7,7 @@ import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=141";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
 import { Runner, rig } from "./motion.mjs?v=freebuild-143";
-import { items } from "./loadout.mjs?v=143";
+import { items } from "./loadout.mjs?v=144";
 import { flashPoint } from "./magazine.mjs?v=143";
 import { weaponModel } from "./weapon-model.mjs?v=143";
 import { shotEffects } from "./shots.mjs?v=123";
@@ -738,9 +738,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const d = doll(), s = d.swinging ? d.swingTime : 9; const now = s >= .24 && swungAt < .24 && s < 9; swungAt = s; if (me.mode !== "ground" || me.down) return;
     if (!now) { if (gear.selected < 0 && !builds.active && frame % 6 === 0) { const b = reachFor(camera); if (b?.u && b.u.hp < b.u.max) rubble.health(b.u, .3); } return; }
     const dx = sin(me.yaw), dz = cos(me.yaw);
-    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { const w = showHit(p, chest(p).add(new V(-dx * .3, .1, -dz * .3)), me, 20), tone = toneOf(w); fx.number(p.id, above(p), 20, tone); hit(p, 20, me.id); flag(tone); return practice.strike(true, chest(p)); }
+    if (liftoff) for (const p of people.values()) if (p !== me && !p.dead && p.team !== me.team && hypot(p.x + 0 - me.x - dx, p.z - me.z - dz) < 1.15 && abs(p.y - me.y) < 1.4) { const w = showHit(p, chest(p).add(new V(-dx * .3, .1, -dz * .3)), me, 20), tone = toneOf(w); fx.number(p.id, above(p), 20, tone); hit(p, 20, me.id); flag(tone); return practice.strike("body", chest(p)); }
     const b = reachFor(camera); if (!b) return; if (builds.count && builds.between(eye(me, 1), b.p)) return;
-    const { u, solid } = b; d.impact(); practice.strike((u?.stuff || "brick") === "wood", b.p); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
+    const { u, solid } = b; d.impact(); practice.strike(solid.tag === "tree" ? "tree" : u?.stuff || "brick", b.p); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
     const sharp = rubble.struck(camera, u), big = solid.tag === "tree" || solid.tag === "rock", n = round((big ? 18 + rand() * 6 : 11 + rand() * 5) * (sharp ? 1.75 : 1)), stuff = u.stuff, at = b.p.clone();
     streak = sharp ? streak + 1 : 0; if (sharp) practice.ring(streak);
     dent(u, sharp ? 100 : 50, at, b.d, sharp ? 16 : 10); pocket(R.mats(stuff, n)); rubble.haul(stuff, n, at, camera, sharp);
@@ -760,7 +760,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (ray.intersectBox(box, at) && at.distanceToSquared(start) < end.distanceToSquared(start)) { end.copy(at); victim = p; head = !p.down && at.y > p.y + tall - .36; }
     }
     const faded = index >= 0 && index < R.guns.length ? R.falloff(index, start.distanceTo(end)) : 1, result = pulse(start, end, amount, pieces);
-    if (!result && !victim && part && amount * faded >= 1) { dent(part, amount * faded, end, d, 4); flag(); }
+    if (!result && !victim && part && amount * faded >= 1) { dent(part, amount * faded, end, d, 4); flag(); practice.land(part.stuff, start.distanceTo(end)); }
     if (result || !victim || !liftoff) return result;
     const dealt = max(1, round(amount * faded * (head ? R.guns[index]?.ammo === "shells" ? 1.25 : 1.6 : 1))), w = showHit(victim, end, start, dealt, head), tone = toneOf(w); flag(tone); hit(victim, dealt, me.id);
     return { point: end.clone(), damage: dealt, left: round(w.health + w.shield), key: victim.id, where: above(victim), tone };
@@ -832,7 +832,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         // Shots are seen and heard even when the shooter is too far to draw.
         const from = p.fire.from || new V(p.x + sin(p.yaw) * .6, p.y + 1.15, p.z + cos(p.yaw) * .6);
         if (p.model?.root.visible) p.model.root.localToWorld(from.copy(p.model.tip));
-        const wide = !!items[p.gun]?.wide; if (p.far < 260) { effects[nextEffect++ % effects.length].burst(from, p.fire.to, camera, wide); practice.hear(from, camera, wide); } if (p.model) p.model.pulse = 1; p.fire = null;
+        const wide = !!items[p.gun]?.wide; if (p.far < 260) { effects[nextEffect++ % effects.length].burst(from, p.fire.to, camera, wide); practice.hear(from, camera, wide, items[p.gun]?.id); } if (p.model) p.model.pulse = 1; p.fire = null;
       }
     }
     close.sort((a, b) => a.far - b.far); let built = 0; dancers.length = 0;
