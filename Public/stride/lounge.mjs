@@ -1,7 +1,8 @@
-import {lobbySettings} from "./preferences.mjs?v=124";
-import {prefs} from "./settings.mjs?v=124";
+import {lobbySettings} from "./preferences.mjs?v=141";
+import {prefs} from "./settings.mjs?v=141";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,owns,purchase} from './wallet.mjs?v=2';
+import {books,buyPass,claim,hasPass,levelOf} from './pass.mjs?v=1';
 import {catalog,picture} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 const $=id=>document.getElementById(id);
@@ -108,12 +109,37 @@ export function lounge(dialog){
 
  let owned={};
  game.owns=id=>owns(catalog,owned,id);
- game.balance=()=>balance(catalog,stats.kills,owned);
+ game.balance=()=>balance(books(catalog),stats.kills,owned);
+ // On this computer nobody is signed in, so the pass runs on a pretend career.
+ const trialKey='royale.passTrial',local=['localhost','127.0.0.1'].includes(location.hostname);
+ let trial=null;
+ if(local){trial={matches:0,deaths:0,kills:40,owned:{}};try{trial={...trial,...JSON.parse(localStorage.getItem(trialKey))}}catch{}}
+ const pretend=()=>!db&&trial;
+ function keep(next){trial=next;try{localStorage.setItem(trialKey,JSON.stringify(trial))}catch{}}
+ async function change(fn){
+ if(pretend()){const next=fn(trial);if(next)keep(next);return}
+ if(!db||!syncCareer)throw Error('Sign in to Nova to use the battle pass.');
+ // Null is only what an empty cache looks like, as in buy below.
+ const result=await db.transact('career/'+db.uid,c=>c===null?null:fn({...c,kills:Math.max(c.kills||0,stats.kills)}));
+ const data=result.snapshot.val();
+ owned=data?.owned||{};if(data)stats.kills=Math.max(stats.kills,data.kills);
+ record();
+ }
+ game.pass={
+ get kills(){return pretend()?trial.kills:stats.kills},
+ get owned(){return pretend()?trial.owned:owned},
+ get balance(){return balance(books(catalog),this.kills,this.owned)},
+ get open(){return pretend()||!!db&&syncCareer},
+ get trial(){return !!pretend()},
+ test(kills,fresh){if(pretend())keep({...trial,kills:Math.max(0,kills),owned:fresh?{}:trial.owned})},
+ async buy(){await change(c=>buyPass(catalog,c));if(!hasPass(this.owned))throw Error('Check your balance and try again.')},
+ async claim(ids){await change(c=>claim(c,ids));if(!ids.some(id=>this.owned[id]))throw Error('Could not claim that yet. Try again.')},
+ };
  game.buy=async id=>{
  if(!db||!syncCareer)throw Error('Connect your Nova career to buy items.');
  // A cold Firebase transaction can see null before the server returns the
  // existing career. Let it compare that empty snapshot and retry on conflict.
- const result=await db.transact('career/'+db.uid,c=>c===null?null:purchase(catalog,c,id));
+ const result=await db.transact('career/'+db.uid,c=>c===null?null:purchase(books(catalog),c,id));
  const data=result.snapshot.val();
  owned=data?.owned||{};
  if(data)stats.kills=Math.max(stats.kills,data.kills);
@@ -124,9 +150,10 @@ export function lounge(dialog){
  if(field)stats[field]++;
  $('bucks').textContent=game.balance().toLocaleString();
  if(!field)game.refreshGear?.();
+ game.passChanged?.();
  const xp=stats.kills*100;
  $('sessions').textContent=stats.matches;$('best').textContent=stats.kills;
- $('level').textContent=1+Math.floor(xp/1000);$('xp').value=xp%1000/10;
+ $('level').textContent=levelOf(stats.kills);$('xp').value=xp%1000/10;
  $('levelText').textContent=xp%1000+' / 1000 XP';
  if(field&&db){
  try{localStorage.setItem('royale.stats.'+db.uid,JSON.stringify(stats))}catch{}
@@ -530,7 +557,7 @@ export function lounge(dialog){
  // With invites out, open our own room so a friend can drop straight in.
  const warming=!!sent.size&&!peer;
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=140');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=141');
  if(mode==='zonePrivate'&&!peer){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
@@ -564,7 +591,7 @@ export function lounge(dialog){
  }catch(error){
   // No connection is no reason to stay in the lobby.
   alertUser(error.message.slice(0,90));
-  const {soloRoom}=await import('./sparring.mjs?v=140');game.room=soloRoom();
+  const {soloRoom}=await import('./sparring.mjs?v=141');game.room=soloRoom();
  }
  }else{
  const hosting=leader||warming;
@@ -593,13 +620,13 @@ export function lounge(dialog){
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./sparring.mjs?v=140').then(({soloRoom})=>{game.room=soloRoom();callback()});
+   import('./sparring.mjs?v=141').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=140').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=141').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=140').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=141').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){setMode(again);setTimeout(join)}
  };
  return game

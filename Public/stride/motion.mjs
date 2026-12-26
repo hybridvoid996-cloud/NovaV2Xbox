@@ -118,6 +118,7 @@ export class Runner {
     this.coyote = 0;
     this.catchSurface = null;
     this.catchHeight = -Infinity;
+    this.impact = 0;
     this.ground = 0;
     this.launchLean = 0;
     this.gaitYaw = 0;
@@ -275,6 +276,8 @@ export class Runner {
         (this.pos.y === this.ground && this.vy <= 0)
       ) {
         this.land = 0.25;
+        // How hard the feet hit, for the modes with fall damage.
+        this.impact = max(this.impact, -this.vy);
         this.vy = 0;
         this.pos.y = this.ground;
         this.grounded = true;
@@ -774,6 +777,37 @@ export function rig(model, wand) {
     for (const s of [-1, 1]) { const side = s > 0 ? "l" : "r"; direct("thigh_" + side, "calf_" + side, new V(s * .26, -.86, .5)); direct("calf_" + side, "foot_" + side, new V(s * .07, -.06, -1)); rotate("foot_" + side, 1.35, s * .12, 0); }
     if (k < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), k); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - k)); }
     for (const { bone, rest } of fingers) bone.quaternion.slerp(rest, k * .8);
+  }
+  // Emotes. A pose from emotes.mjs says where everything goes; the feet are solved
+  // so they stay where the dance puts them, whatever the hips are doing.
+  let danced = 0, lastSteps = null;
+  function dance(pose, k) {
+    const from = kneeling.map((key) => get(key).quaternion.clone()), hips = pelvis.position.clone();
+    const turnOf = (e, m = 1) => new Q().setFromEuler(new T.Euler(e[0] * m, e[1] * m, e[2] * m, "YXZ"));
+    pelvis.position.copy(pelvis.parent.worldToLocal(bones.pelvis.p.clone().add(new V(...pose.h))));
+    const hipTurn = turnOf(pose.p), lay = (key, q) => orient(key, q.clone().multiply(bones[key].q));
+    lay("pelvis", hipTurn);
+    let chest = hipTurn;
+    for (const [key, part] of [["spine_01", .3], ["spine_03", .4], ["spine_05", .3]]) if (bones[key]) { chest = chest.clone().multiply(turnOf(pose.s, part)); lay(key, chest); }
+    const face = chest.clone().slerp(hipTurn, .45);
+    lay("neck_01", face.clone().multiply(turnOf(pose.n, .4))); lay("head", face.clone().multiply(turnOf(pose.n)));
+    const carried = chest.clone().slerp(new Q(), .15);
+    for (const a of arms) {
+      const v = a.sign > 0 ? pose.L : pose.R, way = (i) => new V(v[i] * a.sign, v[i + 1], v[i + 2]).applyQuaternion(carried);
+      direct(a.arm, a.elbow, way(0)); const fore = way(3); direct(a.elbow, a.hand, fore.clone());
+      direct(a.hand, bones["hand_attach_" + a.side] ? "hand_attach_" + a.side : "middle_01_" + a.side, fore);
+    }
+    for (const side of ["l", "r"]) {
+      const s = side === "l" ? 1 : -1, [x, y, z, turn, heel] = pose[side], leg = legs[side], hip = point("thigh_" + side);
+      const goal = bones["foot_" + side].p.clone().add(new V(s * x, y + .12 * Math.max(0, heel), z)), line = goal.sub(hip);
+      const reach = clamp(line.length(), .2, leg.thigh + leg.shin - .003); line.normalize();
+      const out = turn * s, pole = new V(sin(out), 0, cos(out)).addScaledVector(line, -line.dot(new V(sin(out), 0, cos(out)))).normalize();
+      const along = (leg.thigh ** 2 + reach ** 2 - leg.shin ** 2) / (2 * reach), knee = line.clone().multiplyScalar(along).addScaledVector(pole, Math.sqrt(max(0, leg.thigh ** 2 - along ** 2)));
+      direct("thigh_" + side, "calf_" + side, knee.clone()); direct("calf_" + side, "foot_" + side, line.multiplyScalar(reach).sub(knee)); rotate("foot_" + side, heel, out, 0);
+    }
+    if (k < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), k); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - k)); }
+    for (const { bone, rest, closed, side } of fingers) bone.quaternion.slerp(rest.clone().slerp(closed, side === "l" ? pose.fist[0] : pose.fist[1]), k);
+    wand.visible = blueprint.visible = pencil.visible = false;
   }
   function apply(r, dt = 0, builds, gear) {
     // Temporarily isolate the root from the camera-relative heading.
@@ -1358,10 +1392,20 @@ export function rig(model, wand) {
     }
     if (r.sky) soar(r);
     if (r.knees) kneel(r);
+    // r.emote: { pose(t), t, face }, or null. It eases in and out over a fifth of a second.
+    const steps = !r.sky && !r.knees && r.emote;
+    if (steps) lastSteps = steps;
+    danced = clamp(danced + (dt || .016) * (steps ? 5 : -6));
+    let spin = 0;
+    if (danced > 0 && lastSteps && !r.sky && !r.knees && !building) {
+      const now = lastSteps.pose(max(0, lastSteps.t));
+      dance(now, danced * danced * (3 - 2 * danced)); spin = steps ? now.yaw : 0;
+      if (prop) prop.root.visible = false;
+    }
     // Solve the skeleton at native scale, then resize the entire rig together.
     actor.scale.setScalar(actorScale);
     actor.position.copy(r.pos);
-    actor.rotation.y = r.yaw;
+    actor.rotation.y = (steps?.face ?? r.yaw) + spin;
   }
   return {
     actor,

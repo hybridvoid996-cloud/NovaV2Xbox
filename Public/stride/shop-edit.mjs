@@ -1,10 +1,10 @@
 // Lets Nova's staff choose what the Item Shop sells. Used in the game and in the
 // Manager System. The server checks who is asking when it saves.
 import { catalog, picture, restock } from "./catalog.mjs";
-import { kinds, each, draw, forSale, lineup, picked, today } from "./lineup.mjs?v=1";
+import { kinds, each, draw, forSale, lineup, picked, today } from "./lineup.mjs?v=141";
 import { manage, rarities, shop } from "./made.mjs?v=3";
 const make = (tag, more = {}, ...kids) => { const e = Object.assign(document.createElement(tag), more); e.append(...kids); return e; };
-const plain = { skin: ["#b474fc", "#4725ab"], tool: ["#49bcff", "#193696"], pack: ["#27deba", "#03557f"], glider: ["#5cc8ff", "#16458f"] };
+const plain = { skin: ["#b474fc", "#4725ab"], tool: ["#49bcff", "#193696"], pack: ["#27deba", "#03557f"], glider: ["#5cc8ff", "#16458f"], emote: ["#ff9a5a", "#7a1f6a"], wrap: ["#8fd0ff", "#23336f"] };
 
 export async function editShop({ saved: done = () => {} } = {}) {
   if (!document.querySelector("link[data-shop-edit]")) {

@@ -10,6 +10,7 @@ const icons = {
   aim: '<path d="M10.500 1h3v5h-3zM10.500 18h3v5h-3zM1 10.500h5v3H1zM18 10.500h5v3h-5z"/><circle cx="12" cy="12" r="2.600"/>',
 };
 export const news = [
+  { title: "Battle Pass: The Long Heist", line: "30 levels, 4 new outfits and a vault full of gold", art: "url(pass-hero.webp) 50% 30%/cover", open: "battlepass" },
   { title: "Meet Nova's heroes", line: "Originals rotate through the Item Shop", art: "url(keyart.webp) 50% 40%/125%", open: "market" },
   { title: "Stormwake Island", line: "Drop in solo, or with your party", art: "url(mode-solo.jpg) 62% 14%/165%", open: "terrain" },
   { title: "Party up", line: "Bring friends into Duos, Trios and Squads", art: "url(festival.webp) 50% 45%/210%", open: "social" },
@@ -25,10 +26,10 @@ export function home() {
     const b = $(id); b.replaceChildren(picture(icons[icon])); b.setAttribute("aria-label", label); b.title = label; hall.append(b);
   }
   // Season
-  const season = hall.querySelector(".season"), fresh = make("button", "fresh", "New items!");
+  const season = hall.querySelector(".season"), fresh = make("button", "fresh", "Battle Pass");
   season.prepend(make("small", "over", "Nova Royale"));
   season.querySelector(".rank").after(fresh);
-  fresh.onclick = () => $("market").click();
+  fresh.onclick = () => $("battlepass").click();
   for (const [id, icon] of [["sessions", "flag"], ["best", "aim"]]) $(id).parentNode.prepend(picture(icons[icon]));
   // One tag a day, gone once you've looked at the shop.
   let seen; try { seen = localStorage.getItem("royale.shopSeen"); } catch {}

@@ -1,6 +1,6 @@
 import {bulletMarks} from "./impacts.mjs";
-import { paint } from "./wraps.mjs?v=108";
-import { prefs } from "./settings.mjs?v=124";
+import { paint } from "./wraps.mjs?v=141";
+import { prefs } from "./settings.mjs?v=141";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
 import { magazine } from "./magazine.mjs?v=46";

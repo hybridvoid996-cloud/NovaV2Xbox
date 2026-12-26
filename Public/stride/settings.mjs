@@ -110,6 +110,7 @@ note:'A Jump   ·   X Reload   ·   Y Pickaxe\nLS Sprint   ·   RS Crouch   ·  
 ['Building','volBuild',percent,100,'Placing and editing pieces.'],
 ['Pickaxe','volTools',percent,100,'Swings and harvesting hits.'],
 ['Other players','volOthers',percent,100,'Gunfire from other players.'],
+['Emote music','volEmotes',percent,70,'The beats that play while someone dances.'],
 'Sound',
 ['3D headphones','headphones',toggle,false,'Stronger sense of direction when you wear headphones.'],
 ['Background audio','background',toggle,false,'Keep playing sound while you are in another window.'],

@@ -4,6 +4,8 @@
 import {createHash,randomInt} from 'node:crypto';
 const root='novaRoyaleSkins',PART=600_000,MAX=12_000_000,ICON=200_000,LIMIT=200,HOUR=3_600_000;
 export const kinds=['skin','tool','pack','glider'],EACH=10,DAY=864e5;
+// Emotes and wraps are built into the game, so staff can sell them but not publish them.
+const later=['emote','wrap'],shelves=[...kinds,...later];
 export const rarities=['common','uncommon','rare','epic','legendary'];
 const fail=message=>{throw Error(message)};
 const line=(value,max)=>String(value??'').normalize('NFC').replace(/[\p{C}<>]/gu,'').replace(/\s+/g,' ').trim().slice(0,max);
@@ -45,7 +47,7 @@ export function inspect(bytes,type='skin'){
 const value=async ref=>(await ref.get()).val();
 const shown=s=>({id:s.id,type:s.type??'skin',name:s.name,rarity:s.rarity,price:s.price,file:s.file,parts:s.parts,size:s.size,icon:s.icon,at:s.at,changed:s.changed,live:s.live!==false,author:s.credit?.author??'',source:s.credit?.source??'',license:s.credit?.license??''});
 // The shop staff picked: up to ten ids of each kind. Realtime Database drops empty lists.
-const chosen=s=>s&&{day:s.day,keep:s.keep===true,items:Object.fromEntries(kinds.map(k=>[k,Object.values(s.items?.[k]??{})]))};
+const chosen=s=>s&&{day:s.day,keep:s.keep===true,items:Object.fromEntries(shelves.filter(k=>kinds.includes(k)||s.items?.[k]).map(k=>[k,Object.values(s.items?.[k]??{})]))};
 const withShop=(skins,s)=>s?{skins,shop:chosen(s)}:{skins};
 let shelf=null;
 export async function manageSkins({db,uid,b,now=Date.now()}){
@@ -56,8 +58,8 @@ export async function manageSkins({db,uid,b,now=Date.now()}){
  if(op==='shop'){
   if(b.items===null){await at('shop').remove();await log('random shop','shop','Item Shop');changed();return {shop:null}}
   const items={};
-  for(const k of kinds){const ids=b.items?.[k]??[];if(!Array.isArray(ids)||ids.length>EACH)fail('The shop has room for '+EACH+' items of each kind.');items[k]=ids.map(key);if(new Set(ids).size!==ids.length)fail('The same item is in the shop twice.')}
-  if(!kinds.some(k=>items[k].length))fail('Put at least one item in the shop.');
+  for(const k of shelves){if(later.includes(k)&&!b.items?.[k])continue;const ids=b.items?.[k]??[];if(!Array.isArray(ids)||ids.length>EACH)fail('The shop has room for '+EACH+' items of each kind.');items[k]=ids.map(key);if(new Set(ids).size!==ids.length)fail('The same item is in the shop twice.')}
+  if(!shelves.some(k=>items[k]?.length))fail('Put at least one item in the shop.');
   const shop={items,keep:b.keep===true,day:Math.floor(now/DAY),at:now,by:uid};
   await at('shop').set(shop);await log('edit shop','shop','Item Shop');changed();return {shop:chosen(shop)};
  }

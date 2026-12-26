@@ -1,16 +1,17 @@
 import {catalog,cosmetic,restock,wear} from './catalog.mjs';
-import {prefs} from "./settings.mjs?v=124";
+import {prefs} from "./settings.mjs?v=141";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-140';
-import {items} from './loadout.mjs?v=124';
+import {Runner,rig} from './motion.mjs?v=freebuild-141';
+import {items} from './loadout.mjs?v=141';
 import {weaponModel} from './weapon-model.mjs';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=140';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=141';
 import {shotEffects} from './shots.mjs?v=123';
-import {pitMap,duelMap} from './grounds.mjs?v=140';
-import {sparring} from './sparring.mjs?v=140';
+import {pitMap,duelMap} from './grounds.mjs?v=141';
+import {sparring} from './sparring.mjs?v=141';
 import {groom} from './groom.mjs?v=140';
+import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=1';
 const V=T.Vector3;
 export function arena(scene,mode,builds){
  if(mode==='pit')return pitMap(scene,builds);
@@ -40,7 +41,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  }
  showHealth(200);
  const count=badge('royalePlayerCount');count.textContent='1 player';
- const pendingPieces=new Map();
+ const pendingPieces=new Map(),dancers=[],beats=crowd(practice);
  practice.floorHit=field.floorHit;
  const interval=12*60*1000;
  const clock=()=>room?room.db.now():Date.now();
@@ -152,7 +153,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  for(const [id,data] of Object.entries(v)){
  if(id===String(slot)||!data||typeof data.j!=='string'||data.at<db.now()-6000)continue;
  let a;try{a=JSON.parse(data.j)}catch{continue}
- if(!Array.isArray(a)||![11,12,16,17].includes(a.length)||!a.slice(0,8).every(Number.isFinite))continue;
+ if(!Array.isArray(a)||![11,12,16,17,18].includes(a.length)||!a.slice(0,8).every(Number.isFinite))continue;
  const p=remote.get(id)||peer(id);
  if(data.at<p.at)continue;
  equipPeer(p,a[12]);
@@ -167,6 +168,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    p.swingSeq=pose[13];
  }
  p.body.aimPitch=Number.isFinite(a[13])?a[13]:0;
+ p.body.emote=a[7]>0?fromWire(a[17],db.now(),p.body.emote):null;
  p.aim=a[14]===1;
  const fire=a[15];
  if(p.weapon&&Array.isArray(fire)&&fire.length===7&&fire.every(Number.isFinite)
@@ -209,11 +211,13 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
    }catch{}
  };
  db.add(base+'/pieces',sync,error);db.change(base+'/pieces',sync,error);
+ // Nobody edits a build that someone else put up.
+ builds.owner={id:()=>String(db.uid),mate:()=>false};
  builds.listen((p,removed=false)=>{
  const {type,x,y,z,dir,lane=0,hp,wood,metal}=p;
  const key=[type,x,Math.round(y/3.05),z].join('_');
  pendingPieces.delete(key);
- write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({generation,type,x,y,z,dir,lane,hp:Math.round(hp*10)/10,wood,metal:metal||undefined,mask:[...p.mask],removed})})
+ write('pieces/'+key,{slot:String(slot),author:db.uid,j:JSON.stringify({generation,type,x,y,z,dir,lane,by:p.by||undefined,hp:Math.round(hp*10)/10,wood,metal:metal||undefined,mask:[...p.mask],removed})})
  });
  const seen=new Set();
  db.add(base+'/events',(e,key)=>{
@@ -268,7 +272,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  warm(renderer,camera){stylist.bind(renderer,camera);return fx.warm(renderer,camera,doll().actor)},
  // Dress the bots while the loading screen is still up.
  async prepare(){if(gym?.active)await Promise.race([Promise.allSettled(gym.looks().map(outfit)),new Promise(done=>setTimeout(done,8000))])},
- get dead(){return !!death},get dead(){return !!death},
+ get dead(){return !!death},say:message,
  deathView(dt,camera){
    if(!death)return null;
    if(performance.now()>=death.until){
@@ -299,15 +303,18 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  if(!marker.hidden&&performance.now()>markerUntil)marker.hidden=true;
  if(performance.now()-last>80){
  last=performance.now();
- const j=JSON.stringify([...runner.pos.toArray(),heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool,wardrobe.pack,
+ const moves=toWire(runner.emote,db.now());
+ const j=JSON.stringify([...runner.pos.toArray(),runner.emote?.face??heading,runner.run,runner.duck,+building,hp].map(v=>Math.round(v*100)/100).concat(life,wardrobe.skin,wardrobe.tool,wardrobe.pack,
  gear?.held?gear.selected:-1,Math.round((runner.aimPitch||0)*100)/100,gear?.model?.aim>.5?1:0,
- [shot&&db.now()-shot[0]<350?shot:null,[runner.stride,runner.frequency,runner.gaitSpeed,runner.stepX,runner.stepZ,runner.strafe,runner.backpedal,runner.gaitYaw,runner.air,runner.lift,runner.vy,runner.lean,runner.phase,swingSequence].map(n=>Math.round(n*100)/100)]));
+ [shot&&db.now()-shot[0]<350?shot:null,[runner.stride,runner.frequency,runner.gaitSpeed,runner.stepX,runner.stepZ,runner.strafe,runner.backpedal,runner.gaitYaw,runner.air,runner.lift,runner.vy,runner.lean,runner.phase,swingSequence].map(n=>Math.round(n*100)/100)],moves?[moves]:[]));
  if(j!==previousPacket||last-published>1800){previousPacket=j;published=last;write('pos/'+slot,{at:db.now(),j})}
  }
+ dancers.length=0;
  for(const [id,p] of remote){
  if(!roster[id]||db.now()-p.at>6000){fx.stop(p.avatar);p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
  const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;
  if(p.swingPending){if(!p.building&&!p.model&&p.avatar.swing())p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.();p.swingPending=false}
+ if(r.emote){r.emote.t+=dt;if(p.hp>0)dancers.push({key:id,emote:r.emote,far:r.pos.distanceTo(runner.pos)})}
  const firing=p.fire;
  if(firing&&p.model)p.model.pulse=1;
  if(p.model){
@@ -333,6 +340,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  if(hideTag)continue;
  p.tag.style.transform='translate('+((screen.x+1)*innerWidth/2)+'px,'+((1-screen.y)*innerHeight/2)+'px) translateX(-50%)'
  }
+ beats(dancers);
  fx.update(dt,camera);
  const text=(game.mode==='grass'?'Playground':game.balance()+' V  •  '+hp+' HP   •   '+kills+' K   /   '+deaths+' D')+'   •   '+(people()?people()+1+' playing':gym?.active?'Bots until someone joins':game.mode==='duel'?'Waiting for opponent · Free build':'Waiting for players');
  const size=remote.size+1,label=size+' player'+(size===1?'':'s');if(count.textContent!==label)count.textContent=label;

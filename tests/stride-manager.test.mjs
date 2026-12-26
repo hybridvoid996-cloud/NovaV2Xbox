@@ -46,7 +46,8 @@ test("a new item joins today's shop without reshuffling it",()=>{
 });
 test("a shop picked by staff lasts for the day, or until they change it",()=>{
   const now=20000*DAY+5e6,items={skin:["aura","jax","aura","gone","travis-scott","banana"],tool:["banana"]},saved={day:20000,items};
-  assert.deepEqual(lineup(catalog,saved,now),{skin:["aura","jax"],tool:["banana"],pack:[],glider:[]});
+  const {emote,wrap}=draw(catalog,20000);assert.deepEqual(lineup(catalog,saved,now),{skin:["aura","jax"],tool:["banana"],pack:[],glider:[],emote,wrap});
+  assert.deepEqual(lineup(catalog,{day:20000,items:{...items,emote:["camp-out","gone"],wrap:[]}},now).emote,["camp-out"]);
   assert.deepEqual(lineup(catalog,saved,now+DAY),draw(catalog,20001));
   assert.deepEqual(lineup(catalog,{...saved,keep:true},now+9*DAY).skin,["aura","jax"]);
   assert.deepEqual(lineup(catalog,null,now),draw(catalog,20000));
@@ -56,6 +57,7 @@ test("the server saves the picked shop and refuses broken ones",async()=>{
   const db=localDatabase(),now=20000*DAY+5e6,ask=(b,t=now)=>manageSkins({db,uid:"boss",b:{op:"shop",...b},now:t}),get=async t=>(await publicSkins({db,query:{},now:t})).json.shop;
   assert.equal(await get(now),undefined);
   await ask({items:{skin:["aura"],tool:[]}});assert.deepEqual(await get(now),{day:20000,keep:false,items:{skin:["aura"],tool:[],pack:[],glider:[]}});
+  await ask({items:{skin:[],emote:["camp-out"],wrap:["wrap-tiger"]}});assert.deepEqual((await get(now)).items,{skin:[],tool:[],pack:[],glider:[],emote:["camp-out"],wrap:["wrap-tiger"]});
   await assert.rejects(ask({items:{skin:Array.from({length:11},(_,i)=>"a"+i)}}),/room for 10/);await assert.rejects(ask({items:{skin:["aura","aura"]}}),/twice/);
   await assert.rejects(ask({items:{}}),/at least one/);await assert.rejects(ask({items:{skin:["../x"]}}),/not found/);await assert.rejects(ask({items:{skin:"aura"}}),/room/);
   await ask({items:null});assert.equal(await get(now+1),undefined);

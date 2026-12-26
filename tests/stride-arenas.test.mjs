@@ -81,7 +81,9 @@ for (const mode of ["pit", "duel"]) test("sparring bots in " + mode + " keep mov
   }
   const took = performance.now() - start;
   t.diagnostic(JSON.stringify({ mode, hurt, life, kos, lives: lives.size, frozen, checks, wall, shots: shots.size, worst: +worst.toFixed(1), average: +(took / 4500).toFixed(2) }));
-  assert.ok(hurt > 2, "they land shots"); assert.ok(kos > 0, "they can be beaten"); assert.ok(wall > 0, "they build"); assert.ok(frozen / checks < .15, "they do not stand still: " + frozen + "/" + checks);
+  assert.ok(hurt > 2, "they land shots"); assert.ok(kos > 0, "they can be beaten"); assert.ok(wall > 0, "they build"); 
+  // One duel bot gives only about 55 samples: over 24 games it averaged .10 and ranged from .04 to .20 by luck.
+  assert.ok(frozen / checks < (mode === "duel" ? .28 : .15), "they do not stand still: " + frozen + "/" + checks);
 });
 test("bots step aside as soon as a real player joins, and come back afterwards", (t) => {
   const w = world(t, "duel"); let tell; const room = { ...soloRoom(), local: false, slot: "u1" }; room.db = { ...room.db, watch(path, fn) { if (path.endsWith("/seats")) tell = fn; } };

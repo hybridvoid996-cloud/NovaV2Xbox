@@ -57,7 +57,7 @@
 #locker#locker.lobby #hall nav{top:2.6vh;left:0;height:5.8vh;width:100%;padding:0;gap:.35em;justify-content:center;align-items:stretch;background:none;border:0}
 #locker#locker.lobby #hall .logo{display:none}
 #locker#locker.lobby #hall nav button{position:relative;padding:0 .75em;border:0;border-radius:0;background:none;transform:none;opacity:1;
-  font:900 clamp(15px,2.75vh,34px)/1 Inter,sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px #0a1450aa}
+  font:900 clamp(15px,min(2.75vh,1.8vw),34px)/1 Inter,sans-serif;letter-spacing:-.035em;text-transform:uppercase;white-space:nowrap;color:#fff;text-shadow:0 2px 8px #0a1450aa}
 #locker#locker.lobby #hall nav button::after{content:none}
 #locker#locker.lobby #hall nav button:disabled{background:#fff;color:#131f63;text-shadow:none}
 #locker#locker.lobby #hall nav button:enabled:is(:hover,:focus-visible){background:#ffffff2e!important;color:#fff;outline:0}
@@ -159,6 +159,8 @@
 #locker.lobby #hall #drawer .modeCard small{letter-spacing:0}
 
 
+/* Five tabs share the row with the V-Bucks box on smaller screens. */
+@media(min-width:1071px) and (max-width:1500px){#locker#locker.lobby #hall nav{padding:0 325px 0 112px;box-sizing:border-box}}
 @media(max-width:1070px){
   #locker#locker.lobby #hall nav button{font-size:clamp(13px,1.9vw,20px);padding:0 .6em}
   #locker#locker.lobby #hall #earnBucks{top:calc(2.6vh + 6.6vh);right:3%;height:4.6vh}
@@ -170,7 +172,7 @@
   #boot .tip{right:6%;width:88%;text-align:left;bottom:auto;top:87.5%}
   #locker#locker.lobby::before{background-position:center}
   #locker#locker.lobby #hall nav{top:0;height:6.6vh;padding:0 2%;background:#0b1650b0;justify-content:space-between;gap:0}
-  #locker#locker.lobby #hall nav button{font-size:clamp(12px,3.7vw,19px);padding:0 .55em}
+  #locker#locker.lobby #hall nav button{font-size:clamp(10px,3.05vw,19px);padding:0 .5em}
   #locker#locker.lobby #hall :is(#social,#display,#earnBucks){top:8vh;height:5vh;font-size:1.1em}
   #locker#locker.lobby #hall #earnBucks{right:calc(3% + 4.2em)}
   #locker#locker.lobby #hall .season{top:14.5%;width:46%}

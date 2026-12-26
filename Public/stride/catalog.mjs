@@ -7,7 +7,11 @@ import { frostAxe, frostStyles } from "./frost.mjs?v=1";
 import { axeStyles } from "./axe-styles.mjs?v=1";
 import { dress } from "./blackout.mjs?v=2";
 import { galehart } from "./galehart.mjs?v=6";
-import { original, originals } from "./originals.mjs?v=4";
+import { original, originals } from "./originals.mjs?v=141";
+import { goods } from "./heist-goods.mjs?v=141";
+import { arsenal } from "./arsenal.mjs?v=141";
+import { drops, recolours, wrapList } from "./shop-drop.mjs?v=1";
+import { emotes, prices } from "./emotes.mjs?v=1";
 import { travisStyles, styleTravis } from "./travis-styles.mjs?v=1";
 import { chunStyles, styleChun } from "./chun-styles.mjs?v=3";
 import { goldAxe } from "./goldaxe.mjs?v=1";
@@ -66,6 +70,12 @@ add("skin", "nightlap", "Nightlap", "nightlap", 1500);
 add("skin", "brinebell", "Brinebell", "brinebell", 1500);
 add("skin", "kilnfist", "Kilnfist", "kilnfist", 1500);
 add("skin", "mothilde", "Mothilde", "mothilde", 1500);
+// Battle pass outfits. They have no price: pass.mjs hands them out.
+for (const [id, name, file = id] of [["channel-zero", "Channel Zero"], ["rascoon", "Rascoon"], ["glub", "Glub"], ["vaultkeeper", "Vaultkeeper"],
+  ["channel-zero-gold", "Golden Channel Zero", "channel-zero"], ["rascoon-gold", "Golden Rascoon", "rascoon"], ["glub-gold", "Golden Glub", "glub"]]) {
+  add("skin", id, name, file, null);
+  catalog.get(id).pass = true;
+}
 add("tool", "banana", "Banana", 1, 400);
 add("tool", "ninja", "Ninja", 2, 400);
 add("tool", "tung", "Tung Thunker", 3, 400);
@@ -75,6 +85,12 @@ add("tool", "raven-axe", "Raven Claw", 17, 400, [15]);
 add("tool", "rumi-axe", "Rumi Blade", 18, 400, [0]);
 // Built in code like the admin axes, but sold in the shop.
 add("tool", "gold-axe", "Axe of Champions", "gold-axe", 2000);
+// Battle pass pickaxes, back bling and gliders, built in heist-goods.mjs.
+for (const [type, id, name] of [["tool", "lid-basher", "Lid Basher"], ["tool", "rabbit-ears", "Rabbit Ears"], ["tool", "glub-mallet", "Glub Mallet"], ["tool", "master-key", "Master Key"],
+  ["pack", "signal-pack", "Signal Pack"], ["pack", "loot-sack", "Loot Sack"], ["pack", "bubble-tank", "Bubble Tank"], ["pack", "vault-door", "Vault Door"]]) {
+  add(type, id, name, null, null);
+  catalog.get(id).pass = true;
+}
 // Built in code, so they have no file or price. Only Nova's owner and admins can
 // equip them. Every style is an item of its own, shown as a choice on the first.
 export const styles = new Map();
@@ -109,7 +125,17 @@ add("glider", "default-glider", "Default Glider", "default-glider", 0);
 add("glider", "og-glider", "OG Glider", "og-glider", 0);
 add("glider", "chicken-glider", "Chicken Glider", "chicken-glider", 800);
 add("glider", "cerberus-glider", "Cerberus Glider", "cerberus-glider", 800);
+for (const [id, name] of [["getaway-parasol", "Getaway Parasol"], ["dish-drop", "Dish Drop"]]) {
+  add("glider", id, name, null, null);
+  catalog.get(id).pass = true;
+}
 add("pack", "none", "No backpack", null, 0);
+// The big shop drop, built in arsenal.mjs.
+for (const [type, list] of Object.entries(drops))
+  for (const [id, [name, price]] of Object.entries(list)) add(type, id, name, null, price);
+for (const [id, [name, price, base]] of Object.entries(recolours)) add("skin", id, name, base, price);
+for (const { id, name, price } of wrapList) add("wrap", id, name, null, price);
+for (const id in emotes) add("emote", id, emotes[id].name, null, prices[id]);
 add("pack", "medkit", "Medkit", 0, 250);
 add("pack", "jax-pack", "Jax Pack", 15, 250, [27]);
 add("pack", "bass", "Bass", 15, 250, [26]);
@@ -308,6 +334,8 @@ export async function cosmetic(loader, id) {
   if (id in thornStyles) return thornAxe(id);
   if (id in frostStyles) return frostAxe(id);
   if (id === "gold-axe") return goldAxe();
+  if (id in goods) return goods[id]();
+  if (id in arsenal) return arsenal[id]();
   const model = await source(
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",

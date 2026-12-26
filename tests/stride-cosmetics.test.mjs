@@ -79,8 +79,8 @@ for(const id of ids("tool"))test(id+" puts its handle where both hands close",as
   }
 });
 
-test("the two regular gliders are free and the two animals cost 800",()=>{
-  assert.deepEqual(ids("glider").map(id=>[id,catalog.get(id).price]),[["default-glider",0],["og-glider",0],["chicken-glider",800],["cerberus-glider",800]]);
+test("the two regular gliders are free, the pass gliders are not sold and the rest have a price",()=>{
+  assert.deepEqual(ids("glider").map(id=>[id,catalog.get(id).price]),[["default-glider",0],["og-glider",0],["chicken-glider",800],["cerberus-glider",800],["getaway-parasol",null],["dish-drop",null],["paper-route",500],["night-flyer",1200],["balloon-bunch",800],["falling-leaf",500],["manta-drift",1200],["extra-large",800],["cloud-nine",800],["dragonfly",1200]]);
 });
 
 test("every glider opens, moves in the air and puts the handles in both hands",async()=>{

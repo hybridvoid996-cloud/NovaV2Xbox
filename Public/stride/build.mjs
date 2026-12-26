@@ -790,6 +790,9 @@ export function builder(scene, runner, hud, onPlace) {
     return p;
   }
   let broadcast=()=>{};
+  // Every piece remembers who built it. Only they and their team may edit it.
+  let owner={id:()=>"me",mate:()=>false};
+  const editable=p=>p.by===owner.id()||!!owner.mate(p.by);
   function place(yaw, pitch, shoulder, jumpQueued=false) {
     if (!active || editing) return;
     const p = candidate(yaw, pitch, shoulder, jumpQueued);
@@ -813,6 +816,7 @@ export function builder(scene, runner, hud, onPlace) {
     p.hp = fresh(p.type, stuffOf(p));
     harden(p, p.maxHp - p.hp);
     p.originalDir = p.dir;
+    p.by = owner.id();
     version++;
     draw(p, root);
     scene.add(root);
@@ -984,7 +988,7 @@ export function builder(scene, runner, hud, onPlace) {
       return true;
     }
     const best = focus(camera, resetOnly);
-    if (!best) return false;
+    if (!best || !editable(best)) return false;
     if (resetOnly && !best.mask.size && !best.lane && best.dir === best.originalDir) return false;
     releaseAssembly(best);
     // Editing is temporary. Return to the original build slot and rotation.
@@ -1906,6 +1910,19 @@ export function builder(scene, runner, hud, onPlace) {
       if(found)found.at=at;
       return best;
     },
+    // The highest floor, stairs or roof to stand on at a spot, for bots.
+    deck(x, z, reach) {
+      let top=-Infinity;
+      for(let bx=Math.floor((x-HALF)/16);bx<=Math.floor((x+HALF)/16);bx++)
+        for(let bz=Math.floor((z-HALF)/16);bz<=Math.floor((z+HALF)/16);bz++){
+          const bucket=buckets.get(bx+','+bz);
+          if(bucket)for(const p of bucket.values()){
+            if(p.type===0||p.breakAt!==undefined||!inside(x,z,p)) continue;
+            const y=height(p,x,z);if(y<=reach&&y>top)top=y;
+          }
+        }
+      return top;
+    },
     // The ground or a house under a build changed, so check what holds it up.
     stir(){ version++; },
     // from: where the shot or swing came from, so chips fly back that way.
@@ -1921,6 +1938,8 @@ export function builder(scene, runner, hud, onPlace) {
     lookup(p){return pieces.get(key(p))},
     fresh,
     listen(fn){broadcast=fn},
+    set owner(value){owner=value},
+    editable,
     receive(data){
       const {x,y,z,type,dir,lane,mask,hp,wood:useWood,metal,removed}=data;
       if(![x,y,z,type,dir,hp,lane].every(Number.isFinite)||!Number.isInteger(type)||type<0||type>3||
@@ -1935,6 +1954,8 @@ export function builder(scene, runner, hud, onPlace) {
       p.maxHp=strength(type,stuffOf(p));p.hp=min(p.maxHp,max(1,hp));
       // A piece seen for the first time at its starting health is still going up.
       harden(p,old ? old.toGain||0 : p.hp===fresh(type,stuffOf(p)) ? p.maxHp-p.hp : 0);
+      // Damage and edits arrive without changing whose piece it is.
+      p.by=old?.by??(typeof data.by==="string"&&data.by.length<=64?data.by:"");
       p.surface=surfaceOf(p);
       p.root=new T.Group();p.born=runner.t;
       draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);indexPiece(p);version++;registerSupport(p);

@@ -640,7 +640,7 @@
     </style>
     <link rel="stylesheet" href="./gear.css?v=81" />
     <link rel="stylesheet" href="./locker.css?v=81" />
-  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=79"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=140"><link rel="stylesheet" href="./menus.css?v=137"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./hud.css?v=140"><link rel="stylesheet" href="./isle.css?v=140"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
+  <link rel="stylesheet" href="./royale.css?v=49"><link rel="stylesheet" href="./slots.css?v=50"><link rel="stylesheet" href="./arena.css?v=83"><link rel="stylesheet" href="./shop.css?v=141"><link rel="stylesheet" href="./preferences.css?v=106"><link rel="stylesheet" href="./lobby.css?v=141"><link rel="stylesheet" href="./menus.css?v=141"><link rel="stylesheet" href="./panels.css?v=82"><link rel="stylesheet" href="./pass.css?v=1"><link rel="stylesheet" href="./emotes.css?v=1"><link rel="stylesheet" href="./hud.css?v=140"><link rel="stylesheet" href="./isle.css?v=140"><style>#options.onlyBinds .settingsBody > :not(#bindingPanel){display:none}</style></head>
   <body>
     <header><strong>NOVA</strong><small>Free build</small></header>
     <div id="compass" aria-hidden="true">
@@ -770,6 +770,7 @@
             <b><span data-bind="Equal"></span></b><span>Toggle auto run</span>
             <b><span data-bind="KeyQ"></span></b><span>Hold to walk</span>
             <b><span data-bind="KeyE"></span></b><span>Battle Royale: open, pick up, revive</span>
+            <b><span data-bind="KeyO"></span></b><span>Emote wheel · Move to stop</span>
             <b>Tab / J</b><span>Battle Royale: map / drop item in hand</span>
             <b><span data-bind="KeyL"></span></b
             ><span>Capture mouse · Esc releases</span>
@@ -837,7 +838,7 @@
     <dialog id="locker" aria-labelledby="lockerTitle">
       <section id="hall" aria-label="Nova Royale lobby">
 
-<nav><div class="logo">Nova<i>Royale</i></div><button disabled>Lobby</button><button id="outfits">Locker</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
+<nav><div class="logo">Nova<i>Royale</i></div><button disabled>Lobby</button><button id="outfits">Locker</button><button id="battlepass">Battle Pass</button><button id="market">Item Shop</button><button id="career">Career</button><button id="display">Settings</button><button id="social">Friends</button></nav>
 <button class="currency" id="earnBucks" title="How to earn V-Bucks"><i>V</i><b id="bucks">0</b> V-Bucks</button><div class="season"><h2>Season 1</h2>
 <div class="rank"><div id="portrait"></div><div>Level <b id="level"></b><progress id="xp" max="100"></progress><small id="levelText"></small></div></div>
 <h3>CAREER</h3><p>Sessions played <b id="sessions"></b></p><p>Eliminations <b id="best"></b></p>
@@ -866,6 +867,7 @@
           <div id="toolCards" role="group" aria-labelledby="toolLabel"></div>
           <div class="kitLabel" id="packLabel">Back bling</div><div id="packCards"></div>
           <div class="kitLabel" id="gliderLabel">Gliders</div><div id="gliderCards"></div>
+          <div class="kitLabel" id="emoteLabel">Emotes</div><div id="wheelSlots" role="group" aria-label="Emote wheel"></div><div id="emoteCards"></div>
           <div id="itemDetail">
             <div id="detailArt"></div>
             <div class="detailHead"><small id="detailType"></small><strong id="detailTitle"></strong></div>
@@ -885,7 +887,7 @@
       </div>
     </dialog>
     <script type="module">
-      import("./main.mjs?v=freebuild-140").catch((e) => {
+      import("./main.mjs?v=freebuild-141").catch((e) => {
         console.error(e);
         document.querySelector("#boot span").textContent =
           "Unable to start • " + e.message;

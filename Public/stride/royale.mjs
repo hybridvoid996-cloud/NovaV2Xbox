@@ -4,10 +4,10 @@ import {starfall} from "./zone-view.mjs?v=140";
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { prefs } from "./settings.mjs?v=124";
+import { prefs } from "./settings.mjs?v=141";
 import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-140";
-import { items } from "./loadout.mjs?v=124";
+import { Runner, rig } from "./motion.mjs?v=freebuild-141";
+import { items } from "./loadout.mjs?v=141";
 import { flashPoint } from "./magazine.mjs?v=46";
 import { propGeometry } from "./props.mjs";
 import { shotEffects } from "./shots.mjs?v=123";
@@ -15,14 +15,16 @@ import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=140";
 import { trinket, iconOf } from "./goods.mjs?v=140";
 import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=140";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=140";
-import { glider, gliderIds, isGlider } from "./gliders.mjs?v=86";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=141";
+import { glider, gliderIds, isGlider } from "./gliders.mjs?v=141";
 import { inventory } from "./inventory.mjs?v=140";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=140";
+import * as R from "./rules.mjs?v=141";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
 import { groom } from "./groom.mjs?v=140";
-import { herd } from "./bots.mjs?v=140";
+import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=1";
+import { emoteIds } from "./emotes.mjs?v=1";
+import { herd } from "./bots.mjs?v=141";
 import { wreck } from "./wreck.mjs?v=140";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
@@ -192,12 +194,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (me.down) { me.bleed -= amount * 1.6; if (me.bleed <= 0) die(by || me.hitBy); return vitals(); }
     Object.assign(me, R.hurt(me.health, me.shield, amount, stormy));
     if (me.health <= 0) {
+      me.fell = stormy === "fall";
       if (mates().some((p) => !p.dead && !p.down)) {
         me.down = true; me.bleed = 100; me.health = 1; equip(-1); bag.close(); gear.cancel(); announce("You’re knocked", "A teammate can pick you up", 5);
         room.shout({ k: "down", id: me.id, by: by || null }); fell(me, people.get(by));
       } else die(by);
     }
     vitals();
+  }
+  // Landing too hard hurts, whatever shield you have. Shallow water breaks the fall.
+  function touchdown(speed) {
+    const amount = R.fallHarm(speed); if (!amount || me.dead || !liftoff || over || me.mode !== "ground" || !wars && runner.ground < SEA - .4) return;
+    sting("health"); fx.hit(chest(me), null, "health", false, 0, .62); hurtMe(amount, null, "fall");
   }
   const fell = (p, by) => { p.down = true; tell(by && by !== p ? called(by) + " knocked " + called(p) : called(p) + " is knocked", p === me || by === me); if (by === me) practice.chime(true); };
   function stand() { me.down = false; me.health = 30; me.shield = 0; announce("Back on your feet", "", 2.5); vitals(); }
@@ -206,13 +214,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (me.dead) return; bag.close(); if (!chart.hidden) map(); me.dead = true; me.down = false; me.health = 0; place = ranking();
     put([...kit.slots.map((_, i) => spill(i)), ...Object.entries(kit.ammo).filter(([, n]) => n).map(([type, n]) => ({ kind: "ammo", type, n })), ...Object.entries(kit.mats).filter(([, n]) => n).map(([k, n]) => R.mats(k, n))], me.x, me.z);
     empty(); pockets(); equip(-1);
-    room.shout({ k: "out", id: me.id, by: by || null }); game.record("deaths"); document.body.classList.add("fallen"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
+    room.shout({ k: "out", id: me.id, by: by || null, fell: !by && !!me.fell }); game.record("deaths"); document.body.classList.add("fallen"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
   }
   // Everyone hears about an elimination exactly once.
   function ended(p, by) {
     if (p.gone !== "out") {
       p.gone = "out"; p.dead = true; p.down = false;
-      const cause = by && by !== p ? called(by) + " eliminated " + called(p) : p.left ? called(p) + " left" : called(p) + " was lost to the storm";
+      const cause = by && by !== p ? called(by) + " eliminated " + called(p) : p.left ? called(p) + " left" : called(p) + (p.fell ? " fell too far" : " was lost to the storm");
       tell(cause, p === me || by === me);
       if (by === me && p !== me) { me.kills++; award(20); game.record("kills"); practice.chime(true); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
     }
@@ -269,7 +277,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // --- network ---------------------------------------------------------------------
   const fresh = new Map();
   const pieceKey = (d) => [d.type, d.x, round(d.y / H), d.z].join("_");
-  builds.listen((p, removed = false) => { const { type, x, y, z, dir, lane = 0, hp, wood, metal } = p; room.shout({ k: "piece", d: { type, x, y, z, dir, lane, hp: tidy(hp, 10), wood, metal: metal || undefined, mask: [...p.mask], removed } }); });
+  // Your own builds and your team's can be edited, nobody else's.
+  builds.owner = { id: () => String(me.id), mate: (id) => !!id && people.get(id)?.team === me.team };
+  builds.listen((p, removed = false) => { const { type, x, y, z, dir, lane = 0, hp, wood, metal } = p; room.shout({ k: "piece", d: { type, x, y, z, dir, lane, by: p.by || undefined, hp: tidy(hp, 10), wood, metal: metal || undefined, mask: [...p.mask], removed } }); });
   room.on.message = (m, from) => {
     if(wars && (!liftoff || over || t()<0))return;
     if (m.t === "p") { if (from === room.hostId) birds(m.b); return; }
@@ -282,7 +292,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     else if (m.k === "hurt" && m.id === undefined) hurtMe(m.amount, m.by || from);
     else if (m.k === "hurt" && flock) { if (m.amount > 0 && m.amount < 400) flock.harm(m.id, m.amount, from); }
     else if (m.k === "down" && who && !who.dead && who !== me) fell(who, by);
-    else if (m.k === "out" && who && who !== me) ended(who, by);
+    else if (m.k === "out" && who && who !== me) { who.fell = m.fell === true; ended(who, by); }
     else if (m.k === "lift" && m.id === me.id && me.down) { stand(); room.shout({ k: "up", id: me.id }); }
     else if (m.k === "lift" && flock) { flock.raise(m.id); room.shout({ k: "up", id: m.id }); }
     else if (m.k === "up" && who) who.down = false;
@@ -293,9 +303,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const p = person(id, -1); p.real = true;
     const f = a[9]; Object.assign(p, { tx: a[0], ty: a[1], tz: a[2], yaw: a[3], pitch: a[4], run: a[5], duck: a[6], health: a[7], shield: a[8], gun: Number.isInteger(a[10]) ? a[10] : -1, at: room.now() });
     p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32);
-    p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
+    p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.emote = p.down || p.sky || p.dead ? null : fromWire(a[18], room.now(), p.emote); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
     if (p.swung !== undefined && a[15] !== p.swung) p.swing = true; p.swung = a[15];
-    const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
+    const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; if (liftoff) flock?.hear(p.id, p.x, p.z, p.team); p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
     if (p.x === camp.x && p.y === H) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
   };
   function birds(rows) {
@@ -310,7 +320,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     }
   }
   let shot = null, sentAt = 0, streamed = 0, round_ = 0;
-  practice.onShot = (a, b) => { shot = [room.now(), ...[...a.toArray(), ...b.toArray()].map((n) => tidy(n))]; };
+  practice.onShot = (a, b) => { if (liftoff && !me.dead) flock?.hear(me.id, me.x, me.z, me.team); shot = [room.now(), ...[...a.toArray(), ...b.toArray()].map((n) => tidy(n))]; };
   function publish(pitch, swings) {
     const now = performance.now(), r = runner;
     // Full speed only while someone real is close enough to notice.
@@ -318,8 +328,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (now - sentAt > (watched ? 90 : 320) && !room.local) {
       sentAt = now;
       const flags = (builds.active ? 1 : 0) | (gear.held && gear.focused ? 2 : 0) | (me.down ? 4 : 0) | (me.mode === "dive" ? 8 : 0) | (me.glide ? 16 : 0) | (me.mode === "ride" ? 32 : 0);
-      room.update([tidy(me.x), tidy(me.y), tidy(me.z), tidy(me.yaw), tidy(pitch), tidy(r.run), tidy(r.duck), round(me.health), round(me.shield), flags, gear.held && gear.selected < items.length ? gear.selected : -1, wardrobe.skin, wardrobe.tool, wardrobe.pack,
-        shot && room.now() - shot[0] < 400 ? shot : 0, swings, !watched ? 0 : [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean, r.phase].map((n) => tidy(n)), wardrobe.glider]);
+      room.update([tidy(me.x), tidy(me.y), tidy(me.z), tidy(r.emote?.face ?? me.yaw), tidy(pitch), tidy(r.run), tidy(r.duck), round(me.health), round(me.shield), flags, gear.held && gear.selected < items.length ? gear.selected : -1, wardrobe.skin, wardrobe.tool, wardrobe.pack,
+        shot && room.now() - shot[0] < 400 ? shot : 0, swings, !watched ? 0 : [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean, r.phase].map((n) => tidy(n)), wardrobe.glider, ...(r.emote ? [toWire(r.emote, room.now())] : [])]);
     }
     if (flock && !room.local && now - streamed > 190) {
       streamed = now; round_++;
@@ -341,6 +351,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (p.bot) { if (flock) flock.harm(p.id, amount, by); else room.send(room.hostId, { k: "hurt", id: p.id, amount }); }
     else room.send(p.id, { k: "hurt", amount, by });
   }
+  let raised = [];
   const hooks = {
     everyone: () => hooks.list, zone,
     unopened: (i) => full.has(i), open: (i, b) => { openChest(i, true); room.shout({ k: "chest", i, bot: 1 }); },
@@ -357,20 +368,19 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       b.shotAt = [end.x, end.y, end.z]; p.fire = { to: new V(end.x, end.y, end.z) };
       if (wall) builds.harm(wall, items[b.gun].damage * .6, b); else if (landed && goal && amount > 0) hit(goal, amount, b.id);
     },
-    wall(b, yaw) {
-      const dir = ((round(yaw / (PI / 2)) % 4) + 4) % 4, fx = round(sin(dir * PI / 2)), fz = round(cos(dir * PI / 2)), cx = round(b.x / 4) * 4, cz = round((b.z + 6) / 4) * 4 - 6;
-      const d = { type: 0, x: cx + fx * 2, y: max(0, round(b.y / H - .2)) * H, z: cz + fz * 2, dir, lane: 0, hp: builds.fresh(0, true), wood: true, mask: [] };
-      if (builds.has(d) || builds.count > 420 || world.around(d.x, d.z, 1.6).some((s) => !s.hidden && s.y1 > d.y + .5)) return;
-      builds.receive(d); room.shout({ k: "piece", d });
-      if(late)b.cover={d,wall:builds.lookup(d)};
+    builds, deck: (x, z, reach) => builds.count ? builds.deck(x, z, reach) : -Infinity,
+    // A bot puts up a piece. Only where somebody real is close enough to see it.
+    put(b, d) {
+      if (wars && (!liftoff || over || t() < 0) || ![...people.values()].some((p) => (p.real || p === me) && !p.sky && hypot(p.x - b.x, p.z - b.z) < 120)) return false;
+      if (builds.forbidden(d) || world.around(d.x, d.z, 1.6).some((s) => !s.hidden && s.y1 > d.y + .5 && s.y0 < d.y + H)) return false;
+      if (d.type === 2 && hooks.list.some((p) => p.id !== b.id && abs(p.x - d.x) < 2.3 && abs(p.z - d.z) < 2.3 && abs(p.y - d.y) < H)) return false;
+      // Old bot builds make room for new ones, the ones out of sight first.
+      raised = raised.filter((r) => builds.has(r));
+      if (raised.length > 240) { let k = raised.findIndex((r) => hypot(r.x - me.x, r.z - me.z) > 50); if (k < 0) k = 0; const old = { ...raised.splice(k, 1)[0], removed: true }; builds.receive(old); room.shout({ k: "piece", d: old }); }
+      if (builds.count > 600) return false;
+      d.by = b.id; builds.receive(d); if (!builds.has(d)) return false; raised.push(d); room.shout({ k: "piece", d }); return true;
     },
-    peek(b,open){
-      const {d,wall}=b.cover;
-      if(!wall||builds.lookup(d)!==wall){b.cover=null;return}
-      const edit={...d,hp:wall.hp,mask:open?[4]:[]};
-      builds.receive(edit);room.shout({k:"piece",d:edit});
-      b.cover=open?{d,wall:builds.lookup(d)}:null;
-    },
+    show(b, d) { builds.receive(d); room.shout({ k: "piece", d }); },
     revived(mate) { const p = people.get(mate.id); if (p === me) { if (me.down) { stand(); room.shout({ k: "up", id: me.id }); } } else if (p.bot) { flock.raise(p.id); p.down = false; room.shout({ k: "up", id: p.id }); } else room.send(p.id, { k: "lift", id: p.id }); },
     down(b, by) { fell(people.get(b.id), people.get(by)); room.shout({ k: "down", id: b.id, by: by || null }); },
     out(b, by) {
@@ -381,7 +391,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       b.bag.forEach((n, index) => n && bag.push({ kind: "supply", index, n })); if (!b.bag.some(Boolean)) { const index = [0, 2, 1, 3][b.i % 4]; bag.push({ kind: "supply", index, n: R.supplies[index].give }); }
       bag.push(R.mats("wood", 60), R.mats(b.i % 3 ? "brick" : "metal", 30));
       toss(bag.map((item, k) => [b.id + "-" + k, ...burst(b.x, b.y, b.z, k, bag.length), item]), [tidy(b.x), tidy(b.y), tidy(b.z)]);
-      room.shout({ k: "out", id: b.id, by: by || null }); ended(people.get(b.id), people.get(by));
+      const fell = !by && !!b.fell; people.get(b.id).fell = fell; room.shout({ k: "out", id: b.id, by: by || null, fell }); ended(people.get(b.id), people.get(by));
     },
   };
   function list() { hooks.list = [...people.values()].filter((p) => !p.dead && p.team >= 0); }
@@ -485,7 +495,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const b=flock?.bots.get(p.id);
         if(b) Object.assign(b,start,{state:"roam",health:100,shield:100,gun:0,clip:22,clips:{},grounded:true,
           // The same guns everyone gets, a steady hand, and time to run out of the box.
-          kit:[0,3+matchId%4,1+matchId%2],skill:.36+(b.i*37%38)/100,fresh:7,lost:0,veer:0,bag:[2,1,0,0],target:null,hitBy:null,alert:0,wallAt:0,cover:null,
+          kit:[0,3+matchId%4,1+matchId%2],skill:.36+(b.i*37%38)/100,fresh:7,lost:0,veer:0,bag:[2,1,0,0],target:null,hitBy:null,alert:0,wallAt:0,boxAt:0,hand:null,through:null,last:null,heard:null,mats:600,
           goal:null,trail:null,aim:null,vy:0,vx:0,vz:0,yaw:0,home:{x:0,z:0}});
       }
       put_(me.x,me.y,me.z);
@@ -738,6 +748,12 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     gunShape(index).then((shape) => { if (p.armed !== index || p.model || !p.avatar) return; const root = new T.Group(); root.add(shape.clone()); root.visible = false; p.avatar.actor.add(root); p.model = { root, item: items[index], rise: 0, pulse: 0, aim: 0, tip: flashPoint(shape), muzzle: new V() }; }).catch(() => { p.armed = -2; });
   }
   // Give a body without full network data a walk that matches its speed.
+  const dancers = [], beats = music(practice), pace_ = (p) => hypot(p.tx - p.x || 0, p.tz - p.z || 0) + (p.speed || 0);
+  // Which dance a bot does, and when, comes from its number and the clock, so everyone sees the same.
+  function idle(p, was) {
+    const i = Number(String(p.id).slice(1)) || 0, clock = room.now() / 1000 + i * 7.3, turn = floor(clock / 21), into = clock - turn * 21;
+    return into > 17 ? null : fromWire([(i * 5 + turn * 7) % emoteIds.length, round((turn * 21 - i * 7.3) * 1000)], room.now(), was);
+  }
   function stroll(r, p, dt) {
     const vx = (p.x - (p.ox ?? p.x)) / max(dt, .001), vz = (p.z - (p.oz ?? p.z)) / max(dt, .001); p.ox = p.x; p.oz = p.z; const k = 1 - Math.exp(-dt * 9);
     r.stepX += (clamp(vx, -7, 7) - r.stepX) * k; r.stepZ += (clamp(vz, -7, 7) - r.stepZ) * k; const g = r.gaitSpeed = hypot(r.stepX, r.stepZ), along = r.stepZ * cos(p.yaw) + r.stepX * sin(p.yaw), across = r.stepX * cos(p.yaw) - r.stepZ * sin(p.yaw);
@@ -765,7 +781,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const wide = !!items[p.gun]?.wide; if (p.far < 260) { effects[nextEffect++ % effects.length].burst(from, p.fire.to, camera, wide); practice.hear(from, camera, wide); } if (p.model) p.model.pulse = 1; p.fire = null;
       }
     }
-    close.sort((a, b) => a.far - b.far); let built = 0;
+    close.sort((a, b) => a.far - b.far); let built = 0; dancers.length = 0;
     close.forEach((p, i) => {
       if (i >= cap) { if (p.avatar) p.avatar.actor.visible = false; } else {
         if (!p.avatar) { if (built++) return; embody(p); }
@@ -776,6 +792,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         r.phase = (r.phase + dt * r.frequency * r.stride * (1 - r.air) * (1 - r.lift) + 1) % 1;
         if (p.swing) { if (!p.model && p.avatar.swing()) p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.(); p.swing = false; }
         if (p.model) { p.model.aim += (Number(!!p.aim) - p.model.aim) * min(1, dt * 12); p.model.pulse = max(0, p.model.pulse - dt / .16); }
+        // Bots pass the time before liftoff with a dance.
+        if (p.bot) p.emote = !liftoff && pace_(p) < .15 ? idle(p, p.emote) : null;
+        r.emote = p.emote || null; if (r.emote) { r.emote.t += dt; dancers.push({ key: p.id, emote: r.emote, far: p.far }); }
         // Far away characters animate at half rate.
         const pace = hypot(r.stepX, r.stepZ); r.sky = p.sky ? fall(p, dt, { steep: p.bot ? .3 : clamp((p.pitch || 0) / 1.05), push: clamp(pace / 7) * .8, lean: p.bot ? clamp(((p.yaw - (p.yawWas ?? p.yaw) + PI * 3) % (PI * 2) - PI) / max(dt, .01) * -.4, -.4, .4) : r.lean || 0 }, p.avatar.actor) : null; p.yawWas = p.yaw; if (!p.sky && p.air) pack(p, r.t, dt);
         p.lag = (p.lag || 0) + dt; if (i < 5 || (frame + i) % 2) { p.avatar.apply(r, p.lag, { active: !!p.building }, { held: !!p.model && !p.building && !p.sky && !p.down, model: p.model }); p.lag = 0; } else { p.avatar.actor.position.copy(r.pos); p.avatar.actor.rotation.y = r.yaw; }
@@ -784,7 +803,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const friend = liftoff && squads && p.team === me.team; if (!p.tag) return; p.tag.hidden = true;
       if (friend && prefs.nameTags) { screen.set(p.x, p.y + 2, p.z).project(camera); if (screen.z < 1 && screen.z > 0) { p.tag.hidden = false; const text = called(p) + (p.far > 25 ? "  " + round(p.far) + " m" : ""); if (p.tag.textContent !== text) p.tag.textContent = text; p.tag.style.transform = "translate(" + (screen.x + 1) * innerWidth / 2 + "px," + (1 - screen.y) * innerHeight / 2 + "px) translateX(-50%)"; } }
     });
-    for (const e of effects) e.update(dt); fx.update(dt, camera);
+    beats(dancers); for (const e of effects) e.update(dt); fx.update(dt, camera);
   }
 
   // --- maps and panels ------------------------------------------------------------------------
@@ -904,6 +923,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   return {
     fps, yaw: wars ? 0 : atan2(camp.x - me.x, camp.z - me.z), world, view, state: { me, people, loose, full, get flock() { return flock; }, get over() { return over; }, launch, hurtMe, zone, t },
     get dead() { return me.dead; },
+    say: (text) => announce(text, "", 1.8),
     get hidden() { return me.mode === "ride"; },
     get boom() { return me.mode === "ride" ? 27 : me.mode === "dive" ? me.glide ? 6.6 : 5.4 : 0; },
     // The camera rises over your back while you dive, so you see yourself.
@@ -950,6 +970,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       // Offline, opening the menu really does pause the match.
       if (room.local && gap > 400 && !wars) room.shift(gap - 16);
       heading = yaw; lastPitch = pitch; if (!me.dead) { const p = runner.pos; Object.assign(me, { x: p.x, y: p.y, z: p.z, yaw: me.mode === "ground" ? yaw : runner.yaw, speed: runner.speed, duck: runner.duck, low: runner.duck > .5 }); }
+      { const hard = runner.impact; runner.impact = 0; if (hard) touchdown(hard); }
       if (me.down) { me.bleed -= dt * 2; vitals(); if (me.bleed <= 0) die(me.hitBy); }
       advance(dt); if (!me.dead) { look(); chop(camera); }
       if (reviving) { const p = reviving.p; reviving.t += dt; if (p.dead || !p.down || hypot(p.x - me.x, p.z - me.z) > 2.8 || me.down) reviving = null; else if (reviving.t >= 5) { reviving = null; if (p.bot && flock) hooks.revived(p); else room.send(p.bot ? room.hostId : p.id, { k: "lift", id: p.id }); p.down = false; practice.chime(true); } }

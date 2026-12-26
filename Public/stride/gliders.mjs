@@ -44,6 +44,28 @@ const rigs = {
       for (const [s, k] of [["c", 0], ["l", 1.4], ["r", 2.7]]) { b("neck_01_" + s, Y, .12 * sin(t * 1.9 + k) - lean * .4); b("head_" + s, X, .1 * sin(run + k)); b("jaw_" + s, X, -.16 - .16 * sin(t * 4.2 + k * 2)); }
       b("tail_01", Y, .3 * sin(t * 5)); b("tail_02", Y, .3 * sin(t * 5 - .7)); b("tail_03", Y, .3 * sin(t * 5 - 1.4));
     } },
+  // Battle pass gliders, built in heist-goods.mjs.
+  "getaway-parasol": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Y, t * .55 + lean * .5); b("handle", Z, .04 * sin(t * 1.6)); } },
+  "dish-drop": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Z, .05 * sin(t * 1.5) + lean * .12); b("feed", Y, -t * 2.2); b("handle", Z, .03 * sin(t * 1.9)); } },
+  // The big shop drop, built in arsenal.mjs.
+  "paper-route": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { const fold = 1 - open; b("left", Z, .9 * fold + .05 * sin(t * 3.1) + lean * .15); b("right", Z, -.9 * fold - .05 * sin(t * 3.1) + lean * .15); b("handle", Z, .03 * sin(t * 1.6)); } },
+  "night-flyer": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { const fold = 1 - open, flap = sin(t * 5.2); b("left", Z, 1.1 * fold + .24 * flap + lean * .25); b("right", Z, -1.1 * fold - .24 * flap + lean * .25); b("body", X, .05 * sin(t * 5.2 + .8)); b("handle", Z, .03 * sin(t * 1.9)); } },
+  "balloon-bunch": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Z, .07 * sin(t * 1.4) + lean * .3); b("bow", X, .12 * sin(t * 3)); b("handle", Z, .04 * sin(t * 1.6)); } },
+  "falling-leaf": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Z, .15 * sin(t * 1.9) + lean * .3); b("bug", Z, .15 * sin(t * 1.9) + lean * .3); b("handle", Z, .05 * sin(t * 1.9 - .8)); } },
+  "manta-drift": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { const fold = 1 - open, flap = sin(t * 2.2); b("left", Z, 1. * fold + .17 * flap + lean * .25); b("right", Z, -1. * fold - .17 * flap + lean * .25); b("tail", Y, .16 * sin(t * 2.2 - .9)); b("handle", Z, .03 * sin(t * 1.7)); } },
+  "extra-large": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Z, .08 * sin(t * 2.1) + lean * .2); b("handle", Z, .03 * sin(t * 1.9)); } },
+  "cloud-nine": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { b("canopy", Z, .06 * sin(t * 1.6) + lean * .15); b("rain", X, .10 * sin(t * 2.6)); b("handle", Z, .03 * sin(t * 1.6)); } },
+  "dragonfly": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
+    move(b, t, open, lean) { const fold = 1 - open, buzz = sin(t * 17); b("left", Z, .8 * fold + .10 * buzz + lean * .2); b("right", Z, -.8 * fold - .10 * buzz + lean * .2); b("body", X, .03 * sin(t * 2.4)); b("handle", Z, .02 * sin(t * 2)); } },
 };
 export const gliderIds = Object.keys(rigs);
 // Gliders from the Manager System come in one piece, already sized and facing forward.

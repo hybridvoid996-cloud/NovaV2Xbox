@@ -3,6 +3,8 @@
 // point carries two numbers in its UV, and what they mean depends on the surface.
 import { dress, room } from "./blackout.mjs?v=2";
 import { lib, clock, tick } from "./galehart.mjs?v=6";
+import { heist, gilded } from "./heist.mjs?v=1";
+import { recolours } from "./shop-drop.mjs?v=1";
 
 // q: rest pose position, d: the two numbers, t: seconds. A look may change
 // diffuseColor, glow, rough and height (metres). `move` bends the mesh.
@@ -10,6 +12,7 @@ const weave = "vec2 w=vec2(q.x+q.z*.7,q.y)*230.;vec2 c=abs(fract(w)-.5),fw=fwidt
 const line = "float ln(float x,float w){return smoothstep(w+.0012,w-.0004,abs(x));}";
 const neon = "vec3 neon(float k){k=smoothstep(.15,.85,.5+.5*sin(k));vec3 v=vec3(.30,.05,.95);return k<.5?mix(vec3(.0,.62,.52),v,k*2.):mix(v,vec3(.95,.015,.40),k*2.-1.);}";
 const looks = {
+  ...heist,
   nightlap: {
     head: line + neon + `
 float bit(vec2 p,int kind){p=floor(p);float x=abs(p.x),y=p.y;
@@ -86,6 +89,18 @@ diffuseColor.rgb=base*(.78+.36*dust);float pu=.65+.35*sin(t*1.5);glow+=moon*(smo
 glow+=moon*step(.93,gh(floor(q*190.)))*smoothstep(.07,.02,d.x)*.35*(.5+.5*sin(t*3.+q.x*90.));` },
   },
 };
+// Shop recolours: turn every colour round the wheel, then lean towards one tint.
+const vec = (c) => `vec3(${c.map((n) => Number(n).toFixed(3))})`;
+for (const [id, [, , base, turn, colour, light, tint, much, lamp]] of Object.entries(recolours)) {
+  gilded[id] = base;
+  const swing = `{float c=cos(${turn.toFixed(3)}),s=sin(${turn.toFixed(3)});vec3 k=vec3(.57735);
+#define SWING(v) (v*c+cross(k,v)*s+k*dot(k,v)*(1.-c))
+float was=dot(diffuseColor.rgb,vec3(.3,.55,.15));vec3 n=max(SWING(diffuseColor.rgb),0.);n=max(mix(vec3(dot(n,vec3(.3,.55,.15))),n,${colour.toFixed(3)}),0.);n*=min(3.,(was+.002)/(dot(n,vec3(.3,.55,.15))+.002));n=mix(n,${vec(tint)}*(was*1.9+.012),${much.toFixed(3)});diffuseColor.rgb=n*${light.toFixed(3)};
+float lit=dot(glow,vec3(.3,.55,.15));vec3 g=max(SWING(glow),0.);glow=g*min(2.5,(lit+.001)/(dot(g,vec3(.3,.55,.15))+.001));${lamp ? `glow=${vec(lamp)}*lit*1.5;` : ""}
+#undef SWING
+}`;
+  looks[id] = Object.fromEntries(Object.entries(looks[base]).map(([name, part]) => [name, name === "head" || part.clear ? part : { ...part, frag: part.frag + swing }]));
+}
 function paint(id, material) {
   const look = looks[id], part = look[material.name], m = material;
   if (!part || m.userData.original) return;
@@ -114,9 +129,25 @@ ${part.clear ? "{float s=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1
   m.customProgramCacheKey = () => id + ":" + m.name;
 }
 export const originals = new Set(Object.keys(looks));
+// Paints something that isn't worn: a pickaxe, back bling or glider.
+export function finish(id, group) {
+  group.traverse((o) => {
+    const part = o.isMesh && looks[id][o.material.name];
+    if (!part) return;
+    paint(id, o.material);
+    o.material.envMap = room(); o.material.envMapIntensity = part.env;
+    o.onBeforeRender = tick;
+  });
+  return group;
+}
 // template is the starter in its rest pose, model is the mesh from the forge.
 export function original(id, template, model) {
-  model.traverse((o) => { if (o.isMesh) paint(id, o.material); });
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    // Two outfits can share a mesh, and copies of a model share their materials.
+    if (id in gilded) { o.material = o.material.clone(); o.material.userData = {}; if (looks[id][o.material.name]?.gilt) o.material.metalness = .5; }
+    paint(id, o.material);
+  });
   const body = dress(template, model);
   body.traverse((o) => {
     const part = o.isSkinnedMesh && o.material.userData.original && looks[id][o.material.name];

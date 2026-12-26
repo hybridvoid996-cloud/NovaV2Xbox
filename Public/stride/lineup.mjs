@@ -1,6 +1,6 @@
 // What the Item Shop sells today: ten random items of each kind, the same for
 // everyone, unless staff picked the items themselves.
-export const kinds = { skin: "Outfits", tool: "Pickaxes", pack: "Back bling", glider: "Gliders" };
+export const kinds = { skin: "Outfits", tool: "Pickaxes", pack: "Back bling", glider: "Gliders", emote: "Emotes", wrap: "Wraps" };
 export const each = 10;
 export const today = (now = Date.now()) => Math.floor(now / 864e5);
 export const forSale = (item) => !!item?.price && !item.retired && !item.admin && !item.base;
@@ -29,7 +29,12 @@ export function lineup(catalog, saved, now = Date.now()) {
   if (picked(saved, now)) {
     const shop = {};
     for (const kind in kinds) shop[kind] = [...new Set(saved.items?.[kind] ?? [])].filter((id) => catalog.get(id)?.type === kind && forSale(catalog.get(id))).slice(0, each);
-    if (Object.values(shop).some((list) => list.length)) return shop;
+    if (Object.values(shop).some((list) => list.length)) {
+      // Shops picked before emotes and wraps were sold leave those two to chance.
+      const chance = draw(catalog, today(now));
+      for (const kind of ["emote", "wrap"]) if (!saved.items?.[kind]) shop[kind] = chance[kind];
+      return shop;
+    }
   }
   return draw(catalog, today(now));
 }

@@ -1,14 +1,18 @@
 import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
-import {kinds,lineup,today} from './lineup.mjs?v=1';
-import {home} from "./home.mjs?v=140";
-import {items} from "./loadout.mjs?v=124";
-import {paint,finishes,standardCount} from "./wraps.mjs?v=108";
+import {kinds,lineup,today} from './lineup.mjs?v=141';
+import {home} from "./home.mjs?v=141";
+import {items} from "./loadout.mjs?v=141";
+import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=141";
+import {passBoard} from "./pass-view.mjs?v=1";
 import {propGeometry} from "./props.mjs";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-140";
+import { Runner, rig } from "./motion.mjs?v=freebuild-141";
 
-import {glider as makeGlider} from "./gliders.mjs?v=86";
+import {glider as makeGlider} from "./gliders.mjs?v=141";
+import {emotes,freeEmotes} from "./emotes.mjs?v=1";
+import {playTune} from "./emote-music.mjs?v=1";
+import {prefs} from "./settings.mjs?v=141";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
@@ -81,13 +85,15 @@ export async function locker(renderer,loader) {
   let active,rotation,drag,animation,playing=false;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let glider="default-glider",unfold=1;
-  let pack="none",pending=0,offer=null,shopping=false,busy=false,original;
+  let pack="none",pending=0,offer=null,shopping=false,passing=false,busy=false,original;
   const packs=new Map([["none",null]]);
   const gliders=new Map();
-  const types={skin:cast,tool:picks,pack:packs,glider:gliders};
-  const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling",glider:"Glider"};
-  const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling",glider:"Gliders"};
-  const build=async(id,type)=>{const m=type==="glider"?await makeGlider(loader,id):await cosmetic(loader,id);return type==="skin"?rig(m,new T.Group()):m};
+  const types={skin:cast,tool:picks,pack:packs,glider:gliders,emote:new Map(),wrap:new Map()};
+  // Eight emotes sit on the wheel. dancing is the one being looked at.
+  let wheel=[...freeEmotes,...Array(8-freeEmotes.length).fill(null)],spoke=0,dancing=null,tried=null,audio,beat;
+  const names={skin:"Outfit",tool:"Pickaxe",pack:"Back bling",glider:"Glider",emote:"Emote",wrap:"Weapon wrap"};
+  const plurals={skin:"Outfits",tool:"Pickaxes",pack:"Back bling",glider:"Gliders",emote:"Emotes",wrap:"Wraps"};
+  const build=async(id,type)=>{if(type==="emote")return id;if(type==="wrap")return gun("scar");const m=type==="glider"?await makeGlider(loader,id):await cosmetic(loader,id);return type==="skin"?rig(m,new T.Group()):m};
   // Admin items belong to Nova's owner and admins. Everyone else never sees
   // them, and the role is only asked for once it could matter.
   let staff=owner,asked;
@@ -99,6 +105,14 @@ export async function locker(renderer,loader) {
   const lastStyle={};
   const selection=()=>({skin,tool,pack,glider});
   function restore(){if(original)({skin,tool,pack,glider}=original)}
+  function hush(){beat?.stop();beat=null}
+  function perform(id,loud=true){
+    hush();dancing=id&&{...emotes[id],t:0};
+    if(!id||!loud||!prefs.volume||!prefs.volEmotes||!window.AudioContext)return;
+    audio??=new AudioContext();if(audio.state==="suspended")audio.resume().catch(()=>{});
+    const out=audio.createGain();out.gain.value=prefs.volume*prefs.volEmotes/1e4;out.connect(audio.destination);
+    const tune=playTune(audio,out,id);beat={stop(){tune.stop();setTimeout(()=>out.disconnect(),600)}};
+  }
   async function previewItem(id){
     const request=++pending;
     const {type,name}=catalog.get(id),models=types[type];
@@ -110,7 +124,9 @@ export async function locker(renderer,loader) {
         skin:"Wear this outfit across all Nova Royale modes."+(catalog.get(id).made?.author?" Model by "+catalog.get(id).made.author.replace(/\s*\(https?:.*$/,"")+".":""),
         tool:"Equip this harvesting tool with any outfit.",
         pack:"Pair this back bling with any outfit in your locker.",
-        glider:"Ride it down from the battle bus in every Battle Royale mode."
+        glider:"Ride it down from the battle bus in every Battle Royale mode.",
+        emote:"Put it on your emote wheel and dance in any mode. Comes with its own beat.",
+        wrap:"Covers every weapon. Pick it for single guns in the Locker."
       }[type];
       dialog.dataset.kind=type;
       dialog.style.setProperty("--a","var(--a-"+id+")");dialog.style.setProperty("--b","var(--b-"+id+")");
@@ -127,14 +143,23 @@ export async function locker(renderer,loader) {
         models.set(id,m);
       }
       if(request!==pending)return;
-      if(shopping)restore();
+      if(shopping||passing)restore();
       if(type==="skin")skin=id;
       if(type==="tool")tool=id;
       if(styles.has(cardOf(id)))lastStyle[cardOf(id)]=id;
       if(type==="pack")pack=id;
       if(type==="glider")glider=id;
+      if(type==="emote")perform(id);
+      tried=type==="wrap"?id:null;
       offer=id;
-      show();fit();updateShop();
+      show();
+      if(tried){preview.remove(active.actor);if(prop)preview.remove(prop);prop=models.get(id);paint(prop,wrapNumber(id));rotation=1.35;prop.rotation.z=-.08;preview.add(prop);$("kitNames").textContent=name}
+      if(type==="emote"){
+        $("kitNames").textContent=name;
+        // In the locker, picking an emote puts it on the chosen spoke of the wheel.
+        if(!shopping&&owned(id)){const was=wheel.indexOf(id);if(was>=0)wheel[was]=wheel[spoke];wheel[spoke]=id;save();refresh()}
+      }
+      fit();updateShop();
     }catch(e){
       console.warn(e);
       if(request===pending)$("deal").textContent="Preview failed. Select again to retry.";
@@ -144,7 +169,7 @@ export async function locker(renderer,loader) {
   looks.id="kitStyles";looks.hidden=true;stage.append(looks);
   let shownStyles="";
   function showStyles(){
-    const worn=selection()[category],card=cardOf(worn),list=!dialog.classList.contains("lobby")&&(!shopping||shelf.hidden&&catalog.get(card).price)&&styles.get(card);
+    const worn=selection()[category],card=cardOf(worn),list=!!worn&&!dialog.classList.contains("lobby")&&(!shopping||shelf.hidden&&catalog.get(card).price)&&styles.get(card);
     looks.hidden=!list;
     if(!list){shownStyles="";return}
     if(shownStyles!==card){
@@ -194,13 +219,13 @@ export async function locker(renderer,loader) {
     if(admin||base)img.loading="lazy";
     if(id!=="none")img.src=picture(id);
     icons.set(id,img);
-    const colors=palette[id]??=made?rarities[made.rarity].colors:type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:["#49bcff","#193696"];
+    const colors=palette[id]??=made?rarities[made.rarity].colors:type==="skin"?["#b474fc","#4725ab"]:type==="pack"?["#27deba","#03557f"]:type==="glider"?["#5cc8ff","#16458f"]:type==="emote"?["#ff9a5a","#7a1f6a"]:type==="wrap"?["#8fd0ff","#23336f"]:["#49bcff","#193696"];
     setColors(id,colors);
-    if(base)continue;
+    if(base||type==="wrap")continue;
     const b=document.createElement("button");
     b.className="kitCard";b.title=name;
     if(admin)b.classList.add("staff");
-    if(id!=="none"&&!admin&&!made)img.decode().then(()=>tint(id,img)).catch(()=>{});
+    if(id!=="none"&&!admin&&!made&&type!=="emote")img.decode().then(()=>tint(id,img)).catch(()=>{});
     b.style.setProperty("--shine","var(--a-"+id+")");b.style.setProperty("--tone","var(--b-"+id+")");
     if(id!=="none")b.append(img);
     b.append(document.createElement("span"));
@@ -267,7 +292,7 @@ export async function locker(renderer,loader) {
     aisle().onscroll=markAisle;
   }
   function browse(back=false){
-    pending++;
+    pending++;perform(null);
     restore();offer=null;
     if(!back)populate();
     dialog.classList.add("browsing");
@@ -288,7 +313,7 @@ export async function locker(renderer,loader) {
   }
   $("editShop").onclick=async()=>{
     $("editShop").disabled=true;
-    try{await(await import("./shop-edit.mjs?v=1")).editShop({saved:restockShelf})}catch(e){console.warn("Could not open the shop editor",e)}
+    try{await(await import("./shop-edit.mjs?v=141")).editShop({saved:restockShelf})}catch(e){console.warn("Could not open the shop editor",e)}
     $("editShop").disabled=false;
   };
   $("storeExit").onclick=()=>$("playKit").click();
@@ -313,7 +338,7 @@ export async function locker(renderer,loader) {
       if(!b.hidden&&it.type===category)count++;
     }
     $("noResults").hidden=count>0||category in wraps;
-    if(!shopping)$("kitCount").textContent=category in wraps?(staff?finishes.length:standardCount)+" wraps":count+(query?" found":" owned");
+    if(!shopping)$("kitCount").textContent=category in wraps?finishes.filter((_,i)=>allowedWrap(i)).length+" wraps":count+(query?" found":" owned");
   }
   $("kitSearch").oninput=filterCards;
   function updateShop(){
@@ -346,16 +371,20 @@ export async function locker(renderer,loader) {
     try{
       if(!owned(id))await lounge.buy(cardOf(id));
       if(!shopping||offer!==id){busy=false;return}
+      const bought=catalog.get(id).type;
+      if(bought==="emote"&&!wheel.includes(id)){const free=wheel.indexOf(null);wheel[free<0?7:free]=id}
+      if(bought==="wrap"){for(const g in wraps)wraps[g]=wrapNumber(id);addFinishes()}
       original=selection();save();busy=false;updateShop();
-      $("deal").textContent=catalog.get(offer).name+" equipped";
+      $("deal").textContent=catalog.get(offer).name+(bought==="emote"?" is on your wheel":" equipped");
     }catch(e){
       busy=false;updateShop();
       $("deal").textContent=e.code?"Purchase failed. Reconnect and retry.":e.message;
     }
   };
-  const allowedWrap=i=>finishes[i]&&(staff||i<standardCount);
+  const allowedWrap=i=>finishes[i]&&(i<standardCount||(passWrap(i)?owner||lounge.owns(passWrap(i)):staff));
   const wraps={}, slots=new Map(), models=new Map();
   let category="skin", prop=null;
+  const gun=async id=>{if(!models.has(id))models.set(id,loader.loadAsync("./gear/"+id+".glb").then(g=>propGeometry(g.scene)));return (await models.get(id)).clone()};
   function button(parent,id,name,image){
     const b=document.createElement("button");
     b.title=name;
@@ -366,7 +395,7 @@ export async function locker(renderer,loader) {
     slots.set(id,b);
   }
   button("equipped","skin","Outfit");
-  button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");button("equipped","glider","Glider");
+  button("equipped","tool","Harvesting tool");button("equipped","pack","Back bling");button("equipped","glider","Glider");button("equipped","emote","Emotes");
   for(const {id,name} of items){
     wraps[id]=Number.isInteger(saved.wraps?.[id])&&allowedWrap(saved.wraps[id])?saved.wraps[id]:0;
     const img=new Image();
@@ -380,13 +409,14 @@ export async function locker(renderer,loader) {
   }
   function addFinishes(){
    finishes.forEach(([name],i)=>{
-    if(!allowedWrap(i)||i<$("finishes").children.length)return;
+    const next=[...$("finishes").children].find(b=>b.dataset.finish>=i);
+    if(!allowedWrap(i)||next?.dataset.finish==i)return;
     const b=document.createElement("button");
-    b.textContent=name;
+    b.textContent=name;b.dataset.finish=i;
     colors(b,i);
-    if(i>=standardCount)b.classList.add("adminFinish");
+    if(i>=standardCount&&!passWrap(i))b.classList.add("adminFinish");
     b.onclick=()=>{wraps[category]=i;refresh();draw(0)};
-    $("finishes").append(b);
+    $("finishes").insertBefore(b,next??null);
   });
   }
   addFinishes();
@@ -397,18 +427,25 @@ export async function locker(renderer,loader) {
       b.setAttribute("aria-pressed",String(id===category));
       if(id in wraps)colors(b,wraps[id]);
       else {
-        const selected=selection()[id];
+        const selected=selection()[id]??wheel.find(Boolean)??"big-hello";
         b.replaceChildren(icons.get(selected).cloneNode(),names[id]);
         b.style.background="radial-gradient("+palette[selected].join(",")+")";
       }
     }
-    for(const id of ["skin","tool","pack","glider"]){
+    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(Object.values(selection()).some(worn=>cardOf(worn)===id)||wheel.includes(id)));
+    dialog.classList.toggle("emoting",category==="emote"&&!shopping);
+    if(category==="emote")$("wheelSlots").replaceChildren(...wheel.map((id,i)=>{
+      const b=document.createElement("button"),n=document.createElement("i");n.textContent=i+1;b.append(n);
+      if(id)b.append(icons.get(id).cloneNode());b.title=id?emotes[id].name:"Empty";b.setAttribute("aria-label","Wheel spot "+(i+1)+", "+b.title);
+      b.setAttribute("aria-pressed",String(i===spoke));
+      b.onclick=()=>{spoke=i;refresh();if(id){perform(id);$("kitNames").textContent=emotes[id].name}};return b}));
+    for(const id of ["skin","tool","pack","glider","emote"]){
       $(id+"Cards").hidden=$(id+"Label").hidden=category!==id;
     }
     $("finishes").hidden=$("finishTitle").hidden=!item;
     if(item){
       $("finishTitle").textContent=item.name+" / Finish";
-      [...$("finishes").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===wraps[category])));
+      [...$("finishes").children].forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.finish===wraps[category])));
       if(prop)paint(prop,wraps[category]);
       $("kitNames").textContent=item.name+" / "+finishes[wraps[category]][0];
       stage.style.setProperty("--accent",finishes[wraps[category]][1]);
@@ -425,7 +462,7 @@ export async function locker(renderer,loader) {
     if(busy)return;
     pending++;offer=null;$("deal").textContent="";$("buy").disabled=true;
     if(shopping)restore();
-    category=id;
+    category=id;perform(null);tried=null;
     $("kitSearch").value="";
     $("kitSearch").hidden=id in wraps;
     if(!shopping)filterCards();
@@ -473,11 +510,37 @@ export async function locker(renderer,loader) {
     if(shop){const was=JSON.stringify([madeShop.saved,catalog.size]);restock().then(()=>{if(was!==JSON.stringify([madeShop.saved,catalog.size]))restockShelf()})}
     if(shop){dialog.setAttribute("aria-label","Item Shop");$("storeExit").focus()}
   }
+  // The battle pass borrows the stage: whatever is picked there is only tried on.
+  let board;
+  function openPass(){
+    if(playing||passing)return;
+    original=selection();lobby(false);passing=true;
+    dialog.classList.add("passing");dialog.setAttribute("aria-label","Battle Pass");
+    board.open(leavePass);
+  }
+  function leavePass(){
+    if(!passing)return;
+    pending++;restore();offer=null;passing=false;board.close();
+    dialog.classList.remove("passing");addFinishes();lobby(true);
+  }
+  $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=140");
+  const online=await import("./lounge.mjs?v=141");
   const lounge=online.lounge(dialog);
-  lounge.equippedKit=()=>{const {skin,tool,pack}=original&&shopping?original:selection();return {skin,tool,pack}};
+  lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
+  board=passBoard(dialog,lounge.pass,{
+    preview(id){category=catalog.get(id).type;if(glider!==original.glider||skin!==original.skin||tool!==original.tool||pack!==original.pack){restore();show()}previewItem(id)},
+    clear(){pending++},
+    worn:r=>r.kind==="wrap"?Object.values(wraps).every(i=>i===wrapNumber(r.id)):original?.[r.kind]===r.id,
+    equip(r){
+      if(r.kind==="wrap"){for(const id in wraps)wraps[id]=wrapNumber(r.id);restore()}
+      else if(selection()[r.kind]!==r.id)return;
+      original=selection();save();refresh();
+    }
+  });
+  lounge.passChanged=()=>board.paint();
+  board.badge();
   const label=document.createElement('span');
   label.className='mateName';label.hidden=true;stage.append(label);
   const mateRunner=new Runner(),anchor=new T.Vector3();
@@ -500,7 +563,7 @@ export async function locker(renderer,loader) {
   };
   function save(){
     if(dialog.classList.contains("lobby")||!shopping)lounge.publishKit?.(selection());
-    try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps}))}catch{}
+    try{localStorage.setItem(saveKey+(owner?"":"."+lounge.uid),JSON.stringify({...selection(),wraps,emotes:wheel}))}catch{}
   }
   let restored=false;
   lounge.refreshGear=async()=>{
@@ -513,6 +576,7 @@ export async function locker(renderer,loader) {
     const request=pending;
     const next=selection();
     for(const id in wraps)if(Number.isInteger(data.wraps?.[id])&&allowedWrap(data.wraps[id]))wraps[id]=data.wraps[id];
+    if(Array.isArray(data.emotes))wheel=Array.from({length:8},(_,i)=>{const id=data.emotes[i];return emotes[id]&&owned(id)&&data.emotes.indexOf(id)===i?id:null});
     await Promise.all(Object.entries(types).map(async ([type,models])=>{
       const id=data[type];
       if(catalog.get(id)?.type!==type||!owned(id)||id===next[type])return;
@@ -522,7 +586,7 @@ export async function locker(renderer,loader) {
         next[type]=id;
       }catch(error){console.warn("Could not restore "+id,error)}
     }));
-    if(playing||shopping||pending!==request&&offer)return;
+    if(playing||shopping||passing||pending!==request&&offer)return;
     ({skin,tool,pack,glider}=next);
     if(active&&!prop){show();fit()}
 
@@ -546,8 +610,7 @@ export async function locker(renderer,loader) {
     active.apply(runner,1);
     preview.add(active.actor);
     if(dialog.classList.contains("lobby"))$("portrait").replaceChildren(icons.get(skin).cloneNode());
-    for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(Object.values(selection()).some(worn=>cardOf(worn)===id)));
-    $("kitNames").textContent=catalog.get(selection()[category])?.name??"";
+    $("kitNames").textContent=catalog.get(selection()[category])?.name??(category==="emote"&&!shopping?"Pick a spot, then an emote":"");
     showStyles();
     stage.style.setProperty("--accent",palette[skin][1]);
     refresh();
@@ -572,6 +635,7 @@ export async function locker(renderer,loader) {
     if(prop)prop.rotation.y=rotation;
     unfold=Math.min(1,unfold+dt*2.4);
     if(runner.sky){runner.sky.open=1;runner.sky.hold.pose(runner.t,Math.max(.02,unfold))}
+    if(dancing)dancing.t+=dt;runner.emote=category==="emote"&&!dialog.classList.contains("lobby")?dancing:null;
     active.apply(runner,dt);
     if(category!=="tool"&&!dialog.classList.contains("lobby"))active.wand.visible=false;
     active.actor.rotation.y=rotation;
@@ -621,7 +685,7 @@ export async function locker(renderer,loader) {
   dialog.addEventListener("close",()=>{if(!leaving&&!dialog.open){dialog.showModal();dialog.dispatchEvent(new Event("cancel",{cancelable:true}))}});
   const slot=$("wand");
   return {
-    picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},get glider(){return glider},wraps,
+    picks,best,lounge,cast,get pack(){return pack},get skin(){return skin},get tool(){return tool},get glider(){return glider},wraps,get emotes(){return wheel},
     choose(){
       $("playKit").firstChild.textContent=playing?"Equip ":"Back to lobby ";
       stage.insertBefore(canvas,pad);
@@ -640,6 +704,7 @@ export async function locker(renderer,loader) {
       return new Promise(resolve=>{
         $("playKit").onclick=()=>{
           if(busy)return;
+          if(passing)return leavePass();
           pending++;
           if(shopping&&shelf.hidden)return browse(true);
           if(shopping){shelf.hidden=true;dialog.classList.remove("browsing");$("playKit").firstChild.textContent="Back to lobby ";restore();shopping=false;dialog.classList.remove("shopping");$("lockerTitle").textContent="Locker";updateShop()}
@@ -650,7 +715,8 @@ export async function locker(renderer,loader) {
         lounge.bind(enter);
         $("ready").onclick=()=>lounge.start(enter);
         function enter(){
-          pending++;
+          if(passing)leavePass();
+          pending++;perform(null);
           if(shopping){restore();shopping=false;offer=null;dialog.classList.remove("shopping");show()}
           if(!playing){
             // The arena, sky and first frame take a moment to compile.

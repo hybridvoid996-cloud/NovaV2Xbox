@@ -1,5 +1,5 @@
-import {currentPad,mapping,syncHints} from "./pad-guide.mjs?v=124";
-import {prefs,mouseStep} from "./settings.mjs?v=124";
+import {currentPad,mapping,syncHints} from "./pad-guide.mjs?v=141";
+import {prefs,mouseStep} from "./settings.mjs?v=141";
 // How far one step of the mouse turns the view, sideways and up or down.
 export function mouseTurn(p,{editing,building,armed,aiming,scoped}){
   const mode=editing?p.editSpeed:building?p.buildSpeed:armed?p.gearSpeed:p.lookSpeed;
@@ -56,6 +56,7 @@ export function controller(){
   state.turn=-rx*scale*boost*(aiming?v.aim:v.stick);
   state.tilt=ry*scale*.72*(aiming?v.aimY:v.stickY)*(v.flip?-1:1);
   if(hit(8))ctx.map?.();
+  if(hit(13))ctx.emote?.();
   if(hit(9))ctx.menu();
   else if(hit(12))ctx.edit();
   else if(hit(1))ctx.mode(ctx.building?null:(piece=v.resetBuild?0:piece));

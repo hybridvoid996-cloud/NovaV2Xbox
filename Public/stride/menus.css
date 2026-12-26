@@ -108,10 +108,10 @@
 #kitCount{color:#bfd3ff;white-space:nowrap}
 #locker#locker:not(.shopping) #kitSearch{margin:0 0 0 auto;width:min(46%,20em);padding:.6em 1.1em;border:1px solid var(--line);border-radius:99px;background:#050b1f66;color:#fff;font:600 1em var(--ui)}
 #locker.shopping :is(#kitHead,#rail){display:none!important}
-#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards,#finishes,#noResults){grid-area:cards;align-self:start;max-height:100%;margin:0}
-#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards,#finishes){display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(104px,10.4vw,190px),1fr));gap:10px;overflow:auto;box-sizing:border-box;padding:4px;scrollbar-width:thin;scrollbar-color:#8db4ff #0000}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards,#emoteCards,#finishes,#noResults){grid-area:cards;align-self:start;max-height:100%;margin:0}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards,#emoteCards,#finishes){display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(104px,10.4vw,190px),1fr));gap:10px;overflow:auto;box-sizing:border-box;padding:4px;scrollbar-width:thin;scrollbar-color:#8db4ff #0000}
 #locker#locker:not(.shopping) #finishTitle{display:none}
-#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards) button.kitCard{height:auto;min-height:0;aspect-ratio:.86;border:0;border-radius:12px;box-shadow:none;background:radial-gradient(ellipse at 50% 35%,var(--shine),var(--tone) 85%);transition:transform .15s}
+#locker#locker:not(.shopping) :is(#skinCards,#toolCards,#packCards,#gliderCards,#emoteCards) button.kitCard{height:auto;min-height:0;aspect-ratio:.86;border:0;border-radius:12px;box-shadow:none;background:radial-gradient(ellipse at 50% 35%,var(--shine),var(--tone) 85%);transition:transform .15s}
 #locker#locker:not(.shopping) button.kitCard::before{display:none}
 #locker#locker:not(.shopping) button.kitCard img{position:absolute;inset:4% 0 auto;width:100%;height:84%;object-fit:contain;filter:drop-shadow(0 4px 5px #0005)}
 #locker#locker:not(.shopping) #skinCards button.kitCard img{height:96%;object-fit:cover;object-position:50% 0;mask-image:linear-gradient(#000 66%,transparent 97%)}
@@ -240,8 +240,8 @@
 }
 @media(prefers-reduced-motion:reduce){#offers *,#hall .modeTile,#hall .modeTile *{transition:none!important}}
 /* Four loadout slots: the outfit stands beside pickaxe, back bling and glider. */
-@media(min-width:781px) and (min-aspect-ratio:1/1){#locker#locker:not(.shopping) #equipped button{height:calc((34vh - 8px)/3)}
-#locker#locker:not(.shopping) #equipped button:first-child{grid-row:span 3;height:calc(34vh + 8px)}}
+@media(min-width:781px) and (min-aspect-ratio:1/1){#locker#locker:not(.shopping) #equipped button{height:calc((34vh - 16px)/4)}
+#locker#locker:not(.shopping) #equipped button:first-child{grid-row:span 4;height:calc(34vh + 8px)}}
 
 #locker #finishes .adminFinish{position:relative;background:linear-gradient(0deg,#030a28cc,transparent 60%),var(--paint);background-size:100% 100%,180% 100%;animation:finishSweep 5s ease-in-out infinite alternate}
 #finishes .adminFinish::before{content:"ADMIN";position:absolute;top:10px;left:10px;font:900 10px system-ui;letter-spacing:.1em;background:#091635ca;color:#fff;padding:4px 7px;border-radius:4px}

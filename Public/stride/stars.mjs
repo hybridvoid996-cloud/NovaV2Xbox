@@ -1,5 +1,6 @@
+import { playTune } from "./emote-music.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=124";
+import { prefs } from "./settings.mjs?v=141";
 import { championHit } from "./champion.mjs?v=5";
 
 const V = T.Vector3;
@@ -151,7 +152,7 @@ export function starPractice(scene, currentDoll, shimmer) {
   function mix(){
     if(!buses.main)return;
     buses.main.gain.value=away&&!prefs.background?0:prefs.volume/100;
-    for(const [name,key] of Object.entries({guns:"volGuns",build:"volBuild",tools:"volTools",others:"volOthers"}))
+    for(const [name,key] of Object.entries({guns:"volGuns",build:"volBuild",tools:"volTools",others:"volOthers",emotes:"volEmotes"}))
       if(buses[name])buses[name].gain.value=prefs[key]/100;
   }
   addEventListener("royaleSettings",mix);
@@ -458,6 +459,11 @@ export function starPractice(scene, currentDoll, shimmer) {
       sound(wide ? 300 : 570, wide ? 60 : 105, wide ? 0.2 : 0.095, 0.16, panner);
       swish(wide ? 0.22 : 0.1, 2600, 300, wide ? 0.34 : 0.2, panner);
       setTimeout(() => panner.disconnect(), 900);
+    },
+    // The beat of one emote, from t seconds in. Yours may switch the sound on.
+    tune(id, t, mine = false) {
+      if (mine) this.enableSound();
+      return audio?.state === "closed" || !audio ? null : playTune(audio, bus("emotes"), id, t);
     },
     enableSound() {
       if (window.AudioContext) {

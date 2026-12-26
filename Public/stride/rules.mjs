@@ -32,6 +32,12 @@ export function use(supply, health, shield) {
   if (supply.health) return health >= supply.cap ? null : { health: min(supply.cap, health + supply.health), shield };
   return shield >= supply.cap ? null : { health, shield: min(supply.cap, shield + supply.shield) };
 }
+// Fall damage from the speed at touchdown. Three walls and a jump are free, about
+// seven and a half are deadly. Like the storm it goes past the shield.
+export function fallHarm(speed) {
+  const walls = speed * speed / 40 / 3.05;
+  return walls <= 3.6 ? 0 : Math.min(100, Math.round(10 + (walls - 3.6) * 22));
+}
 // Shield soaks damage before health does.
 export function hurt(health, shield, amount, storm = false) {
   const soaked = storm ? 0 : min(shield, amount);

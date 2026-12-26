@@ -1,19 +1,20 @@
-import {currentPad,watchPads} from "./pad-guide.mjs?v=124";
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=124";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=124";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=124";
-import { bindings } from "./bindings.mjs?v=124";
-import { loadout, items } from "./loadout.mjs?v=124";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=141";
+import { bindings } from "./bindings.mjs?v=141";
+import { loadout, items } from "./loadout.mjs?v=141";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=5";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-140";
-import { locker } from "./locker.mjs?v=140";
+import { Runner } from "./motion.mjs?v=freebuild-141";
+import { locker } from "./locker.mjs?v=141";
 import { island } from "./island.mjs?v=140";
 import { meet, shadowKit } from "./groom.mjs?v=140";
-import { starPractice } from "./stars.mjs?v=140";
-import { pack } from "./pack.mjs?v=140";
-import { builder } from "./build.mjs?v=140";
+import { starPractice } from "./stars.mjs?v=141";
+import { pack } from "./pack.mjs?v=141";
+import { emoteWheel } from "./emote-wheel.mjs?v=1";
+import { builder } from "./build.mjs?v=141";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -67,6 +68,7 @@ function hud() {
   document.body.classList.toggle("editing", trackedEditing);
   focusBar.hidden = trackedEditing || !target;
   if (!target) return;
+  actionHint.hidden = remote || !builds.editable(target);
   health.textContent = targetHp + " / " + target.maxHp;
   health.style.setProperty("--hp", (targetHp / target.maxHp) * 100 + "%");
   actionHint.innerHTML =
@@ -102,7 +104,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=140':'./arena.mjs?v=140');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=141':'./arena.mjs?v=141');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -143,6 +145,7 @@ const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps,
 document.querySelector("header small").textContent=({lateSolo:"Late Game · Solo",lateDuos:"Late Game · Duos",lateTrios:"Late Game · Trios",zone:"Zone Wars",zonePrivate:"Zone Wars · Private",duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
 const field=dropping?null:arena(scene,game.mode,builds);
 if(field?.limit)runner.limit=field.limit;
+const wheel=emoteWheel({slots:()=>wardrobe.emotes,runner,practice,ready:()=>!online.dead&&!online.waiting&&runner.grounded&&!runner.sky&&!runner.knees&&!builds.active});
 const online=dropping?battle({game,scene,runner,builds,practice,wardrobe,kit:gear.kit,gear,doll:()=>doll,equip:(i)=>equip(i)}):match(game,scene,runner,builds,practice,wardrobe,field,()=>doll);
 const binds = bindings();
 let bagged=null;
@@ -528,6 +531,8 @@ function editAction(){
     const wasTool = !builds.active;
     // Mouse input can turn the view between frames, especially just after capture.
     updateCamera();
+    const aimed=builds.focus(camera);
+    if(aimed&&!builds.editable(aimed)){online.say?.("You can only edit your own builds");return}
     if (builds.edit(camera)) {
       placing=false;
       painting=heldBuild;
@@ -553,6 +558,10 @@ function keyDown(e) {
     if(binds.translate("ControlLeft")!=="KeyC" || (e.code!=="ControlLeft"&&!keys.has("KeyC")))return;
     e.preventDefault();
   }
+  if (wheel.open) {
+    if (e.code === "Escape") { e.preventDefault(); wheel.close(); return; }
+    if (/^Digit[1-8]$/.test(e.code)) { e.preventDefault(); if (!e.repeat) wheel.digit(Number(e.code.slice(5))); return; }
+  }
   if (e.code === "Comma" && !e.repeat) {
     e.preventDefault();
     $("#info").click();
@@ -567,7 +576,8 @@ function keyDown(e) {
   if(["KeyW","KeyS","ArrowUp","ArrowDown","Escape"].includes(code))setAutoRun(false);
   keys.add(code);
   if (code === "KeyL") mouseLook();
-  if(code==="Tab")return openBag();
+  if(code==="KeyO"){keys.delete(code);if(builds.active&&!builds.editing)buildMode(null);wheel.toggle(yaw);return}
+  if(code==="Tab"){wheel.close();return openBag()}
   if(code==="KeyE"&&bagged?.interact())return;
   if(dropping){
     if(code==="KeyM")return online.map();
@@ -635,7 +645,7 @@ function keyDown(e) {
   }
 }
 addEventListener("keydown", keyDown);
-addEventListener("keyup", (e) => keys.delete(binds.translate(e.code)));
+addEventListener("keyup", (e) => { const code = binds.translate(e.code); keys.delete(code); if (code === "KeyO") wheel.release(); });
 function sideButton(e) {
   if (e.button !== 1 && e.button !== 3 && e.button !== 4) return false;
   const code = "Mouse" + (e.button === 1 ? 3 : e.button + 1);
@@ -670,6 +680,7 @@ function aimRelease() { if (!prefs.toggleAim) gear.focused = false; }
 canvas.onpointerdown = (e) => {
   if(online.dead)return;
   if (sideButton(e)) return;
+  if (wheel.open) { if (e.button === 0) wheel.choose(); else wheel.close(); return; }
   if(dropping&&e.button===1){e.preventDefault();return online.ping(camera)}
   if(e.pointerType==="mouse" && e.button===0 && !locked() && prefs.autoLock){usingPad=false;captureMouse(true)}
   if (gear.held && e.button === 2) aimPress();
@@ -825,6 +836,7 @@ function look(e) {
   if (!e.movementX && !e.movementY) return;
   const [movedX, movedY] = locked() ? steady.step(e.movementX, e.movementY, e.timeStamp) : [e.movementX, e.movementY];
   if (!movedX && !movedY) return;
+  if (wheel.open) return wheel.point(movedX, movedY);
   takeMouseView();
   if (
     locked() &&
@@ -950,7 +962,7 @@ let usingPad=false,padAim=false;
 const commands={
   get building(){return builds.active},get editing(){return builds.editing},
   mode:buildMode,edit:editAction,reset:restorePiece,rotate:()=>builds.rotate(),
-  menu:()=>$("#info").click(),jump:()=>jump=true,
+  menu:()=>$("#info").click(),jump:()=>{if(wheel.open)wheel.choose();else jump=true},emote:()=>{if(builds.active&&!builds.editing)buildMode(null);wheel.toggle(yaw)},
   swap:()=>equip(gear.selected<0||builds.active?gear.last:-1),
   cycle:d=>equip(gear.beside(d)),
   map:()=>online.map?.(),reload:()=>{if(online.interact?.()||bagged?.interact())return;if(gear.held)gear.reload()},aim:v=>v?aimPress():aimRelease(),
@@ -962,7 +974,7 @@ const commands={
     else if(confirm&&builds.editing&&prefs.releaseEdit&&builds.edited)finishEdit(true);
   }
 };
-let resetForDeath = false, steadyFrames = 0, coldFrames = 0;
+let heldGear = -1, resetForDeath = false, steadyFrames = 0, coldFrames = 0;
 function frame(ms) {
   if(video.limit&&ms-last<1000/video.limit-1){requestAnimationFrame(frame);return}
   const dt = Math.max(0, Math.min(0.1, (ms - last) * 0.001));
@@ -978,7 +990,7 @@ function frame(ms) {
       resetForDeath = true;
       bagged?.restore();
     }
-    gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
+    wheel.update(0,true);gear.cancel();keys.clear();setAutoRun(false);jump=placing=painting=lockedSwing=false;queued=0;clickStart=null;debt=0;
     doll.actor.visible=false;
     const spawnYaw=online.deathView(dt,camera);
     if(spawnYaw!==null){resetForDeath=false;yaw=spawnYaw;doll.actor.visible=true;doll.actor.position.copy(runner.pos);updateCamera(0,runner.pos)}
@@ -1003,6 +1015,7 @@ function frame(ms) {
   const deflection = Math.hypot(pad?.axes[2] || 0, pad?.axes[3] || 0);
   if (deflection < .23) stickReleased = true;
   if (!video.lockMouse && stickReleased && deflection > .32 && (stick.turn || stick.tilt)) mouseView = false;
+  if (wheel.open && (stick.turn || stick.tilt)) { wheel.point(-stick.turn * 900, stick.tilt * 900); stick.turn = stick.tilt = 0; }
   if (!mouseView) {
     yaw += stick.turn;
     pitch = T.MathUtils.clamp(pitch + stick.tilt, -1.22, 1.36);
@@ -1071,6 +1084,7 @@ function frame(ms) {
     runner.stride *
     (0.25 + 0.75 * T.MathUtils.smoothstep(runner.gaitSpeed, 2, 5.7));
   camRun += (cameraPace - camRun) * (1 - Math.exp(-dt * 8));
+  wheel.update(dt, moveX || moveZ || !runner.grounded || builds.active || doll.swinging || lockedSwing || queued > 0 || gear.focused || body.crouch || runner.sky || runner.knees || (heldGear !== (heldGear = gear.selected)));
   runner.aimPitch = buildPitch();
   gear.reloadKey=binds.name("KeyR");
   gear.preparePose(dt,camera);

@@ -1,7 +1,8 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=140";
-import { guns, supplies, use, hurt, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=140";
+import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside } from "./rules.mjs?v=141";
+import { mason, H } from "./mason.mjs?v=141";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
@@ -46,11 +47,13 @@ export function trail(world, from, to, far = 40, limit = 1100) {
 export function herd(world, hooks, items, wars = false) {
   const bots = new Map();
   let seed = 1, path = null, clock = 0, searches = 0;
+  // Building costs them materials too.
+  const crew = hooks.put ? mason(hooks.builds, { now: () => clock, put: (b, d) => b.mats >= 10 && hooks.put(b, d) && (b.mats -= 10, true), show: hooks.show }) : null;
   function add(id, name, team, i) {
     const a = i * 2.4, r = 9 + (i * 7) % 24;
     const b = {
       id, name, team, i, x: camp.x + sin(a) * r, z: camp.z + cos(a) * r, y: 0, vy: 0, yaw: random() * 6, speed: 0, vx: 0, vz: 0, health: 100, shield: 0, gun: -1, clip: 0, bag: [0, 0, 0, 0],
-      state: "camp", skill: .25 + random() * .6, down: false, dead: false, fire: 0, aim: null, glide: false, think: random() * .4, goal: null, seen: 0, target: null, cool: 0, busy: 0, stuck: 0, kills: 0, pitch: 0, wallAt: 0, hitBy: null,
+      state: "camp", rest: i % 2 ? 6 + random() * 8 : 0, skill: .25 + random() * .6, down: false, dead: false, fire: 0, aim: null, glide: false, think: random() * .4, goal: null, seen: 0, target: null, cool: 0, busy: 0, stuck: 0, kills: 0, pitch: 0, wallAt: 0, hitBy: null, mats: 60, hand: null,
     };
     b.y = world.heightAt(b.x, b.z); bots.set(id, b); return b;
   }
@@ -61,7 +64,7 @@ export function herd(world, hooks, items, wars = false) {
       b.lead = lead(b.team); const p = path.poi || landing(seed, b.team, path);
       const a = random() * 6.3, r = random() * p.r * .7;
       b.home = { x: p.x + cos(a) * r, z: p.z + sin(a) * r }; b.exit = clamp(bail(path, p) + (random() - .5) * 2.5, ship.doors + .5, path.seconds * ship.last - .2);
-      b.state = "ride"; b.health = 100; b.shield = 0; b.down = false;
+      b.state = "ride"; b.health = 100; b.shield = 0; b.down = false; b.hand = null; b.mats = path.poi ? 900 : 60;
       if(path.poi){
         b.kit=lateGuns(seed,b.id);b.skill=.83+random()*.16;b.shield=100;
         b.gun=0;b.clip=24;b.exit=3.1+random()*4.2;
@@ -74,18 +77,27 @@ export function herd(world, hooks, items, wars = false) {
   function sees(b, p) {
     const hy = (p.y || 0) + (p.down ? .5 : 1);
     if (!world.clear(b.x, b.y + EYE, b.z, p.x, hy, p.z)) return false;
-    return !hooks.blocked(b, { x: p.x, y: hy, z: p.z });
+    return !hooks.blocked({ x: b.x, y: b.y + .35, z: b.z }, { x: p.x, y: hy, z: p.z });
+  }
+  // A shot nearby: they know where it came from, and some go and have a look.
+  function hear(id, x, z, team) {
+    for (const b of bots.values()) {
+      if (b.id === id || b.team === team || b.dead || b.down || b.state !== "roam" || b.gun < 0) continue;
+      const d = hypot(b.x - x, b.z - z); if (d > 75) continue;
+      b.heard = { id, till: clock + 3 };
+      if (d < 48 && !b.last && clock > (b.curious || 0)) { b.curious = clock + 14; if (random() < .15 + b.skill * .3) b.last = { x: x + (random() - .5) * 8, z: z + (random() - .5) * 8, y: undefined, till: clock + 5 }; }
+    }
   }
   function lookAround(b) {
     let best = null, score = Infinity;
     for (const p of hooks.everyone()) {
       if (p.team === b.team || !alive(p) || p.sky) continue;
-      const d = dist(b, p), range = b.gun < 0 ? 5 : guns[b.gun].ammo === "heavy" ? 170 : 95;
+      const d = dist(b, p), range = b.gun < 0 ? 5 : guns[b.gun].ammo === "heavy" ? 170 : 115;
       if (d > range) continue;
       const front = abs(turn(b.yaw, atan2(p.x - b.x, p.z - b.z)));
       // Someone behind goes unnoticed unless they are close or shooting.
-      if (front > 1.5 && d > 14 && b.hitBy !== p.id) continue;
-      const s = d + (p.down ? 60 : 0) + (p.id === b.target ? -18 : 0) - (b.hitBy === p.id ? 30 : 0);
+      if (front > 1.7 && d > 17 && b.hitBy !== p.id && !(b.heard?.id === p.id && clock < b.heard.till)) continue;
+      const s = d + (p.down ? 60 : 0) + (p.id === b.target ? -18 : 0) - (b.hitBy === p.id ? 30 : 0) - (200 - (p.health || 0) - (p.shield || 0)) * .06;
       if (s < score && sees(b, p)) { best = p; score = s; }
     }
     return best;
@@ -124,10 +136,16 @@ export function herd(world, hooks, items, wars = false) {
   const worth = (b, index) => b.gun < 0 || value[index] > value[b.gun];
   function take(b, item) {
     if (item.kind === "gun" && worth(b, item.index)) { b.gun = item.index; b.clip = 8; }
+    if (item.kind === "mats") b.mats = min(400, b.mats + item.n);
     if (item.kind === "supply") b.bag[item.index] = min(supplies[item.index].stack, b.bag[item.index] + item.n);
   }
   // Walk towards a point, sliding along walls, hopping and backing out when stuck.
   function walk(b, x, z, pace, dt, guided = 0) {
+    if (b.through) {
+      // Through the door just cut in an own wall: line up first, then go.
+      const g = b.through, past = (b.x - g.x) * g.nx + (b.z - g.z) * g.nz, side = abs((b.x - g.x) * g.nz) + abs((b.z - g.z) * g.nx);
+      if (past > .8 || clock > g.till) b.through = null; else { const lead = side > .3 && past > -.9 ? -.7 : 1; x = g.x + g.nx * lead; z = g.z + g.nz * lead; pace = min(pace, 4.5); }
+    }
     const dx = x - b.x, dz = z - b.z, d = hypot(dx, dz);
     if (d < .25) { b.speed = 0; b.vx = b.vz = 0; return true; }
     let a = atan2(dx, dz) + (b.veer || 0);
@@ -138,7 +156,12 @@ export function herd(world, hooks, items, wars = false) {
     const moved = clock - (b.walked ?? -9) < .2 ? hypot(px - b.lx, pz - b.lz) / max(.001, clock - b.walked) : pace; b.walked = clock; b.lx = px; b.lz = pz;
     b.x += b.vx * dt; b.z += b.vz * dt;
     const barrier = hooks.blocked({ x: px, y: b.y, z: pz }, { x: b.x + sin(a) * .5, y: b.y + .8, z: b.z + cos(a) * .5 });
-    if (barrier) { b.x = px; b.z = pz; hooks.smash(b, barrier, dt); }
+    if (barrier) {
+      b.x = px; b.z = pz;
+      const from = { x: px, y: b.y + .8, z: pz }, spot = !b.through && b.hand && crew?.mine(b, barrier) && crew.door(b, barrier, from, { x: px + sin(a), y: b.y + .8, z: pz + cos(a) });
+      if (spot) { const [nx, nz] = barrier.dx ? [Math.sign(barrier.x - px) || 1, 0] : [0, Math.sign(barrier.z - pz) || 1]; b.through = { x: spot.x, z: spot.z, nx, nz, till: clock + 1.1 }; }
+      else if (!b.through) hooks.smash(b, barrier, dt);
+    }
     if (b.state !== "fight") b.yaw += turn(b.yaw, atan2(b.vx, b.vz)) * min(1, dt * 8);
     b.speed = hypot(b.vx, b.vz);
     if (moved < pace * .35) {
@@ -150,22 +173,43 @@ export function herd(world, hooks, items, wars = false) {
   }
   function settle(b, dt) {
     const foot = b.y; b.vy -= 20 * dt; let y = foot + b.vy * dt;
-    const f = world.touch(b, foot, 1.4);
-    if (y <= f.ground || b.grounded && foot - f.ground < .4 && b.vy <= 0) { y = f.ground; b.vy = 0; b.grounded = true; } else b.grounded = false;
+    const f = world.touch(b, foot, 1.4), deck = hooks.deck ? hooks.deck(b.x, b.z, foot + .5) : -Infinity;
+    if (deck > f.ground) f.ground = deck;
+    if (y <= f.ground || b.grounded && foot - f.ground < .4 && b.vy <= 0) { const hard = b.vy; y = f.ground; b.vy = 0; b.grounded = true; b.y = y; if (hard < -12 && b.state !== "camp" && (wars || f.ground > .6)) { const n = fallHarm(-hard); if (n) { b.fell = b.health <= n; harm(b.id, n, null, true); b.fell &&= b.dead; } } } else b.grounded = false;
     b.y = y;
   }
   function harm(id, amount, by, stormy = false) {
     const b = bots.get(id); if (!b || b.dead) return null;
     if (b.down) { b.bleed -= amount * 1.6; if (b.bleed <= 0) finish(b, by); return b; }
     Object.assign(b, hurt(b.health, b.shield, amount, stormy));
-    if (by) { b.hitBy = by; b.alert = clock + 4; b.heal = 0; }
+    // Being hit makes them look around at once.
+    if (by) { b.hitBy = by; b.alert = clock + 4; if (b.hand?.plan?.kind !== "box") b.heal = 0; b.stung = clock; if (!b.visible) b.think = min(b.think, .12 - b.skill * .08); }
     if (b.health > 0) return b;
     const mates = hooks.everyone().some((p) => p.team === b.team && p.id !== b.id && alive(p) && !p.down);
     if (mates) { b.down = true; b.bleed = 100; b.health = 1; b.downBy = by; b.goal = null; b.heal = 0; hooks.down(b, by); } else finish(b, by);
     return b;
   }
   function finish(b, by) { if (b.dead) return; b.dead = true; b.health = 0; hooks.out(b, by ?? b.downBy); }
-  function fight(b, p, dt) {
+  // What to build next, decided a few times a second while in a fight.
+  function scheme(b, p) {
+    const d = dist(b, p), up = p.y - b.y, hurting = b.stung !== undefined && clock - b.stung < .7, to = (q) => atan2(q.x - b.x, q.z - b.z), from = hooks.everyone().find((q) => q.id === b.hitBy) || p, low = b.health + b.shield < 70;
+    if (!b.grounded || clock < b.wallAt || b.mats < 20 || b.gun < 0 || p.down) return;
+    if (hurting && low && d > 3 && clock > (b.boxAt || 0) && b.mats >= 50 && random() < .35 + b.skill * .5) { crew.box(b, b, to(from)); b.boxAt = clock + 14; b.wallAt = clock + 1.5; }
+    else if (crew.busy(b)) return;
+    else if (hurting && random() < .25 + b.skill * .5) { if (d > 9 && d < 70 && random() < .5) crew.rush(b, b, to(from), 1 + floor(random() * 2)); else crew.cover(b, b, to(from)); b.wallAt = clock + 2 - b.skill; }
+    else if (b.reload > clock && d > 6 && random() < b.skill * .4) { crew.cover(b, b, to(p)); b.wallAt = clock + 2; }
+    else if (up > 2.2 && up < 14 && d < 26 && d > 2.5) { crew.rush(b, b, to(p), min(4, Math.ceil(up / H))); b.wallAt = clock + 1.2; }
+    else if (d > 10 && d < 50 && random() < .03 + b.skill * .05) { crew.rush(b, b, to(p), 1 + floor(random() * 3)); b.wallAt = clock + 3.5 - b.skill * 1.5; }
+  }
+  // Follow a build: up the stairs, or keep to the middle of the box and patch up.
+  function follow(b, way, dt) {
+    const d = hypot(way.x - b.x, way.z - b.z);
+    if (way.hold && d < .5) { b.speed *= .7; b.vx = b.vz = 0; } else walk(b, way.x, way.z, way.hold ? 3 : 5.9, dt, 1);
+    if (b.hand.plan?.kind !== "box") return;
+    const s = needs(b); if (s < 0) return; b.heal = (b.heal || 0) + dt;
+    if (b.heal > supplies[s].seconds) { const r = use(supplies[s], b.health, b.shield); if (r) { Object.assign(b, r); b.bag[s]--; } b.heal = 0; }
+  }
+  function fight(b, p, dt, way) {
     if(b.kit){
       const range=dist(b,p),gun=range<8?b.kit[1]:range>65&&b.kit[2]===7?7:0;
       if(gun!==b.gun&&clock>(b.swap||0)){
@@ -176,33 +220,38 @@ export function herd(world, hooks, items, wars = false) {
     const d = dist(b, p), want = atan2(p.x - b.x, p.z - b.z), kind = b.gun < 0 ? "fist" : guns[b.gun].ammo;
     b.yaw += turn(b.yaw, want) * min(1, dt * (5 + b.skill * 6)); b.pitch = -atan2(p.y - b.y, max(1, d));
     const ideal = kind === "shells" ? 5 : kind === "light" ? 14 : kind === "heavy" ? 70 : kind === "fist" ? 1.2 : 26;
-    if (!b.strafe || clock > b.strafeTill) { b.strafe = random() < .5 ? -1 : 1; b.strafeTill = clock + .6 + random() * 1.4; if (random() < (b.kit?.39:.18) && b.grounded && d < 30) { b.vy = 7.2; b.grounded = false; } }
+    if (way) follow(b, way, dt);
+    if (!b.strafe || clock > b.strafeTill) { b.strafe = random() < .5 ? -1 : 1; b.strafeTill = clock + .6 + random() * 1.4; if (!way && random() < (b.kit?.39:.22) && b.grounded && d < 30) { b.vy = 7.2; b.grounded = false; } }
     const push = clamp((d - ideal) / 6, -1, 1), a = want;
-    walk(b, b.x + (sin(a) * push + cos(a) * b.strafe * .8) * 3, b.z + (cos(a) * push - sin(a) * b.strafe * .8) * 3, 4.1, dt);
+    // In Zone Wars nobody backs up into the boxes they started from.
+    const back = b.z + (cos(a) * push - sin(a) * b.strafe * .8) * 3;
+    if (!way) walk(b, b.x + (sin(a) * push + cos(a) * b.strafe * .8) * 3, wars && b.z < -62 ? max(b.z + 2, back) : back, 4.1, dt);
     b.cool -= dt;
-    // Put cover up when shot at, if there is room and a little time.
-    if (b.hitBy && clock > b.wallAt && d > 9 && b.grounded && random() < b.skill * dt * 2.2) { b.wallAt = clock + (b.kit?3:5 + random() * 4); hooks.wall(b, want); if(b.cover)b.peekAt=clock+.38; }
     if (b.gun < 0) { if (d < 1.9 && b.cool <= 0) { b.cool = .9; b.swing = (b.swing || 0) + 1; hooks.shoot(b, p, 20, true, null); } return; }
     b.seen += dt;
-    if (b.seen < .75 - b.skill * .45 || b.cool > 0 || d > guns[b.gun].reach) return;
+    if (b.seen < .6 - b.skill * .36 || b.cool > 0 || d > guns[b.gun].reach) return;
     if (abs(turn(b.yaw, want)) > .22) return;
     // Give a knocked player a moment, so teammates have a chance.
     if (p.down && random() > dt * .6) return;
-    if (b.clip <= 0) { b.clip = guns[b.gun].ammo === "medium" ? 9 : 6; b.cool = 1.5 + random() * .8; return; }
+    if (b.clip <= 0) { b.clip = guns[b.gun].ammo === "medium" ? 9 : 6; b.cool = 1.5 + random() * .6; b.reload = clock + b.cool; return; }
     const item = items[b.gun]; b.clip--;
     b.cool = b.kit ? item.delay*1.18+random()*.08 : item.delay * (kind === "light" || kind === "medium" ? 1.7 : 1.35) + random() * .22;
     const pace = p.speed || 0, spread = kind === "shells" ? 1.25 : 1;
-    const odds = clamp(((wars ? .18 : b.kit?.29:.22) + b.skill * .42) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .022 - (p.low ? .05 : 0), .04, .72);
+    const odds = clamp(((wars ? .2 : b.kit?.32:.26) + b.skill * .42 + min(.1, b.seen * .04)) * spread - d / (kind === "heavy" ? 520 : 150) - pace * .02 - (p.low ? .05 : 0), .04, .72);
     const hit = random() < odds, side = hit ? 0 : (random() - .5) * (1.2 + d * .05), up = hit ? 1 : .6 + random() * 1.6;
     const end = { x: p.x + cos(want) * side, y: p.y + (p.down ? .4 : up), z: p.z - sin(want) * side };
-    hooks.shoot(b, p, Math.round(item.damage * (wars ? .44 : b.kit?.72:bots.has(p.id) ? .4 : .5) * falloff(b.gun, d)), hit, end);
+    // Softer on each other than on real players, so a match does not empty itself.
+    if (clock > (b.loud || 0)) { b.loud = clock + 1; hear(b.id, b.x, b.z, b.team); }
+    hooks.shoot(b, p, Math.round(item.damage * (bots.has(p.id) ? (wars ? .38 : b.kit ? .3 : .29) : wars ? .44 : b.kit ? .68 : .5) * falloff(b.gun, d)), hit, end);
   }
   const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && (s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
   function step(b, dt) {
     if (b.dead) return;
     const zone = hooks.zone();
     if (b.state === "camp") {
-      if (!b.goal || walk(b, b.goal.x, b.goal.z, 3.4, dt)) if (!b.goal || random() < dt * .8) { const a = random() * 6.3, r = random() * 32; b.goal = { x: camp.x + cos(a) * r, z: camp.z + sin(a) * r }; }
+      // Now and then a bot stops for a few seconds, long enough to dance.
+      if (b.rest > 0) { b.rest -= dt; b.speed = 0; b.vx = b.vz = 0; return settle(b, dt); }
+      if (!b.goal || walk(b, b.goal.x, b.goal.z, 3.4, dt)) if (b.goal && random() < .6) { b.rest = 4 + random() * 6; b.goal = null; } else { const a = random() * 6.3, r = random() * 32; b.goal = { x: camp.x + cos(a) * r, z: camp.z + sin(a) * r }; }
       if (random() < dt * .25 && b.grounded) { b.vy = 7.2; b.grounded = false; }
       return settle(b, dt);
     }
@@ -216,10 +265,6 @@ export function herd(world, hooks, items, wars = false) {
       return;
     }
     if (b.down) { b.bleed -= dt * 2.2; b.speed = 0; b.vx = b.vz = 0; settle(b, dt); if (b.bleed <= 0) finish(b, b.downBy); return; }
-    if(b.cover && clock>=b.peekAt){
-      hooks.peek(b,!b.cover.open);
-      if(b.cover){b.cover.open=true;b.peekAt=clock+1.2}
-    }
     if (wars && b.fresh > 0) {
       // Out of the box first: run clear of the gates before the shooting starts.
       b.fresh = b.z > -56 || b.hitBy && b.z > -70 ? 0 : b.fresh - dt; b.state = "roam";
@@ -227,15 +272,27 @@ export function herd(world, hooks, items, wars = false) {
     }
     b.think -= dt;
     if (b.think <= 0) {
-      b.think = b.kit?.15:.28 + random() * .22;
+      b.think = b.kit ? .13 : .18 + random() * .14;
       const p = lookAround(b);
-      if (p) { if (b.target !== p.id) b.seen = 0; b.target = p.id; b.lostAt = clock + 2.4; }
+      if (p) { if (b.target !== p.id) b.seen = 0; b.target = p.id; b.lostAt = clock + 3; b.last = { x: p.x, z: p.z, y: p.y, till: clock + 7 }; }
       else if (clock > (b.lostAt || 0)) { b.target = null; if (clock > (b.alert || 0)) b.hitBy = null; }
       b.visible = !!p;
+      const mark = p || b.target && hooks.everyone().find((q) => q.id === b.target && alive(q));
+      if (crew && mark) {
+        b.hand ||= (crew.begin(b), b.hand); scheme(b, mark);
+        // Behind an own wall: cut a window and shoot through it.
+        const plan = b.hand.plan?.kind;
+        if (!p && plan !== "rush" && (plan !== "box" || b.health + b.shield > 90 || needs(b) < 0) && random() < .2 + b.skill * .35) {
+          const from = { x: b.x, y: b.y + 1.15, z: b.z }, to = { x: mark.x, y: mark.y + 1, z: mark.z }, wall = hooks.blocked({ x: b.x, y: b.y + .35, z: b.z }, to);
+          if (wall && crew.peek(b, wall, from, to)) b.think = .04;
+        }
+      }
     }
+    const way = b.hand ? crew.work(b, b, b.grounded) : null; if (way) b.through = null;
     const foe = b.target && hooks.everyone().find((p) => p.id === b.target), safe = inside({ ...zone, r: zone.r - 6 }, b.x, b.z);
     // The storm comes first, then a fallen friend, then the fight.
     const mate = !safe ? null : hooks.everyone().find((p) => p.team === b.team && p.down && !p.dead && p.id !== b.id && dist(p, b) < 45 && !b.visible);
+    if ((mate || !safe) && b.hand?.plan) crew.stop(b);
     if (mate) {
       b.state = "help"; if (dist(b, mate) > 1.5) { b.reviving = 0; go(b, mate.x, mate.z, mate.y, 5.6, dt) === "stuck" && walk(b, mate.x, mate.z, 5.6, dt); }
       else { b.speed = 0; b.yaw += turn(b.yaw, atan2(mate.x - b.x, mate.z - b.z)) * min(1, dt * 8); b.reviving = (b.reviving || 0) + dt; if (b.reviving > 6) { b.reviving = 0; hooks.revived(mate, b); } }
@@ -245,9 +302,10 @@ export function herd(world, hooks, items, wars = false) {
     if (alive(foe) && b.visible && (safe || dist(b, foe) < 20)) {
       b.state = "fight"; b.heal = 0;
       if (foe.down && hooks.everyone().some((p) => p.team === foe.team && !p.down && alive(p) && dist(p, b) < 40 && p.id !== foe.id) && random() < dt) b.target = null;
-      fight(b, foe, dt); return settle(b, dt);
+      fight(b, foe, dt, way); return settle(b, dt);
     }
-    b.state = "roam"; b.seen = 0; b.pitch *= .9;
+    if (way && safe) { b.state = "roam"; follow(b, way, dt); if (b.last) b.yaw += turn(b.yaw, atan2(b.last.x - b.x, b.last.z - b.z)) * min(1, dt * 8); b.pitch *= .9; return settle(b, dt); }
+    b.state = "roam"; b.seen = 0; b.pitch *= .9; b.mats = min(max(b.mats, 300), b.mats + dt * 2.5);
     if (!safe || hypot(zone.next.x - b.x, zone.next.z - b.z) > zone.next.r && zone.left < 24) {
       b.heal = 0; const a = atan2(b.x - zone.next.x, b.z - zone.next.z) + (b.i % 5 - 2) * .25 + (b.dodge || 0) * .7, r = zone.next.r * (.25 + (b.i * .37 + (b.dodge || 0) * .13) % .5);
       if (go(b, zone.next.x + sin(a) * r, zone.next.z + cos(a) * r, undefined, 5.9, dt) === "stuck") { b.trail = null; b.dodge = (b.dodge || 0) + 1; } b.goal = null; return settle(b, dt);
@@ -259,6 +317,10 @@ export function herd(world, hooks, items, wars = false) {
       return settle(b, dt);
     }
     b.heal = 0;
+    // Lost sight of somebody, or heard a shot: go to where it was.
+    if (b.last && (clock > b.last.till || b.gun < 0 || b.health < 45)) b.last = null;
+    if (b.last && wars) b.last.z = max(b.last.z, -60);
+    if (b.last) { const l = b.last, r = go(b, l.x, l.z, l.y, 5.7, dt); if (r || dist(b, l) < 2) { b.last = null; b.trail = null; } return settle(b, dt); }
     // Stay close to a real teammate instead of wandering off.
     const lead = b.lead && hooks.everyone().find((p) => p.id === b.lead);
     if (alive(lead) && !lead.sky) {
@@ -282,7 +344,7 @@ export function herd(world, hooks, items, wars = false) {
     const a = random() * 6.3, r = Math.sqrt(random()) * zone.next.r * .8; return { x: zone.next.x + cos(a) * r, z: zone.next.z + sin(a) * r };
   }
   return {
-    bots, add, start, harm, finish,
+    bots, add, start, harm, finish, hear,
     remove(id) { bots.delete(id); },
     raise(id) { const b = bots.get(id); if (b?.down && !b.dead) { b.down = false; b.health = 30; b.shield = 0; b.alert = clock + 2; } },
     // Let riders out when the Skyliner reaches their stop, or with their leader.

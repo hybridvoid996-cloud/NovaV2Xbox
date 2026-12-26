@@ -1,4 +1,4 @@
-import { items } from "./loadout.mjs?v=124";
+import { items } from "./loadout.mjs?v=141";
 const groups = {
   Movement: {
     KeyW: "Forward",
@@ -30,7 +30,7 @@ const groups = {
     KeyH: "Toggle edit on release",
     KeyT: "Rotate ramp",
   },
-  Other: { Tab: "Inventory", KeyL: "Mouse capture", KeyM: "Map / change ground", KeyR: "Reset field" },
+  Other: { Tab: "Inventory", KeyO: "Emotes", KeyL: "Mouse capture", KeyM: "Map / change ground", KeyR: "Reset field" },
 };
 const ids = Object.values(groups).flatMap((g) => Object.keys(g));
 const normalize = (key) => (key === "ShiftRight" ? "ShiftLeft" : key);
@@ -71,6 +71,8 @@ export function restoreLayout(saved) {
   const map={...(explicit?saved.keys:saved)};
   // The inventory key came later. Older saves get a free key for it.
   if(!Object.hasOwn(map,"Tab"))map.Tab=["Tab","KeyO","Backquote","CapsLock",...ids].find(key=>!Object.values(map).includes(key));
+  // So did the emote wheel.
+  if(!Object.hasOwn(map,"KeyO"))map.KeyO=["KeyO","Quote","Semicolon","Backquote",...ids].find(key=>!Object.values(map).includes(key));
   if(!explicit){
     if(ids.every(id=>map[id]===previousDefault[id]))return layout();
     if(!Object.hasOwn(map,"Equal")){

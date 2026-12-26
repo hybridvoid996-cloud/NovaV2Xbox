@@ -73,3 +73,7 @@ goldaxe-hit.wav, goldaxe-swing.wav cut from that clip.
 chun-li.glb "Chun-Li fortnite By Sockpoppet mods (BETTER!!)" by MarkHarvey (https://sketchfab.com/MarkHarvey), CC-BY-4.0, https://sketchfab.com/3d-models/chun-li-fortnite-by-sockpoppet-mods-better-39ba986c21fb40e3a0f15ffc198575bb, supplied by the player; slimmed with tools/skin-forge/pack-merged.cjs. Chun-Li is a Capcom character. Styles made for Nova in chun-styles.mjs.
 aura.glb "Fortnite Aura" by AstroNatee (https://sketchfab.com/AstroNatee), CC-BY-4.0, https://sketchfab.com/3d-models/fortnite-aura-ff5c5af7339b4c2ea047ae0673e58e8e, supplied by the owner; textures resized and roughness maps removed for the web.
 - Lobby backdrop (`festival.webp`) and loading picture (`keyart.webp`): made for Nova, painted from original scenes in `tools/lobby-forge`.
+
+Season 1 battle pass (The Long Heist): channel-zero, rascoon, glub and vaultkeeper (.glb, .webp) and their gold versions, original Nova designs, modelled in code in tools/skin-forge and painted in heist.mjs. Its pickaxes, back bling and gliders are modelled in heist-goods.mjs, its wraps in wraps.mjs, and every picture (.webp, pass-hero.webp) was rendered from them.
+
+The big drop (arsenal.mjs, shop-drop.mjs, emotes.mjs, emote-music.mjs): 20 pickaxes, 16 back bling, 8 gliders, 20 wraps, 12 outfit styles and 24 emotes. The items, dances and beats are original Nova work made in code, and every picture was rendered from them. The outfit styles recolor outfits already in the game; those that recolor a player supplied outfit keep that outfit's credit.
