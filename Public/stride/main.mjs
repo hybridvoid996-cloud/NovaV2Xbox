@@ -6,7 +6,7 @@ import { bindings } from "./bindings.mjs?v=145";
 import { gadgets } from "./gadgets.mjs?v=1";
 import { loadout, items } from "./loadout.mjs?v=145";
 import * as T from "/vendor/three/three.module.min.js";
-import { mouseFilter } from "./mouse.mjs?v=5";
+import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { Runner } from "./motion.mjs?v=freebuild-145";
 import { locker } from "./locker.mjs?v=145";
@@ -849,9 +849,12 @@ function turnView([turn, rise]) {
   yaw += turn;
   pitch = T.MathUtils.clamp(pitch + rise, -1.22, 1.36);
 }
+// The separate mouse readings inside the step that comes next.
+let readings = null;
+document.addEventListener("pointermove", e => { readings = locked() ? e.getCoalescedEvents?.().map(q => [q.movementX, q.movementY]) : null; }, { capture: true, passive: true });
 function look(e) {
   if (!e.movementX && !e.movementY) return;
-  const [movedX, movedY] = locked() ? steady.step(e.movementX, e.movementY, e.timeStamp) : [e.movementX, e.movementY];
+  const [movedX, movedY] = locked() ? steady.step(e.movementX, e.movementY, e.timeStamp, readings) : [e.movementX, e.movementY];
   if (!movedX && !movedY) return;
   if (wheel.open) return wheel.point(movedX, movedY);
   takeMouseView();
@@ -1031,7 +1034,11 @@ function frame(ms) {
   if (video.lockMouse) takeMouseView();
   const deflection = Math.hypot(pad?.axes[2] || 0, pad?.axes[3] || 0);
   if (deflection < .23) stickReleased = true;
-  if (!video.lockMouse && stickReleased && deflection > .32 && (stick.turn || stick.tilt)) mouseView = false;
+  if (!video.lockMouse && stickReleased && deflection > .32 && (stick.turn || stick.tilt) && mouseView) {
+    // The fall adds its own tilt for a controller. Take it out of the view first, or every switch adds more.
+    pitch = T.MathUtils.clamp(pitch - (online.tilt || 0), -1.22, 1.36);
+    mouseView = false;
+  }
   if (wheel.open && (stick.turn || stick.tilt)) { wheel.point(-stick.turn * 900, stick.tilt * 900); stick.turn = stick.tilt = 0; }
   if (!mouseView) {
     yaw += stick.turn;

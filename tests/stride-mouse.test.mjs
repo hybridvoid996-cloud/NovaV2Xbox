@@ -53,3 +53,20 @@ test("only the old untouched mouse speed is calmed, and only once", () => {
   a.sensX = a.sensY = 28; assert.equal(calm(a, s), false); assert.equal(a.sensX, 28);
   const b = { sensX: 9, sensY: 28, rawMouse: false }; assert.equal(calm(b, store()), false); assert.deepEqual(b, { sensX: 9, sensY: 28, rawMouse: false });
 });
+// Steps as the browser bundles them: one a frame, with every reading of the mouse inside.
+const bundled = (readings, each, rate = 1) => { const f = mouseFilter(); let x = 0, y = 0, at = 1000; for (let i = 0; i < readings.length; i += each) { const parts = readings.slice(i, i + each), sum = parts.reduce(([a, b], [c, d]) => [a + c, b + d], [0, 0]); at += each * rate; const [p, q] = f.step(...sum, at, parts); x += p; y += q; } return [x, y]; };
+test("a short quick flick is never lost, up or down", () => {
+  for (const each of [4, 7, 16]) for (const ms of [30, 45, 60, 90]) for (const power of [6, 12, 25]) for (const way of [1, -1]) {
+    const flick = Array.from({ length: ms }, (_, i) => [0, way * Math.round(Math.sin(Math.PI * (i + .5) / ms) * power)]), want = flick.reduce((s, [, b]) => s + b, 0);
+    assert.equal(bundled(flick, each)[1], want, [each, ms, power, way] + "");
+  }
+});
+test("a small false jump down inside a turn is taken out on its own", () => {
+  for (const each of [4, 8, 16]) for (const leap of [45, 70, 120, 400]) {
+    const turn = Array.from({ length: 160 }, () => [5, 0]); turn[85] = [5, leap]; const [x, y] = bundled(turn, each);
+    assert.equal(y, 0, each + " " + leap); assert.ok(x >= 790, "the turn itself goes on: " + x);
+  }
+});
+test("readings that do not add up are ignored", () => {
+  const f = mouseFilter(); assert.deepEqual(f.step(12, 3, 1000, [[900, 0], [4, 4]]), [12, 3]);
+});
