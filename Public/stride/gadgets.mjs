@@ -4,9 +4,9 @@
 // goes off: eggs, flasks, shells and rockets, and a lamp that heals around it.
 // Flights are pure numbers, so tests can run them.
 import * as T from "/vendor/three/three.module.min.js";
-import { soon } from "./forged.mjs?v=150";
-import { booms } from "./booms.mjs?v=150";
-import { shove, BLAST } from "./rules.mjs?v=150";
+import { soon } from "./forged.mjs?v=151";
+import { booms } from "./booms.mjs?v=151";
+import { shove, BLAST } from "./rules.mjs?v=151";
 const { hypot, min, max, sin, exp, PI, abs } = Math, V = T.Vector3;
 export { shove, BLAST };
 // speed, drop: how it flies. lob: aimed a little high, like a throw. boom: how far

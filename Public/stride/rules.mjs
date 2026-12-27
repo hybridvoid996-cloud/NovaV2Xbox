@@ -167,9 +167,9 @@ export function botNames(seed) {
 }
 // players: [{id, party}]. Friends stay together, strangers fill the gaps and
 // bots take every seat that is left. Returns id -> team, bots included.
-export function seats(players, size = 1) {
+export function seats(players, size = 1, crowd = CROWD) {
   const teams = {}, real = [...players].sort((a, b) => a.id < b.id ? -1 : 1);
-  const bots = Array.from({ length: Math.max(0, CROWD - real.length) }, (_, i) => "b" + i);
+  const bots = Array.from({ length: Math.max(0, crowd - real.length) }, (_, i) => "b" + i);
   if (size < 2) { [...real.map((p) => p.id), ...bots].forEach((id, i) => teams[id] = i); return teams; }
   const groups = [];
   for (const p of real.filter((p) => p.party)) {
@@ -193,8 +193,11 @@ export function seats(players, size = 1) {
 // Where a team of bots heads first: somewhere they can reach from the route.
 export function landing(seed, team, path) {
   const r = dice(seed, 83, team);
-  const open = places.filter((p) => Math.abs((p.x - path.x) * path.dz - (p.z - path.z) * path.dx) < 330);
-  const list = open.length ? open : places;
+  // Some modes only play on part of the island.
+  const open = places.filter((p) => (!path.within || inside(path.within, p.x, p.z)) && Math.abs((p.x - path.x) * path.dz - (p.z - path.z) * path.dx) < 330);
+  const list = open.length ? open : path.within ? [...places].sort((a, b) => hypot(a.x - path.within.x, a.z - path.within.z) - hypot(b.x - path.within.x, b.z - path.within.z)).slice(0, 2) : places;
+  // On a small island every team gets its own spot as far as they go round.
+  if (path.within) return shuffle(seed, list)[team % list.length];
   return list[floor(r() * list.length)];
 }
 // The moment along the route that is closest to a place.

@@ -1,20 +1,20 @@
 import {catalog,cosmetic,restock,wear} from './catalog.mjs';
-import {prefs} from "./settings.mjs?v=150";
+import {prefs} from "./settings.mjs?v=151";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-150';
-import {items} from './loadout.mjs?v=150';
-import {weaponModel} from './weapon-model.mjs?v=150';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=150';
+import {Runner,rig} from './motion.mjs?v=freebuild-151';
+import {items} from './loadout.mjs?v=151';
+import {weaponModel} from './weapon-model.mjs?v=151';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=151';
 import {shotEffects} from './shots.mjs?v=123';
-import {pitMap,duelMap} from './grounds.mjs?v=150';
+import {pitMap,duelMap} from './grounds.mjs?v=151';
 import {duelArt} from './duel-art.mjs?v=1';
 import {score,duelBoard} from './duel.mjs?v=1';
-import {sparring} from './sparring.mjs?v=150';
+import {sparring} from './sparring.mjs?v=151';
 import {groom} from './groom.mjs?v=147';
 import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=2';
-import { vitals } from "./vitals.mjs?v=1";
+import { vitals } from "./vitals.mjs?v=2";
 const V=T.Vector3;
 const rankInk={Common:0xd5dcea,Uncommon:0x62e03a,Rare:0x36a0ff,Epic:0xbb62ff,Legendary:0xffa03a,Mythic:0xffe14a};
 export function arena(scene,mode,builds){

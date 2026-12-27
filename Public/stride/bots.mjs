@@ -1,8 +1,9 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=147";
-import { STIM, guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=150";
+import { STIM, guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=151";
 import { mason, H } from "./mason.mjs?v=141";
+import { gunAt, soak, regrow, GUARD, LAVA_HARM, summit } from "./modes.mjs?v=1";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 const EYE = 1.2;
@@ -53,7 +54,9 @@ export function search(world, from, to, far = 40, limit = 1100) {
 }
 // world: the island. hooks: {everyone(), shoot(), opened(i), open(i), wall(), blocked(), out(), down(), revived(), zone()}
 // wars: Zone Wars. Open ground, everyone armed from the start, no looting.
-export function herd(world, hooks, items, wars = false) {
+// twist: the rules of a special mode (see twists.mjs), or null.
+export function herd(world, hooks, items, wars = false, twist = null) {
+  const lava = () => hooks.lava?.() ?? -Infinity, noDown = twist?.back === "all";
   const bots = new Map();
   let seed = 1, path = null, clock = 0;
   // Bots waiting for a route. Everyone shares the same small amount of thinking per frame.
@@ -66,7 +69,7 @@ export function herd(world, hooks, items, wars = false) {
     }
   }
   // Building costs them materials too.
-  const crew = hooks.put ? mason(hooks.builds, { now: () => clock, put: (b, d) => b.mats >= 10 && hooks.put(b, d) && (b.mats -= 10, true), show: hooks.show }) : null;
+  const crew = hooks.put && !twist?.zero && !twist?.noBuild ? mason(hooks.builds, { now: () => clock, put: (b, d) => b.mats >= 10 && hooks.put(b, d) && (b.mats -= 10, true), show: hooks.show }) : null;
   function add(id, name, team, i) {
     const a = i * 2.4, r = 9 + (i * 7) % 24;
     const b = {
@@ -80,16 +83,27 @@ export function herd(world, hooks, items, wars = false) {
     seed = matchSeed; path = route;
     for (const b of bots.values()) {
       // Teammates of a real player follow whoever they are with.
-      b.lead = lead(b.team); const p = path.poi || landing(seed, b.team, path);
+      b.lead = twist?.goal ? undefined : lead(b.team); const p = path.poi || landing(seed, b.team, path);
       const a = random() * 6.3, r = random() * p.r * .7;
       b.home = { x: p.x + cos(a) * r, z: p.z + sin(a) * r }; b.exit = clamp(bail(path, p) + (random() - .5) * 2.5, ship.doors + .5, path.seconds * ship.last - .2);
-      b.state = "ride"; b.health = 100; b.shield = 0; b.down = false; b.hand = null; b.mats = path.poi ? 900 : 60;
+      b.state = "ride"; b.health = 100; b.shield = 0; b.down = false; b.hand = null; b.mats = path.poi ? 900 : 60; b.guard = twist?.zero ? GUARD : 0; b.burnt = b.fell = false;
+      if (twist?.ladder) { grip(b, 0); b.skill = .3 + random() * .5; b.state = "roam"; b.shield = 50; b.grounded = true; Object.assign(b, hooks.spot(b)); continue; }
       if(path.poi){
         b.kit=lateGuns(seed,b.id);b.skill=.83+random()*.16;b.shield=100;
         b.gun=b.kit[0];b.clip=24;b.hops=2;b.exit=3.1+random()*4.2;
         b.home={x:p.x+cos(a)*(15+r),z:p.z+sin(a)*(15+r)};
+        // A crowd of thirty that keeps coming back need not all be experts.
+        if(twist){b.skill=.3+random()*.5;const w=twist.goal?20+random()*70:0,e=b.i/bots.size*6.3;b.home=twist.lava?{x:p.x+cos(e)*(40+random()*45),z:p.z+sin(e)*(40+random()*45)}:{x:p.x+cos(a)*w,z:p.z+sin(a)*w}}
       }
     }
+  }
+  // Gun Game: the gun that goes with their step.
+  function grip(b, rung) { b.gun = gunAt(rung); b.clip = 12; b.kit = null; b.reload = 0; }
+  // Someone who went out drops back in. at: {x, y, z}, high up or on the ground.
+  function rejoin(id, at, rung = 0) {
+    const b = bots.get(id); if (!b) return; crew?.stop && b.hand?.plan && crew.stop(b); const sky = !twist?.ground, a = random() * 6.3;
+    Object.assign(b, { x: at.x, y: at.y, z: at.z, vx: 0, vz: 0, vy: 0, dead: false, down: false, health: 100, shield: twist?.back === "squad" ? 50 : twist?.armed ? 100 : 50, guard: 0, state: sky ? "dive" : "roam", glide: false, grounded: !sky, home: { x: at.x + cos(a) * 12, z: at.z + sin(a) * 12 }, target: null, last: null, goal: null, trail: null, hunt: null, hitBy: null, downBy: null, heal: 0, jab: 0, push: null, through: null, hand: null, seen: 0, visible: false, fell: false, burnt: false, safe: clock + 1.5, mats: twist?.armed ? 600 : 60, bag: twist?.armed ? [0, 0, 2, 0] : [0, 0, 1, 0] });
+    if (twist?.ladder) grip(b, rung); else if (twist?.armed) { b.gun = b.kit[0]; b.clip = 24; b.clips = {}; } else { b.gun = 22; b.clip = 18; }
   }
   const alive = (p) => p && !p.dead;
   const dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
@@ -114,7 +128,7 @@ export function herd(world, hooks, items, wars = false) {
     let best = null, score = Infinity; const busy = pile(b); b.spared = null;
     for (const p of hooks.everyone()) {
       if (p.team === b.team || !alive(p) || p.sky) continue;
-      const d = dist(b, p), range = b.gun < 0 ? 5 : guns[b.gun].ammo === "heavy" ? 170 : 115;
+      const d = dist(b, p), range = b.gun < 0 ? twist?.ladder ? 60 : 5 : twist?.lava && lava() < 38 ? 24 : guns[b.gun].ammo === "heavy" ? 170 : 115;
       if (d > range) continue;
       const front = abs(turn(b.yaw, atan2(p.x - b.x, p.z - b.z)));
       // Someone behind goes unnoticed unless they are close or shooting.
@@ -152,8 +166,9 @@ export function herd(world, hooks, items, wars = false) {
     if (b.lost > 3) { b.trail = null; b.lost = 0; }
   }
   function nearestLoot(b) {
+    if (twist?.bare) return null; const wet = lava() + 2;
     let best = null, score = 130;
-    const try_ = (c, kind, cost) => { if (abs(c.y - b.y) > 9) return; const d = dist(b, c) + cost + abs(c.y - b.y) * 3; if (d < score && inside(hooks.zone(), c.x, c.z) && !b.skip?.has(kind + c.i)) { score = d; best = { kind, c }; } };
+    const try_ = (c, kind, cost) => { if (abs(c.y - b.y) > 9 || c.y < wet) return; const d = dist(b, c) + cost + abs(c.y - b.y) * 3; if (d < score && inside(hooks.zone(), c.x, c.z) && !b.skip?.has(kind + c.i)) { score = d; best = { kind, c }; } };
     for (const c of world.chests) if (hooks.unopened(c.i)) try_(c, "chest", b.gun < 0 ? 0 : 20);
     for (const it of hooks.loose(b.x, b.z, 45)) if (it.item.kind === "gun" ? worth(b, it.item.index) || guns[it.item.index].gadget && (b.hops || 0) < 3 : it.item.kind === "supply") try_(it, "item", b.gun < 0 && it.item.kind === "supply" ? 25 : 0);
     return best;
@@ -169,6 +184,7 @@ export function herd(world, hooks, items, wars = false) {
     b.hops--; toss(b, { x: dx / l * 13, y: 12, z: dz / l * 13 }); return true;
   }
   function take(b, item) {
+    if (twist?.zero && item.kind === "mats") return;
     if (item.kind === "gun" && guns[item.index].gadget) b.hops = min(6, (b.hops || 0) + 2);
     if (item.kind === "gun" && worth(b, item.index)) { b.gun = item.index; b.clip = 8; }
     if (item.kind === "mats") b.mats = min(400, b.mats + item.n);
@@ -219,13 +235,15 @@ export function herd(world, hooks, items, wars = false) {
   }
   function harm(id, amount, by, stormy = false) {
     const b = bots.get(id); if (!b || b.dead) return null;
+    if (by && clock < (b.safe || 0)) return b;
     if (b.down) { b.bleed -= amount * 1.6; if (b.bleed <= 0) finish(b, by); return b; }
+    b.sore = clock; if (b.guard && !stormy) { const s = soak(b.guard, amount); b.guard = s.guard; amount = s.amount; }
     Object.assign(b, hurt(b.health, b.shield, amount, stormy));
     // Being hit makes them look around at once.
     if (by) { b.hitBy = by; b.alert = clock + 4; if (b.hand?.plan?.kind !== "box") b.heal = 0; b.stung = clock; if (!b.visible) b.think = min(b.think, .12 - b.skill * .08); }
     if (b.health > 0) return b;
-    const mates = hooks.everyone().some((p) => p.team === b.team && p.id !== b.id && alive(p) && (!p.down || p.stim));
-    if (mates || b.bag[STIM] > 0) { b.down = true; b.jab = b.calm = 0; b.helped = false; b.bleed = 100; b.health = 1; b.downBy = by; b.goal = null; b.heal = 0; hooks.down(b, by); } else finish(b, by);
+    const mates = !noDown && hooks.everyone().some((p) => p.team === b.team && p.id !== b.id && alive(p) && (!p.down || p.stim));
+    if (mates || !noDown && b.bag[STIM] > 0) { b.down = true; b.jab = b.calm = 0; b.helped = false; b.bleed = 100; b.health = 1; b.downBy = by; b.goal = null; b.heal = 0; hooks.down(b, by); } else finish(b, by);
     return b;
   }
   function finish(b, by) { if (b.dead) return; b.dead = true; b.health = 0; hooks.out(b, by ?? b.downBy); }
@@ -264,7 +282,9 @@ export function herd(world, hooks, items, wars = false) {
     const push = clamp((d - ideal) / 6, -1, 1), a = want;
     // In Zone Wars nobody backs up into the boxes they started from.
     const back = b.z + (cos(a) * push - sin(a) * b.strafe * .8) * 3;
-    if (!way) walk(b, b.x + (sin(a) * push + cos(a) * b.strafe * .8) * 3, wars && b.z < -62 ? max(b.z + 2, back) : back, 4.1, dt);
+    // Gun Game, last step: run right at them with the pickaxe.
+    if (twist?.ladder && b.gun < 0) { if (go(b, p.x, p.z, p.y, 6.1, dt) === "stuck") b.trail = null; }
+    else if (!way) walk(b, b.x + (sin(a) * push + cos(a) * b.strafe * .8) * 3, wars && b.z < -62 ? max(b.z + 2, back) : back, 4.1, dt);
     b.cool -= dt;
     if (b.gun < 0) { if (d < 1.9 && b.cool <= 0) { b.cool = .9; b.swing = (b.swing || 0) + 1; hooks.shoot(b, p, 20, true, null); } return; }
     b.seen += dt;
@@ -281,12 +301,24 @@ export function herd(world, hooks, items, wars = false) {
     const end = { x: p.x + cos(want) * side, y: p.y + (p.down ? .4 : up), z: p.z - sin(want) * side };
     // Softer on each other than on real players, so a match does not empty itself.
     if (!item.quiet && clock > (b.loud || 0)) { b.loud = clock + 1; hear(b.id, b.x, b.z, b.team); }
-    hooks.shoot(b, p, Math.round(item.damage * (bots.has(p.id) ? (wars ? .38 : b.kit ? .3 : .29) : wars ? .44 : b.kit ? .68 : .5) * falloff(b.gun, d)), hit, end);
+    hooks.shoot(b, p, Math.round(item.damage * (bots.has(p.id) ? twist?.soft ?? (wars ? .38 : b.kit ? .3 : .29) : twist?.bite ?? (wars ? .44 : b.kit ? .68 : .5)) * falloff(b.gun, d)), hit, end);
+  }
+  // The Floor Is Lava. It burns and throws them up. When it comes close they
+  // make for the peak, and up there they build stairs into the sky.
+  function scald(b, dt) {
+    const hot = lava(), b_ = b.y - hot; if (hot === -Infinity) return false; b.mats = min(900, b.mats + dt * 12);
+    if (b_ < .15 && clock > (b.singed || 0)) { b.singed = clock + .5; b.vy = 11; b.grounded = false; b.soft = true; b.burnt = b.health <= LAVA_HARM; harm(b.id, LAVA_HARM, null, true); b.burnt &&= b.dead; if (b.dead) return true; }
+    if (b_ > 9) return false; const near = hypot(b.x - summit.x, b.z - summit.z), top = b.y > summit.top - 9 || near < 7;
+    if (!top) { b.state = "roam"; if (b.hand?.plan) crew.stop(b); if (go(b, summit.x, summit.z, undefined, 5.95, dt) === "stuck") { b.trail = null; walk(b, summit.x, summit.z, 5.95, dt); } return true; }
+    if (!crew || b_ > 6.5 && b.visible) return false;
+    b.hand ||= (crew.begin(b), b.hand);
+    if (b.grounded && b.mats >= 20 && !crew.busy(b)) { const out = near > 14 ? atan2(summit.x - b.x, summit.z - b.z) : (b.climbs = (b.climbs ?? b.i) + (random() < .4 ? 1 : 0)) * PI / 2; crew.rush(b, b, out, 2); }
+    const way = crew.work(b, b, b.grounded); if (!way) return false; b.state = "roam"; follow(b, way, dt); return true;
   }
   const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && !s.passive && !s.revive && (s.fill ? b.health + b.shield < 200 - s.fill * .8 : s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
   function step(b, dt) {
     if (b.dead) return;
-    const zone = hooks.zone();
+    const zone = hooks.zone(); if (twist?.zero && b.state !== "camp") b.guard = regrow(b.guard || 0, clock - (b.sore ?? -99), dt);
     if (b.state === "camp") {
       // Now and then a bot stops for a few seconds, long enough to dance.
       if (b.rest > 0) { b.rest -= dt; b.speed = 0; b.vx = b.vz = 0; return settle(b, dt); }
@@ -315,6 +347,7 @@ export function herd(world, hooks, items, wars = false) {
       b.fresh = b.z > -56 || b.hitBy && b.z > -70 ? 0 : b.fresh - dt; b.state = "roam";
       walk(b, b.z < -70 ? b.x : b.x * 2.6 + (b.i % 3 - 1) * 4, b.z + 8, 5.9, dt, 1); return settle(b, dt);
     }
+    if (twist?.lava && b.state !== "help" && scald(b, dt)) return settle(b, dt);
     b.think -= dt;
     if (b.think <= 0) {
       b.think = b.kit ? .13 : .18 + random() * .14;
@@ -351,7 +384,7 @@ export function herd(world, hooks, items, wars = false) {
       fight(b, foe, dt, way); return settle(b, dt);
     }
     if (way && safe) { b.state = "roam"; follow(b, way, dt); if (b.last) b.yaw += turn(b.yaw, atan2(b.last.x - b.x, b.last.z - b.z)) * min(1, dt * 8); b.pitch *= .9; return settle(b, dt); }
-    b.state = "roam"; b.seen = 0; b.pitch *= .9; b.mats = min(max(b.mats, 300), b.mats + dt * 2.5);
+    b.state = "roam"; b.seen = 0; b.pitch *= .9; if (crew) b.mats = min(max(b.mats, 300), b.mats + dt * 2.5);
     if (!safe && random() < dt * 1.4) hop(b, zone.next.x - b.x, zone.next.z - b.z);
     if (!safe || hypot(zone.next.x - b.x, zone.next.z - b.z) > zone.next.r && zone.left < 24) {
       b.heal = 0; const a = atan2(b.x - zone.next.x, b.z - zone.next.z) + (b.i % 5 - 2) * .25 + (b.dodge || 0) * .7, r = zone.next.r * (.25 + (b.i * .37 + (b.dodge || 0) * .13) % .5);
@@ -380,7 +413,7 @@ export function herd(world, hooks, items, wars = false) {
     if (at === "stuck") { if (g.c) (b.skip ??= new Set()).add(g.kind + c.i); b.goal = null; }
     else if (at && g.kind === "chest") {
       b.busy += dt; b.speed = 0;
-      if (b.busy > .9) { b.busy = 0; hooks.open(c.i, b); for (const it of chestLoot(seed, c.i)) take(b, it); b.goal = null; }
+      if (b.busy > .9) { b.busy = 0; hooks.open(c.i, b); for (const it of hooks.loot?.(c.i) ?? chestLoot(seed, c.i)) take(b, it); b.goal = null; }
     } else if (at) { if (g.kind === "item") { const it = hooks.grab(c.i, b); if (it) take(b, it); } b.goal = null; }
     settle(b, dt);
   }
@@ -391,7 +424,9 @@ export function herd(world, hooks, items, wars = false) {
     const a = random() * 6.3, r = Math.sqrt(random()) * zone.next.r * .8; return { x: zone.next.x + cos(a) * r, z: zone.next.z + sin(a) * r };
   }
   return {
-    bots, add, start, harm, finish, hear,
+    bots, add, start, harm, finish, hear, rejoin,
+    // Gun Game: they moved a step up or down.
+    step(id, rung) { const b = bots.get(id); if (b && !b.dead) grip(b, rung); },
     remove(id) { bots.delete(id); },
     // Everyone close to a bouncing ball flies, bots included.
     shove(at) { for (const b of bots.values()) if (!b.dead && !b.down && b.state !== "ride" && b.state !== "dive" && b.state !== "camp") { const v = shove(b, at); if (v) { toss(b, v); b.hand?.plan && crew.stop(b); } } },

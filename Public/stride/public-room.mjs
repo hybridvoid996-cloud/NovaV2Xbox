@@ -1,5 +1,5 @@
 import {joinPark} from '../src/hoops/net-fire.mjs';
-import {roomFor} from './party.mjs?v=1';
+import {roomFor} from './party.mjs?v=2';
 
 // A zero keeps Royale out of the private Hoops code alphabet.
 export async function publicRoom(mode,name,join=joinPark){

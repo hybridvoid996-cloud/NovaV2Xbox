@@ -1,17 +1,18 @@
-import {lobbySettings} from "./preferences.mjs?v=150";
-import {prefs} from "./settings.mjs?v=150";
+import {lobbySettings} from "./preferences.mjs?v=151";
+import {prefs} from "./settings.mjs?v=151";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,owns,purchase} from './wallet.mjs?v=2';
 import {books,buyPass,claim,hasPass,levelOf} from './pass.mjs?v=2';
 import {catalog,picture} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
-import {partyLine,fitMode,SIZE} from './party.mjs?v=1';
+import {partyLine,fitMode,SIZE} from './party.mjs?v=2';
+import {twists,titleOf} from './twists.mjs?v=1';
 const $=id=>document.getElementById(id);
 const modes={solo:['Battle Royale Solo','30 drop in • real players and bots'],duos:['Battle Royale Duos','Teams of 2 • bots fill empty seats'],trios:['Battle Royale Trios','Teams of 3 • bots fill empty seats'],squads:['Battle Royale Squads','Teams of 4 • bots fill empty seats'],zone:['Zone Wars','Public • 10 fighters • moving storm'],zonePrivate:['Zone Wars','Private • party and bots only'],duel:['1v1','Two players • facing ramps'],pit:['The Pit','Free-for-all • up to 12'],grass:['Playground','Private • unlimited building']};
 const modeOutfits={zone:['drift','elite-agent','ramirez'],zonePrivate:['dahlia','jax'],solo:['drift','ramirez'],duos:['ramirez','raven-team-leader'],trios:['elite-agent','drift','dahlia'],squads:['jax','dahlia','ramirez'],duel:['dahlia','elite-agent'],pit:['drift','raven-team-leader','jax'],grass:['lizard','ramirez']};
 const late=['lateSolo','lateDuos','lateTrios'];
 const arenaCodes={lateSolo:'RLS',lateDuos:'RLD',lateTrios:'RLT'};
-const isDrop=id=>[...late,'zone','zonePrivate','solo','duos','trios','squads'].includes(id);
+const isDrop=id=>[...late,'zone','zonePrivate','solo','duos','trios','squads'].includes(id)||Object.hasOwn(twists,id);
 // Party records only know the older modes, so battle royale travels beside them.
 const packMode=id=>isDrop(id)?{mode:'pit',drop:id}:{mode:id,drop:null};
 const readMode=p=>isDrop(p?.drop)?p.drop:p?.mode;
@@ -34,6 +35,12 @@ for(const [i,id] of late.entries()){
  modeInfo[id]={short,kind:'Late Game Arena',size:i+1,about:'Drop low over a random island landmark with full shields, three weapons and heals. Survive five fast circles.'};
  modeOutfits[id]=[['elite-agent'],['drift','jax'],['dahlia','ramirez','drift']][i];
 }
+// Zero Build, Reload, Solid Gold and the party modes come from their own list.
+for(const [id,t] of Object.entries(twists)){
+ modes[id]=[titleOf(id),t.line];modeInfo[id]={short:t.short,kind:t.kind,size:t.heads||t.size,about:t.about};modeOutfits[id]=t.outfits
+}
+// How the mode screen sorts them.
+const shelves=[['Battle Royale',['solo','duos','trios','squads']],['Party modes',['rumble','gungame','lava','pit']],['Zero Build',['zeroSolo','zeroDuos','zeroSquads']],['Reload',['reloadDuos','reload']],['Solid Gold',['gold','goldSquads']],['Late Game Arena',late],['Build and fight',['duel','zone','zonePrivate','grass']]];
 function modeArt(id,root){
  root.dataset.id=id;
  root.replaceChildren(...modeOutfits[id].map(outfit=>{const portrait=new Image();portrait.alt='';portrait.src='./shop/'+outfit+'.webp?v=2';return portrait}));
@@ -466,17 +473,19 @@ export function lounge(dialog){
  board.className='modeBoard';board.setAttribute('role','radiogroup');board.setAttribute('aria-label','Game modes');about.className='modeAbout';about.setAttribute('aria-live','polite');rooms.className='modeRooms';accept.className='modeAccept';
  about.append(name,text,rooms,accept);
  const score=el('div','');score.className='lateScore';text.after(score);
- const order=['solo','duos','trios','squads',...late,'pit','zone','zonePrivate','duel','grass'];
  const tiles=new Map(),news=new Map();let picked=mode;
  const pick=(id,focus)=>{
  picked=id;for(const [key,tile] of tiles){const on=key===id;tile.setAttribute('aria-checked',String(on));tile.tabIndex=on?0:-1}
  score.hidden=!late.includes(id);
  score.replaceChildren(el('strong',rank()),el('div','Bus fare 0   •   Elimination +20'),el('div','Top 25 / 20 / 15     +15 / 10 / 10'),el('div','Top 10 / 5 / 3     +15 / 15 / 10'),el('div','Runner-up +25   •   Win +50'),el('small','Only new team placements count. Ranked points save to Nova.'));
  name.textContent=modes[id][0];text.textContent=modeInfo[id].about;rooms.textContent=news.get(id)||'';rooms.hidden=!news.get(id);
+ tiles.get(id).scrollIntoView({block:'nearest',inline:'nearest'});
  if(focus)tiles.get(id).focus({preventScroll:true})
  };
  const tell=(id,line)=>{news.set(id,line);if(id===picked&&screen==='Choose mode'){rooms.textContent=line;rooms.hidden=!line}};
- for(const id of order){
+ for(const [title,ids] of shelves){
+ const shelf=el('section',''),row=el('div','');shelf.className='modeShelf';shelf.setAttribute('role','group');shelf.setAttribute('aria-label',title);shelf.append(el('h3',title),row);board.append(shelf);
+ for(const id of ids){
  const info=modeInfo[id],tile=button('',()=>pick(id,true)),art=el('div',''),label=el('span','');
  tile.className='modeTile';tile.dataset.mode=id;tile.setAttribute('role','radio');tile.setAttribute('aria-label',modes[id][0]+(id.startsWith('zone')?' '+info.kind:''));
  art.className='modeArt';art.setAttribute('aria-hidden','true');modeArt(id,art);
@@ -484,12 +493,20 @@ export function lounge(dialog){
  tile.append(art,label);tile.ondblclick=()=>chooseMode(id);
  // Some modes have too few seats for the whole party.
  if(fitMode(id,crew().length)!==id){tile.disabled=true;tile.title='Your party is too big for this mode'}
- tiles.set(id,tile);board.append(tile)
+ tiles.set(id,tile);row.append(tile)
+ }
  }
  board.onkeydown=e=>{
  if(e.key==='Enter'){e.preventDefault();return chooseMode(picked)}
- const step={ArrowRight:1,ArrowDown:4,ArrowLeft:-1,ArrowUp:-4}[e.key];if(!step)return;e.preventDefault();
- const open=[...tiles].filter(([,tile])=>!tile.disabled).map(([id])=>id);pick(open[(open.indexOf(picked)+step+open.length)%open.length],true)
+ const way={ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowUp:[0,-1]}[e.key];if(!way)return;e.preventDefault();
+ // The closest card in that direction.
+ const from=tiles.get(picked).getBoundingClientRect();let best=null,near=Infinity;
+ for(const [id,tile] of tiles){
+ if(tile.disabled||id===picked)continue;
+ const b=tile.getBoundingClientRect(),x=b.left-from.left,y=b.top-from.top,along=x*way[0]+y*way[1],off=Math.abs(x*way[1])+Math.abs(y*way[0]);
+ if(along>5&&along+off*3<near){near=along+off*3;best=id}
+ }
+ if(best)pick(best,true)
  };
  const yes=button('',()=>chooseMode(picked)),no=button('',close);yes.append(el('kbd','Enter'),'Accept');no.append(el('kbd','Esc'),'Cancel');foot.className='modeFoot';foot.append(yes,no);
  drawer.replaceChildren(el('h2','Choose mode'),board,about,foot);
@@ -500,7 +517,7 @@ export function lounge(dialog){
  tell(id,'Checking public rooms…');
  import('../src/hoops/net-fire.mjs?v=royale-roster1').then(({watchRoomPlayers})=>{
    if(!board.isConnected||drawer.hidden)return;
-   const found=new Map(),cap=late.includes(id)?30:id==="zone"?10:isDrop(id)?15:id==='duel'?2:12,start={...arenaCodes,zone:'RZ0',duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
+   const found=new Map(),cap=late.includes(id)?30:id==="zone"?10:isDrop(id)?15:id==='duel'?2:12,start=twists[id]?.code||{...arenaCodes,zone:'RZ0',duel:'RD0',pit:'RP0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'}[id];
    for(let n=0;n<12;n++){
      const code=start+String(n).padStart(2,'0');
      rosterStops.push(watchRoomPlayers(code,players=>{
@@ -605,7 +622,7 @@ export function lounge(dialog){
  if(boss)seed=together?crypto.randomUUID():'';
  const head=together?crowded()?party.leader:db.uid:'';
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=150');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=151');
  if(mode==='zonePrivate'&&!crowded()){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
@@ -627,15 +644,15 @@ export function lounge(dialog){
  if(!together){
  try{
   if(!db)throw Error('Sign in to Nova to play with real people. Starting with bots.');
-  const {publicRoom}=await import('./public-room.mjs?v=142');
+  const {publicRoom}=await import('./public-room.mjs?v=151');
   game.room=await publicRoom(mode,shownName());
  }catch(error){
   // No connection is no reason to stay in the lobby.
   alertUser(error.message.slice(0,90));
-  const {soloRoom}=await import('./sparring.mjs?v=150');game.room=soloRoom();
+  const {soloRoom}=await import('./sparring.mjs?v=151');game.room=soloRoom();
  }
  }else{
- const {partyRoom}=await import('./public-room.mjs?v=142');
+ const {partyRoom}=await import('./public-room.mjs?v=151');
  game.room=await partyRoom(seed,mode,shownName());
  }
  record('matches')
@@ -656,13 +673,13 @@ export function lounge(dialog){
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./sparring.mjs?v=150').then(({soloRoom})=>{game.room=soloRoom();callback()});
+   import('./sparring.mjs?v=151').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=150').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
- } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
+   import('./drop-room.mjs?v=151').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+ } else if(['localhost','127.0.0.1'].includes(location.hostname)&&(late.includes(new URLSearchParams(location.search).get('preview'))||Object.hasOwn(twists,new URLSearchParams(location.search).get('preview')||''))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=150').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=151').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){
    let old;try{old=sessionStorage.getItem('royale-party')}catch{}
    // With a party, playing again means being ready when they are.

@@ -1,6 +1,6 @@
 // Real recorded sounds: guns, reloads, the pickaxe and what it hits.
 // scripts/sounds/make.mjs builds the two sheets and the list of clips.
-import { clips } from "./clips.mjs?v=150";
+import { clips } from "./clips.mjs?v=151";
 
 const takes = {};
 for (const name of Object.keys(clips)) (takes[name.replace(/-\d+$/, "")] ??= []).push(name);

@@ -1,6 +1,6 @@
 // Your arena points while you play: the total under the minimap, what the next
 // placement is worth, and a pop every time you earn some.
-import { awards } from "./rules.mjs?v=150";
+import { awards } from "./rules.mjs?v=151";
 const el = (tag, name, text, home) => { const e = document.createElement(tag); if (name) e.className = name; if (text !== undefined) e.textContent = text; home?.append(e); return e; };
 const gem = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 29 9v14L16 31 3 23V9z" fill="#1b0f4d"/><path d="M16 3.4 27 10.2 16 16z" fill="#c9a6ff"/><path d="M16 3.4 5 10.2 16 16z" fill="#f0dcff"/><path d="M27 10.2v11.6L16 16z" fill="#8a4dff"/><path d="M5 10.2v11.6L16 16z" fill="#b57bff"/><path d="M27 21.8 16 28.6V16z" fill="#5a22d6"/><path d="M5 21.8 16 28.6V16z" fill="#7a37f2"/><path d="m16 9.2 2 4.4 4.8.5-3.6 3.2 1 4.7-4.2-2.4-4.2 2.4 1-4.7-3.6-3.2 4.8-.5z" fill="#ffe27a"/></svg>';
 // The next placement that pays when `left` teams are still in it.

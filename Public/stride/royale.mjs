@@ -4,38 +4,40 @@ import {starfall} from "./zone-view.mjs?v=140";
 import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { prefs } from "./settings.mjs?v=150";
+import { prefs } from "./settings.mjs?v=151";
 import { catalog, cosmetic, picture as portrait, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-150";
-import { items } from "./loadout.mjs?v=150";
-import { flashPoint } from "./magazine.mjs?v=150";
-import { weaponModel } from "./weapon-model.mjs?v=150";
+import { Runner, rig } from "./motion.mjs?v=freebuild-151";
+import { items } from "./loadout.mjs?v=151";
+import { flashPoint } from "./magazine.mjs?v=151";
+import { weaponModel } from "./weapon-model.mjs?v=151";
 import { shotEffects } from "./shots.mjs?v=123";
 import { isle, places, camp, climate, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=147";
-import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=147";
-import { scoreboard } from "./score.mjs?v=150";
+import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=151";
+import { scoreboard } from "./score.mjs?v=151";
 import { berth } from "./skydock.mjs?v=1";
-import { trinket, iconOf, stocked } from "./goods.mjs?v=150";
-import { remedy, mendFx, kindOf } from "./mend.mjs?v=150";
-import { vitals as gauges } from "./vitals.mjs?v=1";
+import { trinket, iconOf, stocked } from "./goods.mjs?v=151";
+import { remedy, mendFx, kindOf } from "./mend.mjs?v=151";
+import { vitals as gauges } from "./vitals.mjs?v=2";
 import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=143";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=150";
-import { glider, gliderIds, isGlider } from "./gliders.mjs?v=150";
-import { inventory } from "./inventory.mjs?v=150";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=151";
+import { glider, gliderIds, isGlider } from "./gliders.mjs?v=151";
+import { inventory } from "./inventory.mjs?v=151";
 import { markers } from "./markers.mjs?v=85";
-import { crewView } from "./crewview.mjs?v=150";
+import { crewView } from "./crewview.mjs?v=151";
 import { hurtState, hurtStep, AID } from "./hurt.mjs?v=1";
 import { helpSigns } from "./helpsign.mjs?v=1";
 import { downedView, foeCard, rescue } from "./downed.mjs?v=1";
-import * as R from "./rules.mjs?v=150";
+import * as R from "./rules.mjs?v=151";
+import * as M from "./modes.mjs?v=1";
+import { modeHud, buddies } from "./modehud.mjs?v=1";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
 import { groom } from "./groom.mjs?v=147";
 import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=2";
 import { emoteIds } from "./emotes.mjs?v=2";
-import { gadgets, mantle, flights, punch } from "./gadgets.mjs?v=150";
+import { gadgets, mantle, flights, punch, fling } from "./gadgets.mjs?v=151";
 import { throwKinds, WIND, OVER } from "./throws.mjs?v=1";
-import { herd } from "./bots.mjs?v=150";
-import { wreck } from "./wreck.mjs?v=150";
+import { herd } from "./bots.mjs?v=151";
+import { wreck } from "./wreck.mjs?v=151";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
@@ -52,9 +54,11 @@ export function newKit() {
 }
 
 export function battle({ game, scene, runner, builds, practice, wardrobe, kit, gear, doll, equip }) {
-  const room = game.room, size = room.state.size || 1, squads = size > 1, crew = ["", "", "duo", "trio", "squad"][size], rand = Math.random;
+  const room = game.room, size = room.state.size || 1, squads = size > 1 && size < 5, crew = ["", "", "duo", "trio", "squad"][size] || "team", rand = Math.random;
+  // The special modes bend the rules here and there. No twist is plain battle royale.
+  const twist = M.twistOf(game.mode), sided = size > 4, armed = game.mode.startsWith("late") || !!twist?.armed, plain_ = !!(twist?.zero || twist?.noBuild);
   const late=game.mode.startsWith("late");
-  const wars=zoneMode(game.mode), crowdSize=wars?capacity:R.CROWD;
+  const wars=zoneMode(game.mode), crowdSize=wars?capacity:twist?.crowd||R.CROWD;
   const world=isle(wars), ground=wars?null:atlas(world);
   const view=wars?starfall(scene,world):isleView(scene,world,ground);
   const picture=wars?view.picture:mapPicture(world,ground), rubble=wreck(scene,world);
@@ -66,6 +70,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const fps = badge("frameRate"), health = badge("royaleHealth"), marker = badge("royaleHit"), edge = badge("royaleDamageEdge"), haze = badge("staticHaze");
   health.setAttribute("role", "img");
   health.innerHTML = '<div class="shield"><svg viewBox="0 0 20 20"><path d="M10 1 17 4v6c0 5-4 8-7 9-3-1-7-4-7-9V4z"/></svg><i></i><b></b></div><div class="life"><svg viewBox="0 0 20 20"><path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/></svg><i></i><b></b></div>';
+  if (twist?.zero) health.insertAdjacentHTML("beforeend", '<div class="guard"><svg viewBox="0 0 20 20"><path d="M10 .6 18 4v6c0 5.4-4.4 8.6-8 9.6C6.400 18.600 2 15.400 2 10V4zM10 3 4.200 5.500V10c0 3.900 3 6.300 5.800 7.300z" fill-rule="evenodd"/></svg><i></i><b></b></div>');
+  document.body.classList.toggle("noBuild", plain_); document.body.dataset.twist = twist ? game.mode : "";
   const bars = gauges(health);
   marker.hidden = true; marker.textContent = "×";
   const corner = badge("islePanel"), mini = el("canvas", "", undefined, corner); mini.width = mini.height = 320; mini.setAttribute("aria-label", "Minimap");
@@ -89,8 +95,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
 
   // --- people ----------------------------------------------------------------
   const people = new Map(), names = R.botNames(room.state.id);
-  const me = { id: room.id, name: game.name || "You", team: -1, real: true, x: 0, y: 0, z: 0, yaw: 0, speed: 0, health: 100, shield: 0, mode: "camp", dead: false, down: false, riding: false, sky: false, bleed: 100, kills: 0, low: false };
+  const me = { id: room.id, name: game.name || "You", team: -1, real: true, x: 0, y: 0, z: 0, yaw: 0, speed: 0, health: 100, shield: 0, mode: "camp", dead: false, down: false, riding: false, sky: false, bleed: 100, kills: 0, low: false, guard: 0 };
   people.set(me.id, me);
+  let loot = M.lootOf(twist, room.state.id), score = twist?.goal || twist?.ladder ? M.scores(twist) : null, stages;
   let liftoff = false, over = false, rings = null, path = null, flock = null, matchId = room.state.id, began = 0, reviving = null, watching = null, place = 0;
   const t = () => (room.now() - room.state.start) / 1000;
   const called = (p) => !p ? "" : p.real && prefs.hideNames && p !== me ? "Player" : p.name;
@@ -132,7 +139,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!full.has(i)) return; full.delete(i); view.openCrate(i); beacons.get(i)?.removeFromParent();
     const c = world.chests[i], match = matchId; if (hypot(c.x - me.x, c.z - me.z) < 16 && abs(c.y - me.y) < 4) practice.fanfare();
     // The loot hops out one by one once the lid is up.
-    if (!bot) setTimeout(() => { if (matchId === match) scatter("c" + i, c.x, c.y, c.z, R.chestLoot(matchId, i), c.yaw); }, 230);
+    if (!bot) setTimeout(() => { if (matchId === match) scatter("c" + i, c.x, c.y, c.z, loot.chest(i), c.yaw); }, 230);
   }
   // A golden light stands over every Star Chest, so you can spot it from far off.
   const beacons = new Map(), beam = new T.CylinderGeometry(.5, .75, 34, 20, 1, true).translate(0, 17, 0), shine = new T.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false });
@@ -159,13 +166,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     return s.kind === "gun" ? { kind: "gun", index: s.index, clip: kit.mags[s.index].ammo } : { kind: "supply", index: s.index, n: s.n };
   }
   function put(list, x = me.x + sin(me.yaw) * .9, z = me.z + cos(me.yaw) * .9) {
-    const all = list.filter(Boolean), rows = all.map((item, k) => [me.id.slice(-6) + serial++, ...burst(x, me.y, z, k, all.length), item]);
+    const all = list.filter((q) => q && !(plain_ && q.kind === "mats")), rows = all.map((item, k) => [me.id.slice(-6) + serial++, ...burst(x, me.y, z, k, all.length), item]);
     if (!rows.length) return; toss(rows, [tidy(x), tidy(me.y), tidy(z)]);
     // Ammo and materials you threw away stay put until you walk off.
     for (const r of rows) { const it = loose.get(r[0]); if (it) it.left = true; }
   }
   // Put something in your pockets. Returns false when it stays on the ground.
   function pocket(item) {
+    if (item.kind === "mats" && plain_) return true;
     if (item.kind === "ammo") { kit.ammo[item.type] += item.n; pockets(); return true; }
     if (item.kind === "mats") { const k = R.matOf(item); kit.mats[k] = min(R.STACK, kit.mats[k] + item.n); pockets(); return true; }
     if (item.kind === "supply") {
@@ -203,7 +211,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
 
   // --- health and knock downs ---------------------------------------------------
   function vitals() {
-    bars.show(...(me.down ? [0, me.bleed] : [me.shield, me.health]));
+    bars.show(...(me.down ? [0, me.bleed, 0] : [me.shield, me.health, me.guard]));
     health.classList.toggle("low", me.down || me.health <= 35); health.setAttribute("aria-label", "Shield " + Math.ceil(me.shield) + ", health " + Math.ceil(me.health));
   }
   const fx = practice.fx = combat(scene, practice), wince = pain(edge, health);
@@ -211,13 +219,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const chest = (p) => new V(p.x, p.y + (p.down ? .45 : 1), p.z), above = (p) => () => ({ x: p.x, y: p.y + (p.down ? 1 : 1.78), z: p.z });
   // Remember what we already showed, so one hit never splashes twice.
   function showHit(p, at, from, n, head) {
-    const w = wound(p.health, p.shield || 0, n); fx.hit(at, from, w.kind, w.broke, p.far || 0); p.seenHealth = w.health; p.seenShield = w.shield; p.hush = performance.now() + 700; return { ...w, head };
+    const w = wound(p.health, (p.shield || 0) + (p.guard || 0), n); fx.hit(at, from, w.kind, w.broke, p.far || 0); p.seenHealth = w.health; p.seenShield = w.shield; p.hush = performance.now() + 700; return { ...w, head };
   }
   function hurtMe(amount, by, stormy) {
     if (me.dead || over || !liftoff || (wars && t()<0) || me.mode === "ride" || !(amount > 0) || amount > 400 || performance.now() < (me.sunny || 0)) return;
     if (by) me.hitBy = by;
-    if (!stormy) { const w = wound(me.health, me.down ? 0 : me.shield, amount), foe = people.get(by); sting(w.kind, w.broke); fx.hit(chest(me), foe && foe !== me ? chest(foe) : null, w.kind, w.broke, 0, .62); if (foe && foe !== me) fx.from({ x: foe.x, z: foe.z }, w.kind); }
+    if (!stormy) { const w = wound(me.health, me.down ? 0 : me.shield + me.guard, amount), foe = people.get(by); sting(w.kind, w.broke); fx.hit(chest(me), foe && foe !== me ? chest(foe) : null, w.kind, w.broke, 0, .62); if (foe && foe !== me) fx.from({ x: foe.x, z: foe.z }, w.kind); }
     if (me.down) { me.bleed -= amount * 1.6; if (me.bleed <= 0) die(by || me.hitBy); return vitals(); }
+    me.sore = performance.now(); if (me.guard && !stormy) { const s = M.soak(me.guard, amount); me.guard = s.guard; amount = s.amount; }
     Object.assign(me, R.hurt(me.health, me.shield, amount, stormy));
     if (me.health <= 0 && kit.slots.some((q) => q?.kind === "supply" && q.index === R.SECOND_SUN)) {
       // The Second Sun burns up instead of you.
@@ -226,7 +235,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const at = [tidy(me.x), tidy(me.y + .5), tidy(me.z)]; trick.receive({ k: "pop", at, seen: 1 }); room.shout({ k: "pop", at, seen: 1 });
     }
     if (me.health <= 0) {
-      me.fell = stormy === "fall";
+      me.fell = stormy === "fall"; me.burnt = stormy === "lava";
       if (hope()) {
         me.down = true; me.jab = 0; me.aided = null; reviving && help(null); me.bleed = 100; me.health = 1; equip(-1); bag.close(); gear.cancel(); practice.thud?.(true);
         room.shout({ k: "down", id: me.id, by: by || null }); fell(me, people.get(by));
@@ -243,7 +252,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // --- getting up again ---------------------------------------------------------
   const stimAt = () => kit.slots.findIndex((q) => q?.kind === "supply" && q.index === R.STIM);
   // Down is not out while a teammate is up, or somebody still has a stim.
-  const hope = () => stimAt() >= 0 || mates().some((p) => !p.dead && (!p.down || p.stim));
+  const hope = () => twist?.back !== "all" && (stimAt() >= 0 || mates().some((p) => !p.dead && (!p.down || p.stim)));
   // Someone starts or stops helping p up. Everyone hears about it.
   function aid(p, by, on, loud = true) { if (!p) return; p.aided = on ? { by, at: performance.now(), of: people.get(by)?.bot ? 6 : AID } : null; const who = people.get(by); if (who) who.aiding = on ? p.id : null; if (loud) room.shout({ k: "aid", id: p.id, by, on }); }
   function help(p) { if (reviving) aid(reviving.p, me.id, false); reviving = p ? { p, t: 0 } : null; if (p) aid(p, me.id, true); }
@@ -268,26 +277,84 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function beside(p, a) { const q = p.aiding && people.get(p.aiding), w = p.hurt?.aid || 0; if (!q || !w) return; const dx = q.x - p.x, dz = q.z - p.z, d = hypot(dx, dz), turn = atan2(dx, dz) - a.rotation.y, near = clamp(d - .95, 0, .5) * w; a.rotation.y += atan2(sin(turn), cos(turn)) * w; if (d > .1) { a.position.x += dx / d * near; a.position.z += dz / d * near; } }
   const signs = helpSigns(scene), knocked = downedView(() => jab());
   const faceOf = (p) => portrait(p.bot ? styleOf(p)[0] : catalog.has(p.look?.[0]) ? p.look[0] : "ramirez");
-  function killer() { const foe = people.get(me.hitBy); if (!foe || foe === me) return foeCard({ cause: me.fell ? "You fell too far" : "The storm got you" }); const gun = items[foe.gun]; return foeCard({ name: called(foe), face: faceOf(foe), gun: gun?.name, icon: gun && "./gear/" + gun.id + ".png", life: foe.dead ? 0 : (foe.health || 0) + (foe.shield || 0), far: hypot(foe.x - me.x, foe.y - me.y, foe.z - me.z) }); }
+  function killer() { const foe = people.get(me.hitBy); if (!foe || foe === me) return foeCard({ cause: me.burnt ? "The lava got you" : me.fell ? "You fell too far" : "The storm got you" }); const gun = items[foe.gun]; return foeCard({ name: called(foe), face: faceOf(foe), gun: gun?.name, icon: gun && "./gear/" + gun.id + ".png", life: foe.dead ? 0 : (foe.health || 0) + (foe.shield || 0), far: hypot(foe.x - me.x, foe.y - me.y, foe.z - me.z) }); }
   const farewell = badge("isleGone"); farewell.hidden = true;
   function stand() { me.down = false; me.jab = 0; me.aided = null; glow.burst(me, "health"); me.health = 30; me.shield = 0; announce("Back on your feet", "", 2.5); vitals(); }
   const empty = () => { for (const k in kit.ammo) kit.ammo[k] = 0; for (const k in kit.mats) kit.mats[k] = 0; };
   function die(by) {
     if (me.dead) return; bag.close(); if (!chart.hidden) map(); me.dead = true; me.down = false; me.jab = 0; me.aided = null; help(null); if (me.hurt?.prop) me.hurt.prop.visible = false; me.health = 0; farewell.replaceChildren(killer()); farewell.hidden = false; place = ranking();
-    put([...kit.slots.map((_, i) => spill(i)), ...Object.entries(kit.ammo).filter(([, n]) => n).map(([type, n]) => ({ kind: "ammo", type, n })), ...Object.entries(kit.mats).filter(([, n]) => n).map(([k, n]) => R.mats(k, n))], me.x, me.z);
-    empty(); pockets(); equip(-1);
-    room.shout({ k: "out", id: me.id, by: by || null, fell: !by && !!me.fell }); game.record("deaths"); document.body.classList.add("fallen"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
+    if (twist?.ladder) {} else if (twist?.keep) put([{ kind: "supply", index: 2, n: 2 }, { kind: "ammo", type: "medium", n: 30 }, R.mats("wood", 50)], me.x, me.z); else put([...kit.slots.map((_, i) => spill(i)), ...Object.entries(kit.ammo).filter(([, n]) => n).map(([type, n]) => ({ kind: "ammo", type, n })), ...Object.entries(kit.mats).filter(([, n]) => n).map(([k, n]) => R.mats(k, n))], me.x, me.z);
+    if (!twist?.keep) empty(); pockets(); equip(-1); me.fell &&= !by; me.burnt &&= !by;
+    room.shout({ k: "out", id: me.id, by: by || null, fell: !!me.fell, burnt: !!me.burnt }); game.record("deaths"); document.body.classList.add("fallen"); ended(me, people.get(by)); watching = by && people.get(by) && !people.get(by).dead ? by : null; vitals();
+  }
+  // --- coming back in ---------------------------------------------------------------
+  const others = (p) => [...people.values()].some((q) => q !== p && q.team === p.team && !q.dead);
+  const reboots = () => twist?.back === "all" || twist?.back === "squad" && zone().stage < M.REBOOTS;
+  function count(p, by) {
+    p.backAt = !p.left && !over && reboots() && (twist.back === "all" || others(p)) ? room.now() + twist.wait * 1000 : 0;
+    // Every elimination brings your own team back sooner.
+    if (twist?.back === "squad" && by && by !== p) for (const q of people.values()) if (q.dead && q.backAt && q.team === by.team) q.backAt -= 5000;
+    if (!score || over) return; const rung = score.of(me), axe = by && (by === me ? gear.selected : by.gun ?? -1) < 0, slipped = score.add(p, by, axe);
+    if (!twist.ladder) return;
+    if (by && by !== p && by.bot) flock?.step(by.id, score.of(by)); if (slipped?.bot && flock) flock.step(slipped.id, score.of(slipped));
+    if (score.of(me) > rung && !me.dead) { rise(); announce(score.of(me) >= M.TOP ? "Last step: your pickaxe" : items[M.gunAt(score.of(me))].name, score.of(me) >= M.TOP ? "One elimination with it wins the game" : "Step " + (score.of(me) + 1) + " of " + (M.TOP + 1), 2.2); }
+    else if (slipped === me) announce("Knocked back a step", "Somebody got you with their pickaxe", 2.6);
+  }
+  // Gun Game: put the gun of your step in your hand.
+  function rise() {
+    const index = M.gunAt(score.of(me)); gear.cancel(); kit.slots.fill(null); for (const k in kit.ammo) kit.ammo[k] = 300;
+    if (index >= 0) { kit.slots[0] = { kind: "gun", index }; kit.mags[index].ammo = kit.mags[index].capacity; } pockets(); equip(index); practice.note("take-gun");
+    const r = R.use({ fill: 50 }, me.health, me.shield); if (r && !me.dead) { Object.assign(me, r); vitals(); glow.burst(me, "shield"); }
+  }
+  // Somewhere to come back: away from enemies, inside the circle and out of the lava.
+  function arrival(p) {
+    const z = zone(); let best = null, top = -Infinity;
+    for (let n = 0; n < 14; n++) {
+      const a = rand() * PI * 2, d = Math.sqrt(rand()) * min(z.r, 180) * (twist.ground ? .92 : .7), x = clamp(z.x + cos(a) * d, -LIMIT + 20, LIMIT - 20), q = clamp(z.z + sin(a) * d, -LIMIT + 20, LIMIT - 20), h = world.heightAt(x, q);
+      if (h < SEA + .4 || twist.ground && world.around(x, q, 1).some((s) => !s.hidden && s.y1 > h + .3)) continue;
+      let foe = 90, mate = 90; for (const o of people.values()) if (o !== p && !o.dead && !o.riding) { const far = hypot(o.x - x, o.z - q); if (o.team === p.team) mate = min(mate, far); else foe = min(foe, far); }
+      const worth = foe - (size > 1 ? mate * .6 : 0); if (worth > top) { top = worth; best = { x: tidy(x), y: tidy(twist.ground ? h : h + 95), z: tidy(q) }; }
+    }
+    return best || { x: tidy(z.x), y: tidy(world.heightAt(z.x, z.z) + (twist.ground ? .1 : 95)), z: tidy(z.z) };
+  }
+  // Someone is in the match again, seen from every screen.
+  function back(p, at) {
+    if (p.leaving && p.avatar) fx.stop(p === me ? doll() : p.avatar); if (p === me && me.leaving) fx.stop(doll());
+    Object.assign(p, { dead: false, down: false, gone: 0, backAt: 0, health: 100, shield: 50, guard: 0, jab: 0, aided: null, hitBy: null, fire: null, leaving: false, seenHealth: undefined, x: at.x, y: at.y, z: at.z, tx: at.x, ty: at.y, tz: at.z, ox: undefined, oz: undefined, sky: !twist?.ground, glide: false });
+  }
+  function reenter() {
+    const at = arrival(me); back(me, at); document.body.classList.remove("fallen"); farewell.hidden = true; results.hidden = true; watching = null;
+    Object.assign(me, { bleed: 100, fell: false, burnt: false, again: true, riding: false, canGlide: false, hop: false, opened: false, air: null, touch: 0, guard: twist.zero ? M.GUARD : 0, shield: twist.keep ? 100 : 50, mode: twist.ground ? "ground" : "dive", sunny: performance.now() + (twist.ground ? 2000 : 0) });
+    put_(at.x, at.y, at.z); runner.grounded = !!twist.ground; runner.vy = twist.ground ? 0 : -3; runner.sky = null; runner.flung = false; runner.zest = 0; trick.clear();
+    room.shout({ k: "back", id: me.id, at: [at.x, at.y, at.z] }); game.zoneSpawn = true;
+    if (twist.ladder) rise(); else if (!twist.keep) {
+      kit.slots.fill(null); [22, 4].forEach((index, i) => { kit.slots[i] = { kind: "gun", index }; kit.mags[index].ammo = kit.mags[index].capacity; }); kit.slots[2] = { kind: "supply", index: 2, n: 2 };
+      Object.assign(kit.ammo, { light: 90, shells: 16 }); Object.assign(kit.mats, { wood: 100, brick: 50 });
+    } else { for (const [k, n] of Object.entries({ medium: 120, shells: 24, light: 120, heavy: 12 })) kit.ammo[k] = max(kit.ammo[k], n); for (const k in kit.mats) kit.mats[k] = max(kit.mats[k], 150); for (const s of kit.slots) if (s?.kind === "gun" && !R.guns[s.index].gadget) kit.mags[s.index].ammo = kit.mags[s.index].capacity; }
+    pockets(); vitals();
+  }
+  function returns() {
+    if (!twist?.back || !liftoff || over) return;
+    for (const p of people.values()) {
+      if (!p.dead || !p.backAt || p.left) continue;
+      // The whole team is down: nobody comes back.
+      if (twist.back === "squad" && !others(p)) { p.backAt = 0; if (p === me && !me.leaving && results.hidden) finish(false); continue; }
+      if (room.now() < p.backAt) continue;
+      if (p === me) reenter();
+      else if (p.bot && flock) { if (!flock.bots.has(p.id)) flock.add(p.id, p.name, p.team, p.i); const at = arrival(p); flock.rejoin(p.id, at, score?.of(p)); back(p, at); room.shout({ k: "back", id: p.id, at: [at.x, at.y, at.z] }); }
+    }
   }
   // Everyone hears about an elimination exactly once.
   function ended(p, by) {
     if (p.gone !== "out") {
+      count(p, by);
       p.gone = "out"; p.dead = true; p.down = false; p.jab = 0; p.aided = p.aiding = null; if (p.hurt?.prop) p.hurt.prop.visible = false;
-      const cause = by && by !== p ? called(by) + " eliminated " + (p === me ? "you" : called(p)) : p.left ? called(p) + " left" : called(p) + (p.fell ? " fell too far" : p === me ? " were lost to the storm" : " was lost to the storm");
+      const cause = by && by !== p ? called(by) + " eliminated " + (p === me ? "you" : called(p)) : p.left ? called(p) + " left" : called(p) + (p.fell ? " fell too far" : p.burnt ? " touched the lava" : p === me ? " were lost to the storm" : " was lost to the storm");
       tell(cause, p === me || by === me);
       if (by === me && p !== me) { me.kills++; award(20, "Elimination"); game.record("kills"); practice.note("kill"); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
     }
     // Watch yourself go before the results come up.
-    if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw, hurt: me.hurt }, { gear: gear.model, done() { me.leaving = false; farewell.hidden = true; if (!wars && results.hidden) finish(false); } });
+    if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw, hurt: me.hurt }, { gear: gear.model, done() { me.leaving = false; farewell.hidden = true; if (!wars && results.hidden && me.dead && !me.backAt) finish(false); } });
     else if (p.avatar?.actor.visible && p.far < 160) { p.leaving = true; fx.eliminate(p.avatar, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, far: p.far, hurt: p.hurt }, { gear: p.model, done() { p.leaving = false; } }); }
     if (p === me || p.leaving) setTimeout(() => { for (const it of loose.values()) if (hypot(it.x - p.x, it.z - p.z) < 2.9 && abs(it.y - p.y) < 2 && performance.now() - it.born < 1500) fx.arrive(it.x, it.y, it.z); }, 320);
     if(late&&liftoff&&!over){
@@ -311,6 +378,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   const ranking = () => { const left = teamsLeft(); left.delete(me.team); return left.size + 1; };
   function review() {
     if (!liftoff || over || t() < 2) return;
+    if (score) { if (room.host && room.state.won === undefined && score.winner !== null) room.setState({ ...room.state, won: score.winner }); return; }
     const left = teamsLeft(); if (left.size > 1) return;
     if(wars){
       if(room.host && !room.state.next) room.setState(roundResult(room.state,alive()[0]?.id,room.now()));
@@ -318,17 +386,24 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     }
     over = true; const won = left.has(me.team); if (won) place = 1; if (won && me.down) { stand(); room.shout({ k: "up", id: me.id }); } if (won && !me.dead) practice.note("win"); finish(won);
   }
+  // Team Rumble and Gun Game end on points. The host says who won.
+  function conclude() {
+    over = true; const won = room.state.won === (twist.ladder ? me.id : me.team); gear.cancel(); bag.close(); if (!chart.hidden) map(); for (const p of people.values()) p.backAt = 0;
+    if (me.leaving) fx.stop(doll()); farewell.hidden = true; place = won ? 1 : twist.ladder ? max(2, score.board(people.keys()).indexOf(me.id) + 1) : 2; if (won) practice.note("win");
+    finish(won);
+  }
+  const outcome = (won) => { if (twist?.ladder) { const who = people.get(room.state.won); return won ? "You finished the whole list first" : (who ? called(who) + " finished the list first" : "Somebody else finished first") + " · you reached step " + min(M.TOP + 1, score.of(me) + 1); } return (won ? "Your team wins " : "The other team wins ") + max(score.get(0), score.get(1)) + " to " + min(score.get(0), score.get(1)); };
   function finish(won) {
     const button = (text, fn) => { const b = el("button", "", text); b.onclick = fn; return b; };
     const out = squads && !won && mates().some((p) => !p.dead) && !over;
     const spot_ = place || ranking(), foe = people.get(me.hitBy), stat = (n, text) => { const s = el("span"); el("b", "", String(n), s); el("i", "", text, s); return s; };
     const art = el("div", "art"); art.innerHTML = won ? victoryArt() : placeArt(spot_); art.setAttribute("role", "img"); art.setAttribute("aria-label", won ? "Number 1. Victory Royale" : "You placed number " + spot_);
     const stats = el("div", "stats"); stats.append(stat(me.kills, me.kills === 1 ? "Elimination" : "Eliminations"), stat(clock(max(0, (room.now() - began) / 1000)), "Survived"), stat(late?"+"+earned:won ? "+" + me.kills * 100 : crowdSize, late?"Arena points":won ? "XP earned" : "Players"));
-    results.replaceChildren(art, el("small", "", won ? squads ? "Your " + crew + " is the last one standing" : "You are the last one standing" : out ? "Your " + crew + " is still in it" : foe && foe !== me ? "Better luck next time" : "The storm got you"), ...(!won && foe && foe !== me && me.dead ? [killer()] : []), stats);
+    results.replaceChildren(art, el("small", "", score ? outcome(won) : won ? squads ? "Your " + crew + " is the last one standing" : "You are the last one standing" : out ? "Your " + crew + " is still in it" : foe && foe !== me ? "Better luck next time" : me.burnt ? "The lava got you" : "The storm got you"), ...(!won && foe && foe !== me && me.dead ? [killer()] : []), stats);
     const row = el("div", "choices", undefined, results);
-    if (!won && !over) row.append(button("Watch next", () => next(1)));
+    if (!won && !over && !score) row.append(button("Watch next", () => next(1)));
     row.append(button("Play again", async () => { try { sessionStorage.setItem("royale-again", game.mode); } catch {} await game.leave(); location.reload(); }), button("Back to lobby", async () => { await game.leave(); location.reload(); }));
-    if (won && !me.dead) row.append(button("Keep exploring", () => { results.hidden = true; }));
+    if (won && !me.dead && !score) row.append(button("Keep exploring", () => { results.hidden = true; }));
     banner.classList.remove("on"); results.hidden = false; results.classList.toggle("victory", won);
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -359,7 +434,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     else if (m.k === "hurt" && m.id === undefined) hurtMe(m.amount, m.by || from);
     else if (m.k === "hurt" && flock) { if (m.amount > 0 && m.amount < 400) flock.harm(m.id, m.amount, from); }
     else if (m.k === "down" && who && !who.dead && who !== me) fell(who, by);
-    else if (m.k === "out" && who && who !== me) { who.fell = m.fell === true; ended(who, by); }
+    else if (m.k === "back" && who && who !== me && Array.isArray(m.at) && m.at.every(Number.isFinite)) back(who, { x: m.at[0], y: m.at[1], z: m.at[2] });
+    else if (m.k === "score" && score && from === room.hostId && Array.isArray(m.rows)) { const was = score.of(me); score.load(m.rows.slice(0, 40)); if (twist.ladder && !me.dead && score.of(me) !== was) rise(); }
+    else if (m.k === "out" && who && who !== me) { who.fell = m.fell === true; who.burnt = m.burnt === true; ended(who, by); }
     else if (m.k === "lift" && m.id === me.id && me.down) { stand(); room.shout({ k: "up", id: me.id }); }
     else if (m.k === "lift" && flock) { flock.raise(m.id); room.shout({ k: "up", id: m.id }); }
     else if (m.k === "up" && who) { who.down = false; who.jab = 0; who.aided = null; }
@@ -371,7 +448,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (id === me.id || liftoff && !people.has(id) || !a.slice(0, 10).every(Number.isFinite)) return;
     const p = person(id, -1); p.real = true;
     const f = a[9]; Object.assign(p, { tx: a[0], ty: a[1], tz: a[2], yaw: a[3], pitch: a[4], run: a[5], duck: a[6], health: a[7], shield: a[8], gun: Number.isInteger(a[10]) ? a[10] : -1, at: room.now() });
-    p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32); p.curing = (f >> 6 & 15) - 1; p.stim = !!(f & 1024);
+    p.building = !!(f & 1); p.aim = !!(f & 2); p.down = !!(f & 4) && !p.dead; p.sky = !!(f & 24); p.glide = !!(f & 16); p.riding = !!(f & 32); p.curing = (f >> 6 & 15) - 1; p.stim = !!(f & 1024); p.guard = (f >> 11 & 7) * 10;
     p.look = [a[11], a[12], a[13]]; p.ride = rideId(a[17]); p.emote = p.down || p.sky || p.dead ? null : fromWire(a[18], room.now(), p.emote); p.pose = Array.isArray(a[16]) && a[16].length === 13 && a[16].every(Number.isFinite) ? a[16] : null;
     if (p.swung !== undefined && a[15] !== p.swung) p.swing = true; p.swung = a[15];
     const s = a[14]; if (Array.isArray(s) && s.length === 7 && s.every(Number.isFinite) && s[0] !== p.lastShot && abs(room.now() - s[0]) < 1200) { p.lastShot = s[0]; if (liftoff && !items[p.gun]?.quiet) flock?.hear(p.id, p.x, p.z, p.team); p.fire = { from: new V(s[1], s[2], s[3]), to: new V(s[4], s[5], s[6]) }; }
@@ -384,7 +461,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const p = people.get("b" + a[0]); if (!p) continue; const f = a[7];
       if (p.at0 === undefined) { p.x = a[1]; p.y = a[2]; p.z = a[3]; } p.at0 = 1;
       Object.assign(p, { tx: a[1], ty: a[2], tz: a[3], yaw: a[4], health: a[5], shield: a[6], gun: a[8], speed: a[9], pitch: a[14] || 0, at: room.now() });
-      p.down = !!(f & 1) && !p.dead; p.sky = !!(f & 2); p.glide = !!(f & 4); p.riding = !!(f & 8); p.aim = !!(f & 16); p.curing = (f >> 6 & 15) - 1; p.stim = !!(f & 1024);
+      p.down = !!(f & 1) && !p.dead; p.sky = !!(f & 2); p.glide = !!(f & 4); p.riding = !!(f & 8); p.aim = !!(f & 16); p.curing = (f >> 6 & 15) - 1; p.stim = !!(f & 1024); p.guard = (f >> 11 & 7) * 10;
       if (p.seq !== undefined && a[10] !== p.seq) { if (p.gun < 0) p.swing = true; else p.fire = { to: new V(a[11], a[12], a[13]) }; } p.seq = a[10];
     }
   }
@@ -444,13 +521,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const watched = !room.local && [...people.values()].some((p) => p.real && p !== me && !p.gone && (p.dead || hypot(p.x - me.x, p.z - me.z) < 130));
     if (now - sentAt > (watched ? 90 : 320) && !room.local) {
       sentAt = now;
-      const flags = (builds.active ? 1 : 0) | (gear.held && gear.focused ? 2 : 0) | (me.down ? 4 : 0) | (me.mode === "dive" ? 8 : 0) | (me.glide ? 16 : 0) | (me.mode === "ride" ? 32 : 0) | (healing && gear.held && gear.selected >= items.length ? (gear.selected - items.length + 1) << 6 : me.jab ? (R.STIM + 1) << 6 : 0) | (me.stim ? 1024 : 0);
+      const flags = (builds.active ? 1 : 0) | (gear.held && gear.focused ? 2 : 0) | (me.down ? 4 : 0) | (me.mode === "dive" ? 8 : 0) | (me.glide ? 16 : 0) | (me.mode === "ride" ? 32 : 0) | (healing && gear.held && gear.selected >= items.length ? (gear.selected - items.length + 1) << 6 : me.jab ? (R.STIM + 1) << 6 : 0) | (me.stim ? 1024 : 0) | round(me.guard / 10) << 11;
       room.update([tidy(me.x), tidy(me.y), tidy(me.z), tidy(r.emote?.face ?? me.yaw), tidy(pitch), tidy(r.run), tidy(r.duck), round(me.health), round(me.shield), flags, gear.held && gear.selected < items.length ? gear.selected : -1, wardrobe.skin, wardrobe.tool, wardrobe.pack,
         shot && room.now() - shot[0] < 400 ? shot : 0, swings, !watched ? 0 : [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean, r.phase].map((n) => tidy(n)), wardrobe.glider, ...(r.emote ? [toWire(r.emote, room.now())] : [])]);
     }
     if (flock && !room.local && now - streamed > 190) {
       streamed = now; round_++;
-      const rows = []; for (const b of flock.bots.values()) if (!b.dead) { const s = b.shotAt || [0, 0, 0], f = (b.down ? 1 : 0) | (b.state === "dive" ? 2 : 0) | (b.glide ? 4 : 0) | (b.state === "ride" ? 8 : 0) | (b.state === "fight" ? 16 : 0) | (b.heal > 0 && b.remedy >= 0 ? (b.remedy + 1) << 6 : 0) | (b.bag[R.STIM] > 0 ? 1024 : 0); rows.push([b.i, tidy(b.x), tidy(b.y), tidy(b.z), tidy(b.yaw), round(b.health), round(b.shield), f, b.gun, tidy(b.speed, 10), b.shots || 0, ...s.map((n) => tidy(n, 10)), tidy(b.pitch)]); }
+      const rows = []; for (const b of flock.bots.values()) if (!b.dead) { const s = b.shotAt || [0, 0, 0], f = (b.down ? 1 : 0) | (b.state === "dive" ? 2 : 0) | (b.glide ? 4 : 0) | (b.state === "ride" ? 8 : 0) | (b.state === "fight" ? 16 : 0) | (b.heal > 0 && b.remedy >= 0 ? (b.remedy + 1) << 6 : 0) | (b.bag[R.STIM] > 0 ? 1024 : 0) | round((b.guard || 0) / 10) << 11; rows.push([b.i, tidy(b.x), tidy(b.y), tidy(b.z), tidy(b.yaw), round(b.health), round(b.shield), f, b.gun, tidy(b.speed, 10), b.shots || 0, ...s.map((n) => tidy(n, 10)), tidy(b.pitch)]); }
       for (const p of people.values()) if (p.real && p !== me && !p.gone) {
         // Close bots go out five times a second, distant ones about once.
         const list = rows.filter((r) => round_ % 5 === r[0] % 5 || hypot(r[1] - p.x, r[3] - p.z) < 125); if (list.length) room.stream(p.id, { b: list });
@@ -459,7 +536,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
 
   // --- running the bots (host only) ---------------------------------------------------
-  const zoneNow = () => wars ? zoneStorm(matchId,t()) : late?R.stormAt(rings,t(),R.lateStages):R.stormAt(rings, t() - path.seconds * .75);
+  const zoneNow = () => wars ? zoneStorm(matchId,t()) : late?R.stormAt(rings,t(),R.lateStages):R.stormAt(rings, t() - path.seconds * .75, stages);
+  const lava = () => twist?.lava && liftoff ? M.lavaAt(t()) : -Infinity;
   let cached = null, cachedAt = -1, frame = 0;
   const zone = () => { if (cachedAt !== frame) { cachedAt = frame; cached = rings ? zoneNow() : { x: 0, z: 0, r: 9999, next: { x: 0, z: 0, r: 9999 }, left: 999, harm: 0 }; } return cached; };
   const eye = (p, up = 1.15) => ({ x: p.x, y: p.y + up, z: p.z });
@@ -471,6 +549,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   let raised = [];
   const hooks = {
     everyone: () => hooks.list, zone,
+    lava, loot: (i) => loot.chest(i), spot: (b) => arrival(people.get(b.id) || me),
     unopened: (i) => full.has(i), open: (i, b) => { openChest(i, true); room.shout({ k: "chest", i, bot: 1 }); },
     loose: (x, z, r) => { const out = []; for (const it of loose.values()) if (abs(it.x - x) < r && abs(it.z - z) < r) out.push(it); return out; },
     grab: (id) => { const it = lift(id); if (it) room.shout({ k: "take", id }); return it; },
@@ -493,7 +572,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (d.type === 2 && hooks.list.some((p) => p.id !== b.id && abs(p.x - d.x) < 2.3 && abs(p.z - d.z) < 2.3 && abs(p.y - d.y) < H)) return false;
       // Old bot builds make room for new ones, the ones out of sight first.
       raised = raised.filter((r) => builds.has(r));
-      if (raised.length > 240) { let k = raised.findIndex((r) => hypot(r.x - me.x, r.z - me.z) > 50); if (k < 0) k = 0; const old = { ...raised.splice(k, 1)[0], removed: true }; builds.receive(old); room.shout({ k: "piece", d: old }); }
+      if (raised.length > (twist?.lava ? 340 : 240)) { let k = raised.findIndex((r) => r.y < lava() - 4 || hypot(r.x - me.x, r.z - me.z) > 50); if (k < 0) k = 0; const old = { ...raised.splice(k, 1)[0], removed: true }; builds.receive(old); room.shout({ k: "piece", d: old }); }
       if (builds.count > 600) return false;
       d.by = b.id; builds.receive(d); if (!builds.has(d)) return false; raised.push(d); room.shout({ k: "piece", d }); return true;
     },
@@ -503,6 +582,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     revived(mate) { const p = people.get(mate.id); p.aided = null; p.jab = 0; if (p === me) { if (me.down) { stand(); room.shout({ k: "up", id: me.id }); } } else if (p.bot) { flock.raise(p.id); p.down = false; room.shout({ k: "up", id: p.id }); } else room.send(p.id, { k: "lift", id: p.id }); },
     down(b, by) { fell(people.get(b.id), people.get(by)); room.shout({ k: "down", id: b.id, by: by || null }); },
     out(b, by) {
+      if (twist?.ladder) { room.shout({ k: "out", id: b.id, by: by || null }); return ended(people.get(b.id), people.get(by)); }
       // Everything they carried, and always some ammo, healing and materials.
       const own = R.guns[b.gun]?.ammo, kinds = Object.keys(R.ammoNames), spare = kinds[(b.i + matchId) % 4], bag = [];
       if (b.hops > 0) bag.push({ kind: "gun", index: R.GEAR, clip: b.hops });
@@ -510,14 +590,18 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       bag.push({ kind: "ammo", type: spare === own ? kinds[(b.i + matchId + 1) % 4] : spare, n: { light: 40, medium: 35, shells: 10, heavy: 6 }[spare === own ? kinds[(b.i + matchId + 1) % 4] : spare] });
       b.bag.forEach((n, index) => n && bag.push({ kind: "supply", index, n })); if (!b.bag.some(Boolean)) { const index = [0, 2, 1, 3][b.i % 4]; bag.push({ kind: "supply", index, n: R.supplies[index].give }); }
       bag.push(R.mats("wood", 60), R.mats(b.i % 3 ? "brick" : "metal", 30));
-      toss(bag.map((item, k) => [b.id + "-" + k, ...burst(b.x, b.y, b.z, k, bag.length), item]), [tidy(b.x), tidy(b.y), tidy(b.z)]);
-      const fell = !by && !!b.fell; people.get(b.id).fell = fell; room.shout({ k: "out", id: b.id, by: by || null, fell }); ended(people.get(b.id), people.get(by));
+      // Where people come back again and again, they leave less behind each time.
+      if (twist?.keep) { bag.splice(0, bag.length, { kind: "supply", index: 2, n: 2 }, { kind: "ammo", type: "medium", n: 30 }, R.mats("wood", 50)); const old = [...loose.values()].filter((it) => String(it.i).startsWith("b")); for (const it of old.slice(0, max(0, old.length - 90))) { lift(it.i); room.shout({ k: "take", id: it.i }); } }
+      if (plain_) for (let i = bag.length - 1; i >= 0; i--) if (bag[i].kind === "mats") bag.splice(i, 1);
+      const lot = twist?.back ? b.id + "-" + serial++ : b.id;
+      toss(bag.map((item, k) => [lot + "-" + k, ...burst(b.x, b.y, b.z, k, bag.length), item]), [tidy(b.x), tidy(b.y), tidy(b.z)]);
+      const fell = !by && !!b.fell, burnt = !by && !!b.burnt; people.get(b.id).fell = fell; people.get(b.id).burnt = burnt; room.shout({ k: "out", id: b.id, by: by || null, fell, burnt }); ended(people.get(b.id), people.get(by));
     },
   };
   function list() { hooks.list = [...people.values()].filter((p) => !p.dead && p.team >= 0); }
   function shepherd() {
     if (!room.host || flock) return;
-    flock = herd(world, hooks, items, wars); hooks.list = [];
+    flock = herd(world, hooks, items, wars, twist); hooks.list = [];
     for (const p of people.values()) if (p.bot && !p.dead) { const b = flock.add(p.id, p.name, p.team, p.i); if (p.at0 !== undefined) { b.x = p.x; b.y = p.y; b.z = p.z; } else { p.x = b.x; p.y = b.y; p.z = b.z; } }
     if (liftoff) {
       // Taking over from a host who left: carry on from what everyone saw last.
@@ -529,12 +613,12 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function guide(dt) {
     if (!flock) return;
     for (const p of people.values()) if (p.bot && !p.dead && !flock.bots.has(p.id)) { const b = flock.add(p.id, p.name, p.team, p.i); p.x = b.x; p.y = b.y; p.z = b.z; }
-    list();
+    list(); if (over && score) return;
     if (liftoff && !wars) flock.ride(t(), R.shipAt(path, t()));
     for (let left = min(dt, 1.2); left > 0; left -= .05) flock.update(min(left, .05));
     for (const b of flock.bots.values()) {
       const p = people.get(b.id); if (!p) continue;
-      Object.assign(p, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, speed: b.speed, health: b.health, shield: b.shield, gun: b.gun, down: b.down, glide: b.glide, stim: b.bag[R.STIM] > 0, sky: b.state === "dive" || b.state === "ride", riding: b.state === "ride", aim: b.state === "fight", dead: b.dead, vx: b.vx, vz: b.vz, aloft: !b.grounded });
+      Object.assign(p, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, speed: b.speed, health: b.health, shield: b.shield, gun: b.gun, down: b.down, glide: b.glide, stim: b.bag[R.STIM] > 0, guard: b.guard || 0, sky: b.state === "dive" || b.state === "ride", riding: b.state === "ride", aim: b.state === "fight", dead: b.dead, vx: b.vx, vz: b.vz, aloft: !b.grounded });
     }
     for (const b of flock.bots.values()) {
       const p = people.get(b.id); if (!p) continue; b.helped = !!p.aided; const to = !b.dead && b.state === "help" && b.reviving > 0 ? b.helping : null;
@@ -584,9 +668,10 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     })().catch((error) => console.warn("Could not prepare the loot", error));
   }
   function launch() {
-    liftoff = true; began = room.now(); matchId = room.state.id; if(late)({rings,path}=R.lateDrop(matchId));else {rings = R.storm(matchId); path = R.route(matchId)}
-    const teams = room.state.teams || (wars ? zoneSeats(room.players()) : R.seats(room.players().slice(0,crowdSize), size));
-    if(late){
+    liftoff = true; began = room.now(); matchId = room.state.id; if(late)({rings,path}=R.lateDrop(matchId));else ({ rings, path, stages } = M.planOf(twist, matchId));
+    loot = M.lootOf(twist, matchId); if (score) score = M.scores(twist);
+    const teams = room.state.teams || (wars ? zoneSeats(room.players()) : M.seatsOf(twist, room.players().slice(0,crowdSize), size));
+    if(late||twist){
       if(!Object.hasOwn(teams,me.id)){room.close();location.reload();return}
       for(const p of [...people.values()])if(!Object.hasOwn(teams,p.id)){removeFighter(p);flock?.remove(p.id)}
     }
@@ -594,13 +679,13 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     for (const id in teams) if (id.startsWith("b")) { const p = person(id, +id.slice(1)); p.team = teams[id]; }
     trick.clear(); me.canGlide = me.hop = false; runner.flung = false; runner.mantle = null;
     builds.reset(); full.clear(); tins.clear(); for (const it of [...loose.keys()]) lift(it);
-    for (const c of world.chests) if (R.chestThere(matchId, c)) full.add(c.i); for (const c of world.ammo) tins.add(c.i);
+    if (!twist?.bare) { for (const c of world.chests) if (R.chestThere(matchId, c)) full.add(c.i); for (const c of world.ammo) tins.add(c.i); }
     light(); runner.zest = 0; me.sunny = 0;
-    view.stock(full, tins); for (const f of world.floorLoot) { const item = R.floorItem(matchId, f.i); if (item) lay("f" + f.i, f.x, f.y, f.z, item, false); }
-    Object.assign(me, { mode: "ride", riding: true, sky: true, health: 100, shield: 0, kills: 0 }); kit.slots.fill(null); empty(); equip(-1); pockets(); vitals();
-    if(late){
-      remaining=new Set(Object.values(teams)).size;
-      hype.set(game.earnArena(0),earned);hype.left(remaining);
+    view.stock(full, tins); if (!twist?.bare) for (const f of world.floorLoot) { const item = loot.floor(f.i); if (item) lay("f" + f.i, f.x, f.y, f.z, item, false); }
+    Object.assign(me, { mode: "ride", riding: true, sky: true, health: 100, shield: 0, kills: 0, guard: twist?.zero ? M.GUARD : 0, backAt: 0, again: false }); kit.slots.fill(null); empty(); equip(-1); pockets(); vitals();
+    if(armed){
+      if(late)remaining=new Set(Object.values(teams)).size;
+      if(late){hype.set(game.earnArena(0),earned);hype.left(remaining)}
       me.shield=100;
       R.lateGuns(matchId,me.id).forEach((index,i)=>{
         kit.slots[i]={kind:"gun",index};kit.mags[index].ammo=kit.mags[index].capacity;
@@ -641,8 +726,14 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       view.gates(false);
       return;
     }
-    room.joinable = false; announce("The battle bus is off", late?path.poi.name+" · Loadout ready":"Open the map and pick a place to land", 4); view.liner.visible = true; squad();
-    flightAt = null; aboard = Infinity; view.bus.route(path, late ? path.poi.level * H : 20); veil(false);
+    room.joinable = false; hud?.start();
+    if (twist?.ground) {
+      // Gun Game skips the bus: everyone stands in town with their first gun.
+      const at = arrival(me); Object.assign(me, { mode: "ground", riding: false, sky: false, shield: 50, sunny: performance.now() + 2500 }); put_(at.x, at.y, at.z); runner.grounded = true; view.liner.visible = false; view.bus.clouds.visible = false; rise(); veil(false); game.zoneSpawn = true;
+      for (const b of flock?.bots.values() || []) Object.assign(people.get(b.id), { x: b.x, y: b.y, z: b.z }); announce("Gun Game", "Every elimination gives you the next gun", 4); return;
+    }
+    announce("The battle bus is off", armed?path.poi.name+" · Loadout ready":"Open the map and pick a place to land", 4); view.liner.visible = true; squad();
+    flightAt = null; aboard = Infinity; view.bus.route(path, path.poi ? path.poi.level * H : 20); veil(false);
     { const s = R.shipAt(path, flight(0)); put_(s.x, s.y, s.z); }
   }
   room.joinable = !room.local;
@@ -693,7 +784,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       me.push = z; me.turn = -x;
       const top = me.glide ? 14.5 : 23 - steep * 9, drift = !x && !z ? 5 : top, fx = !x && !z ? 0 : x, fz = !x && !z ? 1 : z;
       let gx = (cos(input.yaw) * fx + sin(input.yaw) * fz) * drift, gz = (cos(input.yaw) * fz - sin(input.yaw) * fx) * drift, k = 1 - Math.exp(-dt * 2.6);
-      if(late&&!x&&!z){
+      if(armed&&!me.again&&!x&&!z){
         gx=clamp((path.poi.x-r.pos.x)*.5,-8,8);
         gz=clamp((path.poi.z-r.pos.z)*.5,-8,8);
       }
@@ -701,7 +792,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const foot = r.pos.y; r.pos.x = clamp(r.pos.x + r.vel.x * dt, -LIMIT, LIMIT); r.pos.z = clamp(r.pos.z + r.vel.z * dt, -LIMIT, LIMIT); r.pos.y += r.vy * dt;
       const f = world.touch(r.pos, foot, 1.4, .3); r.ground = f.ground; r.grounded = false; r.air = 1; r.stride = r.gaitSpeed = r.stepX = r.stepZ = 0; r.speed = hypot(r.vel.x, r.vel.z); r.label = me.glide ? "Gliding" : "Falling";
       r.yaw += atan2(sin(input.yaw - r.yaw), cos(input.yaw - r.yaw)) * (1 - Math.exp(-dt * 9)); r.lean = clamp(-x * .4, -.4, .4);
-      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; me.touch = 1; me.last = r.sky ? { ...r.sky, fade: .999 } : null; r.sky = me.last; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); if(me.hop)me.hop=false;else{if(late)equip(kit.slots[0]?.index??-1); announce(near(r.pos.x, r.pos.z), late?"Stay inside the storm circle":"Find a weapon", 3);} }
+      if (r.pos.y <= f.ground) { r.pos.y = f.ground; r.vy = 0; r.grounded = true; r.land = .25; r.lean = 0; me.touch = 1; me.last = r.sky ? { ...r.sky, fade: .999 } : null; r.sky = me.last; r.vel.multiplyScalar(.3); me.mode = "ground"; me.sky = me.glide = me.opened = false; for (let i = 0; i < 7; i++) rubble.puff(r.pos.x + (rand() - .5), f.ground + .1, r.pos.z + (rand() - .5), .22 + rand() * .2); practice.thud(true); if(me.hop)me.hop=false;else{if(armed||me.again)equip(kit.slots[0]?.index??-1); announce(near(r.pos.x, r.pos.z), twist?.lava?"The lava is coming. Get up high":me.again?"You’re back in":armed?"Stay inside the storm circle":"Find a weapon", 3);} }
       return true;
     }
     runner.held = me.down || me.dead || over;
@@ -854,7 +945,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const { u, solid } = b; d.impact(); practice.strike(solid.tag === "tree" ? "tree" : u?.stuff || "brick", b.p); if (!u) { rubble.puff(b.p.x, b.p.y, b.p.z, .2); return; }
     const sharp = rubble.struck(camera, u), big = solid.tag === "tree" || solid.tag === "rock", n = round((big ? 18 + rand() * 6 : 11 + rand() * 5) * (sharp ? 1.75 : 1)), stuff = u.stuff, at = b.p.clone();
     streak = sharp ? streak + 1 : 0; if (sharp) practice.ring(streak);
-    dent(u, sharp ? 100 : 50, at, b.d, sharp ? 16 : 10); pocket(R.mats(stuff, n)); rubble.haul(stuff, n, at, camera, sharp);
+    dent(u, sharp ? 100 : 50, at, b.d, sharp ? 16 : 10); if (!plain_) { pocket(R.mats(stuff, n)); rubble.haul(stuff, n, at, camera, sharp); }
     if (u.gone) rubble.clearAim(); else rubble.aim(u, at, camera);
   }
   let markerUntil = 0;
@@ -954,9 +1045,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       p.far = hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (p.far < reach || p.team === me.team && liftoff) close.push(p); else if (p.avatar) p.avatar.actor.visible = false;
       // Fights between other people splash too. The storm does not.
       if (p.seenHealth !== undefined && liftoff && !p.sky && p.far < 90 && performance.now() > (p.hush || 0)) {
-        const soaked = p.seenShield - p.shield, lost = p.seenHealth - p.health; if (soaked >= 1 || lost >= 1 && R.inside(zone(), p.x, p.z)) fx.hit(chest(p), null, soaked >= 1 ? "shield" : "health", soaked >= 1 && p.shield <= 0, p.far);
+        const soaked = p.seenShield - p.shield - (p.guard || 0), lost = p.seenHealth - p.health; if (soaked >= 1 || lost >= 1 && R.inside(zone(), p.x, p.z)) fx.hit(chest(p), null, soaked >= 1 ? "shield" : "health", soaked >= 1 && p.shield + (p.guard || 0) <= 0, p.far);
       }
-      p.seenHealth = p.health; p.seenShield = p.shield;
+      p.seenHealth = p.health; p.seenShield = p.shield + (p.guard || 0);
       if (p.fire) {
         // Shots are seen and heard even when the shooter is too far to draw.
         const from = p.fire.from || new V(p.x + sin(p.yaw) * .6, p.y + 1.15, p.z + cos(p.yaw) * .6);
@@ -1001,15 +1092,17 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (z.next && z.next.r !== z.r) { g.strokeStyle = "#fff"; g.lineWidth = full ? 3 : 2; g.beginPath(); g.arc(px(z.next.x), pz(z.next.z), z.next.r * k, 0, PI * 2); g.stroke(); if (!me.dead && hypot(me.x - z.next.x, me.z - z.next.z) > z.next.r) { g.setLineDash([7, 6]); g.beginPath(); g.moveTo(px(me.x), pz(me.z)); g.lineTo(px(z.next.x), pz(z.next.z)); g.stroke(); } } g.restore();
       if (!wars && t() < path.seconds) { const a = R.shipAt(path, 0), b = R.shipAt(path, 999), s = R.shipAt(path, t()); g.save(); g.setLineDash([12, 9]); g.lineWidth = full ? 5 : 3; g.strokeStyle = "#8ffbe0"; g.beginPath(); g.moveTo(px(a.x), pz(a.z)); g.lineTo(px(b.x), pz(b.z)); g.stroke(); g.restore(); g.fillStyle = "#ffb45e"; g.beginPath(); g.arc(px(s.x), pz(s.z), full ? 11 : 7, 0, PI * 2); g.fill(); }
     }
+    const melt = lava(); if (melt > 0) { const n = full ? 125 : 53, c = size / n; g.fillStyle = "#ff5a12c4"; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (world.heightAt(cx - ((i + .5) * c - size / 2) / k, cz - ((j + .5) * c - size / 2) / k) < melt) g.fillRect(i * c, j * c, c + .6, c + .6); }
     marks.draw(g, px, pz, size, full);
     if (full && !wars) { g.font = "900 19px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; for (const p of places) { g.strokeStyle = "#10203cd9"; g.strokeText(p.name, px(p.x), pz(p.z)); g.fillStyle = "#fff"; g.fillText(p.name, px(p.x), pz(p.z)); } }
     const dart = (p, color, r) => { g.save(); g.translate(clamp(px(p.x), 8, size - 8), clamp(pz(p.z), 8, size - 8)); g.rotate(-p.yaw); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .72, r * .8); g.lineTo(0, r * .35); g.lineTo(-r * .72, r * .8); g.closePath(); g.fillStyle = color; g.strokeStyle = "#0b1530"; g.lineWidth = 3; g.stroke(); g.fill(); g.restore(); };
-    if (squads && liftoff) for (const p of mates()) if (!p.dead && !p.riding) {
-      dart(p, p.down ? "#ff4d58" : shade(p.id), full ? 16 : 13);
-      if (full) { g.font = "800 20px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#0b1530"; const x = clamp(px(p.x), 60, size - 60), y = clamp(pz(p.z), 40, size - 14) - 24; g.strokeText(called(p), x, y); g.fillStyle = shade(p.id); g.fillText(called(p), x, y); }
+    if (size > 1 && liftoff) for (const p of mates()) if (!p.dead && !p.riding) {
+      dart(p, p.down ? "#ff4d58" : sided ? "#4fc3ff" : shade(p.id), full ? 16 : sided ? 10 : 13);
+      if (full && squads) { g.font = "800 20px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#0b1530"; const x = clamp(px(p.x), 60, size - 60), y = clamp(pz(p.z), 40, size - 14) - 24; g.strokeText(called(p), x, y); g.fillStyle = shade(p.id); g.fillText(called(p), x, y); }
     }
     if (!me.dead && me.mode !== "ride") dart({ x: me.x, z: me.z, yaw: heading }, "#fff", full ? 16 : 14);
   }
+  const hud = twist ? modeHud(game.mode, twist, document.body) : null, friends = sided ? buddies(scene) : null, iconAxe = portrait(wardrobe.tool);
   let heading = 0, drawnAt = 0;
   // Your teammates: the cards by your health, and their names in the world.
   let crewmates = [];
@@ -1031,8 +1124,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!chart.hidden) chartOn(big.getContext("2d"), 1000, 0, wars?course.center:0, wars?side:side - 60, true);
     const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
     if (!liftoff) { const n = min(crowdSize,room.players().length); set(stormBox, wars ? "Start "+clock(Math.max(0,Math.ceil(-left))) : left < 0 ? "Liftoff " + clock(Math.ceil(-left)) : "Liftoff"); set(aliveBox, wars ? n+"/10" : n + (n === 1 ? " player" : " players")); set(elimBox, crowdSize - n + " bots"); tally.dataset.state = "camp"; }
-    else { const z = zone(); set(stormBox, wars && (left<0||over) ? "Round "+(room.state.round||1) : over ? "Match over" : z.left ? clock(Math.ceil(z.left)) : "Final circle"); tally.dataset.state = z.closing ? "closing" : "calm"; set(aliveBox, alive().length + " left"); set(elimBox, me.kills + (me.kills === 1 ? " elim" : " elims")); const out = !over && !me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z); haze.classList.toggle("on", out); scene.fog.color.setRGB(...(out ? [.3, .12, .62] : [.49, .87, 1])); }
-    squad();
+    else { const z = zone(); set(stormBox, wars && (left<0||over) ? "Round "+(room.state.round||1) : over ? "Match over" : z.left > 9000 ? twist?.lava ? "Climb" : "Circle stays" : z.left ? clock(Math.ceil(z.left)) : "Final circle"); tally.dataset.state = z.closing ? "closing" : "calm"; set(aliveBox, twist?.ladder ? "Step " + min(M.TOP + 1, score.of(me) + 1) : score ? alive().filter((p) => p.team === me.team).length + " v " + alive().filter((p) => p.team !== me.team).length : twist?.back ? teamsLeft().size + " teams" : alive().length + " left"); set(elimBox, me.kills + (me.kills === 1 ? " elim" : " elims")); const out = !over && !me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z); haze.classList.toggle("on", out); scene.fog.color.setRGB(...(out ? [.3, .12, .62] : [.49, .87, 1])); }
+    squad(); hud?.update({ me, t: left, zone: liftoff ? zone() : null, lava: lava(), score, people, called, over, live: liftoff, teams: liftoff && !score ? teamsLeft().size : 0, reboots: !!twist?.back && liftoff && reboots(), stages, lavaIn: M.LAVA_AT - t(), icon: (i) => i < 0 ? iconAxe : "./gear/" + items[i].id + ".png", gunName: (i) => i < 0 ? "Pickaxe" : items[i].name, now: room.now(), spectating: me.dead && watching ? called(people.get(watching)) : "" });
     if (focus && !reviving) { const key = document.body.classList.contains("padLook") ? "X" : interactKey(); card(prompt, { ...focus, key }); }
     else if (me.mode === "ride" && left > R.ship.doors) plain(prompt, "Space", "Jump");
     else if (me.mode === "dive" && !me.glide || me.canGlide && !runner.grounded) plain(prompt, "Space", "Open glider");
@@ -1043,7 +1136,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   let interactKey = () => "E", stageWas = "", saidTeam = false;
 
   // --- the clock ----------------------------------------------------------------------------------
-  let lastTick = performance.now();
+  let lastTick = performance.now(), scoredAt = 0, refusedAt = 0;
   let prepared=0, lastCount=-1;
   const roundHud=wars?badge("zoneRound"):null;haze.classList.toggle("wars",wars);
   function roundClock(){
@@ -1103,21 +1196,33 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     frame++;
     if(wars && roundClock())return;
     const s = t();
-    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: (wars ? zoneSeats(room.players()) : R.seats(room.players().slice(0,crowdSize), size)) }); } else if (flock) flock = null;
+    if (room.host) { shepherd(); if (!liftoff && s > -2.5 && !room.state.teams) room.setState({ ...room.state, teams: (wars ? zoneSeats(room.players()) : M.seatsOf(twist, room.players().slice(0,crowdSize), size)) }); } else if (flock) flock = null;
     if (!liftoff && s >= 0 && (room.state.teams || s > 3)) launch();
-    guide(dt); weather(dt);
+    if (room.state.won !== undefined && score && liftoff && !over) return conclude();
+    guide(dt); weather(dt); returns(); if (score) { review(); if (room.host && !room.local && performance.now() > scoredAt) { scoredAt = performance.now() + 4000; room.shout({ k: "score", rows: score.rows() }); } }
     if(wars)review();
     if (liftoff && !over) {
       const z = zone(), stage = z.stage + (z.closing ? "c" : "w");
-      if (stage !== stageWas && (wars || s > path.seconds * .75)) { stageWas = stage; if (!me.dead && z.stage < (wars?5:R.stages.length) && (!wars || z.stage || z.closing)) z.closing && practice.note("warn"), announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
+      if (z.left < 9000 && stage !== stageWas && (wars || s > path.seconds * .75)) { stageWas = stage; if (twist?.back === "squad" && z.stage === M.REBOOTS && !z.closing && !me.noMore) { me.noMore = true; practice.note("warn"); announce("Reboots are off", "From now on, every life counts", 4.5); } else if (!me.dead && z.stage < (wars?5:R.stages.length) && (!wars || z.stage || z.closing)) z.closing && practice.note("warn"), announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
       if (squads && !saidTeam && s > 5) { saidTeam = true; const list_ = mates().map(called); if (list_.length) announce("Your " + crew, list_.join("  ·  "), 4); }
     }
+  }
+  // The lava burns, throws you up, and hands out materials to outrun it.
+  let meltShown = false, seared = 0, alms = 0;
+  function melt(dt, now) {
+    const y = lava(), hot = y > -Infinity; if (hot || meltShown) { view.lava(hot ? y : null); } if (hot && !meltShown) { meltShown = true; practice.note("warn"); announce("The floor is lava", "It keeps rising. Build up", 4); }
+    if (!liftoff || over || me.dead || me.mode !== "ground") return;
+    if ((alms += dt) > 1) { alms = 0; for (const [k, n] of [["wood", 8], ["brick", 6], ["metal", 4]]) kit.mats[k] = min(R.STACK, kit.mats[k] + n); pockets(); }
+    if (!hot || runner.pos.y > y + .12) return;
+    runner.pos.y = max(runner.pos.y, y - .1); fling(runner, { x: runner.vel.x * .8, y: 11.5, z: runner.vel.z * .8 }); for (let i = 0; i < 5; i++) rubble.puff(runner.pos.x + (rand() - .5), y + .2, runner.pos.z + (rand() - .5), .2 + rand() * .2);
+    if (now > seared) { seared = now + 450; sting("health"); hurtMe(M.LAVA_HARM, null, "lava"); }
   }
   // Menus and hidden tabs must not freeze the match for everybody else.
   setInterval(() => { const now = performance.now(), gap = (now - lastTick) / 1000; if (gap < .4 || room.local) return; lastTick = now; advance(min(gap, 1.2)); publish(0, 0); }, 250);
 
   vitals(); pockets(); roster(); view.stock(new Set(), new Set());
   if(wars) view.gates(false);
+  else if (twist) announce(M.titleOf(game.mode), twist.line, 7);
   else if (room.local) announce("Welcome to the Skydock", "Break anything for materials and build. It is all cleared when the bus leaves.", 7);
   else announce("Welcome to Stormwake", squads ? ["Duos: teams of two", "Trios: teams of three", "Squads: teams of four"][size - 2] + " · bots fill the empty seats" : "Solo · real players and bots mixed together", 5);
   return {
@@ -1132,6 +1237,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     get tilt() { return me.mode === "dive" && me.air ? (.2 + .24 * me.air.steep) * (1 - me.air.open) + .1 * me.air.open : 0; },
     // Guns, blueprints and edits stay away until you are on the ground and up.
     get locked() { return !afoot() || me.down || (wars && over); },
+    // Modes without building say so when you try.
+    plain: plain_, refuse() { if (performance.now() > refusedAt) { refusedAt = performance.now() + 2500; announce(twist.title || M.titleOf(game.mode), "There is no building in this mode", 1.8); } },
+    get facing() { return me.again || twist?.ground ? atan2((rings?.at(-1).x ?? 0) - me.x, (rings?.at(-1).z ?? 0) - me.z) : 0; },
     get waiting(){return wars && (!liftoff || t()<0 || over)},
     // Everyone gets dressed behind the loading screen, so no outfit or gun can freeze
     // the match later. An online bus won't wait, so there it gets less time.
@@ -1183,6 +1291,9 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       me.stim = !me.dead && stimAt() >= 0; if (me.down) { healUp(dt); vitals(); if (me.down && me.bleed <= 0) die(me.hitBy); }
       runner.hurt = me.dead ? null : limp(me, dt, doll(), runner.speed);
       { const near = me.down ? rescue(mates(), me) : null, care = me.down ? cared(me) : null; knocked.update(me.down && !me.dead ? { bleed: max(0, me.bleed), stims: me.stim ? kit.slots[stimAt()].n : 0, jab: care?.kind === "stim" ? care.k : 0, aid: care?.kind === "aid" ? care.k : 0, helper: called(people.get(me.aided?.by)), near: near && { name: called(near.p), d: near.d }, key: document.body.classList.contains("padLook") ? "X" : interactKey() } : null, now); }
+      if (twist?.zero && !me.dead && me.guard < M.GUARD) { const g = M.regrow(me.guard, (now - (me.sore || 0)) / 1000, dt); if (g !== me.guard) { me.guard = g; vitals(); } }
+      if (twist?.lava) melt(dt, now);
+      friends?.update(liftoff && !over ? mates() : [], camera, dt);
       if (squads) signs.update(mates().filter((p) => p.down && !p.dead).map((p) => ({ x: p.x, y: p.y, z: p.z, left: (p.bleeds ?? 100) / 100, care: cared(p)?.k || 0 })), dt);
       advance(dt); if (!me.dead) { look(); chop(camera); }
       if (reviving) { const p = reviving.p; reviving.t += dt; if (p.dead || !p.down || hypot(p.x - me.x, p.z - me.z) > 2.8 || me.down) help(null); else if (reviving.t >= AID) { help(null); if (p.bot && flock) hooks.revived(p); else room.send(p.bot ? room.hostId : p.id, { k: "lift", id: p.id }); p.down = false; practice.chime(true); } }
@@ -1208,7 +1319,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (liftoff && wars && t()>=0) view.zone(zone());
       else if (!wars && liftoff) {
         // While you ride, the bus sits exactly where the camera thinks you are.
-        const at_ = me.mode === "ride" ? doll().actor.position : R.shipAt(path, flight(dt)); view.liner.visible = t() < path.seconds + 3; view.liner.position.copy(at_); view.liner.rotation.y = path.yaw;
+        const at_ = me.mode === "ride" ? doll().actor.position : R.shipAt(path, flight(dt)); view.liner.visible = !twist?.ground && t() < path.seconds + 3; view.liner.position.copy(at_); view.liner.rotation.y = path.yaw;
         let on = 0; for (const p of people.values()) if (p.riding && !p.dead) on++; if (on < aboard && aboard < Infinity) view.bus.kick(min(1, (aboard - on) * .35)); aboard = on;
         view.bus.update(now / 1000, dt, .8); if (view.bus.clouds.visible && t() > path.seconds + 25) view.bus.clouds.visible = false; view.zone(zone());
       } else if (!wars) moor(now, dt); flare(dt);

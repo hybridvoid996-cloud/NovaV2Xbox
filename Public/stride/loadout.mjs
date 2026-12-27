@@ -1,11 +1,11 @@
 import {bulletMarks} from "./impacts.mjs";
-import { paint } from "./wraps.mjs?v=150";
-import { prefs } from "./settings.mjs?v=150";
+import { paint } from "./wraps.mjs?v=151";
+import { prefs } from "./settings.mjs?v=151";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
-import { magazine } from "./magazine.mjs?v=150";
+import { magazine } from "./magazine.mjs?v=151";
 import { throwKinds, WIND, OVER } from "./throws.mjs?v=1";
-import { weaponModel } from "./weapon-model.mjs?v=150";
+import { weaponModel } from "./weapon-model.mjs?v=151";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.

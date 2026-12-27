@@ -10,11 +10,15 @@ export async function roomFor(text,first='0'){
  return first+[0,4,8,12].map(i=>letters[(bytes[i]*65536+bytes[i+1]*256+bytes[i+2])%36]).join('')
 }
 const ladder=['solo','duos','trios','squads'],lateLadder=['lateSolo','lateDuos','lateTrios'];
+// The other modes that come in several team sizes: [mode, how many fit in a team].
+const families=[[['zeroSolo',1],['zeroDuos',2],['zeroSquads',4]],[['reloadDuos',2],['reload',4]],[['gold',1],['goldSquads',4]]];
 // The smallest mode of the same kind that has room for everyone.
 export function fitMode(mode,size){
  if(mode==='duel'&&size>2)return 'pit';
  if(lateLadder.includes(mode))return size>3?'squads':lateLadder[Math.max(lateLadder.indexOf(mode),size-1)];
  if(ladder.includes(mode))return ladder[Math.max(ladder.indexOf(mode),size-1)];
+ const family=families.find(f=>f.some(([id])=>id===mode));
+ if(family)return family.slice(family.findIndex(([id])=>id===mode)).find(([,fits])=>fits>=size)?.[0]||family.at(-1)[0];
  return mode
 }
 const owner=id=>String(id).slice(0,-7);

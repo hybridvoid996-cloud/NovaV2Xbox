@@ -1,5 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { mendPose } from "./mend.mjs?v=150";
+import { mendPose } from "./mend.mjs?v=151";
 import { hurtPose, hurting } from "./hurt.mjs?v=1";
 import { tossPose } from "./throws.mjs?v=1";
 import { edge } from "./island.mjs?v=145";

@@ -1,24 +1,25 @@
-import {currentPad,watchPads} from "./pad-guide.mjs?v=150";
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=150";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=150";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=150";
-import { bindings } from "./bindings.mjs?v=150";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=151";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=151";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=151";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=151";
+import { bindings } from "./bindings.mjs?v=151";
 import { guard } from "./tabguard.mjs?v=1";
-import { gadgets, flights, punch } from "./gadgets.mjs?v=150";
-import { loadout, items } from "./loadout.mjs?v=150";
+import { gadgets, flights, punch } from "./gadgets.mjs?v=151";
+import { loadout, items } from "./loadout.mjs?v=151";
 import { recoilState, recoilPush, recoilStep, recoilClear } from "./recoil.mjs?v=1";
 import { scopeState, scopeStep, scopeView, eyeTo } from "./scope.mjs?v=2";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-150";
-import { locker } from "./locker.mjs?v=150";
+import { Runner } from "./motion.mjs?v=freebuild-151";
+import { locker } from "./locker.mjs?v=151";
 import { island } from "./island.mjs?v=145";
 import { meet, shadowKit, rehearse } from "./groom.mjs?v=147";
-import { starPractice } from "./stars.mjs?v=150";
-import { pack } from "./pack.mjs?v=150";
+import { starPractice } from "./stars.mjs?v=151";
+import { pack } from "./pack.mjs?v=151";
+import { twistOf, titleOf } from "./twists.mjs?v=1";
 import { emoteWheel } from "./emote-wheel.mjs?v=2";
-import { builder } from "./build.mjs?v=150";
+import { builder } from "./build.mjs?v=151";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -113,8 +114,8 @@ await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimation
 resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
-const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=150':'./arena.mjs?v=150');
+const dropping=!!twistOf(game.mode)||["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=151':'./arena.mjs?v=151');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -160,7 +161,7 @@ const builds = builder(scene, runner, $("#buildbar"), (action = "place", stuff, 
 const equipment = new T.Group();
 doll.actor.add(equipment);
 const gear = loadout(loader, equipment, scene, practice, builds, wardrobe.wraps, dropping?newKit():null,game.mode==="pit"||game.mode==="duel");
-document.querySelector("header small").textContent=({lateSolo:"Late Game · Solo",lateDuos:"Late Game · Duos",lateTrios:"Late Game · Trios",zone:"Zone Wars",zonePrivate:"Zone Wars · Private",duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode];
+document.querySelector("header small").textContent=({lateSolo:"Late Game · Solo",lateDuos:"Late Game · Duos",lateTrios:"Late Game · Trios",zone:"Zone Wars",zonePrivate:"Zone Wars · Private",duel:"1v1",pit:"The Pit",grass:"Playground",solo:"Battle Royale · Solo",duos:"Battle Royale · Duos",trios:"Battle Royale · Trios",squads:"Battle Royale · Squads"})[game.mode]||titleOf(game.mode);
 const field=dropping?null:arena(scene,game.mode,builds);
 if(field?.limit)runner.limit=field.limit;
 const wheel=emoteWheel({slots:()=>wardrobe.emotes,runner,practice,ready:()=>!online.dead&&!online.waiting&&runner.grounded&&!runner.sky&&!runner.knees&&!builds.active});
@@ -390,6 +391,7 @@ document.addEventListener("pointerover", (e) => { const b = e.target.closest?.(p
 document.addEventListener("click", (e) => { if (e.isTrusted && e.target.closest?.(pressable)) { practice.enableSound(); practice.note("click"); } }, true);
 let lastPiece = 0;
 function buildMode(i, keepCapture = false) {
+  if(i!==null&&online.plain){online.refuse();return}
   if(online.locked&&i!==null)return;
   gear.cancel();
   const entering = !builds.active && i !== null;
@@ -1047,7 +1049,7 @@ function frame(ms) {
     renderer.render(scene,camera);requestAnimationFrame(frame);return;
   }
   resetForDeath = false;
-  if(game.zoneSpawn){game.zoneSpawn=false;doll.actor.visible=true;contact.visible=true;placing=painting=lockedSwing=false;jump=false;queued=0;yaw=0;pitch=initialPitch;height=runner.pos.y+shoulderHeight;}
+  if(game.zoneSpawn){game.zoneSpawn=false;doll.actor.visible=true;contact.visible=true;placing=painting=lockedSwing=false;jump=false;queued=0;yaw=online.facing||0;pitch=initialPitch;height=runner.pos.y+shoulderHeight;}
   const pad=video.pad!=="Off" && !video.noPad && currentPad();
   usingPad=true;
   const stick=pollPad(pad,video,dt,commands);

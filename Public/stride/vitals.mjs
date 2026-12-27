@@ -10,7 +10,7 @@ export function vitals(box) {
     step(began);
   }
   function set(row, to) {
-    const old = row.value; if (old === to) return; row.value = to; row.bar.style.setProperty("--fill", to + "%");
+    const old = row.value; if (old === to) return; row.value = to; row.bar.style.setProperty("--fill", to * (row.scale || 1) + "%");
     const by = old === null ? 0 : to - old;
     // Small, steady changes like the storm need no counting.
     if (abs(by) < 3) { cancelAnimationFrame(row.frame || 0); row.shown = to; row.number.textContent = String(ceil(to)); return; }
@@ -22,7 +22,8 @@ export function vitals(box) {
     }
   }
   return {
-    show(shield, life) { set(rows[0], shield); set(rows[1], life); },
+    // guard: the overshield, in the modes that have one.
+    show(shield, life, guard) { set(rows[0], shield); set(rows[1], life); if (rows[2] && guard !== undefined) { rows[2].scale = 2; set(rows[2], guard); } },
     // Where the bars will be once you are done. Nothing hides it again.
     soon(shield, life) {
       [shield, life].forEach((v, i) => { const row = rows[i], to = v !== undefined && v > (row.value ?? 0) ? v : null; if (to === row.soon) return; row.soon = to; row.bar.classList.toggle("soon", to !== null); if (to !== null) row.bar.style.setProperty("--soon", to + "%"); });

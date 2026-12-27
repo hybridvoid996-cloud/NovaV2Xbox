@@ -142,13 +142,20 @@ export function isleView(scene, world, ground) {
   const bed = new Uint8Array(world.side * world.side); for (let i = 0; i < bed.length; i++) bed[i] = 255 * clamp(world.heights[i] / 2);
   const depth = new T.DataTexture(bed, world.side, world.side, T.RedFormat, T.UnsignedByteType); depth.magFilter = depth.minFilter = T.LinearFilter; depth.unpackAlignment = 1; depth.needsUpdate = true;
   const marsh = places.find((p) => p.kind === "lake"), sea = new T.Mesh(new T.PlaneGeometry(5200, 5200), new T.ShaderMaterial({
-    transparent: true, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), time: clock, depth: { value: depth }, marsh: { value: new V(marsh.x, marsh.z, marsh.r) } },
+    transparent: true, fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), hot: { value: 0 }, time: clock, depth: { value: depth }, marsh: { value: new V(marsh.x, marsh.z, marsh.r) } },
     vertexShader: `varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 mvPosition=viewMatrix*p;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `uniform float time;uniform sampler2D depth;uniform vec3 marsh;varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>
+    fragmentShader: `uniform float hot;uniform float time;uniform sampler2D depth;uniform vec3 marsh;varying vec3 w;\n#include <common>\n#include <fog_pars_fragment>
       float wave(vec2 p){return sin(p.x+sin(p.y*1.3+time*.6))*sin(p.y*.9-time*.5+sin(p.x*.7));}
       float k2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       float k3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(k2(i),k2(i+vec2(1,0)),f.x),mix(k2(i+vec2(0,1)),k2(i+1.),f.x),f.y);}
       void main(){
+      if(hot>.5){
+        // Lava: dark plates that drift apart over a glowing melt.
+        vec2 q=w.xz*.16+vec2(time*.02,-time*.015);float warp=k3(q*1.7+time*.05);float a1=abs(k3(q+warp*.9)-.5)*2.,a2=abs(k3(q*2.7-time*.04+warp)-.5)*2.;
+        float seam=1.-smoothstep(.0,.34,a1),fineSeam=1.-smoothstep(.0,.2,a2),glow=clamp(seam+fineSeam*.45,0.,1.),pulse_=.86+.14*sin(time*1.7+warp*9.);
+        vec3 crust=mix(vec3(.13,.02,.012),vec3(.36,.05,.015),k3(w.xz*.7)),melt=mix(vec3(1.,.22,.02),vec3(1.,.82,.28),smoothstep(.45,1.,glow));
+        vec3 l=mix(crust,melt*pulse_*1.25,smoothstep(.12,.8,glow));l+=vec3(1.,.36,.06)*pow(k3(w.xz*.05+time*.03),3.)*.5;
+        gl_FragColor=vec4(l,1.);\n#include <colorspace_fragment>\n#include <fog_fragment>\n return;}
       vec2 at=(w.xz-vec2(${X0}.,${Z0}.))/${SPAN * CELL}.;float out_=step(1.,max(abs(at.x-.5),abs(at.y-.5))*2.);
       float low=mix(texture2D(depth,(at*${SPAN}.+.5)/${SPAN + 1}.).r*2.,0.,out_),shoal=smoothstep(0.,1.,low);
       float away=length(w-cameraPosition),fine=1.-smoothstep(60.,220.,away);
@@ -163,6 +170,8 @@ export function isleView(scene, world, ground) {
       gl_FragColor=vec4(c,max(clear,clamp(foam,0.,1.)*.85));\n#include <colorspace_fragment>\n#include <fog_fragment>\n}`
   }));
   sea.rotation.x = -PI / 2; sea.position.y = SEA; root.add(sea);
+  // The Floor Is Lava: the sea turns to melt and rises. null puts it back.
+  const lava = (y) => { sea.material.uniforms.hot.value = y === null ? 0 : 1; sea.position.y = y ?? SEA; sea.material.transparent = y === null; };
 
   // --- buildings and props, batched by neighbourhood ---
   const cube = new T.BoxGeometry(); cube.translate(0, 0, 0);
@@ -361,7 +370,7 @@ export function isleView(scene, world, ground) {
   }
 
   return {
-    root, liner, bus, ready: bus.ready, countdown(left) { board?.userData.paint(left); }, wall, tins, shake, vanish, trunks,
+    root, lava, liner, bus, ready: bus.ready, countdown(left) { board?.userData.paint(left); }, wall, tins, shake, vanish, trunks,
     stock(chests, boxes) { crates.stock(chests, boxes); },
     openCrate(i) { trunks.open(i); },
     moveTin() { tins.moved(); },

@@ -1,19 +1,20 @@
 import {capacity,zoneMode} from "./zone.mjs?v=140";
 import {joinPark} from '../src/hoops/net-fire.mjs?v=drop1';
-import {roomFor} from './party.mjs?v=1';
-import {teamSizes} from './rules.mjs?v=150';
+import {roomFor} from './party.mjs?v=2';
+import {teamSizes} from './rules.mjs?v=151';
+import {twistOf} from './twists.mjs?v=1';
 // Rooms for the battle royale. Everyone in a room shares one match. The room
 // host starts it and runs the bots; if they leave, someone else takes over.
 export const WAIT=45,ROOMS=12,SEATS=15;
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 const codes={lateSolo:'RLS',lateDuos:'RLD',lateTrios:'RLT',zone:'RZ0',solo:'RS0',duos:'RU0',trios:'RT0',squads:'RQ0'};
-export const roomCode=(mode,i)=>codes[mode]+String(i).padStart(2,'0');
-const newMatch=(now,mode,wait=WAIT)=>({kind:'drop',id:1+Math.floor(Math.random()*2e9),size:zoneMode(mode)?1:teamSizes[mode],start:now+wait*1000});
+export const roomCode=(mode,i)=>(twistOf(mode)?.code||codes[mode])+String(i).padStart(2,'0');
+const newMatch=(now,mode,wait=WAIT)=>({kind:'drop',id:1+Math.floor(Math.random()*2e9),size:zoneMode(mode)?1:twistOf(mode)?.size||teamSizes[mode],start:now+wait*1000});
 export const joinable=(match,now,spare=3500)=>match?.kind==='drop'&&match.start-now>spare&&!match.teams;
 
 // No connection needed: you against bots.
 export function localRoom(mode,name){
- let state=newMatch(Date.now(),mode,zoneMode(mode)?5:25);
+ let state=newMatch(Date.now(),mode,zoneMode(mode)?5:twistOf(mode)?.lead||25);
  const me={id:'me',name};
  return {local:true,id:'me',now:Date.now,get host(){return true},hostId:'me',players:()=>[me],get state(){return state},setState(v){state=v},
   shift(ms){state={...state,start:state.start+ms}},update(){},send(){},stream(){},shout(){},on:{},close(){}}
@@ -58,7 +59,7 @@ async function open(code,mode,name,party,join,spare){
   shout(m){channel.shout({t:'drop',m:stamp(m)})},
   close(){if(closed)return;closed=true;channel?.close();globalThis.window?.removeEventListener('pagehide',room.close)}
  };
- channel=await join({name,room:code,max:zoneMode(mode)?capacity:mode.startsWith('late')?30:SEATS,courtSizes:{},on:{
+ channel=await join({name,room:code,max:zoneMode(mode)?capacity:mode.startsWith('late')?30:Math.min(SEATS,twistOf(mode)?.crowd||SEATS),courtSizes:{},on:{
   world(w){
    players=w.players.map(p=>({id:p.id,name:p.name,party:p.party||''}));hostId=w.server;
    if(w.wx?.kind==='drop'&&!channel?.isHost)state=w.wx;
