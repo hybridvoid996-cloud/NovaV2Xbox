@@ -2,8 +2,8 @@
 // moment it shatters, red hits, the numbers over their head, which way a shot
 // came from, and the light that carries an eliminated player away.
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=141";
-import { Runner } from "./motion.mjs?v=freebuild-148";
+import { prefs } from "./settings.mjs?v=149";
+import { Runner } from "./motion.mjs?v=freebuild-149";
 const { sin, cos, PI, min, max, random, atan2, hypot } = Math, V = T.Vector3;
 const smooth = T.MathUtils.smoothstep;
 // What a hit did. Shield soaks damage first, anything left goes to health.
@@ -167,7 +167,7 @@ export function combat(scene, practice) {
   const leaving = [];
   // avatar: what rig() returned. gear is whatever prop should be put away.
   function eliminate(avatar, at, { gear = null, done, loot } = {}) {
-    stop(avatar); const u = { gCut: { value: -999 }, gBlue: { value: 0 }, gT: { value: 0 } }, body = new Runner(); body.pos.set(at.x, at.y, at.z); body.yaw = at.yaw || 0; body.t = random() * 9; body.grounded = true;
+    stop(avatar); const u = { gCut: { value: -999 }, gBlue: { value: 0 }, gT: { value: 0 } }, body = new Runner(); body.pos.set(at.x, at.y, at.z); body.yaw = at.yaw || 0; body.t = random() * 9; body.grounded = true; if (at.hurt?.down) body.hurt = { ...at.hurt, stimW: 0, aid: 0, pace: 0, prop: null };
     const ray = rays.find((r) => !r.busy) || rays.reduce((a, b) => a.busy.t > b.busy.t ? a : b); if (ray.busy) ray.busy.ray = null;
     const e = { avatar, body, u, gear, done, loot, ray, t: 0, undo: null }; ray.busy = e; ray.g.position.set(at.x, at.y, at.z); ray.g.rotation.y = body.yaw; leaving.push(e); practice.farewell?.(at.far || 0); return e;
   }

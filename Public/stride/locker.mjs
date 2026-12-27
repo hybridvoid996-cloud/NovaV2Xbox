@@ -1,19 +1,19 @@
 import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=141';
-import {home} from "./home.mjs?v=148";
-import {items} from "./loadout.mjs?v=148";
-import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=148";
-import {passBoard} from "./pass-view.mjs?v=148";
+import {home} from "./home.mjs?v=149";
+import {items} from "./loadout.mjs?v=149";
+import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=149";
+import {passBoard} from "./pass-view.mjs?v=149";
 import {propGeometry} from "./props.mjs";
-import {homemade,forged} from "./forged.mjs?v=148";
+import {homemade,forged} from "./forged.mjs?v=149";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-148";
+import { Runner, rig } from "./motion.mjs?v=freebuild-149";
 
-import {glider as makeGlider} from "./gliders.mjs?v=148";
+import {glider as makeGlider} from "./gliders.mjs?v=149";
 import {emotes,freeEmotes} from "./emotes.mjs?v=2";
 import {playTune} from "./emote-music.mjs?v=2";
-import {prefs} from "./settings.mjs?v=141";
+import {prefs} from "./settings.mjs?v=149";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
   ramirez:["#8df2ff","#176fb5"],starter:["#8bbede","#344b78"],
@@ -531,7 +531,7 @@ export async function locker(renderer,loader) {
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=148");
+  const online=await import("./lounge.mjs?v=149");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{

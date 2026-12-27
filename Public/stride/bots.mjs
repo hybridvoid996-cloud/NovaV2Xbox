@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=147";
-import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=148";
+import { STIM, guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=149";
 import { mason, H } from "./mason.mjs?v=141";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
@@ -217,8 +217,8 @@ export function herd(world, hooks, items, wars = false) {
     // Being hit makes them look around at once.
     if (by) { b.hitBy = by; b.alert = clock + 4; if (b.hand?.plan?.kind !== "box") b.heal = 0; b.stung = clock; if (!b.visible) b.think = min(b.think, .12 - b.skill * .08); }
     if (b.health > 0) return b;
-    const mates = hooks.everyone().some((p) => p.team === b.team && p.id !== b.id && alive(p) && !p.down);
-    if (mates) { b.down = true; b.bleed = 100; b.health = 1; b.downBy = by; b.goal = null; b.heal = 0; hooks.down(b, by); } else finish(b, by);
+    const mates = hooks.everyone().some((p) => p.team === b.team && p.id !== b.id && alive(p) && (!p.down || p.stim));
+    if (mates || b.bag[STIM] > 0) { b.down = true; b.jab = b.calm = 0; b.helped = false; b.bleed = 100; b.health = 1; b.downBy = by; b.goal = null; b.heal = 0; hooks.down(b, by); } else finish(b, by);
     return b;
   }
   function finish(b, by) { if (b.dead) return; b.dead = true; b.health = 0; hooks.out(b, by ?? b.downBy); }
@@ -276,7 +276,7 @@ export function herd(world, hooks, items, wars = false) {
     if (!item.quiet && clock > (b.loud || 0)) { b.loud = clock + 1; hear(b.id, b.x, b.z, b.team); }
     hooks.shoot(b, p, Math.round(item.damage * (bots.has(p.id) ? (wars ? .38 : b.kit ? .3 : .29) : wars ? .44 : b.kit ? .68 : .5) * falloff(b.gun, d)), hit, end);
   }
-  const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && !s.passive && (s.fill ? b.health + b.shield < 200 - s.fill * .8 : s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
+  const needs = (b) => supplies.findIndex((s, i) => b.bag[i] > 0 && !s.passive && !s.revive && (s.fill ? b.health + b.shield < 200 - s.fill * .8 : s.health ? b.health < min(70, s.cap) : b.shield < s.cap - 10));
   function step(b, dt) {
     if (b.dead) return;
     const zone = hooks.zone();
@@ -299,7 +299,10 @@ export function herd(world, hooks, items, wars = false) {
       if (b.y <= f.ground) { b.y = f.ground; b.state = "roam"; b.glide = false; b.grounded = true; b.vy = 0; b.goal = null; }
       return;
     }
-    if (b.down) { b.bleed -= dt * 2.2; b.speed = 0; b.vx = b.vz = 0; settle(b, dt); if (b.bleed <= 0) finish(b, b.downBy); return; }
+    if (b.down) {
+      // With a stim they get themselves up, after a moment to take it in.
+      if (b.bag[STIM] > 0 && !b.helped) { b.calm = (b.calm || 0) + dt; if (b.calm > 1.4) { b.jab = b.heal = (b.jab || 0) + dt; b.remedy = STIM; if (b.jab >= supplies[STIM].seconds) { b.bag[STIM]--; b.jab = b.heal = 0; b.remedy = -1; hooks.revived(b, b); return settle(b, dt); } } } else b.jab = b.heal = 0;
+      if (!b.helped && !b.jab) b.bleed -= dt * 2.2; b.speed = 0; b.vx = b.vz = 0; settle(b, dt); if (b.bleed <= 0) finish(b, b.downBy); return; }
     if (wars && b.fresh > 0) {
       // Out of the box first: run clear of the gates before the shooting starts.
       b.fresh = b.z > -56 || b.hitBy && b.z > -70 ? 0 : b.fresh - dt; b.state = "roam";
@@ -330,7 +333,7 @@ export function herd(world, hooks, items, wars = false) {
     if ((mate || !safe) && b.hand?.plan) crew.stop(b);
     if (mate) {
       b.state = "help"; if (dist(b, mate) > 1.5) { b.reviving = 0; go(b, mate.x, mate.z, mate.y, 5.6, dt) === "stuck" && walk(b, mate.x, mate.z, 5.6, dt); }
-      else { b.speed = 0; b.yaw += turn(b.yaw, atan2(mate.x - b.x, mate.z - b.z)) * min(1, dt * 8); b.reviving = (b.reviving || 0) + dt; if (b.reviving > 6) { b.reviving = 0; hooks.revived(mate, b); } }
+      else { b.speed = 0; b.yaw += turn(b.yaw, atan2(mate.x - b.x, mate.z - b.z)) * min(1, dt * 8); b.reviving = (b.reviving || 0) + dt; b.helping = mate.id; if (b.reviving > 6) { b.reviving = 0; hooks.revived(mate, b); } }
       return settle(b, dt);
     }
     b.reviving = 0;
@@ -386,7 +389,7 @@ export function herd(world, hooks, items, wars = false) {
     shove(at) { for (const b of bots.values()) if (!b.dead && !b.down && b.state !== "ride" && b.state !== "dive" && b.state !== "camp") { const v = shove(b, at); if (v) { toss(b, v); b.hand?.plan && crew.stop(b); } } },
     // Healing that reaches everyone around a spot.
     mend(at, reach, fill) { for (const b of bots.values()) if (!b.dead && !b.down && b.state !== "ride" && b.state !== "dive" && Math.hypot(b.x - at.x, b.y + 1 - at.y, b.z - at.z) < reach) { const r = use({ fill }, b.health, b.shield); if (r) Object.assign(b, r); } },
-    raise(id) { const b = bots.get(id); if (b?.down && !b.dead) { b.down = false; b.health = 30; b.shield = 0; b.alert = clock + 2; } },
+    raise(id) { const b = bots.get(id); if (b?.down && !b.dead) { b.down = b.helped = false; b.jab = b.heal = b.calm = 0; b.health = 30; b.shield = 0; b.alert = clock + 2; } },
     // Let riders out when the Skyliner reaches their stop, or with their leader.
     ride(t, at) {
       for (const b of bots.values()) if (b.state === "ride") {

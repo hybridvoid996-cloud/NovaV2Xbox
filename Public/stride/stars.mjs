@@ -1,6 +1,6 @@
 import { playTune, MINE, OTHERS } from "./emote-music.mjs?v=2";
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=141";
+import { prefs } from "./settings.mjs?v=149";
 import { championHit } from "./champion.mjs?v=5";
 
 const V = T.Vector3;
@@ -94,8 +94,8 @@ function ribbon(scene) {
   };
 }
 
-import { soundbox, earshot } from "./sounds.mjs?v=148";
-import { foley } from "./foley.mjs?v=148";
+import { soundbox, earshot } from "./sounds.mjs?v=149";
+import { foley } from "./foley.mjs?v=149";
 
 export function starPractice(scene, currentDoll, shimmer) {
   const template = practiceStar();
@@ -474,6 +474,12 @@ export function starPractice(scene, currentDoll, shimmer) {
     // comes off, glass when it is empty. Returns how many of the steps were heard.
     mend(s, k, step = 0, far = 0) {
       const k_ = 1 / (1 + far * .09), glassy = s.id === "cell" || s.id === "tank" || s.id === "fizz";
+      if (s.revive) {
+        // The cap, the jab, the hiss of the tube emptying, and a deep breath.
+        const steps = [[.03, "raise", .3, 1.15], [.2, "clasp", .24, 1.3], [.27, "out", .3, 1.25], [.4, "swing", .3, 1.15], [.465, "body", .42, .9], [.49, "gust", .3, 1.5], [.76, "in", .28, 1.2], [.85, "case", .3, .8], [.93, "raise", .34, .85]];
+        if (k >= 1) { real.play("good", { gain: .42 * k_, vary: 0 }); return 0; }
+        while (step < steps.length && k >= steps[step][0]) { const [, name, gain, rate] = steps[step++]; real.play(name, { gain: gain * k_, rate }); } return step;
+      }
       if (k >= 1) { real.play("raise", { gain: .4 * k_, rate: .92 }); if (s.shield || s.fill) real.play("shield", { gain: .5 * k_, rate: .62, vary: 0 }); return 0; }
       const steps = s.id === "bandage" ? [[.1, "raise", .32, 1.3], [.26, "raise", .26, 1.45], [.42, "raise", .28, 1.38], [.58, "raise", .26, 1.5], [.74, "raise", .28, 1.4], [.92, "edit", .3, 1.1]]
         : s.id === "kit" ? [[.03, "rack", .3, .9], [.17, "raise", .3, 1.2], [.36, "raise", .28, 1.3], [.56, "raise", .3, 1.2], [.76, "raise", .28, 1.35], [.95, "out", .32, .9]]

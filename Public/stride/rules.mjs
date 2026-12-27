@@ -47,12 +47,13 @@ export const supplies = [
   { id: "melon", name: "Moon Melon", rarity: "Epic", note: "Restores 60, health first, then shield", stack: 2, give: 1, seconds: 2.4, fill: 60, odds: 9, tint: 0x9fe8c0 },
   { id: "thermos", name: "Comet Thermos", rarity: "Legendary", note: "Fills your health and shield all the way", stack: 1, give: 1, seconds: 8, fill: 200, odds: 4, tint: 0xffb03a },
   { id: "sunheart", name: "Second Sun", rarity: "Mythic", note: "Just carry it. The first time you would go out, it brings you back", stack: 1, give: 1, seconds: 1, passive: true, odds: 0, tint: 0xffe066 },
+  { id: "stim", name: "Comeback Stim", rarity: "Epic", note: "Knocked down? Jab it in and get yourself back up. Works in solo too", stack: 2, give: 1, seconds: 5, revive: true, health: 30, odds: 18, tint: 0x4dff86 },
 ];
-export const SECOND_SUN = supplies.findIndex((s) => s.passive);
+export const SECOND_SUN = supplies.findIndex((s) => s.passive), STIM = supplies.findIndex((s) => s.revive);
 export function shuffle(seed, list) { const r = dice(seed, 97, 1), out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }
 // What someone gets from using a supply, or null when it would do nothing.
 export function use(supply, health, shield) {
-  if (supply.passive) return null;
+  if (supply.passive || supply.revive) return null;
   if (supply.fill) { const up = min(100 - health, supply.fill); return health >= 100 && shield >= 100 ? null : { health: health + up, shield: min(100, shield + supply.fill - up) }; }
   if (supply.zest) return { health: min(supply.cap, health + supply.health), shield };
   if (supply.health) return health >= supply.cap ? null : { health: min(supply.cap, health + supply.health), shield };

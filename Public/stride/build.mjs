@@ -1,9 +1,9 @@
 import {hitMark,nextSpot,markSeconds,markReach,markTries,markSpread,markRange} from "./hitmark.mjs?v=1";
 import { boards } from "./planks.mjs?v=3";
 import { rubble } from "./rubble.mjs?v=4";
-import { timberFactory } from "./timber.mjs?v=148";
-import { masonryFactory, clayMap } from "./masonry.mjs?v=148";
-import { scrapFactory, scrapMap } from "./scrap.mjs?v=148";
+import { timberFactory } from "./timber.mjs?v=149";
+import { masonryFactory, clayMap } from "./masonry.mjs?v=149";
+import { scrapFactory, scrapMap } from "./scrap.mjs?v=149";
 import { wearable, dress, newWear, addMark, spread } from "./wear.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 

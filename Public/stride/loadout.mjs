@@ -1,10 +1,11 @@
 import {bulletMarks} from "./impacts.mjs";
-import { paint } from "./wraps.mjs?v=148";
-import { prefs } from "./settings.mjs?v=141";
+import { paint } from "./wraps.mjs?v=149";
+import { prefs } from "./settings.mjs?v=149";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
-import { magazine } from "./magazine.mjs?v=148";
-import { weaponModel } from "./weapon-model.mjs?v=148";
+import { magazine } from "./magazine.mjs?v=149";
+import { throwKinds, WIND, OVER } from "./throws.mjs?v=1";
+import { weaponModel } from "./weapon-model.mjs?v=149";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.
@@ -321,9 +322,23 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       console.warn("Model failed to load", item.id, error);
     }
   }
+  // One charge of something you throw or put down.
+  function letGo(item, camera) {
+    camera.getWorldDirection(dir); origin.copy(camera.position).addScaledVector(dir, Math.max(0, (this.sight || 0) - .1)); shown.root.localToWorld(start.copy(shown.tip));
+    if (!this.onGadget?.(item, origin, dir, start)) { cooldown = .35; return false; }
+    cooldown = Math.max(.05, item.delay - (throwKinds[item.id] === "lob" ? WIND : 0)); shown.mag.ammo--; age = 0; if (throwKinds[item.id] !== "lob") shown.pulse = 1;
+    if (kit && !shown.mag.ammo) kit.spent?.(selected); return true;
+  }
   function update(dt, camera) {
     cooldown = Math.max(0, cooldown - dt);
     age += dt;
+    // A throw lets go once the arm comes forward, and goes where you look then.
+    if (this.toss) {
+      const toss = this.toss; toss.t += dt;
+      if (toss.wait && (!this.held || shown.item !== toss.item)) this.toss = null;
+      else if (toss.wait && toss.t >= WIND) { toss.wait = false; letGo.call(this, toss.item, camera); this.toss = toss; }
+      else if (toss.t >= OVER) this.toss = null;
+    }
     if (shown) {
       const mag=shown.mag;
       const before=mag.progress;
@@ -366,13 +381,10 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       // Shots start beside the player, never at a camera behind a wall.
       origin.copy(camera.position).addScaledVector(dir, Math.max(0, (this.sight || 0) - .1));
       if (item.gadget) {
-        root.localToWorld(start.copy(shown.tip));
+        const how = throwKinds[item.id];
+        if (how === "lob") { this.toss = { t: 0, kind: how, wait: true, item }; cooldown = WIND + .1; }
         // Nothing to grab or no room to put it down: keep the charge.
-        if (!this.onGadget?.(item, origin, dir, start)) cooldown = .35;
-        else {
-          cooldown = item.delay; shown.pulse = 1; shown.mag.ammo--;
-          if (kit && !shown.mag.ammo) kit.spent?.(selected);
-        }
+        else if (letGo.call(this, item, camera) && how) this.toss = { t: 0, kind: how, item };
         age = 0;
         return effects.update(dt, null);
       }
@@ -539,6 +551,10 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
       return last;
     },
     get scoped() { return !!items[this.selected]?.scope; },
+    toss: null,
+    // Looking through the glass right now, and how ready the next shot is.
+    get scoping() { return this.held && this.focused && this.scoped && !shown.mag.progress; },
+    get charge() { return shown?.mag?.ammo ? Math.max(0, 1 - cooldown / (shown.item.delay || 1)) : 0; },
     get held() {
       return selected >= 0 && !!shown && shown.item === all[selected] && !builds.active;
     },
@@ -556,6 +572,7 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
     sight: 0,
     sprinting: false,
     cancel() {
+      this.toss=null;
       if(shown)shown.mag.progress=0;
       pending = false;
       channel = 0;

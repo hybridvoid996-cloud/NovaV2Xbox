@@ -2,8 +2,8 @@
 // here, everything else comes out of the workshop. Every model is about one unit
 // across and sits around its own centre.
 import * as T from "/vendor/three/three.module.min.js";
-import { soon } from "./forged.mjs?v=148";
-export { stocked } from "./forged.mjs?v=148";
+import { soon } from "./forged.mjs?v=149";
+export { stocked } from "./forged.mjs?v=149";
 const { PI, sin, cos } = Math, V2 = T.Vector2;
 
 // Parts are [shape, color, position, rotation, material]. Parts that share a

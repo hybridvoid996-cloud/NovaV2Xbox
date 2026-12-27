@@ -1,7 +1,8 @@
-import {padGuide} from "./pad-guide.mjs?v=141";
+import {padGuide} from "./pad-guide.mjs?v=149";
 import {reward} from "./wallet.mjs";
-import {bindings} from "./bindings.mjs?v=148";
-import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=141";
+import {bindings} from "./bindings.mjs?v=149";
+import {guard} from "./tabguard.mjs?v=1";
+import {sections,toggle,isSlider,prefs,defaults,graphics,graphicsKeys,change as put,save,runtime,styleCrosshair,pictureFilter} from "./settings.mjs?v=149";
 // Options worth seeing before you go back to the match.
 const pictured=new Set(["brightness","contrast","colorBlind","colorStrength","centerDot","crossColor","crossSize","crossOpacity"]);
 let box;
@@ -43,7 +44,7 @@ export function lobbySettings(){
    row.onpointerenter=row.onfocusin=explain;
    async function change(v){
     if(key==="window"){
-     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+     try{await guard().choose(v===values[1])}
      catch{status.textContent="Fullscreen unavailable in this browser"}
     }else status.textContent=put(key,v,dpr())?"Saved automatically":"Saved for this session only";
     paint()

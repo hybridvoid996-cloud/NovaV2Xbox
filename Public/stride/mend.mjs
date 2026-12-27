@@ -1,7 +1,7 @@
 // Using a healing item: how the body moves, what happens to the item in the
 // hand, and the light around whoever gets better.
 import * as T from "/vendor/three/three.module.min.js";
-import { trinket } from "./goods.mjs?v=148";
+import { trinket } from "./goods.mjs?v=149";
 const { PI, sin, cos, min, max, floor, sqrt, random } = Math, V = T.Vector3, Q = T.Quaternion;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -85,6 +85,8 @@ const lids = {
   cell: () => true, thermos: (x, y) => y > .262 && y < .7,
   tank: (x, y, z, solid) => { const r = sqrt(x * x + z * z); return solid ? y > .275 && r < .3 : y > .384 && r < .353 && x > -.3; },
   kit: (x, y) => y > .034,
+  // The cap over the needle.
+  stim: (x, y) => y < -.262,
 };
 const pivots = { tank: [-.31, .4, 0], kit: [0, .03, .175] };
 const insides = { pepper: "#ffb45e", honey: "#ffcf5a", melon: "#8ff0cd" };
@@ -96,8 +98,9 @@ function part(geometry, keep) {
   return out;
 }
 const split = new Map();
+const button = (x, y) => y > .372;
 function halves(id, mesh) {
-  const g = mesh.geometry; if (!split.has(g)) { const solid = mesh.material.type === "MeshLambertMaterial", is = (x, y, z) => lids[id](x, y, z, solid); split.set(g, [part(g, (...a) => !is(...a)), part(g, is)]); }
+  const g = mesh.geometry; if (!split.has(g)) { const solid = mesh.material.type === "MeshLambertMaterial", is = (x, y, z) => lids[id](x, y, z, solid); split.set(g, id === "stim" ? [part(g, (...a) => !is(...a) && !button(...a)), part(g, is), part(g, button)] : [part(g, (...a) => !is(...a)), part(g, is)]); }
   return split.get(g);
 }
 // The round shapes of the two potions, for finding where the surface lies.
@@ -107,15 +110,15 @@ const cloth = () => gauze ??= new T.MeshLambertMaterial({ color: 0xf1ecdd, side:
 const ink = (color) => (tint ??= new Map()).get(color) ?? tint.set(color, new T.MeshLambertMaterial({ color })).get(color);
 export function remedy(id) {
   const g = trinket(id), cut = { plane: { value: new T.Vector4(0, 1, 0, 9) }, bites: { value: Array.from({ length: 4 }, () => new T.Vector4()) } }, lid = new T.Group(), wraps = new T.Group(), extra = new T.Group(), up = new V(), spot = new V(), turn = new Q(), last = new Q();
-  g.scale.setScalar(SIZE); let ready = false, bands = [], ribbon, pad;
+  g.scale.setScalar(id === "stim" ? .31 : SIZE); let ready = false, bands = [], ribbon, pad, needle;
   // Models arrive a moment later the first time, so take them apart when they are here.
   function prepare() {
     if (ready || !g.children.some((m) => m.isMesh)) return ready; ready = true;
     for (const m of [...g.children]) {
       if (!m.isMesh) continue;
-      if (lids[id] && !["MeshBasicMaterial"].includes(m.material.type) && !m.material.transparent) { const juice = inside[id] && m.material.shininess === 70; if (!juice) { const [body, top] = halves(id, m); m.geometry = body; if (top.attributes.position.count) { const cap = new T.Mesh(top, m.material); cap.castShadow = true; lid.add(cap); } } }
+      if (lids[id] && !["MeshBasicMaterial"].includes(m.material.type) && !m.material.transparent) { const juice = inside[id] && m.material.shininess === 70; if (!juice) { const [body, top, knob] = halves(id, m); m.geometry = body; if (knob?.attributes.position.count) { const k = new T.Mesh(knob, m.material); k.castShadow = true; extra.add(k); } if (top.attributes.position.count) { const cap = new T.Mesh(top, m.material); cap.castShadow = true; lid.add(cap); } } }
       const wet = inside[id] && (m.material.shininess === 70 || m.material.type === "MeshBasicMaterial");
-      if (wet) m.material = cuttable(m.material, "#5fd3e6", cut); else if (insides[id]) m.material = cuttable(m.material, insides[id], cut); else if (id === "bandage") m.material = cuttable(m.material, "#d8d2c0", cut);
+      if (id === "stim") { if (m.material.name === "glow") m.material = cuttable(m.material, "#1c5f3c", cut); } else if (wet) m.material = cuttable(m.material, "#5fd3e6", cut); else if (insides[id]) m.material = cuttable(m.material, insides[id], cut); else if (id === "bandage") m.material = cuttable(m.material, "#d8d2c0", cut);
     }
     const at = pivots[id]; if (at) { lid.position.set(...at); for (const m of lid.children) m.position.set(-at[0], -at[1], -at[2]); } g.add(lid);
     if (id === "bandage") {
@@ -132,7 +135,8 @@ export function remedy(id) {
       pad = new T.Group(); pad.add(new T.Mesh(new T.BoxGeometry(.095, .095, .022), cloth()), new T.Mesh(new T.BoxGeometry(.06, .018, .024), ink("#d8413b")), new T.Mesh(new T.BoxGeometry(.018, .06, .0245), ink("#d8413b"))); pad.children[0].castShadow = true;
       g.parent?.add(pad); extra.visible = false;
     }
-    if (id === "kit") g.add(extra); return true;
+    if (id === "stim") { needle = new T.Mesh(new T.CylinderGeometry(.013, .006, .2, 10).translate(0, -.36, 0), ink("#e6edf2")); needle.castShadow = true; needle.visible = false; g.add(needle); }
+    if (id === "kit" || id === "stim") g.add(extra); return true;
   }
   const api = {
     group: g, wraps, extra, prepare, get pad() { return pad; }, get ribbon() { return ribbon; }, get bands() { return bands; },
@@ -144,6 +148,12 @@ export function remedy(id) {
       if (id === "cell" || id === "thermos") { if (busy && p.cap > 0) lid.position.copy(cap).multiplyScalar(w); else lid.position.set(0, 0, 0);
         // The cork is wide where it plugs the neck. Out of it, it looks better a bit smaller.
         const little = busy && id === "cell" ? 1 - .4 * p.cap * w : 1; lid.scale.setScalar(little); lid.position.y += .5 * (1 - little); lid.rotation.set(0, busy ? p.capTurn || 0 : 0, 0); }
+      if (id === "stim") {
+        // The cap leaves with the other hand and falls; the green drains as the top goes down.
+        const k = busy ? p.cap : 0; lid.visible = !(busy && p.capless); needle.visible = k > .02; extra.position.y = busy ? -.075 * p.push : 0;
+        lid.position.set(0, -.12 * min(1, k * 4), 0); if (k > .1 && cap) lid.position.lerp(up.set(0, .38, 0).add(cap), min(1, (k - .1) * 2.2)); lid.rotation.set(1.2 * k, 0, 1.6 * k);
+        for (let i = 0; i < 4; i++) cut.bites.value[i].set(0, 0, 0, 0); cut.plane.value.set(0, 1, 0, busy ? -.16 + .4 * p.level : 9); return;
+      }
       if (id === "tank") lid.rotation.z = busy ? p.flip * w : 0;
       if (id === "kit") { lid.rotation.x = busy ? p.flip * w : 0; extra.visible = lid.rotation.x > .02; if (pad && !pad.parent) g.parent?.add(pad); if (pad) pad.visible = false; }
       for (let i = 0; i < 4; i++) cut.bites.value[i].set(...(busy && p.bites?.[i] || [0, 0, 0, 0]));

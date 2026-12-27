@@ -1,5 +1,7 @@
 import * as T from "/vendor/three/three.module.min.js";
-import { mendPose } from "./mend.mjs?v=148";
+import { mendPose } from "./mend.mjs?v=149";
+import { hurtPose, hurting } from "./hurt.mjs?v=1";
+import { tossPose } from "./throws.mjs?v=1";
 import { edge } from "./island.mjs?v=145";
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math;
 const V = T.Vector3,
@@ -785,6 +787,65 @@ export function rig(model, wand) {
     if (k < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), k); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - k)); }
     for (const { bone, rest } of fingers) bone.quaternion.slerp(rest, k * .8);
   }
+  // Knocked down, getting back up, or kneeling beside someone who is. hurt.mjs
+  // says where everything goes; hands and knees are kept on the ground here.
+  function reachTo(a, target, pole, palm) {
+    const shoulder = point(a.arm), line = target.clone().sub(shoulder), far = clamp(line.length(), abs(a.upper - a.lower) + .001, a.upper + a.lower - .002); line.normalize();
+    const along = (a.upper ** 2 - a.lower ** 2 + far ** 2) / (2 * far), bend = pole.addScaledVector(line, -pole.dot(line)).normalize(), joint = line.clone().multiplyScalar(along).addScaledVector(bend, Math.sqrt(max(0, a.upper ** 2 - along ** 2)));
+    direct(a.arm, a.elbow, joint.clone()); direct(a.elbow, a.hand, line.multiplyScalar(far).sub(joint)); direct(a.hand, bones["hand_attach_" + a.side] ? "hand_attach_" + a.side : "middle_01_" + a.side, palm);
+  }
+  function suffer(h, t) {
+    const mix = T.MathUtils.lerp, p = hurtPose(h, t); if (!(p.w > 0)) return 0; const from = kneeling.map((key) => get(key).quaternion.clone()), hips = pelvis.position.clone(), way = {}; let high = 0;
+    for (const side of ["l", "r"]) {
+      const s = side === "l" ? 1 : -1, [thigh, calf, foot] = p.legs[side], a = new V(s * thigh[0], thigh[1], thigh[2]).normalize(), b = new V(s * calf[0], calf[1], calf[2]).normalize(), leg = legs[side];
+      way[side] = [a, b, foot]; high = max(high, -a.y * leg.thigh + max(.075, -b.y * leg.shin + legs[side].height * (1 - .45 * min(1, foot))));
+    }
+    pelvis.position.copy(pelvis.parent.worldToLocal(new V(bones.pelvis.p.x, high + bones.pelvis.p.y - bones.thigh_l.p.y, bones.pelvis.p.z + p.z)));
+    const [a0, a1, a2, a3] = p.lean; rotate("pelvis", a0, p.turn * .3, p.roll); rotate("spine_01", a1, p.turn * .6, p.roll * .6); rotate("spine_03", a2, p.turn, p.roll * .3); rotate("spine_05", a3, p.turn * 1.2, 0);
+    rotate("neck_01", p.neck, p.turn * .6 + p.shake * .5, 0); rotate("head", p.head, p.turn * .3 + p.shake, p.shake * .3);
+    for (const side of ["l", "r"]) { const [a, b, foot] = way[side]; direct("thigh_" + side, "calf_" + side, a); direct("calf_" + side, "foot_" + side, b); rotate("foot_" + side, foot, side === "l" ? .1 : -.1, 0); }
+    const middle = point("upperarm_l").lerp(point("upperarm_r"), .5);
+    for (const a of arms) {
+      const s = a.sign, side = a.side, shoulder = point(a.arm), i = s > 0 ? 0 : 1, floor = p.floor[i], step = p.step?.[side] || [0, 0];
+      const down = new V(shoulder.x + s * .05, .075 + step[1], shoulder.z + .06 + step[0]), spot = p.hands[side];
+      // Off the ground a hand rests on the thigh, holds the ribs, or helps.
+      const rest = p.spot === "world" ? new V(s * spot[0], spot[1], spot[2]) : point("thigh_" + side).lerp(point("calf_" + side), .66).add(new V(s * -.02, .085, 0)).lerp(point("spine_03").add(new V(s * .13, -.1, .13)), p.drop);
+      reachTo(a, rest.lerp(down, floor), new V(s * .75, -.15, -.8 + floor * .1), new V(s * mix(-.25, -.05, floor), mix(-.35, -.3, floor), 1));
+    }
+    let close = [p.fist, p.fist];
+    const s = p.stim, prop = h.prop;
+    if (s && prop) {
+      const w = p.sw, kit = prop.userData.remedy, size = kit?.group.scale.x || .36, top = new V(...s.top).normalize(), at = new V(...s.at).add(middle);
+      const sore = point("thigh_r").lerp(point("calf_r"), .6).add(new V(0, .07, 0)).addScaledVector(top, size * .46); at.lerp(sore, s.thigh);
+      if (s.flung) at.y += .16 * sin(PI * s.flung);
+      prop.position.copy(at); prop.quaternion.setFromUnitVectors(up, top);
+      carryArm(arms[0], at.clone().addScaledVector(top, .05), top, s.held * w, 0);
+      const tip = at.clone().addScaledVector(top, -size * .42), aside = new V(.34, -.42, .24).add(middle), pull = tip.clone().addScaledVector(top, -.1).lerp(aside, s.cap);
+      if (s.grab) carryArm(arms[1], tip.lerp(pull, min(1, s.cap * 1.2)), top.clone().lerp(new V(.2, 1, .1), s.cap).normalize(), s.grab * w, 0);
+      if (s.press) carryArm(arms[1], at.clone().addScaledVector(top, size * .5), new V(-.8, .5, .3).normalize(), s.press * w, 0);
+      const hold = point("hand_l").add(arms[1].offset.clone().applyQuaternion(get("hand_l").getWorldQuaternion(new Q()).multiply(bones.hand_l.q.clone().invert()))).sub(at).applyQuaternion(prop.quaternion.clone().invert()).divideScalar(size);
+      kit?.set(s, prop.quaternion, hold, w); prop.visible = !s.gone && w > .3; close = [max(p.fist, .85 * max(s.grab, s.press)), max(p.fist, s.held)];
+    } else if (prop) prop.visible = false;
+    if (p.w < 1) { pelvis.position.lerpVectors(hips, pelvis.position.clone(), p.w); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - p.w)); }
+    for (const { bone, rest, closed, side } of fingers) bone.quaternion.slerp(rest.clone().slerp(closed, side === "l" ? close[0] : close[1]), p.w);
+    if (p.w > .25) wand.visible = blueprint.visible = pencil.visible = false; return p.w;
+  }
+  // Throwing something or putting it down. The legs keep doing what they do.
+  function hurl(toss, prop, aim) {
+    const p = tossPose(toss.t, toss.kind); if (!(p.w > 0)) return;
+    const face = ["neck_01", "head"].map((key) => [key, get(key).getWorldQuaternion(new Q())]);
+    for (const [key, part] of [["spine_01", .3], ["spine_03", .35], ["spine_05", .35]]) orient(key, new Q().setFromEuler(new T.Euler(p.lean * p.w * part, p.turn * p.w * part, 0, "YXZ")).multiply(get(key).getWorldQuaternion(new Q())));
+    for (const [key, q] of face) orient(key, get(key).getWorldQuaternion(new Q()).slerp(q, toss.kind === "place" ? .45 : .85));
+    const middle = point("upperarm_l").lerp(point("upperarm_r"), .5), tilt = new Q().setFromAxisAngle(new V(1, 0, 0), toss.kind === "place" ? 0 : clamp(aim, -.9, 1.1) * .7), to = (v) => new V(...v).applyQuaternion(tilt);
+    const right = to(p.right).add(middle), axis = to(p.axis).normalize();
+    if (prop) {
+      prop.root.visible = !p.empty; if (p.empty) prop.rise = 0;
+      if (p.holding) { const q = new Q().setFromUnitVectors(up, axis); prop.root.quaternion.slerp(q, p.w); prop.root.position.lerp(right.clone().sub(prop.item.right.clone().applyQuaternion(prop.root.quaternion)), p.w); }
+    }
+    carryArm(arms[0], right, axis, p.w, 0); carryArm(arms[1], to(p.left).add(middle), new V(0, .4, 1).normalize(), p.w, 0);
+    for (const { bone, rest, closed, side } of fingers) bone.quaternion.slerp(rest.clone().slerp(closed, side === "l" ? .3 : p.fist), p.w);
+    if (p.w > .3) wand.visible = false;
+  }
   // Healing. How far along it is comes from whoever uses the item; the pose fades in
   // and out by itself, so stopping halfway never snaps.
   let tended = null;
@@ -1444,15 +1505,19 @@ export function rig(model, wand) {
           -size,
         );
     }
+    // r.toss: { t, kind }, see throws.mjs.
+    if (r.toss && !r.sky && !building && !hurting(r.hurt)) hurl(r.toss, heldProp && prop && !prop.item.model ? prop : null, r.aimPitch ?? look);
     if (r.sky) {
       // After landing the pose melts back into standing instead of snapping.
       const fade = r.sky.fade ?? 1;
       if (fade >= 1) soar(r);
       else { const from = kneeling.map((key) => get(key).quaternion.clone()), seen = [wand, blueprint, pencil].map((o) => o.visible); soar(r); kneeling.forEach((key, i) => get(key).quaternion.slerp(from[i], 1 - fade)); [wand, blueprint, pencil].forEach((o, i) => { o.visible = seen[i]; }); }
     }
+    // r.hurt: see hurtStep in hurt.mjs.
+    if (hurting(r.hurt) && !r.sky && suffer(r.hurt, r.t) > .25 && prop) prop.root.visible = false;
     if (r.knees) kneel(r);
     // r.emote: { pose(t), t, face }, or null. It eases in and out over a fifth of a second.
-    const steps = !r.sky && !r.knees && r.emote;
+    const steps = !r.sky && !r.knees && !hurting(r.hurt) && r.emote;
     if (steps) lastSteps = steps;
     danced = clamp(danced + (dt || .016) * (steps ? 5 : -6));
     let spin = 0;

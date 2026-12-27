@@ -9,7 +9,7 @@ export const qualityNames=['Low','Medium','High','Epic'];
 export const sections=[
 {title:'Video',icon:'M2 3h20v14H2z M12 17v4 M7 21h10',rows:[
 'Display',
-['Window mode','window',['Windowed','Fullscreen'],'Windowed','Use the entire screen or return to your browser window.'],
+['Window mode','window',['Windowed','Fullscreen'],'Windowed','Fullscreen keeps Ctrl + W and other browser shortcuts from closing the game while you play. In a window, the browser asks before it closes.'],
 ['Frame rate limit','limit',[0,30,60,90,120,144,165,240],0,'Choose a frame cap. A lower cap can help a laptop run cooler.',['Unlimited','30 FPS','60 FPS','90 FPS','120 FPS','144 FPS','165 FPS','240 FPS']],
 ['Show FPS','fps',toggle,false,'Show the current frame rate during a match.'],
 'Graphics',

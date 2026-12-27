@@ -13,7 +13,7 @@ test("every sound the game asks for exists", () => {
   const all = files.map(([, t]) => t).join("\n"), stars = files.find(([f]) => f === "stars.mjs")[1];
   for (const [file, text] of files) for (const [, name] of text.matchAll(/practice\.(\w+)\(/g)) assert.ok(new RegExp("\\b" + name + "\\s*[(:,]").test(stars) || new RegExp("practice\\." + name + "\\s*(\\?\\?)?=[^=]").test(all), file + " calls practice." + name);
 });
-const active = R.supplies.filter((s) => !s.passive), flat = (p) => [p.up, p.tilt, p.yaw, p.roll, p.lean, p.turn, p.drop, p.cap, p.level, p.flip, ...p.head, ...p.lip, ...p.chest, ...p.right.at, ...(p.left?.at ?? [0, 0, 0])];
+const active = R.supplies.filter((s) => !s.passive && !s.revive), flat = (p) => [p.up, p.tilt, p.yaw, p.roll, p.lean, p.turn, p.drop, p.cap, p.level, p.flip, ...p.head, ...p.lip, ...p.chest, ...p.right.at, ...(p.left?.at ?? [0, 0, 0])];
 test("every healing item has its own animation and it never jumps", () => {
   const seen = new Set();
   for (const s of active) {

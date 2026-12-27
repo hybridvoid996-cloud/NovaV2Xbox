@@ -1,5 +1,5 @@
-import {currentPad,mapping,syncHints} from "./pad-guide.mjs?v=141";
-import {prefs,mouseStep} from "./settings.mjs?v=141";
+import {currentPad,mapping,syncHints} from "./pad-guide.mjs?v=149";
+import {prefs,mouseStep} from "./settings.mjs?v=149";
 // How far one step of the mouse turns the view, sideways and up or down.
 export function mouseTurn(p,{editing,building,armed,aiming,scoped}){
   const mode=editing?p.editSpeed:building?p.buildSpeed:armed?p.gearSpeed:p.lookSpeed;

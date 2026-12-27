@@ -105,6 +105,28 @@ export const goods = {
     a.text("BERRY", 0, .135, .108, "#ffffff", "900 italic 100px Impact,sans-serif"); a.text("FIZZ", 0, .040, .108, "#ffe27a", "900 italic 100px Impact,sans-serif"); a.text("20 SHIELD · ONE GULP", 0, -.310, .026, "#ffffff");
   } },
 
+  // The Comeback Stim: a green tube in a cage, a fat button and a capped needle.
+  stim: { make(add) {
+    const shellM = mat("paint", "#dfe3e2", { art: 2, face: 1, wear: .35, rim: .010 }, "#8b9094"), teal = mat("paint", "#17705f", { wear: .55, rim: .010 }, "#9aa3a6"), cap = mat("paint", "#f0b429", { wear: .4, rim: .010 }, "#8d7430"), knob = mat("rubber", "#e2532b", { rim: .014 }), serum = mat("glow", "#4dff86"), core = mat("metal", "#263530", { wear: 0 });
+    add(core, upright([[-.150, .070], [.235, .070]], { n: 30 })); add(serum, upright([[-.150, .112], [-.145, .118], [.225, .118], [.230, .112]], { n: 46 }));
+    // Marks around the tube that show how much is left.
+    for (let i = 0; i < 6; i++) add(steel, upright([[-.110 + i * .060, .1185], [-.108 + i * .060, .1215], [-.102 + i * .060, .1215], [-.100 + i * .060, .1185]], { n: 46 }));
+    add(shellM, upright([[-.268, .104], [-.262, .122], [-.215, .150], [-.150, .158], [-.138, .150]], { n: 52 }), { lines: [["y", -.205]] }); add(rubber, upright([[-.252, .131], [-.246, .142], [-.222, .152], [-.214, .149]], { n: 52 }), { pat: "ribsA", scale: 40 });
+    add(shellM, upright([[.212, .150], [.224, .160], [.330, .160], [.352, .140], [.356, .090]], { n: 52 }), { lines: [["y", .240], ["y", .318]] }); add(teal, upright([[.250, .1605], [.253, .1645], [.305, .1645], [.308, .1605]], { n: 52 })); add(teal, upright([[-.188, .1555], [-.184, .1625], [-.160, .1625], [-.156, .1585]], { n: 52 }));
+    for (let i = 0; i < 4; i++) { const turn = i * PI / 2 + PI / 4, at = (g) => g.rotateY(turn); add(teal, at(slab(-.021, .021, -.165, .235, .020, { r: .008, b: .005 }).translate(0, 0, .142))); add(steel, at(ball(0, -.150, .152, .010, [1, 1, .6], 10))); add(steel, at(ball(0, .218, .152, .010, [1, 1, .6], 10))); }
+    // Wings for two fingers.
+    for (const s of [1, -1]) { add(teal, board([[s * .130, .225], [s * .235, .205], [s * .275, .235], [s * .262, .268], [s * .220, .262], [s * .130, .290]], .070, { r: .018, b: .010, seg: 5 })); add(rubber, hose([[s * .150, .2150, 0], [s * .205, .203, 0], [s * .245, .207, 0]], .020, { n: 12 }), { pat: "ribsX", scale: 34 }); }
+    // The button on its steel stem.
+    add(steel, upright([[.340, .066], [.440, .066]], { n: 32 }), { pat: "ribsA", scale: 30 }); add(knob, upright([[.432, .096], [.438, .116], [.452, .124], [.482, .122], [.500, .104], [.508, .070]], { n: 48 })); add(steel, upright([[.426, .100], [.434, .104], [.440, .098]], { n: 40 })); for (let i = 0; i < 12; i++) add(knob, ball(cos(i * PI / 6) * .1215, .466, sin(i * PI / 6) * .1215, .011, [1, 1.6, 1], 8));
+    // A thin pressure line down one side, with brass ends.
+    add(rubber, hose([[.112, .285, -.112], [.142, .270, -.142], [.150, .120, -.150], [.146, -.040, -.146], [.128, -.190, -.128], [.104, -.200, -.104]], .0125, { n: 10, steps: 46 })); add(brass, ball(.120, .283, -.120, .022, [1, 1, 1], 6)); add(brass, ball(.112, -.198, -.112, .022, [1, 1, 1], 6));
+    // The cap: ribbed, with a loop to pull.
+    add(cap, upright([[-.500, .052], [-.494, .070], [-.470, .080], [-.330, .098], [-.300, .116], [-.276, .118], [-.270, .108]], { n: 48 })); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; add(cap, hose([[sin(a) * .0815, -.462, cos(a) * .0815], [sin(a) * .097, -.336, cos(a) * .097]], .0062, { n: 7, steps: 4 })); }
+    add(cap, hose([[-.030, -.492, 0], [-.036, -.532, 0], [0, -.556, 0], [.036, -.532, 0], [.030, -.492, 0]], .0125, { n: 10 }));
+    // The badge.
+    add(teal, turned([[0, .058], [.010, .064], [.018, .060]], { n: 36 }).translate(0, .045, .118)); add(mat("paint", "#f3f5f2", {}, "#b9bebb"), slab(-.013, .013, .008, .082, .010, { r: .004, b: .003 }).translate(0, 0, .139)); add(mat("paint", "#f3f5f2", {}, "#b9bebb"), slab(-.037, .037, .032, .058, .010, { r: .004, b: .003 }).translate(0, 0, .139));
+  }, art(x, a) { a.text("COMEBACK", 0, .2785, .034, "#f4fff8"); a.text("PRESS HARD", 0, -.232, .018, "#5b6664"); } },
+
   // Honeycomb on a stick, still dripping.
   honey: { make(add) {
     const wax = mat("bone", "#d99a2e", { rim: .012 }), rim = mat("bone", "#efb94a", { rim: .008 }), honey = mat("glow", "#ffb52e"), deep = mat("glow", "#f08f1c"), stick = mat("wood", "#c79b62", {}, "#8a6236"), bee = mat("cloth", "#2b2420"), stripe = mat("cloth", "#f2c23a"), wing = mat("bone", "#eaf4f7", { wear: 0 });

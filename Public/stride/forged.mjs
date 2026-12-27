@@ -4,7 +4,7 @@ import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { propGeometry } from "./props.mjs";
 export const homemade = ["sidekick", "drumline", "pathfinder", "whirlwind", "skyrail", "boinger", "anchorline", "skyplate", "doorknocker", "longhorn", "nightcap", "thornbow", "sunspear", "kingsroar", "rattletrap", "switchback", "ironside", "cloudburst", "haymaker", "skyhammer", "stormcaller", "thunderegg", "splashflask", "emberlamp", "galehorn"];
-export const wares = ["bandage", "kit", "pepper", "melon", "thermos", "sunheart", "fizz", "honey", "light", "medium", "shells", "heavy", "wood", "brick", "metal"];
+export const wares = ["bandage", "kit", "pepper", "melon", "thermos", "sunheart", "fizz", "honey", "stim", "light", "medium", "shells", "heavy", "wood", "brick", "metal"];
 const file = (id) => "./gear/" + id + ".glb?v=3", loader = new GLTFLoader(), going = new Map(), done = new Map();
 // Lamps and crystals shine by themselves and cast no shadow.
 export function lit(shape) { for (const m of shape.children) { m.material.map.anisotropy = 4; if (m.material.name === "glow") { m.material.emissive.setScalar(.95); m.castShadow = false; } } return shape; }

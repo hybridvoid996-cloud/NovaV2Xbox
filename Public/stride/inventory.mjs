@@ -1,5 +1,5 @@
 // The inventory screen: what you carry, how strong it is, and dropping it.
-import { iconOf } from "./goods.mjs?v=148";
+import { iconOf } from "./goods.mjs?v=149";
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
 const guide = {
   wood: { name: "Wood", note: "Quick to build. Chop trees, crates and fences.", rows: [["Wall health", 150], ["Build time", "4 s"]] },
@@ -50,7 +50,7 @@ export function inventory({ kit, items, rules, drop, move, panel, equip, closeKe
       rows = [["Damage per second", Math.round(it.damage * pace(it)), it.damage * pace(it) / top.dps], ["Damage", it.damage, it.damage / top.damage], ["Fire rate", pace(it).toFixed(1) + " / s", pace(it) / top.rate], ["Magazine size", mag.ammo + " / " + mag.capacity, mag.ammo / mag.capacity], ["Reload time", mag.seconds.toFixed(1) + " s"], ["Uses", rules.ammoNames[kit.guns[have.s.index].ammo]]];
     } else if (kind === "slot") {
       const it = have.it; name = it.name; type = "Healing"; note = it.note + ".";
-      rows = [...(it.passive ? [] : [["Restores", it.fill ? it.fill >= 200 ? "Everything" : it.fill + " in total" : (it.health || it.shield) + (it.health ? " health" : " shield")], ["Works up to", it.fill ? "100 + 100" : it.cap], ["Time to use", it.seconds + " s"]]), ["You have", have.n + " of " + it.stack]];
+      rows = [...(it.passive ? [] : it.revive ? [["Back up with", it.health + " health"], ["Time to use", it.seconds + " s"]] : [["Restores", it.fill ? it.fill >= 200 ? "Everything" : it.fill + " in total" : (it.health || it.shield) + (it.health ? " health" : " shield")], ["Works up to", it.fill ? "100 + 100" : it.cap], ["Time to use", it.seconds + " s"]]), ["You have", have.n + " of " + it.stack]];
     } else if (kind === "ammo") {
       name = rules.ammoNames[id]; type = "Ammo"; note = "Fits " + items.filter((_, i) => kit.guns[i].ammo === id).map((it) => it.name).join(", ") + "."; rows = [["You have", have.n === Infinity ? "Unlimited" : have.n]];
     } else { name = guide[id].name; type = "Building material"; note = guide[id].note; rows = [...guide[id].rows, ["You have", have.n === Infinity ? "Unlimited" : have.n + " of " + rules.STACK]]; }

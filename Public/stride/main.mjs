@@ -1,21 +1,24 @@
-import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=148";
-import { bindings } from "./bindings.mjs?v=148";
-import { gadgets, flights, punch } from "./gadgets.mjs?v=148";
-import { loadout, items } from "./loadout.mjs?v=148";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=149";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=149";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=149";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=149";
+import { bindings } from "./bindings.mjs?v=149";
+import { guard } from "./tabguard.mjs?v=1";
+import { gadgets, flights, punch } from "./gadgets.mjs?v=149";
+import { loadout, items } from "./loadout.mjs?v=149";
+import { recoilState, recoilPush, recoilStep, recoilClear } from "./recoil.mjs?v=1";
+import { scopeState, scopeStep, scopeView, eyeTo } from "./scope.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-148";
-import { locker } from "./locker.mjs?v=148";
+import { Runner } from "./motion.mjs?v=freebuild-149";
+import { locker } from "./locker.mjs?v=149";
 import { island } from "./island.mjs?v=145";
 import { meet, shadowKit, rehearse } from "./groom.mjs?v=147";
-import { starPractice } from "./stars.mjs?v=148";
-import { pack } from "./pack.mjs?v=148";
+import { starPractice } from "./stars.mjs?v=149";
+import { pack } from "./pack.mjs?v=149";
 import { emoteWheel } from "./emote-wheel.mjs?v=2";
-import { builder } from "./build.mjs?v=148";
+import { builder } from "./build.mjs?v=149";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -98,16 +101,20 @@ function resize() {
 resize();
 addEventListener("resize", resize);
 const loader = new GLTFLoader();
+// Crouch and forward (Ctrl + W) must not close the tab in the middle of a match.
+let inMatch=false;
+const tab=guard({crouch:()=>bindings().translate("ControlLeft")==="KeyC"?"ControlLeft":"",playing:()=>inMatch&&!picker.open});
 const wardrobe=await locker(renderer,loader);
 watchPads();
 let doll=await wardrobe.choose();
+inMatch=true;
 // Let the loading screen paint before the scene setup holds the main thread.
 await Promise.race([new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))),new Promise(done=>setTimeout(done,150))]);
 resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=148':'./arena.mjs?v=148');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=149':'./arena.mjs?v=149');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -510,6 +517,7 @@ document.addEventListener("pointerlockerror", captureFailed);
 document.addEventListener("pointerlockchange", () => {
   const captured = locked();
   if (captured && !requesting) return releaseMouse();
+  if (captured) tab.captured();
   requesting = retryOnClick = false;
   $("#look").textContent = captured
     ? "Esc · Release"
@@ -885,8 +893,10 @@ function look(e) {
     editing: builds.editing, building: builds.active, armed: gear.selected >= 0,
     aiming: gear.focused, scoped: gear.scoped,
   });
-  const turn = -movedX * across;
-  const rise = movedY * upward;
+  // The glass zooms in further than it used to, so the mouse slows down with it.
+  const calm = gear.scoping ? .68 : 1;
+  const turn = -movedX * across * calm;
+  const rise = movedY * upward * calm;
   // Sample the arc of a flick while holding build, even at low frame rates.
   if (repeating()) {
     const steps = Math.min(12, Math.ceil(Math.abs(turn) / 0.48));
@@ -1132,6 +1142,7 @@ function frame(ms) {
   runner.aimPitch = buildPitch();
   gear.reloadKey=binds.name("KeyR");
   gear.preparePose(dt,camera);
+  runner.toss=gear.toss;
   doll.apply(runner, dt, builds, gear);
   practice.feet(dt, runner, underfoot);
   practice.aim(!!(gear.held && gear.focused && !builds.active));
@@ -1196,6 +1207,18 @@ function frame(ms) {
   gear.hipFov=verticalFov(prefs.fov)+(prefs.sprintZoom?sprintFov*sprintView+9*skyView:0);
   gear.sprinting=!!input.fast&&input.z>.2&&!input.low&&runner.speed>4.6;
   gear.update(dt, camera);
+  {
+    // The gun pushes the view. Building, editing and dying end it right there.
+    if(builds.active||builds.editing||online.dead||online.boom)recoilClear(recoil);
+    const [side,down]=recoilStep(recoil,yaw-kickYaw,pitch-kickPitch,Math.min(dt,.05));
+    turnView([side,down]);kickYaw=yaw;kickPitch=pitch;
+  }
+  if(glass.open){
+    // How far away the thing in the middle is, a few times a second.
+    if((rangeAt-=dt)<0){rangeAt=.12;const from=camera.position,way=camera.getWorldDirection(new T.Vector3()),hit=online.range?.(from,way,400)??practice.floorHit?.(from,way,400);rangeTo=hit?.point?hit.point.distanceTo(from):0}
+    scopeGlass.show(glass,items[gear.selected]?.scope?items[gear.selected].id:glassGun,gear.charge,rangeTo,runner.t);
+    if(items[gear.selected]?.scope)glassGun=items[gear.selected].id;
+  }else scopeGlass.show(glass,"",0,0,0);
   bagged?.update(dt,camera);
   if(trick){
     if(gear.held)gear.model.root.localToWorld(trickTip.copy(gear.model.tip));else trickTip.copy(runner.pos).setY(runner.pos.y+1.1);
@@ -1254,6 +1277,11 @@ function fadeDoll(amount) {
   });
 }
 let skyMode = null, skyLag = 0, skyDrift = 0, boomDrift = 0;
+const recoil = recoilState();
+let kickYaw = yaw, kickPitch = pitch;
+const glass = scopeState(), scopeGlass = scopeView();
+let glassGun = "hunting", glassYaw = yaw, glassPitch = pitch, shotsFired = 0, glassShots = 0, rangeAt = 0, rangeTo = 0;
+{const fire=gear.onFire;gear.onFire=item=>{shotsFired++;recoilPush(recoil,item.id,{aimed:gear.focused,scoped:gear.scoping,low:!!input.low});fire?.(item)}}
 let shoulderRoom = 1, boomLength = cameraDistance, sprintView = 0, aimView = 0;
 function updateCamera(dt = 0, pos = doll.actor.position) {
   const a = yaw,
@@ -1284,7 +1312,12 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
     sprintView+=(fast-sprintView)*(1-Math.exp(-dt*7));
   }
   if(dt)aimView+=(Number(gear.held&&gear.focused&&!gear.model?.item.model&&!online.boom)-aimView)*(1-Math.exp(-dt*15));
-  const distance = boomLength+((gear.scoped?scopeDistance:aimDistance)-boomLength)*aimView;
+  if(dt){
+    scopeStep(glass,gear.scoping&&!online.boom&&!online.dead&&!online.locked,yaw-glassYaw,pitch-glassPitch,shotsFired!==glassShots,dt);
+    glassYaw=yaw;glassPitch=pitch;glassShots=shotsFired;
+  }
+  // Up to the glass: right where you aimed from, so shots go the same way.
+  const distance = (boomLength+((gear.scoped?scopeDistance:aimDistance)-boomLength)*aimView)*(1-eyeTo(glass.open));
   camera.position
     .set(-forward * Math.cos(tilt), Math.sin(tilt), -right * Math.cos(tilt))
     .multiplyScalar(distance)
@@ -1308,7 +1341,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
   camera.position.addScaledVector(sightline, Math.min(closeUp, depth));
   (field||online).protect?.(camera,aim);
   const gap = camera.position.distanceTo(pivot);
-  doll.actor.visible = gap > .5;
+  doll.actor.visible = gap > .5 && glass.open < .4;
   fadeDoll(T.MathUtils.clamp((gap - .5) / .8, .15, 1));
   camera.getWorldDirection(sightline);
   builds.sight = gear.sight = Math.max(0, sightline.dot(aim) - sightline.dot(camera.position));
