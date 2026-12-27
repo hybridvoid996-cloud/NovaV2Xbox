@@ -1,18 +1,18 @@
 import {catalog,cosmetic,picture,restock,styles,wear} from './catalog.mjs';
 import {rarities,shop as madeShop} from './made.mjs?v=3';
 import {kinds,lineup,today} from './lineup.mjs?v=141';
-import {home} from "./home.mjs?v=141";
-import {items} from "./loadout.mjs?v=145";
-import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=141";
-import {passBoard} from "./pass-view.mjs?v=1";
+import {home} from "./home.mjs?v=148";
+import {items} from "./loadout.mjs?v=148";
+import {paint,finishes,standardCount,passWrap,wrapNumber} from "./wraps.mjs?v=148";
+import {passBoard} from "./pass-view.mjs?v=148";
 import {propGeometry} from "./props.mjs";
-import {homemade,forged} from "./forged.mjs?v=1";
+import {homemade,forged} from "./forged.mjs?v=148";
 import * as T from "/vendor/three/three.module.min.js";
-import { Runner, rig } from "./motion.mjs?v=freebuild-147";
+import { Runner, rig } from "./motion.mjs?v=freebuild-148";
 
-import {glider as makeGlider} from "./gliders.mjs?v=141";
-import {emotes,freeEmotes} from "./emotes.mjs?v=1";
-import {playTune} from "./emote-music.mjs?v=1";
+import {glider as makeGlider} from "./gliders.mjs?v=148";
+import {emotes,freeEmotes} from "./emotes.mjs?v=2";
+import {playTune} from "./emote-music.mjs?v=2";
 import {prefs} from "./settings.mjs?v=141";
 import {prepareSkin,prepareTool} from "./outfits.mjs?v=82";
 const palette = {
@@ -158,7 +158,7 @@ export async function locker(renderer,loader) {
       if(type==="emote"){
         $("kitNames").textContent=name;
         // In the locker, picking an emote puts it on the chosen spoke of the wheel.
-        if(!shopping&&owned(id)){const was=wheel.indexOf(id);if(was>=0)wheel[was]=wheel[spoke];wheel[spoke]=id;save();refresh()}
+        if(!shopping&&!passing&&owned(id)){const was=wheel.indexOf(id);if(was>=0)wheel[was]=wheel[spoke];wheel[spoke]=id;save();refresh()}
       }
       fit();updateShop();
     }catch(e){
@@ -525,21 +525,22 @@ export async function locker(renderer,loader) {
   }
   function leavePass(){
     if(!passing)return;
-    pending++;restore();offer=null;passing=false;board.close();
+    pending++;perform(null);restore();offer=null;passing=false;board.close();
     dialog.classList.remove("passing");addFinishes();lobby(true);
   }
   $("battlepass").onclick=openPass;
   $("market").onclick=()=>openKit(true);
   $("outfits").onclick=()=>openKit(false);
-  const online=await import("./lounge.mjs?v=147");
+  const online=await import("./lounge.mjs?v=148");
   const lounge=online.lounge(dialog);
   lounge.equippedKit=()=>{const {skin,tool,pack}=original&&(shopping||passing)?original:selection();return {skin,tool,pack}};
   board=passBoard(dialog,lounge.pass,{
-    preview(id){category=catalog.get(id).type;if(glider!==original.glider||skin!==original.skin||tool!==original.tool||pack!==original.pack){restore();show()}previewItem(id)},
-    clear(){pending++},
-    worn:r=>r.kind==="wrap"?Object.values(wraps).every(i=>i===wrapNumber(r.id)):original?.[r.kind]===r.id,
+    preview(id){perform(null);category=catalog.get(id).type;if(glider!==original.glider||skin!==original.skin||tool!==original.tool||pack!==original.pack){restore();show()}previewItem(id)},
+    clear(){pending++;perform(null)},
+    worn:r=>r.kind==="emote"?wheel.includes(r.id):r.kind==="wrap"?Object.values(wraps).every(i=>i===wrapNumber(r.id)):original?.[r.kind]===r.id,
     equip(r){
       if(r.kind==="wrap"){for(const id in wraps)wraps[id]=wrapNumber(r.id);restore()}
+      else if(r.kind==="emote"){if(!wheel.includes(r.id)){const free=wheel.indexOf(null);wheel[free<0?7:free]=r.id}restore()}
       else if(selection()[r.kind]!==r.id)return;
       original=selection();save();refresh();
     }
@@ -707,7 +708,7 @@ export async function locker(renderer,loader) {
   };
   pad.onlostpointercapture=()=>drag=null;
   const observer=new ResizeObserver(fit);
-  dialog.oncancel=e=>{e.preventDefault();if(!dialog.classList.contains("lobby"))$("playKit").click()};
+  dialog.oncancel=e=>{e.preventDefault();if(passing&&board.back())return;if(!dialog.classList.contains("lobby"))$("playKit").click()};
   // Browsers stop asking before they close a dialog when Esc is pressed twice
   // without a click, so Esc is handled here and only goes back one step.
   let leaving=false;

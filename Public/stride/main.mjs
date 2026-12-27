@@ -1,21 +1,21 @@
 import {currentPad,watchPads} from "./pad-guide.mjs?v=141";
 import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=141";
 import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=141";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=145";
-import { bindings } from "./bindings.mjs?v=145";
-import { gadgets } from "./gadgets.mjs?v=147";
-import { loadout, items } from "./loadout.mjs?v=145";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=148";
+import { bindings } from "./bindings.mjs?v=148";
+import { gadgets, flights, punch } from "./gadgets.mjs?v=148";
+import { loadout, items } from "./loadout.mjs?v=148";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-147";
-import { locker } from "./locker.mjs?v=147";
+import { Runner } from "./motion.mjs?v=freebuild-148";
+import { locker } from "./locker.mjs?v=148";
 import { island } from "./island.mjs?v=145";
 import { meet, shadowKit, rehearse } from "./groom.mjs?v=147";
-import { starPractice } from "./stars.mjs?v=145";
-import { pack } from "./pack.mjs?v=147";
-import { emoteWheel } from "./emote-wheel.mjs?v=1";
-import { builder } from "./build.mjs?v=145";
+import { starPractice } from "./stars.mjs?v=148";
+import { pack } from "./pack.mjs?v=148";
+import { emoteWheel } from "./emote-wheel.mjs?v=2";
+import { builder } from "./build.mjs?v=148";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -89,8 +89,10 @@ document.body.append(renderer.domElement);
 function resize() {
   if(picker.open)return;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
+  // A window that is hidden while it loads has no size at all.
+  const w = innerWidth || 1280, h = innerHeight || 720;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
 resize();
@@ -105,7 +107,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=147':'./arena.mjs?v=147');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=148':'./arena.mjs?v=148');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -144,6 +146,7 @@ function crumble(stuff, far) {
 }
 const builds = builder(scene, runner, $("#buildbar"), (action = "place", stuff, far) => {
   if (action === "break") return void crumble(stuff, far);
+  if (action === "tile" || action === "open" || action === "near") return practice.cue(action, stuff, far);
   practice.cue(action, stuff);
   doll.signal(action);
 });
@@ -161,6 +164,13 @@ const trick=game.mode==="grass"?gadgets({scene,runner,practice,cast(o,d,far){
   const floor=practice.floorHit?.(o,d,far),found={at:1},end={x:o.x+d.x*far,y:o.y+d.y*far,z:o.z+d.z*far},wall=builds.count&&builds.between(o,end,found);
   const reach=Math.min(floor?floor.point.distanceTo(o):Infinity,wall?found.at*far:Infinity);
   return reach<Infinity?{point:o.clone().addScaledVector(d,reach)}:null;
+},touch(a,b){
+  // A practice star on the way sets it off.
+  let met=false;practice.splash(b,d=>{met||=d<.85;return 0});return met?b.clone():null;
+},popped(at,id){
+  const how=flights[id].boom;if(!how)return;
+  for(const hit of practice.splash(at,d=>punch(how,Math.max(0,d-.4))))practice.fx?.number(hit,()=>hit.at,hit.damage,"body");
+  for(const [p,d] of builds.within(at,how.reach*.8))builds.harm(p,how.wreck*(1-.55*d/how.reach),at);
 }}):null;
 const trickTip=new T.Vector3();
 if(trick)gear.onGadget=(item,origin,dir,muzzle)=>trick.fire(item.id,origin,dir,muzzle);
@@ -365,12 +375,19 @@ function swing() {
   // Buffer one follow-up so a fast double click still plays both arcs.
   queued = swingPickaxe() ? 0 : 0.65;
 }
+// What you are standing on, for your steps.
+function underfoot() { const p = runner.platform; return p ? (p.metal ? "metal" : p.wood ? "wood" : "brick") : online.footing?.() ?? (game.mode === "grass" ? "grass" : "brick"); }
+// Buttons answer softly. While you play the mouse belongs to the game, so this is for menus.
+const pressable = "button,select,input,[role=button],[role=tab],[role=option]"; let overOne = null;
+document.addEventListener("pointerover", (e) => { const b = e.target.closest?.(pressable); if (b !== overOne) { overOne = b; if (b && !b.disabled && e.pointerType === "mouse") practice.note("over"); } });
+document.addEventListener("click", (e) => { if (e.isTrusted && e.target.closest?.(pressable)) { practice.enableSound(); practice.note("click"); } }, true);
 let lastPiece = 0;
 function buildMode(i, keepCapture = false) {
   if(online.locked&&i!==null)return;
   gear.cancel();
-  if (i !== null) lastPiece = i;
   const entering = !builds.active && i !== null;
+  if (entering) practice.note("plan"); else if (i !== null && i !== lastPiece) practice.note("piece");
+  if (i !== null) lastPiece = i;
   if (builds.editing && prefs.releaseEdit && builds.edited) builds.finishEdit(true);
   const continueBuilding =
     i !== null && (builds.active ? placing : locked() && lockedSwing);
@@ -524,7 +541,7 @@ function equip(index) {
   doll.cancel();
   gear.select(index);
   practice.reset();
-  practice.cue(index === -1 ? "axe" : "gun");
+  practice.cue(index === -1 ? "axe" : "gun", undefined, items[index]?.id);
   if (index === -1) {
     if (previous >= 0) doll.drawWand();
   } else {
@@ -1116,6 +1133,8 @@ function frame(ms) {
   gear.reloadKey=binds.name("KeyR");
   gear.preparePose(dt,camera);
   doll.apply(runner, dt, builds, gear);
+  practice.feet(dt, runner, underfoot);
+  practice.aim(!!(gear.held && gear.focused && !builds.active));
   online.pose?.(doll);
   // Interpolate only the displayed transform. Placement and collision
   // continue to use the authoritative 120 Hz physics position.

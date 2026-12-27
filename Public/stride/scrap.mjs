@@ -1,4 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
+import { tagParts } from "./wear.mjs?v=1";
 
 // Metal pieces patched together from painted scrap sheets: green, teal and
 // blue, some corrugated, overlapping at odd angles with bent, rusty edges.
@@ -80,8 +81,8 @@ export function scrapFactory(width, height, corners, roofHeight, cornerCut) {
   return function scrap(type, mask) {
     const id = type + ":" + [...mask].sort().join("");
     if (cache.has(id)) return cache.get(id);
-    const positions = [], normals = [], uv = [], colors = [], phases = [], indices = [], p = new V();
-    let serial = 0;
+    const positions = [], normals = [], uv = [], colors = [], phases = [], indices = [], starts = [], p = new V();
+    let serial = 0, patch = false;
     const square = ([x, y, w, h, turn]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + cos(turn) * a * w / 2 - sin(turn) * b * h / 2, y + sin(turn) * a * w / 2 + cos(turn) * b * h / 2]);
     // One sheet. `outline` is what is left of `spec` after trimming. It faces
     // N of the frame at `top`; `under` gives it a second face below.
@@ -91,6 +92,7 @@ export function scrapFactory(width, height, corners, roofHeight, cornerCut) {
       const cx = outline.reduce((s, q) => s + q[0], 0) / outline.length, cy = outline.reduce((s, q) => s + q[1], 0) / outline.length;
       const size = min(...outline.map(q => hypot(q[0] - cx, q[1] - cy)));
       if (size < .05) return;
+      starts.push([positions.length / 3, patch]);
       outline.forEach((q, i) => {
         const r = outline[(i + 1) % outline.length], long = hypot(r[0] - q[0], r[1] - q[1]);
         if (long < .01) return;
@@ -149,7 +151,9 @@ export function scrapFactory(width, height, corners, roofHeight, cornerCut) {
         const left = back && flip ? -(x0 + w) : x0, out = .02, spec = [left + cx * tw, y0 + cy * th, pw * k * tw, ph * k * th, turn * (flip ? -1.3 : 1)];
         let outline = within(square(spec), [left + c0 * tw - (c0 ? 0 : out + jag(i)), y0 + r0 * th, left + (c1 + 1) * tw + (c1 < n - 1 ? 0 : out + jag(i + 9)), y0 + (r1 + 1) * th]);
         if (back && flip) outline = trim(outline.map(([a, b]) => [-a, b]).reverse()).map(([a, b]) => [-a, b]).reverse(); else outline = trim(outline);
+        patch = true;
         sheet(face, spec, outline, .049 + .0026 * i, null, flip ? [0, 3, 1, 8, 6, 2, 11, 9, 5, 0, 4][i] : cell, min(.98, when(cy / n) + .1 + .08 * chance(i * 3.1)), ragged);
+        patch = false;
       });
     }
     function wall() {
@@ -201,6 +205,7 @@ export function scrapFactory(width, height, corners, roofHeight, cornerCut) {
     const g = new T.BufferGeometry();
     g.setIndex(indices);
     for (const [name, data, size] of [["position", positions, 3], ["normal", normals, 3], ["uv", uv, 2], ["color", colors, 3], ["boardPhase", phases, 1]]) g.setAttribute(name, new T.Float32BufferAttribute(data, size));
+    tagParts(g, starts);
     g.computeBoundingSphere();
     cache.set(id, g);
     return g;

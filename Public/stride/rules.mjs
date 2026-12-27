@@ -21,6 +21,12 @@ export const guns = [
   { ammo: "light", odds: 13, reach: 85, round: 56 }, { ammo: "heavy", odds: 7, reach: 170, round: 8 },
   // Mythics only come out of Star Chests.
   { ammo: "medium", odds: 0, reach: 220, round: 90, myth: true }, { ammo: "shells", odds: 0, reach: 36, round: 18, myth: true },
+  { ammo: "light", odds: 20, reach: 80, round: 60 }, { ammo: "medium", odds: 14, reach: 260, round: 24 }, { ammo: "medium", odds: 8, reach: 180, round: 90 },
+  // These two throw something that goes off where it lands (see flights in gadgets.mjs).
+  { ammo: "heavy", odds: 4, reach: 130, round: 12, blast: true }, { ammo: "shells", odds: 7, reach: 27, round: 24 }, { ammo: "heavy", odds: 2, reach: 260, round: 5, blast: true },
+  { ammo: "medium", odds: 0, reach: 230, round: 90, myth: true },
+  { gadget: true, ammo: null, odds: 0, share: 5, reach: 0, round: 0, clip: 4 }, { gadget: true, ammo: null, odds: 0, share: 3, reach: 0, round: 0, clip: 3 },
+  { gadget: true, ammo: null, odds: 0, share: 2, reach: 0, round: 0, clip: 1 }, { gadget: true, ammo: null, odds: 0, share: 4, reach: 0, round: 0, clip: 5 },
 ];
 export const GEAR = guns.findIndex((g) => g.gadget);
 // Shotguns hit hard up close and fade quickly. Other guns fade late.
@@ -36,6 +42,8 @@ export const supplies = [
   { id: "tank", name: "Big Shield", rarity: "Rare", note: "50 shield", stack: 3, give: 1, seconds: 4.4, shield: 50, cap: 100, odds: 20, tint: 0x2f7bff },
   // The rare ones. `fill` goes to health first and what is left to shield.
   { id: "pepper", name: "Zest Pepper", rarity: "Rare", note: "Heals 20 and you run faster for 15 seconds", stack: 4, give: 2, seconds: 1.2, health: 20, cap: 100, zest: 15, odds: 13, tint: 0xff6a3a },
+  { id: "fizz", name: "Berry Fizz", rarity: "Uncommon", note: "One quick gulp, 20 shield", stack: 6, give: 2, seconds: 1, shield: 20, cap: 100, odds: 16, tint: 0xb45cf0 },
+  { id: "honey", name: "Honeycomb", rarity: "Rare", note: "Restores 40, health first, then shield", stack: 3, give: 1, seconds: 1.8, fill: 40, odds: 11, tint: 0xffc23a },
   { id: "melon", name: "Moon Melon", rarity: "Epic", note: "Restores 60, health first, then shield", stack: 2, give: 1, seconds: 2.4, fill: 60, odds: 9, tint: 0x9fe8c0 },
   { id: "thermos", name: "Comet Thermos", rarity: "Legendary", note: "Fills your health and shield all the way", stack: 1, give: 1, seconds: 8, fill: 200, odds: 4, tint: 0xffb03a },
   { id: "sunheart", name: "Second Sun", rarity: "Mythic", note: "Just carry it. The first time you would go out, it brings you back", stack: 1, give: 1, seconds: 1, passive: true, odds: 0, tint: 0xffe066 },
@@ -83,7 +91,7 @@ export const chestThere = (seed, chest) => dice(seed, 11, chest.i)() < chest.odd
 // rare healing and now and then a Second Sun.
 export const starChest = (seed, i) => dice(seed, 83, i)() < .024;
 function starLoot(seed, i) {
-  const r = dice(seed, 89, i), best = guns.map((g, k) => g.myth ? { k, odds: 5 } : [0, 6, 11, 12].includes(k) ? { k, odds: 3 } : null).filter(Boolean), index = best[draw(best, r())].k;
+  const r = dice(seed, 89, i), best = guns.map((g, k) => g.myth ? { k, odds: 5 } : [0, 6, 11, 12, 27].includes(k) ? { k, odds: 3 } : null).filter(Boolean), index = best[draw(best, r())].k;
   const heal = r() < .4 ? SECOND_SUN : r() < .5 ? SECOND_SUN - 1 : SECOND_SUN - 2;
   return [{ kind: "gun", index }, rounds(guns[index].ammo, guns[index].round * 2), { kind: "supply", index: heal, n: 1 }, mats(r() < .5 ? "metal" : "brick", 100), gadget(r())];
 }
@@ -208,7 +216,7 @@ export function lateGuns(seed,id){
   for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619);
   const r=seeded(n);
   const main=r(),far=r(),pick=r();
-  return [main<.6?0:main<.85?9:11,3+floor(r()*4),far<.24?[7,10,12,17][floor(pick*4)]:[1,2,8,18][floor(pick*4)]];
+  return [main<.5?0:main<.7?9:main<.88?24:11,[3,4,5,6,26][floor(r()*5)],far<.24?[7,10,12,17,23][floor(pick*5)]:[1,2,8,18,22][floor(pick*5)]];
 }
 // The movement gear everyone starts a Late Game or Zone Wars round with.
 export const starterGear=n=>({kind:"gun",index:GEAR+Math.abs(n)%3,clip:guns[GEAR+Math.abs(n)%3].clip});

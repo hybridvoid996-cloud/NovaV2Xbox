@@ -66,6 +66,20 @@ const looks = {
   shine: { roughness: 0.34, metalness: 0.55, env: 0.85, lit: 0.08 },
   glow: { roughness: 0.6, metalness: 0, env: 0, lit: 1.15 },
 };
+// The same outfit in other colours: turn every colour round the wheel, then lean
+// towards one tint. Each look has materials of its own.
+const vec = (c) => `vec3(${c.map((n) => Number(n).toFixed(3))})`, painted = new Map();
+export const dyed = (id, [, , turn, colour, light, tint, much]) => (m) => {
+  const key = id + m.uuid;
+  if (painted.has(key)) return painted.get(key);
+  const look = m.clone();
+  painted.set(key, look);
+  if (m.name === "glass") return look;
+  const swing = (v) => `{vec3 k=vec3(.57735),v=${v};float c=cos(${turn.toFixed(3)}),s=sin(${turn.toFixed(3)}),was=dot(v,vec3(.3,.55,.15));vec3 n=max(v*c+cross(k,v)*s+k*dot(k,v)*(1.-c),0.);float lum=dot(n,vec3(.3,.55,.15));n=max(mix(vec3(lum),n,${colour.toFixed(3)}),0.)*min(3.,(was+.002)/(lum+.002));${v}=mix(n,${vec(tint)}*(was*1.7+.008),${much.toFixed(3)})*${light.toFixed(3)};}`;
+  look.customProgramCacheKey = () => "dye-" + id;
+  look.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n" + swing("diffuseColor.rgb")).replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + swing("totalEmissiveRadiance")); };
+  return look;
+};
 function finish(m) {
   if (m.userData.crew) return m;
   m.userData.crew = true;
@@ -80,7 +94,7 @@ function finish(m) {
   return m;
 }
 // template is the starter in its rest pose, model is the file from the workshop.
-export function crew(template, model, build) {
+export function crew(template, model, build, dye = (m) => m) {
   const root = new T.Group();
   root.add(template);
   root.updateMatrixWorld(true);
@@ -99,7 +113,7 @@ export function crew(template, model, build) {
       geometry.computeBoundingBox(); geometry.computeBoundingSphere();
       geometry.userData.crew = true;
     }
-    const body = new T.SkinnedMesh(geometry, finish(material)), clear = material.name === "glass";
+    const body = new T.SkinnedMesh(geometry, dye(finish(material))), clear = material.name === "glass";
     body.bind(skeleton, new T.Matrix4());
     body.castShadow = body.receiveShadow = !clear;
     if (clear) body.renderOrder = 2;

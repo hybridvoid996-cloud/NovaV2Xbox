@@ -1,7 +1,7 @@
 // Using a healing item: how the body moves, what happens to the item in the
 // hand, and the light around whoever gets better.
 import * as T from "/vendor/three/three.module.min.js";
-import { trinket } from "./goods.mjs?v=143";
+import { trinket } from "./goods.mjs?v=148";
 const { PI, sin, cos, min, max, floor, sqrt, random } = Math, V = T.Vector3, Q = T.Quaternion;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -16,12 +16,14 @@ export const kindOf = (s) => (s.fill ? "both" : s.shield ? "shield" : "health");
 const bottles = {
   // open: the cap is off, high: at the mouth, low: down again.
   cell: { open: .24, high: .36, low: .9, gulps: 3, lip: .345, cap: .5, right: [-.27, -.1, -.05], spin: 0 },
+  fizz: { open: .26, high: .42, low: .76, gulps: 2, lip: .39, cap: .42, right: [-.27, -.1, -.05], spin: 0, pull: true },
   tank: { open: .15, high: .24, low: .93, gulps: 6, lip: .47, cap: .46, right: [-.43, -.1, -.03], left: [.43, -.1, -.03], spin: PI / 2, hinge: true },
   thermos: { open: .11, high: .18, low: .95, gulps: 10, lip: .24, cap: .42, right: [-.405, -.1, 0], spin: PI, screw: true },
 };
 const chews = {
   // Lowered into the mouth from above, held by the stem.
   pepper: { up: .17, times: [.32, .62], gone: .84, lips: [[-.17, -.34], [-.02, -.16]], holes: [[-.25, -.42, 0, .2], [-.06, -.22, 0, .27]], right: [-.085, .47, 0], roll: .4, tilt: .1, head: -.62 },
+  honey: { up: .15, times: [.26, .48, .70], gone: .95, lips: [[-.20, .33], [.13, .30], [-.02, .12]], holes: [[-.23, .36, 0, .19], [.15, .34, 0, .20], [-.03, .13, 0, .19]], right: [0, -.40, 0], roll: 0, tilt: -.45, head: -.08 },
   melon: { up: .13, times: [.24, .4, .57, .74], gone: .93, lips: [[-.2, .13], [.17, .08], [-.06, .03], [.24, .0]], holes: [[-.21, .17, 0, .15], [.17, .1, 0, .17], [-.05, .03, 0, .17], [.27, .03, 0, .14]], right: [-.47, .02, 0], left: [.47, .02, 0], roll: 0, tilt: -.74, head: -.06 },
 };
 export function mendPose(id, k, t = 0) {
@@ -36,6 +38,8 @@ export function mendPose(id, k, t = 0) {
     // The other hand takes the cap off and keeps it, or helps to hold the jar.
     const over = [0, b.cap, 0], aside = [.33, -.4, .2];
     if (b.hinge) { p.flip = 4.3 * free; p.left = { on: "item", at: over.map((v, i) => mix(v, b.left[i], smooth(b.open * .75, b.high, k) * (1 - smooth(b.low, 1, k)))), axis: [0, 1, 0] }; }
+    // The ring of a can: one hand flicks it and lets go.
+    else if (b.pull) { const flick = smooth(0, b.open * .5, k) * (1 - smooth(b.open * .8, b.open * 1.25, k)); p.left = flick > 0 ? { on: "item", at: [0, b.cap + .05 * sin(clamp((k - b.open * .5) / (b.open * .4)) * PI), .02], axis: [.25, 1, 0], aside: [.33, -.4, .2], off: 1 - flick } : null; }
     else { p.cap = free; p.capTurn = b.screw ? 7 * smooth(0, b.open * .5, k) : 0; p.left = { on: "item", at: over, axis: [.25, 1, 0], aside, off: free }; }
   } else if (c) {
     const up = smooth(0, c.up, k) * (1 - smooth(c.gone, 1, k)), i = c.times.findIndex((v) => k < v + .035), at = i < 0 ? c.times.length - 1 : i;
@@ -83,7 +87,7 @@ const lids = {
   kit: (x, y) => y > .034,
 };
 const pivots = { tank: [-.31, .4, 0], kit: [0, .03, .175] };
-const insides = { pepper: "#ffb45e", melon: "#8ff0cd" };
+const insides = { pepper: "#ffb45e", honey: "#ffcf5a", melon: "#8ff0cd" };
 function part(geometry, keep) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.attributes.position, take = [];
   for (let i = 0; i < p.count; i += 3) if (keep((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3)) take.push(i, i + 1, i + 2);

@@ -1,4 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
+import { tagParts } from "./wear.mjs?v=1";
 
 // Brick pieces built from real bricks: long thin courses, each brick a little
 // crooked, with painted light edges. One shared mesh per shape, like timber.
@@ -44,10 +45,12 @@ export function masonryFactory(width, height, corners, roofHeight, cornerCut) {
   return function masonry(type, mask) {
     const id = type + ":" + [...mask].sort().join("");
     if (cache.has(id)) return cache.get(id);
-    const positions = [], normals = [], uv = [], phases = [], indices = [], p = new V();
-    let serial = 0;
+    const positions = [], normals = [], uv = [], phases = [], indices = [], starts = [], p = new V();
+    let serial = 0, backed = type !== 2;
     // A box at `at`, with its length, height and depth along three axes.
     function block(at, axes, size, phase, mortar = false) {
+      // Only bricks with mortar behind them can fall out.
+      starts.push([positions.length / 3, mortar ? null : backed]);
       const cell = mortar ? cols * rows - 1 : floor(chance(++serial * 3.3) * (cols * rows - 1)), cu = cell % cols, cv = rows - 1 - floor(cell / cols);
       for (const [n, sign, a, b] of sides) {
         const k = positions.length / 3;
@@ -120,6 +123,7 @@ export function masonryFactory(width, height, corners, roofHeight, cornerCut) {
       const apex = new V(0, height / 2, 0), tips = corners.map(([x, z]) => new V(x * half, roofHeight(mask, x, z), z * half));
       const n = 10;
       for (let side = 0; side < 4; side++) {
+        backed = true;
         const a = tips[side], b = tips[(side + 1) % 4], face = a.clone().sub(apex).cross(b.clone().sub(apex)).normalize();
         if (face.y < 0) face.negate();
         const span = a.clone().sub(apex).cross(b.clone().sub(apex)).length() / a.distanceTo(b), dir = b.clone().sub(a).normalize(), down = new V().crossVectors(face, dir).normalize();
@@ -132,6 +136,7 @@ export function masonryFactory(width, height, corners, roofHeight, cornerCut) {
           }
         }
         // Ridge bricks cover where two faces meet.
+        backed = false;
         const ridge = a.clone().sub(apex), length = ridge.length(), r = ridge.clone().normalize(), across = new V().crossVectors(Y, r).normalize(), top = new V().crossVectors(r, across).normalize(), count = 5;
         for (let k = 0; k < count; k++) block(apex.clone().addScaledVector(r, length * (k + .5) / count).addScaledVector(top, .004), [r, across, top], [length / count - .014, .15, .1], .3 + .5 * k / count);
       }
@@ -140,6 +145,7 @@ export function masonryFactory(width, height, corners, roofHeight, cornerCut) {
     const g = new T.BufferGeometry();
     g.setIndex(indices);
     for (const [name, data, size] of [["position", positions, 3], ["normal", normals, 3], ["uv", uv, 2], ["boardPhase", phases, 1]]) g.setAttribute(name, new T.Float32BufferAttribute(data, size));
+    tagParts(g, starts);
     g.computeBoundingSphere();
     cache.set(id, g);
     return g;

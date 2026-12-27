@@ -1,4 +1,4 @@
-import { playTune } from "./emote-music.mjs?v=1";
+import { playTune, MINE, OTHERS } from "./emote-music.mjs?v=2";
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=141";
 import { championHit } from "./champion.mjs?v=5";
@@ -94,7 +94,8 @@ function ribbon(scene) {
   };
 }
 
-import { soundbox } from "./sounds.mjs?v=1";
+import { soundbox, earshot } from "./sounds.mjs?v=148";
+import { foley } from "./foley.mjs?v=148";
 
 export function starPractice(scene, currentDoll, shimmer) {
   const template = practiceStar();
@@ -142,14 +143,26 @@ export function starPractice(scene, currentDoll, shimmer) {
     shaft = new V(),
     far = new V();
   // One volume control per kind of sound, all feeding the main volume.
-  const buses={};
-  let away=false;
+  const buses={},MAKEUP=.8;
+  // A page that opens behind another one stays quiet too.
+  let away=globalThis.document?.hidden??false;
   function bus(name){
     if(!audio)return null;
-    if(!buses.main){buses.main=audio.createGain();const limit=audio.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=8;limit.ratio.value=5;limit.attack.value=.002;limit.release.value=.12;buses.main.connect(limit).connect(audio.destination)}
+    if(!buses.main){buses.main=audio.createGain();const limit=audio.createDynamicsCompressor();limit.threshold.value=-10;limit.knee.value=10;limit.ratio.value=3;limit.attack.value=.004;limit.release.value=.2;
+      // Browsers quietly turn a compressor up again; this takes that back.
+      const calm=audio.createGain();calm.gain.value=MAKEUP;buses.main.connect(limit).connect(calm).connect(audio.destination)}
     if(!buses[name]){buses[name]=audio.createGain();buses[name].connect(buses.main)}
     mix();
     return buses[name];
+  }
+  // Tones and air go through a small dark room: no hard edges, a soft end.
+  const rooms=new Map();
+  function soft(out){
+    if(rooms.has(out))return rooms.get(out);
+    const into=audio.createGain(),low=audio.createBiquadFilter(),echo=audio.createConvolver(),wet=audio.createGain(),n=Math.floor(audio.sampleRate*.7),ir=audio.createBuffer(2,n,audio.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);let a=0;for(let i=0;i<n;i++){const t=i/n;a+=(Math.random()*2-1-a)*(.34-.28*t);d[i]=a*Math.min(1,i/300)*Math.exp(-t*5.5)}}
+    echo.buffer=ir;low.type="lowpass";low.frequency.value=4200;low.Q.value=.5;wet.gain.value=.55;
+    into.connect(low);low.connect(out);low.connect(echo).connect(wet).connect(out);rooms.set(out,into);return into;
   }
   function mix(){
     if(!buses.main)return;
@@ -159,8 +172,15 @@ export function starPractice(scene, currentDoll, shimmer) {
   }
   addEventListener("royaleSettings",mix);
   addEventListener("blur",()=>{away=true;mix()});
+  globalThis.document?.addEventListener?.("visibilitychange",()=>{away=document.hidden||!document.hasFocus();mix()});
   addEventListener("focus",()=>{away=false;mix()});
-  const real = soundbox({ audio: () => audio, bus });
+  const real = soundbox({ audio: () => audio, bus }), crowd = earshot(), life = foley({ audio: () => audio, bus, real });
+  // Where something is, as you hear it with your camera.
+  function spotted(point, camera, near, rolloff) {
+    if (!audio || !prefs.volOthers || !prefs.volume) return null;
+    const at = point.clone().applyMatrix4(camera.matrixWorldInverse), panner = new PannerNode(audio, { panningModel: prefs.headphones ? "HRTF" : "equalpower", distanceModel: "inverse", refDistance: near, rolloffFactor: rolloff, positionX: at.x, positionY: at.y, positionZ: at.z });
+    panner.connect(bus("others")); setTimeout(() => panner.disconnect(), 900); return panner;
+  }
   // Fetched ahead of time, once the page has settled.
   if (globalThis.OfflineAudioContext) setTimeout(() => real.warm(), 1200);
   let noise;
@@ -187,7 +207,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(level, now + length * 0.25);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-    source.connect(filter).connect(gain).connect(out);
+    source.connect(filter).connect(gain).connect(soft(out));
     source.start(now);
     source.stop(now + length);
   }
@@ -213,11 +233,13 @@ export function starPractice(scene, currentDoll, shimmer) {
     source.start();
     return true;
   }
-  const hitLevel = .62, swingLevel = .42;
+  // Each at the volume that makes it as loud as an ordinary pickaxe.
+  const axeLevel = { champion: [.32, .19], frost: [.39, .23], goldaxe: [.36, .17], thorn: [.24, .26] };
+  const level = (axe, hit) => axeLevel[axe]?.[hit ? 0 : 1] ?? .3;
   const cued = { action: "", at: 0 };
   // Hit points ring higher the longer you keep hitting them.
   let streak = 0;
-  function chime(n) { const f = 880 * 2 ** (Math.min(n, 10) * 2 / 12); sound(f, f * 1.02, .26, .085); sound(f * 2, f * 2.01, .32, .04); }
+  function chime(n) { real.play("bell", { gain: .4, rate: 2 ** ((Math.min(n, 9) * 2 - 2) / 12), vary: 0 }); }
   function sound(frequency, end, length, volume, out=bus("tools")) {
     if (!audio) return;
     const oscillator = audio.createOscillator(),
@@ -226,9 +248,9 @@ export function starPractice(scene, currentDoll, shimmer) {
     oscillator.frequency.setValueAtTime(frequency, now);
     oscillator.frequency.exponentialRampToValueAtTime(end, now + length);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.linearRampToValueAtTime(volume, now + Math.min(.018, length * .3));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-    oscillator.connect(gain).connect(out);
+    oscillator.connect(gain).connect(soft(out));
     oscillator.start(now);
     oscillator.stop(now + length);
   }
@@ -246,10 +268,10 @@ export function starPractice(scene, currentDoll, shimmer) {
     if (special) { load(special.sound + "-hit"); load(special.sound + "-swing"); }
     const began = doll.swinging && t < previous;
     if (t < previous) connected = false;
-    if (began) whoosh = !!special && play(special.sound + "-swing", swingLevel);
+    if (began) whoosh = !!special && play(special.sound + "-swing", level(special.sound));
     const active = doll.swinging && t >= 0.21 && previous < 0.42;
     if (t >= 0.21 && previous < 0.21 && active && !whoosh) {
-      real.play("swing", { gain: .5, vary: .06 });
+      real.play("swing", { gain: .3, vary: .06 });
     }
     elapsed += dt;
     flare.update(dt, camera);
@@ -270,7 +292,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         burst.position.copy(point);
         doll.impact();
         if (special) { flare.play(point, special.hit); special.struck?.(); elapsed = 1; }
-        if (!special || !play(special.sound + "-hit", hitLevel)) {
+        if (!special || !play(special.sound + "-hit", level(special.sound, true))) {
           real.hit(builds.struck ?? "wood");
         }
         // A clean hit on the hit point rings.
@@ -304,7 +326,7 @@ export function starPractice(scene, currentDoll, shimmer) {
         burst.position.copy(nearest);
         doll.impact();
         if (special) { flare.play(nearest, special.hit); special.struck?.(); elapsed = 1; }
-        if (!special || !play(special.sound + "-hit", hitLevel)) {
+        if (!special || !play(special.sound + "-hit", level(special.sound, true))) {
           sound(720, 1040, 0.18, 0.09);
           sound(1560, 2080, 0.32, 0.045);
         }
@@ -375,51 +397,62 @@ export function starPractice(scene, currentDoll, shimmer) {
         burst.position.copy(result.point);
         // The bullet lands: what it hit answers a moment later.
         if (wall) this.land(builds.struck ?? "wood", origin.distanceTo(result.point));
-        else sound(result.left ? 740 : 1020, 1680, 0.16, 0.04, bus("guns"));
+        else life.mark(result.left ? "body" : "head");
       }
       return result;
+    },
+    // A blast near the practice stars. Returns what it did to each.
+    splash(at, damageAt) {
+      const out = [];
+      for (const t of targets) {
+        if (!t.object.visible || !t.hp) continue; const n = Math.min(damageAt(t.object.position.distanceTo(at)), t.hp); if (!(n > 0)) continue;
+        t.hp -= n; t.age = 0; out.push({ damage: n, at: t.object.position.clone() }); if (!t.hp) { t.respawn = 1.4; t.object.visible = false; }
+      }
+      return out;
     },
     // Pickaxe against a tree, a rock, a wall or a player of the island.
     strike(kind, point) {
       if (special) { flare.play(point, special.hit); special.struck?.(); }
-      if (!special || !play(special.sound + "-hit", hitLevel)) real.hit(kind);
+      if (!special || !play(special.sound + "-hit", level(special.sound, true))) real.hit(kind);
     },
     // One shot of the gun in your hands.
+    note: (kind) => life.note(kind), mark: (tone) => life.mark(tone), aim: (on) => life.aim(on), air: (pace, open) => life.air(pace, open), nearby: (stuff, far) => life.nearby(stuff, far),
+    feet: (dt, r, ground) => { if (audio) life.feet(dt, r, ground); },
+    walk: (r, far, point, camera, ground) => { if (audio) life.walk(r, far, () => spotted(point, camera, 3, 1.5), ground); },
     shot(item) { this.enableSound(); real.shot(item.id); },
     // Hands on the gun while it reloads, and a click when it is empty.
     handle(item, was, now) { for (const [at, name] of real.steps(item.id)) if (was < at && now >= at) real.hand(name); },
     dry() { real.hand("dry"); },
-    land(kind, far) { real.play(kind, { gain: .17 / (1 + far * .02), rate: 1.25, after: Math.min(.12, far / 343), out: bus("guns") }); },
+    land(kind, far) { real.play(kind, { gain: .22 / (1 + far * .02), rate: 1.25, after: Math.min(.12, far / 343), out: bus("guns") }); },
     // Something gave way: a low boom with a crackle that fits the material.
     crack(stuff, far = 0, out = bus("tools")) {
       const k = 1 / (1 + far * .09);
-      real.play("break-" + stuff, { gain: .7 * k, vary: .06, dull: far > 8 ? 14000 * k : 0, out });
+      real.play("break-" + stuff, { gain: 1.05 * k, vary: .06, dull: far > 8 ? 14000 * k : 0, out });
     },
     ring: chime,
     // Glass when a shield takes it, a thump when a body does.
     hurt(kind, broke, far = 0) {
-      const k = 1 / (1 + far * .05);
+      // Your own hits have their marker sound; strangers hitting each other stays in the background.
+      if (far > 34) return; const k = 1 / (1 + far * .11);
       real.play(kind === "shield" ? "shield" : "body", { gain: .5 * k, vary: .06 });
       if (broke) real.play("shatter", { gain: .62 * k });
     },
     // The light comes down, hums and takes them away.
     farewell(far = 0) { const k = 1 / (1 + far * .05); sound(240, 980, .7, .06 * k); setTimeout(() => { sound(700, 1500, .9, .04 * k); swish(.45, 900, 5200, .2 * k); }, 420); setTimeout(() => { sound(1500, 3100, .6, .035 * k); swish(.44, 3200, 7800, .16 * k); }, 1300); },
     // The glitter of a chest close by, and the fanfare when it opens.
-    glitter(k) { const f = [1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)]; sound(f, f * 1.01, .5, .02 * k); },
+    glitter(k) { if (!life.busy) real.play("bell", { gain: .15 * k, rate: [1.5, 1.68, 2, 2.24, 2.52][Math.floor(Math.random() * 5)], vary: 0 }); },
     // The latch rattles and snaps, the lid creaks up, a chord blooms and every
     // piece of loot leaves with a pop.
     fanfare() {
-      sound(260, 170, .05, .06); setTimeout(() => sound(300, 190, .05, .06), 70);
-      setTimeout(() => { swish(.09, 5200, 1300, .34); sound(150, 62, .16, .15); sound(980, 1900, .12, .04); swish(.75, 600, 6400, .24); }, 165);
-      [392, 523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => { sound(f, f * 1.004, .62, .055); sound(f * 2, f * 2.006, .4, .018); }, 190 + i * 48));
-      [2093, 2637, 3136, 3520, 4186].forEach((f, i) => setTimeout(() => sound(f, f * 1.01, .34, .013), 470 + i * 75));
-      for (let i = 0; i < 4; i++) setTimeout(() => { sound(340 + i * 60, 760 + i * 90, .08, .05); swish(.08, 1500, 3800, .12); }, 240 + i * 85);
+      real.play("latch", { gain: .5 }); real.play("lid", { gain: .55, after: .17 }); setTimeout(() => swish(.75, 600, 5200, .12), 165);
+      [.5, .667, .84, 1, 1.335, 1.68].forEach((rate, i) => real.play("bell", { gain: .26, rate, vary: 0, gap: .03, after: .2 + i * .055 }));
+      [2, 2.52, 3].forEach((rate, i) => real.play("bell", { gain: .08, rate, vary: 0, after: .56 + i * .085 }));
+      for (let i = 0; i < 4; i++) real.play("raise", { gain: .2, rate: 1.3 + i * .08, after: .3 + i * .1 });
     },
     // The clips of an ammo box, its steel lid and a rattle of rounds.
     clasp() {
-      sound(1450, 720, .045, .05); swish(.04, 6200, 2600, .3); setTimeout(() => { sound(1180, 560, .05, .05); swish(.05, 5400, 2100, .3); }, 80);
-      setTimeout(() => { sound(420, 210, .16, .07); sound(1260, 1190, .3, .022); swish(.16, 2600, 700, .26); }, 170);
-      for (let i = 0; i < 6; i++) setTimeout(() => { const f = 2500 + Math.random() * 1900; sound(f, f * .94, .06, .016); }, 235 + i * 38 + Math.random() * 20);
+      real.play("clasp", { gain: .5 });
+      for (let i = 0; i < 4; i++) real.play("shell", { gain: .2 - i * .03, rate: 1.1 + i * .07, after: .2 + i * .075 });
     },
     // Movement gear, quieter the further away it goes off.
     gadget(kind, far = 0) {
@@ -427,26 +460,29 @@ export function starPractice(scene, currentDoll, shimmer) {
       if (kind === "pop") { sound(170, 620, .22, .16 * k); sound(520, 1500, .16, .06 * k); swish(.3, 700, 4200, .4 * k); }
       else if (kind === "toss") { swish(.16, 900, 3600, .22); sound(420, 640, .1, .04); }
       else if (kind === "rope") { swish(.34, 2400, 6800, .26 * k); sound(980, 520, .12, .06 * k); setTimeout(() => sound(300, 190, .09, .1 * k), 90); }
+      else if (kind === "boom") real.play("boom", { gain: 1.6 * k, dull: far > 25 ? 2600 : 0, after: Math.min(.3, far / 343) });
+      else if (kind === "splash") { real.play("flask", { gain: .6 * k }); real.play("shield", { gain: .34 * k, rate: .72, after: .05 }); }
+      else if (kind === "gust") real.play("gust", { gain: .62 * k });
+      else if (kind === "lamp") { real.play("rack", { gain: .28 * k, rate: .8 }); real.play("gust", { gain: .2 * k, rate: 1.5, after: .12 }); }
       else if (kind === "place") { sound(260, 140, .12, .12); sound(880, 1320, .2, .04); }
       else if (kind === "spring") { sound(140, 780, .34, .16); swish(.5, 500, 5200, .42); }
       else { sound(310, 220, .09, .06); setTimeout(() => sound(250, 180, .09, .05), 90); }
     },
     // Both feet on the ground after a long way down.
-    thud(soft) { real.play("tree", { gain: soft ? .34 : .5, rate: .62, dull: 1400 }); real.play("raise", { gain: .3, rate: .8, after: .03 }); },
+    thud(soft) { real.play("tree", { gain: soft ? .4 : .6, rate: .62, dull: 1400 }); real.play("raise", { gain: .22, rate: .8, after: .03 }); },
     // Working with your hands on a healing item: cloth for bandages, a cap that
     // comes off, glass when it is empty. Returns how many of the steps were heard.
     mend(s, k, step = 0, far = 0) {
-      const k_ = 1 / (1 + far * .09), glassy = s.id === "cell" || s.id === "tank";
+      const k_ = 1 / (1 + far * .09), glassy = s.id === "cell" || s.id === "tank" || s.id === "fizz";
       if (k >= 1) { real.play("raise", { gain: .4 * k_, rate: .92 }); if (s.shield || s.fill) real.play("shield", { gain: .5 * k_, rate: .62, vary: 0 }); return 0; }
       const steps = s.id === "bandage" ? [[.1, "raise", .32, 1.3], [.26, "raise", .26, 1.45], [.42, "raise", .28, 1.38], [.58, "raise", .26, 1.5], [.74, "raise", .28, 1.4], [.92, "edit", .3, 1.1]]
         : s.id === "kit" ? [[.03, "rack", .3, .9], [.17, "raise", .3, 1.2], [.36, "raise", .28, 1.3], [.56, "raise", .3, 1.2], [.76, "raise", .28, 1.35], [.95, "out", .32, .9]]
-        : glassy || s.id === "thermos" ? [[.04, "raise", .26, 1.2], [s.id === "cell" ? .16 : .09, glassy ? "edit" : "rack", .34, glassy ? .85 : .8]] : [[.02, "raise", .28, 1.25]];
+        : glassy || s.id === "thermos" ? [[.04, "raise", .26, 1.2], [s.id === "cell" ? .16 : s.id === "fizz" ? .2 : .09, glassy ? "edit" : "rack", .34, glassy ? .85 : .8]] : [[.02, "raise", .28, 1.25]];
       while (step < steps.length && k >= steps[step][0]) { const [, name, gain, rate] = steps[step++]; real.play(name, { gain: gain * k_, rate }); }
       return step;
     },
     chime(up) {
-      sound(up ? 520 : 760, up ? 1040 : 380, 0.22, 0.07);
-      if (up) sound(1040, 1560, 0.3, 0.035);
+      if (up) life.note("good"); else real.play("knock", { gain: .4, rate: .7 });
     },
     resetHealth() {
       for (const t of targets) {
@@ -456,19 +492,21 @@ export function starPractice(scene, currentDoll, shimmer) {
     },
     reset,
     update,
-    cue(action, stuff = "wood") {
+    cue(action, stuff = "wood", id) {
       this.enableSound();
+      if (action === "tile" || action === "open") return life.note(action);
+      if (action === "near") return life.nearby(stuff, id);
       // Leaving the blueprints and picking a tool can both ask for the same sound.
       const now = performance.now(); if (action === cued.action && now - cued.at < 70 && action !== "place") return; cued.action = action; cued.at = now;
-      if (action === "axe") real.play("draw", { gain: .55 });
-      else if (action === "gun") real.play("raise", { gain: .5, out: bus("guns") });
-      else if (action === "draw") real.play("raise", { gain: .3, rate: 1.12 });
+      if (action === "axe") real.play("draw", { gain: .4 });
+      else if (action === "gun") life.draw(id);
+      else if (action === "draw") real.play("raise", { gain: .22, rate: 1.12 });
       else if (action === "edit") {
         const out=bus("build");
-        real.play("edit", { gain: .42, out });
+        real.play("edit", { gain: .4, out });
       } else {
         const out=bus("build");
-        real.play("put-" + stuff, { gain: .46, vary: .06, out });
+        real.play("put-" + stuff, { gain: .56, vary: .06, out });
       }
     },
     // Another player's shot, placed where it happened.
@@ -476,9 +514,10 @@ export function starPractice(scene, currentDoll, shimmer) {
       this.onHear?.(point);
       if (!audio || !prefs.volOthers || !prefs.volume) return;
       const place = point.clone().applyMatrix4(camera.matrixWorldInverse);
+      if (!crowd(place.length(), audio.currentTime)) return;
       const panner = new PannerNode(audio, {
         panningModel: prefs.headphones ? "HRTF" : "equalpower",
-        distanceModel: "inverse", refDistance: 7, rolloffFactor: 1.1,
+        distanceModel: "inverse", refDistance: 7, rolloffFactor: 1.35,
         positionX: place.x, positionY: place.y, positionZ: place.z,
       });
       panner.connect(bus("others"));
@@ -488,7 +527,7 @@ export function starPractice(scene, currentDoll, shimmer) {
     // The beat of one emote, from t seconds in. Yours may switch the sound on.
     tune(id, t, mine = false) {
       if (mine) this.enableSound();
-      return audio?.state === "closed" || !audio ? null : playTune(audio, bus("emotes"), id, t);
+      return audio?.state === "closed" || !audio ? null : playTune(audio, bus("emotes"), id, t, mine ? MINE : OTHERS);
     },
     enableSound() {
       if (window.AudioContext) {

@@ -10,7 +10,7 @@ const icons = {
   aim: '<path d="M10.500 1h3v5h-3zM10.500 18h3v5h-3zM1 10.500h5v3H1zM18 10.500h5v3h-5z"/><circle cx="12" cy="12" r="2.600"/>',
 };
 export const news = [
-  { title: "Battle Pass: The Long Heist", line: "30 levels, 4 new outfits and a vault full of gold", art: "url(pass-hero.webp) 50% 30%/cover", open: "battlepass" },
+  { title: "Battle Pass: The Long Heist", line: "100 levels, 21 outfits and 14 emotes to unlock", art: "url(pass-hero.webp) 50% 30%/cover", open: "battlepass" },
   { title: "Meet Nova's heroes", line: "Originals rotate through the Item Shop", art: "url(keyart.webp) 50% 40%/125%", open: "market" },
   { title: "Stormwake Island", line: "Drop in solo, or with your party", art: "url(mode-solo.jpg) 62% 14%/165%", open: "terrain" },
   { title: "Party up", line: "Bring friends into Duos, Trios and Squads", art: "url(festival.webp) 50% 45%/210%", open: "social" },

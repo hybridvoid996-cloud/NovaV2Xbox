@@ -99,7 +99,7 @@ function pack(charts, size) {
 }
 
 const gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); gl.setPixelRatio(1); gl.outputColorSpace = T.LinearSRGBColorSpace;
-// To remake a model: serve this folder next to the site, call bake(recipe) in a
+// To remake a model (recipes.mjs, arsenal.mjs and goods.mjs): serve this folder next to the site, call bake(recipe) in a
 // browser and save `file` as Public/stride/gear/<id>.glb. Wares use { keep: true }.
 export async function bake(recipe, { size = 1024, keep = false, quality = .86 } = {}) {
   const parts = [], add = (m, geo, o = {}) => { if (!m || !geo) throw new Error("missing part " + parts.length); parts.push({ m, geo, o: { ...m.o, ...o } }); };

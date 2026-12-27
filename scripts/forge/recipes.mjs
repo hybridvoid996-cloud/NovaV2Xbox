@@ -1,17 +1,18 @@
 // Every gun and gadget Nova made itself. See bake.mjs for how they are painted.
 import { T, PI, sin, cos, plate, box, turned, rod, pin, post, loft, hose, ring, ball, mirror, move, screw, rail, trigger, scope, ringMount } from "./shapes.mjs";
-const mat = (kind, c, o = {}, c2) => ({ kind, c, c2, o });
-const metal = (c, o) => mat("metal", c, o), paint = (c, o, c2 = "#66696d") => mat("paint", c, o, c2), poly = (c, o) => mat("poly", c, o), wood = (c, c2, o) => mat("wood", c, o, c2), rubber = (c, o) => mat("rubber", c, o), glow = (c) => mat("glow", c);
-const hole = poly("#0c0d10", { wear: 0 }), blued = metal("#3a3f48"), gun = metal("#4a4e55"), black = metal("#2a2c31"), steel = metal("#70747a"), bright = metal("#9da1a6"), brass = metal("#b58a42"), grip = poly("#26272b"), pad = rubber("#1c1d1f");
+export const mat = (kind, c, o = {}, c2) => ({ kind, c, c2, o });
+export const metal = (c, o) => mat("metal", c, o), paint = (c, o, c2 = "#66696d") => mat("paint", c, o, c2), poly = (c, o) => mat("poly", c, o), wood = (c, c2, o) => mat("wood", c, o, c2), rubber = (c, o) => mat("rubber", c, o), glow = (c) => mat("glow", c);
+export const hole = poly("#0c0d10", { wear: 0 }), blued = metal("#3a3f48"), gun = metal("#4a4e55"), black = metal("#2a2c31"), steel = metal("#70747a"), bright = metal("#9da1a6"), brass = metal("#b58a42"), grip = poly("#26272b"), pad = rubber("#1c1d1f");
 for (const m of [blued, gun, black, steel, bright, brass]) m.dark = hole;
-const two = (add, m, g, o) => { add(m, g, o); add(m, mirror(g), o); };
+export const two = (add, m, g, o) => { add(m, g, o); add(m, mirror(g), o); };
 // A pistol grip that fits a hand: a palm swell, finger grooves and a base plate.
-function hold(add, m, z, y, { len = .17, lean = .30, w = .030, deep = .036, pat = "stipple", scale = 60, cap = black } = {}) {
+export function hold(add, m, z, y, { len = .17, lean = .30, w = .030, deep = .036, pat = "stipple", scale = 60, cap = black } = {}) {
   const at = (k) => [z - lean * len * k, y - len * k], r = [[0, 1.0, 1.12], [.16, .95, .96], [.32, 1.04, 1.02], [.46, .98, .95], [.62, 1.05, 1.02], [.8, 1.0, .98], [1, 1.06, 1.1]].map(([k, a, b]) => [...at(k), w * a, deep * b, PI / 2 + lean * .9, 2.7]);
   add(m, loft(r, { n: 20, steps: 3 }), { pat, scale, deep: .8 }); const [bz, by] = at(1.02); const q = lean * deep; add(cap, plate([[bz - deep * 1.12, by + q + .009], [bz + deep * 1.16, by - q + .009], [bz + deep * 1.14, by - q - .006], [bz - deep * 1.14, by + q - .006]], w * 2.16, { b: .003, r: .004 }));
 }
-const bolt = (add, z, y, x, m = black, r = .0065) => screw(add, m === steel ? gun : m, z, y, x, r);
+export const bolt = (add, z, y, x, m = black, r = .0065) => screw(add, m === steel ? gun : m, z, y, x, r);
 
+// More of them live in arsenal.mjs.
 export const recipes = {
   sidekick: { make(add) {
     const cream = paint("#cfc6b2", { art: 1 }, "#6d7076"), slide = metal("#565a62"), amber = paint("#c4672a");

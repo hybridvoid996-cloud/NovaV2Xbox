@@ -1,6 +1,6 @@
 // The emote wheel: press its key, pick one of eight, and dance until you move.
 // Also reads other players' emotes and plays the music of whoever is close.
-import { emotes, emoteIds } from "./emotes.mjs?v=1";
+import { emotes, emoteIds } from "./emotes.mjs?v=2";
 import { picture } from "./catalog.mjs";
 
 // What goes over the network: the emote's number and when it began.
@@ -13,18 +13,20 @@ export function fromWire(a, now, was) {
 }
 export const starting = (id, face) => ({ ...emotes[id], index: emoteIds.indexOf(id), t: 0, face });
 
-// Music of the three closest dancers. Call it every frame with everyone in sight.
-export function crowd(practice, reach = 24) {
-  const on = new Map();
+// The music of whoever dances closest. Call it every frame with everyone in sight.
+// Two songs at once are only noise, so there is one, and it stays with its dancer
+// until they stop or somebody else is clearly closer for a moment.
+export function crowd(practice, reach = 24, clock = () => performance.now()) {
+  let on = null, rival = null, since = 0;
+  const end = () => { on?.tune.stop(); on = null; };
   return (dancers) => {
-    const near = dancers.filter((d) => d.far < reach).sort((a, b) => a.far - b.far).slice(0, 3), keep = new Set();
-    for (const { key, emote, far } of near) {
-      let m = on.get(key); keep.add(key);
-      if (m && m.id !== emote.id) { m.tune?.stop(); on.delete(key); m = null; }
-      if (!m) { const tune = practice.tune?.(emote.id, emote.t); if (!tune) continue; on.set(key, m = { id: emote.id, tune, level: -1 }); }
-      const level = Math.round((1 - far / reach) ** 1.4 * 20) / 20; if (level !== m.level) m.tune.level = m.level = level;
-    }
-    for (const [key, m] of on) if (!keep.has(key)) { m.tune?.stop(); on.delete(key); }
+    let best = null; for (const d of dancers) if (d.far < reach && (!best || d.far < best.far)) best = d;
+    const now = on && dancers.find((d) => d.key === on.key && d.far < reach);
+    if (on && (!now || now.emote.id !== on.id || on.tune.over)) end();
+    if (on && best.key !== on.key && best.far < now.far * .7 - .5) { if (rival !== best.key) { rival = best.key; since = clock(); } else if (clock() - since > 700) end(); } else rival = null;
+    const who = on ? now : best; if (!who) return;
+    if (!on) { const tune = practice.tune?.(who.emote.id, who.emote.t); if (!tune) return; on = { key: who.key, id: who.emote.id, tune, level: -1 }; rival = null; }
+    const level = Math.round((1 - who.far / reach) ** 1.4 * 20) / 20; if (level !== on.level) on.tune.level = on.level = level;
   };
 }
 

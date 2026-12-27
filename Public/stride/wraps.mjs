@@ -1,6 +1,7 @@
 import {axeStyles} from "./axe-styles.mjs?v=1";
-import {wrapIds as passIds} from "./pass.mjs?v=1";
+import {wrapIds as passIds} from "./pass.mjs?v=2";
 import {wrapList,noise} from "./shop-drop.mjs?v=1";
+import {seasonWraps} from "./season.mjs?v=1";
 import {noiseCode} from "./champion.mjs?v=5";
 export const finishes=[
  ["Original","#7685a2","#3e506c","#26354b"],
@@ -13,9 +14,9 @@ export const finishes=[
 export const standardCount=finishes.length;
 const styles=["galaxy","inferno","frost","toxic","gold","shadow","rainbow"].map(key=>axeStyles["champion-axe-"+key]);
 for(const style of styles)finishes.push([style.name,style.sparks[0],style.sparks[1],style.halo[0]]);
-// Battle pass wraps, then the ones from the shop. Guns save a wrap by its number, so
+// The first pass wraps, the ones from the shop, then the rest of the pass. Guns save a wrap by its number, so
 // new ones only go at the end. Each paints its own pattern: p is the spot on the gun.
-const firstPass=finishes.length,wrapIds=[...passIds,...wrapList.map(w=>w.id)];
+const firstPass=finishes.length,wrapIds=[...passIds,...wrapList.map(w=>w.id),...seasonWraps.map(w=>w.id)];
 export const passWrap=i=>wrapIds[i-firstPass];
 export const wrapNumber=id=>firstPass+wrapIds.indexOf(id);
 const patterns=[
@@ -24,7 +25,7 @@ const patterns=[
  ["Bubble Pop","#3cd6c4","#c9fff5","#1c78be",`vec2 g=vec2(p.z*15.,p.y*15.-time*.45);vec2 k=floor(g);float r=fract(sin(dot(k,vec2(12.98,78.23)))*43758.5);vec2 o=fract(g)-.5-(r-.5)*.3;float l=length(o),z=.16+.24*r;dye=mix(vec3(.02,.20,.42),vec3(.03,.62,.52),.5+.5*sin(p.z*7.+p.y*9.+time*.8));dye=mix(dye,vec3(.55,1.,.92),(1.-smoothstep(.02,.06,abs(l-z)))*.9+step(l,z)*.16);shine=.22;`],
  ["Vault Gold","#ecb03a","#fff0b0","#6e3a0a",`float a=.5+.5*sin(p.z*20.+p.y*14.),q=pow(max(0.,sin(p.z*6.-p.y*5.-time*1.7)),14.);dye=mix(vec3(.72,.30,.015),vec3(1.,.62,.06),a);dye=mix(dye,vec3(.40,.13,.01),smoothstep(.985,.995,abs(sin(p.z*30.))));dye+=vec3(1.,.75,.3)*q*.8;shine=.24+q*.5;`]
 ];
-for(const {name,colors,code} of wrapList)patterns.push([name,...colors,code]);
+for(const {name,colors,code} of [...wrapList,...seasonWraps])patterns.push([name,...colors,code]);
 for(const [name,a,b,c] of patterns)finishes.push([name,a,b,c]);
 const clock={get value(){return performance.now()*.001}};
 function animatedFinish(shader,style){

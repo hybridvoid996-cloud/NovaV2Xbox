@@ -186,3 +186,7 @@ body #islePrompt.lootCard{
 #quickbar.arenaHotbar #mats b{font-size:16px}
 body:not(.building) #quickbar.arenaHotbar #mats{display:none}
 
+/* Nothing left to build with: the plan in the world turns red, and so does this. */
+.building #quickbar #buildbar.broke button{border-color:#ff8d84a0;background:linear-gradient(160deg,#b9353fd9,#5d1220e6)}
+.building #quickbar #buildbar.broke button[aria-pressed=true]{border-color:#ffd0ca;background:linear-gradient(160deg,#ff5b5f,#b3141f)}
+#quickbar #mats button.short b{color:#ff8a80}

@@ -1,9 +1,10 @@
 import {hitMark,nextSpot,markSeconds,markReach,markTries,markSpread,markRange} from "./hitmark.mjs?v=1";
 import { boards } from "./planks.mjs?v=3";
 import { rubble } from "./rubble.mjs?v=4";
-import { timberFactory } from "./timber.mjs?v=123";
-import { masonryFactory, clayMap } from "./masonry.mjs?v=1";
-import { scrapFactory, scrapMap } from "./scrap.mjs?v=1";
+import { timberFactory } from "./timber.mjs?v=148";
+import { masonryFactory, clayMap } from "./masonry.mjs?v=148";
+import { scrapFactory, scrapMap } from "./scrap.mjs?v=148";
+import { wearable, dress, newWear, addMark, spread } from "./wear.mjs?v=1";
 import * as T from "/vendor/three/three.module.min.js";
 
 import { edge } from "./island.mjs?v=145";
@@ -210,7 +211,7 @@ export function builder(scene, runner, hud, onPlace) {
     return mesh;
   }
   function assembleDeck(material,progress,out) {
-    material.customProgramCacheKey=()=>"nova-timber-2";
+    material.customProgramCacheKey=()=>"nova-timber-3";
     material.onBeforeCompile = shader => {
       shader.uniforms.buildTime=progress;
       shader.uniforms.boardOut=out;
@@ -272,6 +273,7 @@ export function builder(scene, runner, hud, onPlace) {
       facing(p,cached.boardsOut.value);
       cached.clippingPlanes[0].copy(uncut);
       p.progress.value=p.from;
+      dress(cached,p.wear);
       return cached;
     }
     const material = p.surface.clone();
@@ -281,7 +283,75 @@ export function builder(scene, runner, hud, onPlace) {
     material.clippingPlanes = [uncut.clone()];
     p.progress = material.progress = { value: p.from };
     material.boardsOut={value:facing(p,new V())};
-    return assembleDeck(material,p.progress,material.boardsOut);
+    wearable(assembleDeck(material,p.progress,material.boardsOut),stuffName(p));
+    dress(material,p.wear);
+    return material;
+  }
+  // --- damage you can see -----------------------------------------------------
+  // A piece that was hit gets its own copy of the surface with the marks on it.
+  const wearing=new Set(), wornPieces=new Set(), wornPools=new Map();
+  function wornMaterial(surface,stuff){
+    const pool=wornPools.get(surface);
+    if(pool?.length) return pool.pop();
+    const m=surface.clone();
+    m.side=T.DoubleSide;m.shadowSide=T.BackSide;
+    m.clippingPlanes=[uncut.clone()];
+    m.customProgramCacheKey=()=>"nova-wear-1";
+    return wearable(m,stuff);
+  }
+  function releaseWorn(p){
+    wearing.delete(p);
+    const m=p.worn;
+    if(!m) return;
+    wornPieces.delete(p);
+    p.worn=null;dress(m,null);m.clippingPlanes[0].copy(uncut);
+    if(!wornPools.has(p.surface)) wornPools.set(p.surface,[]);
+    const pool=wornPools.get(p.surface);
+    if(pool.length<24) pool.push(m); else m.dispose();
+  }
+  // Somewhere on the piece, for hits that only say how hard they were.
+  const anySpot=p=>{
+    for(let i=0;;i++){
+      const u=.12+.76*Math.random(), v=.12+.76*Math.random(), n=p.type===0?3:2;
+      if(i<12 && p.type!==2 && p.mask.has(Math.floor(u*n)+n*Math.floor(v*n))) continue;
+      const x=W*(u-.5), z=W*(v-.5);
+      if(p.type===0) return new V(x,H*v,0);
+      return new V(x,p.type===1?0:p.type===2?H*v:H/2*(1-max(abs(x),abs(z))/HALF),z);
+    }
+  };
+  // at is in the piece's own space, dealt is what the hit took.
+  function scar(p,at,dealt,quiet=false){
+    const base=max(1,p.maxHp-(p.toGain||0)), harm=1-p.hp/base;
+    p.wear??=newWear();
+    const was=p.wear.harm;
+    addMark(p.wear,at,min(1,dealt/base),harm);
+    if(quiet) spread(p.wear,9);
+    if(!p.worn){
+      p.worn=wornMaterial(p.surface,stuffName(p));
+      wornPieces.add(p);
+      const twin=opened.get(p.surface);
+      p.root.traverse(m=>{if(m.material===p.surface || m.material===twin) m.material=p.worn});
+    }
+    wearing.add(p);
+    for(const m of [p.worn,p.forming]) if(m) dress(m,p.wear);
+    // At a third and two thirds gone, whole parts come off.
+    if(quiet || ![.34,.67].some(k=>was<k && p.wear.harm>=k)) return;
+    if(view && Math.hypot(view.position.x-p.x,view.position.z-p.z)>70) return;
+    const point=p.root.localToWorld(at.clone()), away=new V();
+    if(p.type===0) away.set(p.dx,0,p.dz); else away.set(0,1,0);
+    if(away.x*(runner.pos.x-point.x)+away.z*(runner.pos.z-point.z)<0) away.negate();
+    const spots=partsOf(p).sort((a,b)=>a.at.distanceToSquared(point)-b.at.distanceToSquared(point)).slice(0,3);
+    ruins.burst(stuffName(p),spots,{ground:landing(p),light:true,blow:{point,dir:away}});
+  }
+  let wornAt=0;
+  function wearAll(){
+    const dt=max(0,min(.1,runner.t-wornAt));
+    wornAt=runner.t;
+    for(const p of wearing){
+      const more=spread(p.wear,dt);
+      for(const m of [p.worn,p.forming]) if(m) m.wear.harm.value=p.wear.shown;
+      if(!more) wearing.delete(p);
+    }
   }
   const trim = new T.MeshStandardMaterial({ color: 0xd6a570 });
   const grid = new T.MeshBasicMaterial({
@@ -313,7 +383,8 @@ export function builder(scene, runner, hud, onPlace) {
       float lip = 1.-smoothstep(.012,.034+aa,abs(edge-.32));
       float brace = 1.-smoothstep(.022,.033+fwidth(offset),abs(fract(offset-.055*row)-.5));
       float ink=max(lip,brace);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.88,1.),.28*board+.68*ink);
+      vec3 line=diffuseColor.r>diffuseColor.b ? vec3(1.,.27,.25) : vec3(.58,.88,1.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,line,.28*board+.68*ink);
       diffuseColor.a=(.12+.26*board+.34*ink)*smoothstep(.32,1.9,length(cameraPosition-guidePos));`,
       );
   };
@@ -446,7 +517,7 @@ export function builder(scene, runner, hud, onPlace) {
     root.clear();
     root.position.set(p.x, p.y, p.z);
     root.rotation.y = p.type === 1 || p.type === 3 ? 0 : (p.dir * PI) / 2;
-    const material = ghost ? grid : p.forming || p.surface,
+    const material = ghost ? grid : p.forming || p.worn || p.surface,
       edge = ghost ? outline : trim;
     const panel = (id, x, y, z, w, h, d) => {
       if (!edit && p.mask.has(id)) return;
@@ -905,7 +976,7 @@ export function builder(scene, runner, hud, onPlace) {
       last = "";
       return;
     }
-    releaseAssembly(p);
+    releaseAssembly(p);releaseWorn(p);
     version++;
     scene.remove(p.root);
     pieces.delete(key(p));unindexPiece(p);
@@ -995,6 +1066,7 @@ export function builder(scene, runner, hud, onPlace) {
     if (!active) select(best.type);
     queuedFloor=null;
     editing = best;
+    onPlace("open");
     resetRamp = false;
     selection = new Set(best.mask);
     cutting = null;
@@ -1068,6 +1140,7 @@ export function builder(scene, runner, hud, onPlace) {
     if (selection.has(id) === cutting) return;
     if (!cutting) selection.delete(id);
     else selection.add(id);
+    onPlace("tile");
     if(editing.type===3) editing.root.getObjectByName("cone-preview").geometry=roof(selection);
     paintMaterial(id);
   }
@@ -1100,6 +1173,7 @@ export function builder(scene, runner, hud, onPlace) {
       resetRamp=false;
       selection.clear();
       selection.add(turn);
+      onPlace("tile");
       showStair(turn,side);
       return;
     }
@@ -1224,7 +1298,7 @@ export function builder(scene, runner, hud, onPlace) {
     if(runner.catchSurface===p) runner.catchSurface=null;
     if(runner.platform===p) runner.platform=null;
     if(runner.takeoff.platform===p) runner.takeoff.platform=null;
-    releaseAssembly(p);
+    releaseAssembly(p);releaseWorn(p);
     scene.remove(p.root);
     pieces.delete(key(p));unindexPiece(p);
     for(let i=history.length-1;i>=0;i--) if(history[i].p===p) history.splice(i,1);
@@ -1270,10 +1344,11 @@ export function builder(scene, runner, hud, onPlace) {
     if (camera) view = camera;
     collapse();
     hardenAll();
+    wearAll();
     if (camera) drawWeakSpot();
     ruins.update(runner.t,camera);
     if (active) {
-      const p = candidate(yaw, pitch, shoulder);
+      const p = candidate(yaw, pitch, shoulder), broke = !!purse && !purse();
       const signature =
         key(p) +
         "/" +
@@ -1287,14 +1362,15 @@ export function builder(scene, runner, hud, onPlace) {
         releaseEdit +
         "/" +
         turbo +
-        keyName("KeyG") + timber;
+        keyName("KeyG") + timber + broke;
       if (last !== signature) {
         last = signature;
-        const blocked = !!p.reason && p.reason !== "Already placed";
+        const taken = p.reason === "Already placed", blocked = !taken && (broke || !!p.reason);
+        hud.classList?.toggle("broke", broke);
         preview.visible = !editing && (!p.reason || blocked);
-        grid.color.setHex(blocked ? 0xff434e : 0x398ffc);
+        grid.color.setHex(blocked ? 0xff2233 : 0x398ffc);
         roofGrid.color.copy(grid.color);
-        outline.color.setHex(blocked ? 0xffafa2 : 0xbbf4ff);
+        outline.color.setHex(blocked ? 0xff6a62 : 0xbbf4ff);
         if (preview.visible) draw(p, preview, true);
         hint.textContent = names[type];
       }
@@ -1398,6 +1474,7 @@ export function builder(scene, runner, hud, onPlace) {
   function hide(p){
     if(p===editing) editCut.copy(nearCut);
     if(p.forming) p.forming.clippingPlanes[0].copy(nearCut);
+    if(p.worn) p.worn.clippingPlanes[0].copy(nearCut);
     p.root.traverse(mesh=>{
       const open=opened.get(mesh.material);
       if(open){hiding.push([mesh,mesh.material,open]);mesh.material=open;}
@@ -1417,6 +1494,7 @@ export function builder(scene, runner, hud, onPlace) {
     hiding.length=0;
     editCut.copy(uncut);
     for(const p of formingPieces) p.forming?.clippingPlanes[0].copy(uncut);
+    for(const p of wornPieces) p.worn.clippingPlanes[0].copy(uncut);
     direction.subVectors(cam,from);
     const length=direction.length();
     if(length<.05) return;
@@ -1538,7 +1616,7 @@ export function builder(scene, runner, hud, onPlace) {
       r.vel[axis] = 0;
     }
   }
-  let terrain,anchor,forbid=null,pay=null,uphillBias=0;
+  let terrain,anchor,forbid=null,pay=null,purse=null,uphillBias=0;
   function resolve(r, before) {
     // Recheck on physics ticks so a tap works without holding turbo build.
     if(queuedFloor && r===runner){
@@ -1799,7 +1877,7 @@ export function builder(scene, runner, hud, onPlace) {
     if (p.hp <= 0) {
       p.blow={point:point.clone(),dir:contact.normal.clone().negate(),t:runner.t};
       fracture(p);
-    } else { ruins.chip(stuff,point,contact.normal); broadcast(p); }
+    } else { ruins.chip(stuff,point,contact.normal); scar(p,p.root.worldToLocal(point.clone()),dealt); broadcast(p); }
     return { point, damage: dealt, left: Math.ceil(p.hp), normal:contact.normal,
       surface:stuff, parent:p.root };
   }
@@ -1817,6 +1895,8 @@ export function builder(scene, runner, hud, onPlace) {
           p.surface=surfaceOf(p);
           p.forming=assembling(p);
           group.add(new T.Mesh(shapeOf(p),p.forming));
+          p.worn=wornMaterial(p.surface,stuffName(p));
+          group.add(new T.Mesh(shapeOf(p),p.worn));
         }
         for (const material of shown) {
           const mesh = new T.Mesh(material===clay ? brickShape(0,new Set()) : material===wood ? timberShape(0,new Set()) : material===tin ? tinShape(0,new Set()) : box,material);
@@ -1858,7 +1938,7 @@ export function builder(scene, runner, hud, onPlace) {
       } finally {
         group.removeFromParent();
         ruins.clear();
-        for(const p of samples) releaseAssembly(p);
+        for(const p of samples){releaseAssembly(p);releaseWorn(p)}
       }
     },
     set anchor(fn){anchor=fn},
@@ -1868,6 +1948,9 @@ export function builder(scene, runner, hud, onPlace) {
     set groundAt(fn){groundAt=fn},
     // Open ground: building snaps to the storey just below the feet on slopes.
     set pay(fn){pay=fn;uphillBias=fn?.2:0},
+    // Says whether there is anything left to build with. The plan turns red without.
+    set purse(fn){purse=fn},
+    get broke(){return !!purse && !purse()},
     // A finished piece to look at, for scenery that should match the builds.
     model(p) { const full={mask:new Set(),...p}; return new T.Mesh(shapeOf(full),surfaceOf(full)); },
     // First piece between two points, for bots. Cheap maths, no meshes.
@@ -1930,10 +2013,21 @@ export function builder(scene, runner, hud, onPlace) {
     // from: where the shot or swing came from, so chips fly back that way.
     harm(p, amount, from){
       if(pieces.get(key(p))!==p)return;
-      const point=p.root.position.clone(); if(p.type===0)point.y+=1.5;
+      const point=p.root.localToWorld(anySpot(p));
       const normal=from?new V(from.x-point.x,0,from.z-point.z):new V(0,1,0);
       if(normal.lengthSq()<1e-6)normal.set(0,1,0);
       damage({p,point,normal:normal.normalize()},amount);
+    },
+    // Everything a blast at a point reaches, nearest first: [piece, distance].
+    within(at, reach){
+      const out=[];
+      for(const p of pieces.values()){
+        if(p.breakAt!==undefined)continue;
+        const wall=p.type===0, x=max(0,abs(at.x-p.x)-(wall&&p.dx?0:HALF)), z=max(0,abs(at.z-p.z)-(wall&&!p.dx?0:HALF));
+        const y=max(0,p.y-at.y,at.y-p.y-(p.type===1?0:H)), d=Math.hypot(x,y,z);
+        if(d<reach)out.push([p,d]);
+      }
+      return out.sort((a,b)=>a[1]-b[1]);
     },
     has(p){ return pieces.has(key(p)); },
     forbidden(p){return forbid?.(p)||''},
@@ -1951,7 +2045,11 @@ export function builder(scene, runner, hud, onPlace) {
       const old=pieces.get(key(p));
       if(removed){if(old)fracture(old,true);return}
       if(old===editing&&old)finishEdit(false);
-      if(old){releaseAssembly(old);scene.remove(old.root);for(let i=history.length-1;i>=0;i--)if(history[i].p===old)history.splice(i,1)}
+      if(old){
+        releaseAssembly(old);scene.remove(old.root);
+        // The marks stay on, unless it was swapped for another material.
+        if(old.wear && old.wood===p.wood && old.metal===p.metal){p.wear=old.wear;p.worn=old.worn;wearing.delete(old);wornPieces.delete(old);if(p.worn)wornPieces.add(p)}else releaseWorn(old);
+        for(let i=history.length-1;i>=0;i--)if(history[i].p===old)history.splice(i,1)}
       ;[p.dx,p.dz]=step(dir);
       p.maxHp=strength(type,stuffOf(p));p.hp=min(p.maxHp,max(1,hp));
       // A piece seen for the first time at its starting health is still going up.
@@ -1961,6 +2059,10 @@ export function builder(scene, runner, hud, onPlace) {
       p.surface=surfaceOf(p);
       p.root=new T.Group();p.born=runner.t;
       draw(p,p.root);scene.add(p.root);pieces.set(key(p),p);indexPiece(p);version++;registerSupport(p);
+      const lost=(old ? old.hp : min(fresh(type,stuffOf(p)),p.maxHp))-p.hp;
+      if(lost>3) scar(p,anySpot(p),lost,!old); else if(p.wear) wearing.add(p);
+      // Somebody put it up close by: you hear it.
+      if(!old){const far=Math.hypot(x-runner.pos.x,y-runner.pos.y,z-runner.pos.z);if(far<28&&p.toGain)onPlace("near",stuffName(p),far)}
     },
     set timber(value) {
       timber = value;
@@ -2026,7 +2128,7 @@ export function builder(scene, runner, hud, onPlace) {
       previousEdge = rampFace = recentCap = null;
       lastPlace = -Infinity;
       for (const p of pieces.values()) {
-        releaseAssembly(p);
+        releaseAssembly(p);releaseWorn(p);
         scene.remove(p.root);
       }
       pieces.clear();buckets.clear();

@@ -3,12 +3,12 @@
 // and pick them up again. Battle royale has its own rules in royale.mjs.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { items } from "./loadout.mjs?v=145";
-import { weaponModel } from "./weapon-model.mjs?v=143";
-import { inventory } from "./inventory.mjs?v=143";
-import { trinket, iconOf } from "./goods.mjs?v=143";
+import { items } from "./loadout.mjs?v=148";
+import { weaponModel } from "./weapon-model.mjs?v=148";
+import { inventory } from "./inventory.mjs?v=148";
+import { trinket, iconOf } from "./goods.mjs?v=148";
 import { groundLook, arc, card } from "./drops.mjs?v=143";
-import * as R from "./rules.mjs?v=147";
+import * as R from "./rules.mjs?v=148";
 
 const { sin, cos, hypot, abs, PI, min } = Math, MOST = 40;
 const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a, Mythic: 0xffe14a };
@@ -63,7 +63,7 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
       const index = gear.order[id]; if (index == null) return; const held = gear.selected === index;
       gear.put(id, null); if (held) equip(-1); lay({ kind: "gun", index, clip: gear.mags[index].ammo });
     } else { n = min(n, 500); lay(kind === "ammo" ? { kind: "ammo", type: id, n } : R.mats(id, n)); }
-    practice.cue("draw");
+    practice.note("drop");
   }
   function interact() {
     if (near && !focus) { use?.(near); return true; }
@@ -71,7 +71,7 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
     // Racks: with full hands the new gun takes the place of the one you hold.
     if (pads) { if (gear.order.includes(item.index)) return true; if (at < 0) { at = Math.max(0, gear.order.indexOf(gear.selected)); equip(-1); } }
     if (!focus.station) lift(focus);
-    gear.mags[item.index].ammo = item.clip; gear.put(at < 0 ? 0 : at, item.index); bag.refresh(); practice.cue("draw"); if (gear.selected < 0 && !builds.active && at < 5) equip(item.index); return true;
+    gear.mags[item.index].ammo = item.clip; gear.put(at < 0 ? 0 : at, item.index); bag.refresh(); practice.note("take-gun"); if (gear.selected < 0 && !builds.active && at < 5) equip(item.index); return true;
   }
   // A ready-made set: rifle, two shotguns, SMG and sniper.
   function outfit() { [0, 3, 6, 2, 7].forEach((index, slot) => { gear.put(slot, null); }); [0, 3, 6, 2, 7].forEach((index, slot) => { gear.mags[index].ammo = gear.mags[index].capacity; gear.put(slot, index); }); bag.refresh(); practice.cue("draw"); if (!builds.active) equip(0); }
@@ -112,7 +112,7 @@ export function pack({ scene, runner, gear, builds, practice, equip, panel, clos
         if (!it.station) it.look.update(it.t, k); else it.spin.position.y = .46 + sin(it.t * 2.4) * .032;
         const d = hypot(it.x - runner.pos.x, it.z - runner.pos.z), level = abs(it.y - runner.pos.y) < 1.7;
         if (it.item.kind === "gun") { if (level && k === 1 && d < best) { best = d; focus = it; } }
-        else if (it.left) { if (d > 1.8) it.left = false; } else if (level && d < 1.5) { lift(it); practice.cue("draw"); }
+        else if (it.left) { if (d > 1.8) it.left = false; } else if (level && d < 1.5) { lift(it); practice.note(it.item.kind === "ammo" ? "take-ammo" : "take-" + (R.matOf(it.item) || "wood")); }
       }
       near = null; for (const s of stations) if (hypot(s.x - runner.pos.x, s.z - runner.pos.z) < 1.9 && abs(s.y - runner.pos.y) < 1.7) near = s;
       if (near && !focus && !bag.open) { const [verb, name] = signs[near.kind]; return card(prompt, { key: document.body.classList.contains("padLook") ? "X" : useKey(), verb, name }); }

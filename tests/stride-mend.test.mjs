@@ -24,12 +24,12 @@ test("every healing item has its own animation and it never jumps", () => {
   assert.equal(seen.size, active.length);
 });
 test("bottles are full at the start and empty at the end, and food gets eaten", () => {
-  for (const id of ["cell", "tank", "thermos"]) { let last = 1; assert.equal(M.mendPose(id, .01).level, 1); for (let k = 0; k <= 1; k += .01) { const { level } = M.mendPose(id, k); assert.ok(level <= last + 1e-9); last = level; } assert.equal(last, 0); assert.ok(M.mendPose(id, .5).up > .9); assert.ok(M.mendPose(id, 1).up < .01); }
-  for (const id of ["pepper", "melon"]) { assert.ok(M.mendPose(id, .02).bites.every((b) => b[3] < .001)); assert.ok(M.mendPose(id, .8).bites.slice(0, 2).every((b) => b[3] > .1)); assert.ok(M.mendPose(id, .98).gone); }
+  for (const id of ["cell", "fizz", "tank", "thermos"]) { let last = 1; assert.equal(M.mendPose(id, .01).level, 1); for (let k = 0; k <= 1; k += .01) { const { level } = M.mendPose(id, k); assert.ok(level <= last + 1e-9); last = level; } assert.equal(last, 0); assert.ok(M.mendPose(id, .5).up > .9); assert.ok(M.mendPose(id, 1).up < .01); }
+  for (const id of ["pepper", "honey", "melon"]) { assert.ok(M.mendPose(id, .02).bites.every((b) => b[3] < .001)); assert.ok(M.mendPose(id, .8).bites.slice(0, 2).every((b) => b[3] > .1)); assert.ok(M.mendPose(id, .98).gone); }
   assert.ok(M.mendPose("bandage", .9).wrap.far > .97); assert.ok(M.mendPose("kit", .5).flip > 1.5); assert.equal(M.mendPose("kit", 1).flip, 0);
 });
 test("the glow fits what you heal and cleans up after itself", () => {
-  assert.deepEqual(active.map(M.kindOf), ["health", "health", "shield", "shield", "health", "both", "both"]);
+  assert.deepEqual(active.map(M.kindOf), ["health", "health", "shield", "shield", "health", "shield", "both", "both", "both"]);
   const scene = new T.Scene(), glow = M.mendFx(scene), me = { x: 1, y: 2, z: 3, yaw: 0 }, parts = scene.children.length;
   for (let i = 0; i < 200; i++) { glow.during(me, "both", i / 200, 1 / 60); glow.update(1 / 60); } assert.ok(glow.count > 4 && glow.count <= 120); for (let i = 0; i < 9; i++) glow.burst(me, "both", true); assert.ok(glow.count <= 120);
   for (let i = 0; i < 180; i++) glow.update(1 / 60); assert.equal(glow.count, 0); assert.equal(scene.children.length, parts); assert.ok(scene.children.every((o) => !o.visible));

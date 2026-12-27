@@ -251,7 +251,7 @@ test("each loadout has unique zoom and sight, independent refills and an anchore
     assert.ok(mag.progress>0 && mag.progress<1);
     doll.apply(player,.016,null,{model,held:true});
     assert.ok(model.root.rotation.z<-.3);
-    mag.tick(2);
+    mag.tick(4);
     assert.equal(mag.ammo,mag.capacity);
     assert.equal(mag.progress,0);
   }

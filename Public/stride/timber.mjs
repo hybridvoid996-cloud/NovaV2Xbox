@@ -1,4 +1,5 @@
 import * as T from "/vendor/three/three.module.min.js";
+import { tagParts } from "./wear.mjs?v=1";
 
 // One shared mesh per shape. Each beam carries a strip of grain along its
 // long axis, with narrow chamfers that catch the light on both faces.
@@ -8,14 +9,15 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
   return function timber(type,mask){
     const key=type+":"+[...mask].sort().join("");
     if(cache.has(key)) return cache.get(key);
-    const positions=[], normals=[], uv=[], phases=[], indices=[];
-    let serial=0;
+    const positions=[], normals=[], uv=[], phases=[], indices=[], starts=[];
+    let serial=0, dropping=false;
     // Strips 0 to 3 are pale, 4 to 7 honey and 8 to 11 dark, weathered boards.
     const mixed=[0,2,1,0,1,2,0,0,1,0,2,1];
     function beam(a,b,w,d,face,phase,tone=mixed[serial%12]){
       const axis=b.clone().sub(a);
       const length=axis.length();
       if(length<.025) return;
+      starts.push([positions.length/3,dropping]);
       axis.normalize();
       const across=new V().crossVectors(face,axis).normalize();
       const out=new V().crossVectors(axis,across);
@@ -68,11 +70,15 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
       }
       function brace(x,y,X,Y){
         // Both sides are visible from inside a box.
+        dropping=true;
         for(const z of [-.082,.082]) stick(x,y,X,Y,.125,z,.84,.055,2);
+        dropping=false;
       }
       // Short bands and a rope tie the loose boards together.
       function band(x,y,w,tone=2,tilt=0){
+        dropping=true;
         for(const z of [-.079,.079]) for(const k of [-.034,.034]) stick(x-w/2,y+k-tilt,x+w/2,y+k+tilt,.06,z,.9,.045,tone);
+        dropping=false;
       }
       if(corner){
         const side=corner.side;
@@ -180,6 +186,7 @@ export function timberFactory(width, height, corners, roofHeight, cornerCut) {
     g.setIndex(indices);
     for(const [name,data,size] of [["position",positions,3],["normal",normals,3],["uv",uv,2],["boardPhase",phases,1]])
       g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+    tagParts(g,starts);
     g.computeBoundingSphere();
     cache.set(key,g);
     return g;

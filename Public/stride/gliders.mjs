@@ -5,6 +5,10 @@ import { catalog, cosmetic } from "./catalog.mjs";
 const V = T.Vector3, Q = T.Quaternion, { sin, cos, PI, max } = Math;
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
 
+// Beating wings with a late tip, and tops that turn over your head.
+const flier = (rate, beat, late) => (b, t, open, lean) => { const fold = 1 - open, w = sin(t * rate), k = sin(t * rate - .9); b("left", Z, 1.1 * fold + beat * w + lean * .25); b("right", Z, -1.1 * fold - beat * w + lean * .25); b("leftTip", Z, late * k); b("rightTip", Z, -late * k); };
+const spinner = (rate) => (b, t, open, lean) => { b("canopy", Y, t * rate + lean * .5); };
+
 // Sizes are in the body's own space, where a person is 1.69 tall. The grip is
 // where the left hand closes, with the bar it closes around.
 const rigs = {
@@ -66,6 +70,12 @@ const rigs = {
     move(b, t, open, lean) { b("canopy", Z, .06 * sin(t * 1.6) + lean * .15); b("rain", X, .10 * sin(t * 2.6)); b("handle", Z, .03 * sin(t * 1.6)); } },
   "dragonfly": { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1],
     move(b, t, open, lean) { const fold = 1 - open, buzz = sin(t * 17); b("left", Z, .8 * fold + .10 * buzz + lean * .2); b("right", Z, -.8 * fold - .10 * buzz + lean * .2); b("body", X, .03 * sin(t * 2.4)); b("handle", Z, .02 * sin(t * 2)); } },
+  // Battle pass levels 31 to 100. season-goods.mjs gives them their joints.
+  ...Object.fromEntries(Object.entries({
+    "pixel-dragon": flier(4.6, .30, .20), "grand-chandelier": spinner(.35), "big-top": spinner(.8),
+    "paper-dragon"(b, t, open, lean) { b("neck", Y, .22 * sin(t * 2.6) - lean * .4); b("neck", X, .10 * sin(t * 2.1)); b("tail", Y, .26 * sin(t * 2.6 - 1.2) + lean * .3); b("tip", Y, .34 * sin(t * 2.6 - 2.1) + lean * .3); },
+    "moo-saucer": spinner(1.5), "storm-griffin": flier(3.8, .30, .26), sunbird: flier(3.2, .32, .28),
+  }).map(([id, move]) => [id, { size: 1, face: 0, grip: [.46, 1.84, .1], at: [0, 2.1, 0], bar: [1, 0, .1], move }])),
 };
 export const gliderIds = Object.keys(rigs);
 // Gliders from the Manager System come in one piece, already sized and facing forward.

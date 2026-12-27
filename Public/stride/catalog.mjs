@@ -11,11 +11,13 @@ import { original, originals } from "./originals.mjs?v=141";
 import { goods } from "./heist-goods.mjs?v=141";
 import { arsenal } from "./arsenal.mjs?v=141";
 import { drops, recolours, wrapList } from "./shop-drop.mjs?v=1";
-import { emotes, prices } from "./emotes.mjs?v=1";
+import { emotes, prices } from "./emotes.mjs?v=2";
+import { seasonCrew, seasonEmotes, seasonGoods, seasonLooks, seasonWraps } from "./season.mjs?v=1";
+import { seasonGood } from "./season-goods.mjs?v=1";
 import { travisStyles, styleTravis } from "./travis-styles.mjs?v=1";
 import { chunStyles, styleChun } from "./chun-styles.mjs?v=3";
 import { goldAxe } from "./goldaxe.mjs?v=1";
-import { crew, crewList } from "./roster.mjs?v=1";
+import { crew, crewList, dyed } from "./roster.mjs?v=2";
 import { stock, madeModel, madePicture } from "./made.mjs?v=3";
 export const catalog = new Map();
 export const restock = (now) => stock(catalog, now);
@@ -142,7 +144,13 @@ for (const [type, list] of Object.entries(drops))
   for (const [id, [name, price]] of Object.entries(list)) add(type, id, name, null, price);
 for (const [id, [name, price, base]] of Object.entries(recolours)) add("skin", id, name, base, price);
 for (const { id, name, price } of wrapList) add("wrap", id, name, null, price);
-for (const id in emotes) add("emote", id, emotes[id].name, null, prices[id]);
+for (const id in emotes) add("emote", id, emotes[id].name, null, prices[id] ?? null);
+// Battle pass levels 31 to 100. season.mjs has the names.
+for (const [id, [name]] of Object.entries(seasonCrew)) add("skin", id, name, id, null);
+for (const [id, [name, base]] of Object.entries(seasonLooks)) add("skin", id, name, base, null);
+for (const [type, list] of Object.entries(seasonGoods)) for (const [id, name] of Object.entries(list)) add(type, id, name, id, null);
+for (const { id, name } of seasonWraps) add("wrap", id, name, null, null);
+for (const id of [seasonCrew, seasonLooks, ...Object.values(seasonGoods), seasonEmotes].flatMap(Object.keys).concat(seasonWraps.map((w) => w.id))) catalog.get(id).pass = true;
 add("pack", "medkit", "Medkit", 0, 250);
 add("pack", "jax-pack", "Jax Pack", 15, 250, [27]);
 add("pack", "bass", "Bass", 15, 250, [26]);
@@ -347,6 +355,11 @@ export async function cosmetic(loader, id) {
     loader,
     file === null ? "./" + id + ".glb" : "./shop/" + file + ".glb",
   );
+  if (seasonGoods[type]?.[id]) return seasonGood(type, id, model);
+  if (type === "skin" && (id in seasonCrew || id in seasonLooks)) {
+    const look = seasonLooks[id];
+    return crew(prepareSkin(await source(loader, "./ramirez.glb"), "ramirez"), model, seasonCrew[look?.[1] ?? id][1], look && dyed(id, look));
+  }
   // Gliders keep their joints, so gliders.mjs can move them.
   if (type === "glider") return model;
   if (file === null)

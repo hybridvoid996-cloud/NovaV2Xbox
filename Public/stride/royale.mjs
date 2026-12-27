@@ -5,32 +5,33 @@ import * as T from "/vendor/three/three.module.min.js";
 import { clone } from "/vendor/three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
 import { prefs } from "./settings.mjs?v=141";
-import { catalog, cosmetic, restock, wear } from "./catalog.mjs";
-import { Runner, rig } from "./motion.mjs?v=freebuild-147";
-import { items } from "./loadout.mjs?v=145";
-import { flashPoint } from "./magazine.mjs?v=143";
-import { weaponModel } from "./weapon-model.mjs?v=143";
+import { catalog, cosmetic, picture as portrait, restock, wear } from "./catalog.mjs";
+import { Runner, rig } from "./motion.mjs?v=freebuild-148";
+import { items } from "./loadout.mjs?v=148";
+import { flashPoint } from "./magazine.mjs?v=148";
+import { weaponModel } from "./weapon-model.mjs?v=148";
 import { shotEffects } from "./shots.mjs?v=123";
-import { isle, places, camp, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=147";
+import { isle, places, camp, climate, LIMIT, SEA, SPAN, CELL, H, clamp } from "./isle.mjs?v=147";
 import { atlas, mapPicture, onMap, isleView } from "./isle-view.mjs?v=147";
-import { scoreboard } from "./score.mjs?v=147";
+import { scoreboard } from "./score.mjs?v=148";
 import { berth } from "./skydock.mjs?v=1";
-import { trinket, iconOf, stocked } from "./goods.mjs?v=143";
-import { remedy, mendFx, kindOf } from "./mend.mjs?v=1";
+import { trinket, iconOf, stocked } from "./goods.mjs?v=148";
+import { remedy, mendFx, kindOf } from "./mend.mjs?v=148";
 import { vitals as gauges } from "./vitals.mjs?v=1";
 import { groundLook, arc, card, plain, follow, FLIGHT } from "./drops.mjs?v=143";
-import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=147";
-import { glider, gliderIds, isGlider } from "./gliders.mjs?v=141";
-import { inventory } from "./inventory.mjs?v=143";
+import { combat, pain, blow as wound, toneOf } from "./combat.mjs?v=148";
+import { glider, gliderIds, isGlider } from "./gliders.mjs?v=148";
+import { inventory } from "./inventory.mjs?v=148";
 import { markers } from "./markers.mjs?v=85";
-import * as R from "./rules.mjs?v=147";
+import { crewView } from "./crewview.mjs?v=148";
+import * as R from "./rules.mjs?v=148";
 import { victoryArt, placeArt } from "./isle-signs.mjs?v=1";
 import { groom } from "./groom.mjs?v=147";
-import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=1";
-import { emoteIds } from "./emotes.mjs?v=1";
-import { gadgets, mantle } from "./gadgets.mjs?v=147";
-import { herd } from "./bots.mjs?v=147";
-import { wreck } from "./wreck.mjs?v=143";
+import { crowd as music, fromWire, toWire } from "./emote-wheel.mjs?v=2";
+import { emoteIds } from "./emotes.mjs?v=2";
+import { gadgets, mantle, flights, punch } from "./gadgets.mjs?v=148";
+import { herd } from "./bots.mjs?v=148";
+import { wreck } from "./wreck.mjs?v=148";
 import { airborne, drift, tip } from "./air.mjs?v=1";
 const V = T.Vector3, { hypot, sin, cos, atan2, min, max, round, floor, abs, PI } = Math;
 const el = (tag, name, text, host) => { const n = document.createElement(tag); if (name) n.className = name; if (text !== undefined) n.textContent = text; host?.append(n); return n; };
@@ -77,7 +78,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   function tell(text, mine) { const line = el("p", mine ? "mine" : "", text, feed); while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => line.remove(), 7000); }
   const mats = document.querySelectorAll("#mats button b");
   function pockets() {
-    mats.forEach((b) => { b.textContent = kit.mats[b.parentElement.dataset.stuff]; });
+    mats.forEach((b) => { const n = kit.mats[b.parentElement.dataset.stuff]; b.textContent = n; b.parentElement.classList.toggle("short", n < 10); });
     for (const b of ammoBox.children) { b.lastChild.textContent = kit.ammo[b.className]; b.hidden = !kit.ammo[b.className]; }
     kit.refresh(); bag?.refresh();
   }
@@ -106,7 +107,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       for (let i = 0; i < crowdSize; i++) { const id = "b" + i, p = people.get(id); if (i < want && !p) person(id, i); else if (i >= want && p) { removeFighter(p); flock?.remove(id); } }
     }
   }
-  function removeFighter(p) { p.avatar?.actor.removeFromParent(); p.tag?.remove(); people.delete(p.id); }
+  function removeFighter(p) { p.avatar?.actor.removeFromParent(); people.delete(p.id); }
   room.on.roster = roster;
   room.on.status = (ok) => { if (!ok) announce("Reconnecting to Nova…", "", 3); };
 
@@ -234,7 +235,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const amount = R.fallHarm(speed); if (!amount || me.dead || !liftoff || over || me.mode !== "ground" || !wars && runner.ground < SEA - .4) return;
     sting("health"); fx.hit(chest(me), null, "health", false, 0, .62); hurtMe(amount, null, "fall");
   }
-  const fell = (p, by) => { p.down = true; tell(by && by !== p ? called(by) + " knocked " + called(p) : called(p) + " is knocked", p === me || by === me); if (by === me) practice.chime(true); };
+  const fell = (p, by) => { p.down = true; tell(by && by !== p ? called(by) + " knocked " + called(p) : called(p) + " is knocked", p === me || by === me); if (by === me) practice.note("knock"); if (p !== me && squads && p.team === me.team && !me.dead && !me.down) announce(called(p) + " is knocked", "Get to them and pick them up", 3); };
   function stand() { me.down = false; me.health = 30; me.shield = 0; announce("Back on your feet", "", 2.5); vitals(); }
   const empty = () => { for (const k in kit.ammo) kit.ammo[k] = 0; for (const k in kit.mats) kit.mats[k] = 0; };
   function die(by) {
@@ -249,9 +250,8 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       p.gone = "out"; p.dead = true; p.down = false;
       const cause = by && by !== p ? called(by) + " eliminated " + called(p) : p.left ? called(p) + " left" : called(p) + (p.fell ? " fell too far" : " was lost to the storm");
       tell(cause, p === me || by === me);
-      if (by === me && p !== me) { me.kills++; award(20, "Elimination"); game.record("kills"); practice.chime(true); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
+      if (by === me && p !== me) { me.kills++; award(20, "Elimination"); game.record("kills"); practice.note("kill"); announce("Eliminated " + called(p), "+50 V-Bucks  ·  +100 XP", 2.6); } else if (by) by.kills = (by.kills || 0) + 1;
     }
-    if (p.tag) p.tag.hidden = true;
     // Watch yourself go before the results come up.
     if (p === me) me.leaving = true, fx.eliminate(doll(), { x: me.x, y: me.y, z: me.z, yaw: runner.yaw }, { gear: gear.model, done() { me.leaving = false; if (!wars && results.hidden) finish(false); } });
     else if (p.avatar?.actor.visible && p.far < 160) { p.leaving = true; fx.eliminate(p.avatar, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, far: p.far }, { gear: p.model, done() { p.leaving = false; } }); }
@@ -282,7 +282,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if(room.host && !room.state.next) room.setState(roundResult(room.state,alive()[0]?.id,room.now()));
       return;
     }
-    over = true; const won = left.has(me.team); if (won) place = 1; if (won && !me.dead) practice.chime(true); finish(won);
+    over = true; const won = left.has(me.team); if (won) place = 1; if (won && !me.dead) practice.note("win"); finish(won);
   }
   function finish(won) {
     const button = (text, fn) => { const b = el("button", "", text); b.onclick = fn; return b; };
@@ -314,7 +314,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if(wars && (!liftoff || over || t()<0))return;
     if (m.t === "p") { if (from === room.hostId) birds(m.b); return; }
     const who = people.get(m.id), by = people.get(m.by);
-    if (["pop", "toss", "rope", "plate"].includes(m.k)) { const p = people.get(from); trick.receive(m, p && p !== me ? () => p.dead ? null : new V(p.x, p.y + 1.1, p.z) : null); return; }
+    if (["pop", "toss", "rope", "plate", "lamp", "gust"].includes(m.k)) { const p = people.get(from); trick.receive(m, p && p !== me ? () => p.dead ? null : new V(p.x, p.y + 1.1, p.z) : null); return; }
     // The last builds from the waiting island may still be on their way after liftoff.
     if (m.k === "piece" && liftoff && !wars && hypot(m.d?.x - camp.x, m.d?.z - camp.z) < 110) return;
     if (m.k === "piece") { try { builds.receive(m.d); } catch {} }
@@ -361,8 +361,34 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (builds.count) { found.at = 1; const wall = builds.between(o, { x: o.x + d.x * far, y: o.y + d.y * far, z: o.z + d.z * far }, found); if (wall) reach = min(reach, found.at * far); }
       return reach < Infinity ? { point: new V(o.x + d.x * reach, o.y + d.y * reach, o.z + d.z * reach) } : null;
     },
-    launched() { me.canGlide = !wars; }, popped: (at) => flock?.shove(at),
+    launched() { me.canGlide = !wars; }, 
+    popped(at, id, mine) { const how = flights[id]; if (how.boom) { if (mine) boom(at, how.boom); } else if (how.cure) mended(at, how.cure.reach, how.cure.fill, true); else flock?.shove(at); },
+    warmed: (at, reach, fill) => mended(at, reach, fill),
+    // Whoever a shell or an egg flies into, on the way from a to b.
+    touch(a, b) {
+      let best = null, far = a.distanceTo(b); const ray = new T.Ray(a, b.clone().sub(a).normalize()), box = new T.Box3(), at = new V();
+      for (const p of people.values()) { if (p === me || p.dead || p.riding || liftoff && p.team === me.team || hypot(p.x - a.x, p.z - a.z) > 4) continue; const tall = p.down ? .75 : 1.56 - (p.duck || 0) * .4; box.min.set(p.x - .42, p.y, p.z - .42); box.max.set(p.x + .42, p.y + tall, p.z + .42); if (box.containsPoint(a)) return a.clone(); if (ray.intersectBox(box, at) && at.distanceTo(a) < far) { far = at.distanceTo(a); best = at.clone(); } }
+      return best;
+    },
   });
+  // Healing that reaches everyone around a spot. The host looks after the bots.
+  function mended(at, reach, fill, loud) {
+    flock?.mend(at, reach, fill); if (me.dead || me.down || me.mode === "ride" || hypot(me.x - at.x, me.y + 1 - at.y, me.z - at.z) >= reach) return;
+    const was = me.health, r = R.use({ fill }, me.health, me.shield); if (!r) return; Object.assign(me, r); vitals(); if (loud) glow.burst(me, was < 100 ? "health" : "shield"); else glow.during(me, was < 100 ? "health" : "shield", 1, .16);
+  }
+  // Your own blast. Walls take it for whoever stands behind them.
+  function boom(at, how) {
+    const from = { x: at.x, y: at.y + .15, z: at.z }; let got = null;
+    if (liftoff && !over) for (const p of people.values()) {
+      if (p.dead || p.riding || p !== me && p.team === me.team) continue; const c = chest(p), d = max(0, hypot(c.x - at.x, c.y - at.y, c.z - at.z) - .45), n = punch(how, d); if (!n) continue;
+      if (d > .8) { if (builds.count && builds.between(from, c)) continue; const w = { x: c.x - from.x, y: c.y - from.y, z: c.z - from.z }, l = hypot(w.x, w.y, w.z) || 1; if (world.ray(from.x, from.y, from.z, w.x / l, w.y / l, w.z / l, l, 1).distance < l - .5) continue; }
+      if (p === me) { hurtMe(round(n * .5), me.id); continue; }
+      const w = showHit(p, c, at, n), tone = toneOf(w); got ??= tone; fx.number(p.id, above(p), n, tone); hit(p, n, me.id);
+    }
+    for (const [p, d] of builds.within(at, how.reach * .8)) builds.harm(p, how.wreck * (1 - .55 * d / how.reach), at);
+    const broken = new Set(); for (const s of [...world.around(at.x, at.z, how.reach * .5)]) { const u = world.units[s.u]; if (!u || u.gone || broken.has(u) || s.y1 < at.y - 1.5 || s.y0 > at.y + how.reach * .6) continue; broken.add(u); dent(u, how.wreck * .7, new V(at.x, at.y, at.z), { x: (s.x0 + s.x1) / 2 - at.x, y: 0, z: (s.z0 + s.z1) / 2 - at.z }, 6); if (broken.size > 5) break; }
+    if (got) flag(got);
+  }
   gear.onGadget = (item, origin, dir, muzzle) => !me.dead && !me.down && me.mode === "ground" && !runner.held && trick.fire(item.id, origin, dir, muzzle);
   // The top of whatever solid thing is in front of you, if there is room up there.
   const ledge = (p, dx, dz) => {
@@ -481,7 +507,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (!liftoff || over) return; stormTick += dt; if (stormTick < 1) return; stormTick = 0;
     const z = zone(); if (z.harm && (wars || t() > path.seconds)) {
       if (flock) for (const b of flock.bots.values()) if (!b.dead && b.state !== "ride" && b.state !== "dive" && !R.inside(z, b.x, b.z)) flock.harm(b.id, z.harm, null, true);
-      if (!me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z)) hurtMe(z.harm, null, true);
+      if (!me.dead && me.mode === "ground" && !R.inside(z, me.x, me.z)) { hurtMe(z.harm, null, true); practice.note("storm"); }
     }
     for (const p of people.values()) if (p.real && p !== me && !p.dead && typeof p.gone === "number" && p.gone && room.now() - p.gone > 9000) { p.left = true; ended(p, null); }
     if (me.down && !mates().some((p) => !p.dead && !p.down)) die(me.hitBy);
@@ -496,6 +522,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   builds.anchor = (p) => p.y <= world.heightAt(p.x, p.z) + 2 || world.around(p.x, p.z, .3).some((s) => !s.hidden && abs(world.topOf(s, p.x, p.z) - p.y) < 1);
   // Building with a material you ran out of falls back to the next one.
   const stuffs = { wood: true, brick: false, metal: "metal" };
+  builds.purse = () => Object.values(kit.mats).some((n) => n >= 10);
   builds.pay = (stuff) => {
     if(wars && (!liftoff || over || t()<0))return null;
     const own = Object.keys(stuffs).find((k) => stuffs[k] === stuff), k = [own, ...Object.keys(stuffs)].find((k) => kit.mats[k] >= 10);
@@ -621,7 +648,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     }
     if (me.mode === "dive") {
       r.previous.copy(r.pos); r.t += dt; const high = r.pos.y - max(SEA, world.heightAt(r.pos.x, r.pos.z));
-      if (high < 46) me.glide = true; else if (tap) me.glide = !me.glide; if (me.glide && !me.opened) { me.opened = true; practice.cue("draw"); } else if (!me.glide) me.opened = false;
+      if (high < 46) me.glide = true; else if (tap) me.glide = !me.glide; if (me.glide && !me.opened) { me.opened = true; practice.note("glide"); } else if (!me.glide) { if (me.opened) practice.note("fold"); me.opened = false; }
       const n = max(1, hypot(input.x, input.z)), x = input.x / n, z = input.z / n, steep = me.glide ? 0 : clamp(lastPitch / 1.05);
       me.push = z; me.turn = -x;
       const top = me.glide ? 14.5 : 23 - steep * 9, drift = !x && !z ? 5 : top, fx = !x && !z ? 0 : x, fz = !x && !z ? 1 : z;
@@ -640,7 +667,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     runner.held = me.down || me.dead || over;
     if (r.grounded) me.canGlide = false;
     // A launch plate throws you high enough to open the glider again.
-    else if (me.canGlide && tap && r.vy < 14 && r.pos.y - max(SEA, world.heightAt(r.pos.x, r.pos.z)) > 4) { me.canGlide = false; me.hop = true; me.mode = "dive"; me.sky = me.glide = true; me.opened = true; r.flung = false; practice.cue("draw"); return true; }
+    else if (me.canGlide && tap && r.vy < 14 && r.pos.y - max(SEA, world.heightAt(r.pos.x, r.pos.z)) > 4) { me.canGlide = false; me.hop = true; me.mode = "dive"; me.sky = me.glide = true; me.opened = true; r.flung = false; practice.note("glide"); return true; }
     if (!me.down && !gear.using && !trick.roped && mantle(r, input, dt, ledge)) return true;
     trick.drive(dt, tap);
     if (me.down) { input.low = true; input.fast = false; input.jump = false; input.x *= .45; input.z *= .45; }
@@ -651,6 +678,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   // Runs after the camera has moved, so leaning over never shakes the view.
   function settle(d, dt) {
     const a = d.actor; rush.visible = me.mode === "dive";
+    if (me.mode === "dive") practice.air?.(min(1, hypot(runner.vel.x, runner.vy, runner.vel.z) / 48), runner.sky?.open ?? Number(me.glide)); else if (me.mode === "ride") practice.air?.(.2, 0);
     if (me.mode === "dive") {
       const s = runner.sky = fall(me, dt, { steep: clamp(lastPitch / 1.05), push: me.push || 0, lean: runner.lean }, a); tip(a, s, runner.yaw, runner.t); s.hold?.pose(runner.t, s.open, s.bank);
       rush.material.opacity = .42 - .27 * s.open; streaks(a.position, dt, s.steep);
@@ -686,7 +714,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       if (abs(it.x - me.x) > 2 || abs(it.z - me.z) > 2 || abs(it.y - me.y) > 1.7) continue;
       // Ammo and materials hop into your pockets when you walk over them.
       if (it.left) { if (hypot(it.x - me.x, it.z - me.z) > 1.8) it.left = false; else if (it.item.kind === "ammo" || it.item.kind === "mats") continue; }
-      if (it.item.kind === "ammo" || it.item.kind === "mats") { if (hypot(it.x - me.x, it.z - me.z) < 1.5 && performance.now() - it.born > FLIGHT) { const item = gather(it.i); room.shout({ k: "take", id: it.i }); pocket(item); tell("+" + item.n + " " + label(item), true); } continue; }
+      if (it.item.kind === "ammo" || it.item.kind === "mats") { if (hypot(it.x - me.x, it.z - me.z) < 1.5 && performance.now() - it.born > FLIGHT) { const item = gather(it.i); room.shout({ k: "take", id: it.i }); pocket(item); practice.note(item.kind === "ammo" ? "take-ammo" : "take-" + (R.matOf(item) || "wood")); tell("+" + item.n + " " + label(item), true); } continue; }
       const item = it.item, dup = item.kind === "gun" && kit.slots.some((q) => q?.kind === "gun" && q.index === item.index), packed = !dup && !kit.slots.includes(null) && !(item.kind === "supply" && kit.slots.some((q) => q?.kind === "supply" && q.index === item.index));
       if (it.from) continue;
       weigh(it.x, it.y, it.z, 2, () => ({ kind: "item", it, verb: dup ? item.kind === "gun" && spare(item.index) ? "Pick up" : "Take ammo" : packed ? "Swap" : "Pick up", name: label(item), rarity: item.kind === "gun" ? items[item.index].rarity : R.supplies[item.index].rarity, icon: item.kind === "gun" && !spare(item.index) ? iconOf(R.guns[item.index].ammo) : "", count: item.kind === "gun" ? item.clip ?? R.guns[item.index].clip ?? kit.mags[item.index].capacity : item.n > 1 ? item.n : "" }));
@@ -697,7 +725,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if (f.kind === "chest") { openChest(f.c.i); room.shout({ k: "chest", i: f.c.i }); }
     else if (f.kind === "tin") { openTin(f.c.i); room.shout({ k: "tin", i: f.c.i }); }
     else if (f.kind === "mate") { if (!reviving) reviving = { p: f.p, t: 0 }; }
-    else { const item = loose.get(f.it.i)?.item; if (item && pocket(item)) { lift(f.it.i); room.shout({ k: "take", id: f.it.i }); practice.cue("draw"); } }
+    else { const item = loose.get(f.it.i)?.item; if (item && pocket(item)) { lift(f.it.i); room.shout({ k: "take", id: f.it.i }); practice.note(item.kind === "gun" ? "take-gun" : "take-item"); } }
     focus = null; return true;
   }
   function discard() { const at = inHand(); if (at < 0) return; drop("slot", at, Infinity); }
@@ -710,15 +738,16 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       else { const held = inHand() === id; item = spill(id); if (held) equip(-1); }
     } else { const from = kind === "ammo" ? kit.ammo : kit.mats, k = min(n, from[id]); if (!k) return; from[id] -= k; item = kind === "ammo" ? { kind: "ammo", type: id, n: k } : R.mats(id, k); }
     // Throw things in a fan, so a few in a row don't land in one pile.
-    const a = me.yaw + [0, .5, -.5, 1, -1, 1.5, -1.5][serial % 7]; put([item], me.x + sin(a) * 1.35, me.z + cos(a) * 1.35); practice.cue("draw"); pockets();
+    const a = me.yaw + [0, .5, -.5, 1, -1, 1.5, -1.5][serial % 7]; put([item], me.x + sin(a) * 1.35, me.z + cos(a) * 1.35); practice.note("drop"); pockets();
   }
   let onPanel = () => {}, bagKey = (code) => code === "Tab";
   bag = inventory({ kit, items, rules: R, drop, panel: (on) => onPanel(on), closeKey: (code) => bagKey(code), equip, move(a, b) { [kit.slots[a], kit.slots[b]] = [kit.slots[b], kit.slots[a]]; pockets(); } });
 
   // Markers: one each, seen by your squad in the world and on every map.
   const tones = ["#ffd84a", "#4fd2ff", "#ff82d4", "#92f06a"], shade = (id) => tones[max(0, [me, ...mates()].map((p) => p.id).sort().indexOf(id)) % 4];
+  const pals = crewView(squadBox, document.querySelector("#compass"));
   const marks = markers(scene, document.querySelector("#compass"));
-  function mark(at) { marks.set(me.id, at, shade(me.id)); if (liftoff && squads) room.shout({ k: "mark", at }); if (at) practice.cue("draw"); }
+  function mark(at) { marks.set(me.id, at, shade(me.id)); if (liftoff && squads) room.shout({ k: "mark", at }); if (at) practice.note("ping"); }
   function ping(camera) {
     if (me.dead) return; const d = camera.getWorldDirection(new V()), o = camera.position, c = world.ray(o.x, o.y, o.z, d.x, d.y, d.z, 700, 2); if (!(c.distance < 699)) return;
     const x = o.x + d.x * c.distance, y = o.y + d.y * c.distance, z = o.z + d.z * c.distance, old = marks.get(me.id);
@@ -828,7 +857,6 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     const body = new Runner(); body.limit = 9999; const skeleton = clone(bare); skeleton.getObjectByName("novaPack")?.removeFromParent();
     const avatar = rig(skeleton, new T.Group());
     avatar.wand.add(clone(starter)); avatar.drawWand(); scene.add(avatar.actor); p.body = body; p.avatar = avatar; p.worn = p.bot ? "" : "ramirez/starter/none"; body.phase = rand();
-    p.tag = badge(""); p.tag.className = "rival mate"; p.tag.hidden = true;
   }
   async function dress(p, [skin, tool, pack]) {
     // Someone may wear a skin that was published after this page opened.
@@ -869,13 +897,19 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
   }
   const effects = [shotEffects(scene), shotEffects(scene), shotEffects(scene), shotEffects(scene)]; let nextEffect = 0;
   const muzzle = new V(), screen = new V();
+  // What somebody stands on: a floor of the island, snow, sand or grass.
+  function footing(p) {
+    if (wars) return "brick"; const h = world.heightAt(p.x, p.z);
+    if (p.y > h + .2) { const c = world.ray(p.x, p.y + .3, p.z, 0, -1, 0, .7, 0); return c.distance < .7 && world.units[c.solid?.u]?.stuff || "brick"; }
+    const [snow, sand] = climate(p.x, p.z); return h < SEA + 1.1 || sand > .45 ? "sand" : snow > .45 || h > 28 ? "snow" : "grass";
+  }
   function crowd(dt, camera) {
     const close = [], reach = { Near: 120, Medium: 190, Far: 270 }[prefs.view] || 190, cap = prefs.effects === "Low" ? 6 : 10;
     for (const p of people.values()) {
       if (p === me) continue;
       if (p.tx !== undefined && !(p.bot && flock)) { const k = 1 - Math.exp(-dt * (p.sky ? 9 : 14)); if (hypot(p.tx - p.x, p.tz - p.z) > 40) { p.x = p.tx; p.y = p.ty; p.z = p.tz; } p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k; }
-      if (p.dead || p.riding) { if (p.avatar && !p.leaving) p.avatar.actor.visible = false; if (p.tag) p.tag.hidden = true; p.fire = null; continue; }
-      p.far = hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (p.far < reach || p.team === me.team && liftoff) close.push(p); else { if (p.avatar) p.avatar.actor.visible = false; if (p.tag) p.tag.hidden = true; }
+      if (p.dead || p.riding) { if (p.avatar && !p.leaving) p.avatar.actor.visible = false; p.fire = null; continue; }
+      p.far = hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); if (p.far < reach || p.team === me.team && liftoff) close.push(p); else if (p.avatar) p.avatar.actor.visible = false;
       // Fights between other people splash too. The storm does not.
       if (p.seenHealth !== undefined && liftoff && !p.sky && p.far < 90 && performance.now() > (p.hush || 0)) {
         const soaked = p.seenShield - p.shield, lost = p.seenHealth - p.health; if (soaked >= 1 || lost >= 1 && R.inside(zone(), p.x, p.z)) fx.hit(chest(p), null, soaked >= 1 ? "shield" : "health", soaked >= 1 && p.shield <= 0, p.far);
@@ -897,6 +931,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const item = !p.building && !p.sky && !p.down && !p.dead && !(p.bot && flock && !(flock.bots.get(p.id)?.heal > 0)) ? cure(p, dt) : cure(p, dt, true); if (!item) arm(p, p.gun); const r = p.body; r.pos.set(p.x, p.y, p.z); r.yaw = p.yaw; r.aimPitch = p.pitch || 0; r.t += dt;
         if (p.pose && p.real) { const q = p.pose; [r.stride, r.frequency, r.gaitSpeed, r.stepX, r.stepZ, r.strafe, r.backpedal, r.gaitYaw, r.air, r.lift, r.vy, r.lean] = q; r.run = p.run; r.duck = p.duck; r.grounded = r.air < .5; r.phase += (q[12] - r.phase - round(q[12] - r.phase)) * .12; } else stroll(r, p, dt);
         r.phase = (r.phase + dt * r.frequency * r.stride * (1 - r.air) * (1 - r.lift) + 1) % 1;
+        if (!p.sky && !p.down) practice.walk?.(r, p.far, r.pos, camera, () => footing(p));
         if (p.swing) { if (!p.model && p.avatar.swing()) p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.(); p.swing = false; }
         if (p.model) { p.model.aim += (Number(!!p.aim) - p.model.aim) * min(1, dt * 12); p.model.pulse = max(0, p.model.pulse - dt / .16); }
         // Bots pass the time before liftoff with a dance.
@@ -907,8 +942,6 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         p.lag = (p.lag || 0) + dt; if (i < 5 || (frame + i) % 2) { p.avatar.apply(r, p.lag, { active: !!p.building }, { held: !!(item || p.model) && !p.building && !p.sky && !p.down, model: item || p.model }); p.lag = 0; } else { p.avatar.actor.position.copy(r.pos); p.avatar.actor.rotation.y = r.yaw; }
         const a = p.avatar.actor; a.visible = true; if (p.sky) { tip(a, r.sky, r.yaw, r.t); r.sky.hold?.pose(r.t, r.sky.open, r.sky.bank); } else if (p.down) { a.rotation.x = 1.15; a.position.y += .22; }
       }
-      const friend = liftoff && squads && p.team === me.team; if (!p.tag) return; p.tag.hidden = true;
-      if (friend && prefs.nameTags) { screen.set(p.x, p.y + 2, p.z).project(camera); if (screen.z < 1 && screen.z > 0) { p.tag.hidden = false; const text = called(p) + (p.far > 25 ? "  " + round(p.far) + " m" : ""); if (p.tag.textContent !== text) p.tag.textContent = text; p.tag.style.transform = "translate(" + (screen.x + 1) * innerWidth / 2 + "px," + (1 - screen.y) * innerHeight / 2 + "px) translateX(-50%)"; } }
     });
     beats(dancers); for (const e of effects) e.update(dt); fx.update(dt, camera);
   }
@@ -926,13 +959,24 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     marks.draw(g, px, pz, size, full);
     if (full && !wars) { g.font = "900 19px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; for (const p of places) { g.strokeStyle = "#10203cd9"; g.strokeText(p.name, px(p.x), pz(p.z)); g.fillStyle = "#fff"; g.fillText(p.name, px(p.x), pz(p.z)); } }
     const dart = (p, color, r) => { g.save(); g.translate(clamp(px(p.x), 8, size - 8), clamp(pz(p.z), 8, size - 8)); g.rotate(-p.yaw); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .72, r * .8); g.lineTo(0, r * .35); g.lineTo(-r * .72, r * .8); g.closePath(); g.fillStyle = color; g.strokeStyle = "#0b1530"; g.lineWidth = 3; g.stroke(); g.fill(); g.restore(); };
-    if (squads && liftoff) for (const p of mates()) if (!p.dead) dart(p, p.down ? "#ff6a5a" : "#8ffbe0", full ? 13 : 11);
+    if (squads && liftoff) for (const p of mates()) if (!p.dead && !p.riding) {
+      dart(p, p.down ? "#ff4d58" : shade(p.id), full ? 16 : 13);
+      if (full) { g.font = "800 20px Inter,sans-serif"; g.textAlign = "center"; g.lineWidth = 5; g.lineJoin = "round"; g.strokeStyle = "#0b1530"; const x = clamp(px(p.x), 60, size - 60), y = clamp(pz(p.z), 40, size - 14) - 24; g.strokeText(called(p), x, y); g.fillStyle = shade(p.id); g.fillText(called(p), x, y); }
+    }
     if (!me.dead && me.mode !== "ride") dart({ x: me.x, z: me.z, yaw: heading }, "#fff", full ? 16 : 14);
   }
   let heading = 0, drawnAt = 0;
+  // Your teammates: the cards by your health, and their names in the world.
+  let crewmates = [];
   function squad() {
-    if (!squads || !liftoff) return; squadBox.replaceChildren();
-    for (const p of [me, ...mates()]) { const row = el("div", p.dead ? "dead" : p.down ? "down" : "", undefined, squadBox); el("b", "", p === me ? "You" : called(p), row); const bars = el("span", "", undefined, row); const a = el("i", "sh", undefined, bars), b = el("i", "hp", undefined, bars); a.style.setProperty("--w", (p.shield || 0) + "%"); b.style.setProperty("--w", (p.dead ? 0 : p.health) + "%"); }
+    if (!squads || !liftoff) return; crewmates = mates(); const now = performance.now();
+    pals.cards(crewmates.map((p) => {
+      // Only the host knows how long a knocked bot has left. For others, count along.
+      if (!p.down) p.downAt = 0; else p.downAt ||= now;
+      const mind = p.bot && flock?.bots.get(p.id), bleed = mind?.down ? max(0, mind.bleed) : clamp(1 - (now - p.downAt) / (p.bot ? 45500 : 50000)) * 100;
+      const skin = p.bot ? styleOf(p)[0] : catalog.has(p.look?.[0]) ? p.look[0] : "ramirez", using = p.down || p.dead ? null : R.supplies[p.curing];
+      return { id: p.id, name: called(p), tone: shade(p.id), skin: portrait(skin), mend: using ? iconOf(using.id) : "", bleed, health: p.health, shield: p.shield, down: p.down, dead: p.dead, riding: p.riding, sky: p.sky, far: me.dead ? 0 : hypot(p.x - me.x, p.y - me.y, p.z - me.z) };
+    }));
   }
   function panel() {
     const now = performance.now(); if (now - drawnAt < 110) return; drawnAt = now;
@@ -975,7 +1019,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
         const winner=people.get(state.winner);
         const name=winner===me?"You":winner?called(winner):"";
         const title=!name?"Draw":name+(winner===me?" won":" wins")+(state.setWon?" the set":" round "+round);
-        if(winner===me)practice.chime(true);
+        if(winner===me)practice.note("win");
         const board=Object.entries(state.scores||{}).sort((a,b)=>b[1]-a[1]).slice(0,3)
           .map(([id,n])=>(id===me.id?"You":called(people.get(id))||"Player")+" "+n).join("  ·  ");
         announce(title,board+"  /  "+(state.setWon?"New set":"Next round")+" in 5s",4.5);
@@ -1019,7 +1063,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     if(wars)review();
     if (liftoff && !over) {
       const z = zone(), stage = z.stage + (z.closing ? "c" : "w");
-      if (stage !== stageWas && (wars || s > path.seconds * .75)) { stageWas = stage; if (!me.dead && z.stage < (wars?5:R.stages.length) && (!wars || z.stage || z.closing)) announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
+      if (stage !== stageWas && (wars || s > path.seconds * .75)) { stageWas = stage; if (!me.dead && z.stage < (wars?5:R.stages.length) && (!wars || z.stage || z.closing)) z.closing && practice.note("warn"), announce(z.closing ? "The storm is closing in" : "The circle moves in " + clock(Math.ceil(z.left)), z.closing ? "Get inside the white circle" : "", 3.6); }
       if (squads && !saidTeam && s > 5) { saidTeam = true; const list_ = mates().map(called); if (list_.length) announce("Your " + crew, list_.join("  ·  "), 4); }
     }
   }
@@ -1058,7 +1102,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
     // Everything that may walk, fly or drop into view later.
     async cast() { const got = await Promise.allSettled([...loads.values()].map((job) => Promise.race([job, Promise.resolve(null)]))); return got.map((r) => r.value).filter(Boolean); },
     warm(renderer, camera) { stylist.bind(renderer, camera); prime = () => fx.warm(renderer, camera, doll().actor); prime(); glow.warm(renderer, camera).catch(() => {}); },
-    motion, settle, interact, discard, quality: view.quality, map, ping,
+    motion, settle, footing: () => footing(me), interact, discard, quality: view.quality, map, ping,
     bag() { if (me.dead) return; if (!chart.hidden) map(); bag.show(inHand()); },
     set onPanel(fn) { onPanel = fn; },
     set bagKey(fn) { bagKey = fn; },
@@ -1097,6 +1141,7 @@ export function battle({ game, scene, runner, builds, practice, wardrobe, kit, g
       const k = healing || (reviving ? reviving.t / 5 : 0); ring.hidden = !k; if (k) { ring.style.setProperty("--p", k); const text = reviving ? "Reviving " + called(reviving.p) : healLabel; if (ring.lastChild.textContent !== text) ring.lastChild.textContent = text; }
       if (!marker.hidden && now > markerUntil) marker.hidden = true;
       publish(pitch, swings); crowd(dt, camera);
+      if (squads && liftoff) pals.tags(camera, crewmates, me, yaw, prefs.nameTags, over || !chart.hidden || bag.open || !results.hidden);
       { const m = marks.get(me.id); if (m && me.mode === "ground" && hypot(m.x - me.x, m.z - me.z) < 5) mark(null); for (const p of mates()) if (p.dead && marks.get(p.id)) marks.set(p.id, null); marks.update(camera, me, yaw, me.dead || !chart.hidden || bag.open); }
       // Chests glitter louder the closer you get.
       if (now > hum) { hum = now + 240 + rand() * 320; let d = 15; if (!me.dead && me.mode === "ground") for (const c of view.trunks.near) if (full.has(c.i)) d = min(d, hypot(c.x - me.x, c.z - me.z) + abs(c.y - me.y) * 1.6); if (d < 15) practice.glitter((1 - d / 15) ** 1.4); }

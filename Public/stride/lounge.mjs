@@ -1,8 +1,8 @@
-import {lobbySettings} from "./preferences.mjs?v=145";
+import {lobbySettings} from "./preferences.mjs?v=148";
 import {prefs} from "./settings.mjs?v=141";
 import {live,timeLeft,friendState} from "./social.mjs?v=79";
 import {balance,owns,purchase} from './wallet.mjs?v=2';
-import {books,buyPass,claim,hasPass,levelOf} from './pass.mjs?v=1';
+import {books,buyPass,claim,hasPass,levelOf} from './pass.mjs?v=2';
 import {catalog,picture} from './catalog.mjs';
 import {connect} from './link.mjs?v=53';
 import {partyLine,fitMode,SIZE} from './party.mjs?v=1';
@@ -605,7 +605,7 @@ export function lounge(dialog){
  if(boss)seed=together?crypto.randomUUID():'';
  const head=together?crowded()?party.leader:db.uid:'';
  if(isDrop(mode)){
- const {dropRoom,localRoom}=await import('./drop-room.mjs?v=147');
+ const {dropRoom,localRoom}=await import('./drop-room.mjs?v=148');
  if(mode==='zonePrivate'&&!crowded()){
    if(warming)throw Error('Wait for your friend to accept before starting.');
    game.room=localRoom(mode,shownName());
@@ -632,7 +632,7 @@ export function lounge(dialog){
  }catch(error){
   // No connection is no reason to stay in the lobby.
   alertUser(error.message.slice(0,90));
-  const {soloRoom}=await import('./sparring.mjs?v=147');game.room=soloRoom();
+  const {soloRoom}=await import('./sparring.mjs?v=148');game.room=soloRoom();
  }
  }else{
  const {partyRoom}=await import('./public-room.mjs?v=142');
@@ -656,13 +656,13 @@ export function lounge(dialog){
  try{again=sessionStorage.getItem('royale-again')||'';sessionStorage.removeItem('royale-again')}catch{}
  if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'pit' || ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('preview') === 'duel') {
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./sparring.mjs?v=147').then(({soloRoom})=>{game.room=soloRoom();callback()});
+   import('./sparring.mjs?v=148').then(({soloRoom})=>{game.room=soloRoom();callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('preview')==='zone'){
    setMode('zonePrivate');
-   import('./drop-room.mjs?v=147').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=148').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(['localhost','127.0.0.1'].includes(location.hostname)&&late.includes(new URLSearchParams(location.search).get('preview'))){
    setMode(new URLSearchParams(location.search).get('preview'));
-   import('./drop-room.mjs?v=147').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
+   import('./drop-room.mjs?v=148').then(({localRoom})=>{game.room=localRoom(mode,'You');callback()});
  } else if(isDrop(again)){
    let old;try{old=sessionStorage.getItem('royale-party')}catch{}
    // With a party, playing again means being ready when they are.

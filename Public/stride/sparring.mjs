@@ -1,10 +1,10 @@
 // Someone to fight while you wait for real players in 1v1 and The Pit. The bots
 // speak the same language as the room, so hits, names, outfits and eliminations
 // all go through the normal path. They leave as soon as a real player joins.
-import {Runner} from './motion.mjs?v=freebuild-147';
-import {items} from './loadout.mjs?v=145';
-import {botNames,falloff,guns} from './rules.mjs?v=147';
-import {H,LEDGE,inHole} from './grounds.mjs?v=145';
+import {Runner} from './motion.mjs?v=freebuild-148';
+import {items} from './loadout.mjs?v=148';
+import {botNames,falloff,guns} from './rules.mjs?v=148';
+import {H,LEDGE,inHole} from './grounds.mjs?v=148';
 import {mason} from './mason.mjs?v=141';
 const {hypot,atan2,sin,cos,min,max,abs,PI,random,round}=Math;
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),clamp=(v,a=0,b=1)=>max(a,min(b,v));

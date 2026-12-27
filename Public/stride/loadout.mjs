@@ -1,10 +1,10 @@
 import {bulletMarks} from "./impacts.mjs";
-import { paint } from "./wraps.mjs?v=141";
+import { paint } from "./wraps.mjs?v=148";
 import { prefs } from "./settings.mjs?v=141";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
-import { magazine } from "./magazine.mjs?v=143";
-import { weaponModel } from "./weapon-model.mjs?v=143";
+import { magazine } from "./magazine.mjs?v=148";
+import { weaponModel } from "./weapon-model.mjs?v=148";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.
@@ -12,9 +12,11 @@ const ranks = [["Legendary","Assault Rifle"],["Epic","SMG"],["Rare","SMG"],["Epi
   ["Uncommon","Shotgun"],["Epic","Shotgun"],["Legendary","Shotgun"],["Rare","Sniper Rifle"],
   ["Uncommon","Pistol"],["Rare","Burst Rifle"],["Epic","Marksman Rifle"],["Legendary","Minigun"],["Legendary","Rail Rifle"],
   ["Rare","Movement"],["Epic","Movement"],["Rare","Movement"],
-  ["Rare","Shotgun"],["Epic","Revolver"],["Rare","Quiet SMG"],["Epic","Crossbow"],["Mythic","Assault Rifle"],["Mythic","Shotgun"]];
-// What the movement gear does. gadgets.mjs carries it out.
-const notes = { boinger: "Throw it close by and it bounces you away", anchorline: "Shoot a wall and it pulls you there", skyplate: "Put it down and jump on to fly up" };
+  ["Rare","Shotgun"],["Epic","Revolver"],["Rare","Quiet SMG"],["Epic","Crossbow"],["Mythic","Assault Rifle"],["Mythic","Shotgun"],
+  ["Common","SMG"],["Uncommon","Lever Rifle"],["Rare","Light Machine Gun"],["Epic","Grenade Launcher"],["Epic","Drum Shotgun"],["Legendary","Rocket Launcher"],["Mythic","Pulse Rifle"],
+  ["Uncommon","Explosive"],["Epic","Healing"],["Rare","Healing"],["Rare","Movement"]];
+// What the movement gear and the things you throw do. gadgets.mjs carries it out.
+const notes = { boinger: "Throw it close by and it bounces you away", anchorline: "Shoot a wall and it pulls you there", skyplate: "Put it down and jump on to fly up", thunderegg: "Throw it. It goes off where it lands", splashflask: "Throw it and everyone it splashes gets 30", emberlamp: "Put it down and stay close. It heals for 20 seconds", galehorn: "Blow it and the wind throws you where you look" };
 // Five weapons sit on the hotbar. The others wait in the backpack.
 export const barSize = 5;
 export const items = [
@@ -126,6 +128,17 @@ export const items = [
   ["thornbow", "Thornbow", "", .82, .36, -.06, .7, 0, 92, .3, 0x7fe08a],
   ["sunspear", "Sunspear", "", .88, .345, -.065, .74, .02, 35, .14, 0xffd65a],
   ["kingsroar", "Kingsroar", "", .84, .35, -.09, .74, -.03, 124, .86, 0xffb84a],
+  ["rattletrap", "Rattletrap", "", .74, .398, -.075, .672, .008, 14, .095, 0xd9b48a],
+  ["switchback", "Switchback", "", .9, .363, -.05, .678, .01, 58, .58, 0xe6b35a],
+  ["ironside", "Ironside", "", .98, .281, -.099, .614, -.023, 24, .115, 0xb8c46a],
+  ["cloudburst", "Cloudburst", "", .78, .351, -.167, .807, -.056, 80, .72, 0x4fd6d0],
+  ["haymaker", "Haymaker", "", .86, .385, -.085, .751, .016, 56, .34, 0xff6a5a],
+  ["skyhammer", "Skyhammer", "", 1.05, .43, -.134, .65, -.048, 110, .9, 0xffc85a],
+  ["stormcaller", "Stormcaller", "", .88, .394, -.096, .739, .013, 29, .105, 0x7fe8ff],
+  ["thunderegg", "Thunder Egg", "", .25, .4, -.5, .6, -.5, 0, .7, 0xff8a3a],
+  ["splashflask", "Splash Flask", "", .24, .4, -.52, .6, -.52, 0, .8, 0x5ff0b0],
+  ["emberlamp", "Ember Lamp", "", .3, .5, .56, .5, -.62, 0, .9, 0xffb04a],
+  ["galehorn", "Gale Horn", "", .5, .14, -.02, .6, -.1, 0, .8, 0xa8f0ff],
 ].map(([id, name, code, size, x, y, x2, y2, damage, delay, tint], i) => ({
   id,
   name,
@@ -136,10 +149,12 @@ export const items = [
   tint,
   rarity: ranks[i][0],
   kind: ranks[i][1],
-  wide: ["thunder","tac","havoc","legendary","doorknocker","kingsroar"].includes(id),
+  wide: ["thunder","tac","havoc","legendary","doorknocker","kingsroar","haymaker"].includes(id),
   scope: id === "hunting" || id === "skyrail" || id === "pathfinder",
   quiet: id === "nightcap" || id === "thornbow",
   burst: id === "drumline" ? 3 : 1,
+  // Fires something you can see fly, instead of a bullet.
+  launch: id === "cloudburst" || id === "skyhammer",
   gadget: id in notes, note: notes[id],
   right: new T.Vector3(0, y * size, (x - 0.5) * size),
   left: new T.Vector3(0, y2 * size, (x2 - 0.5) * size),
@@ -360,6 +375,14 @@ export function loadout(loader, actor, scene, practice, builds, wraps={}, kit=nu
         }
         age = 0;
         return effects.update(dt, null);
+      }
+      if (item.launch) {
+        root.localToWorld(start.copy(shown.tip));
+        if (!this.onGadget?.(item, origin, dir, start)) { cooldown = .35; return effects.update(dt, null); }
+        cooldown = item.delay; shown.pulse = 1; shown.mag.ammo--; age = 0;
+        this.onFire?.(item); practice.shot?.(item); end.copy(start).addScaledVector(dir, 2.5);
+        effects.burst(start, end, camera, false); practice.onShot?.(start, end);
+        return effects.update(0, start);
       }
       // A burst rifle empties a few rounds in a row before it waits.
       volley = item.burst > 1 && shown.mag.ammo > 1 ? (volley + 1) % item.burst : 0;

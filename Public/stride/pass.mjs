@@ -3,7 +3,8 @@
 // only takes names made of small letters and dashes, so V-Bucks rewards are items
 // that cost less than nothing.
 import { balance, owns, purchase } from "./wallet.mjs?v=2";
-export const season = { id: "pass-heist", name: "The Long Heist", number: 1, price: 950, levels: 30, page: 10 };
+import { seasonRewards } from "./season.mjs?v=1";
+export const season = { id: "pass-heist", name: "The Long Heist", number: 1, price: 950, levels: 100, page: 10 };
 export const xpOf = (kills) => Math.max(0, Math.floor(Number(kills) || 0)) * 100;
 export const levelOf = (kills) => 1 + Math.floor(xpOf(kills) / 1000);
 const bucks = 100;
@@ -19,10 +20,12 @@ const list = [
   [21, "bucks", "pass-bucks-i"], [22, "wrap", "wrap-vault-gold", "Vault Gold"], [23, "skin", "channel-zero-gold", "Golden Channel Zero"], [24, "glider", "getaway-parasol", "Getaway Parasol"],
   [25, "bucks", "pass-bucks-j"], [26, "skin", "rascoon-gold", "Golden Rascoon"], [27, "pack", "vault-door", "Vault Door"], [28, "skin", "glub-gold", "Golden Glub"],
   [29, "tool", "master-key", "Master Key"], [30, "skin", "vaultkeeper", "Vaultkeeper"],
+  ...seasonRewards,
 ];
 export const rewards = list.map(([level, kind, id, name, free]) => ({ level, kind, id, name: name || bucks + " V-Bucks", free: !!free }));
 export const reward = (id) => rewards.find((r) => r.id === id);
-export const wrapIds = rewards.filter((r) => r.kind === "wrap").map((r) => r.id);
+// The first wraps the pass had. Later ones are numbered after the shop's, in wraps.mjs.
+export const wrapIds = rewards.filter((r) => r.kind === "wrap" && r.level <= 30).map((r) => r.id);
 // What the catalog doesn't sell but the balance has to count.
 const ledger = new Map([[season.id, { price: season.price }], ...rewards.filter((r) => r.kind === "bucks").map((r) => [r.id, { price: -bucks }])]);
 export const books = (catalog) => ({ get: (id) => catalog.get(id) ?? ledger.get(id), *[Symbol.iterator]() { yield* catalog; yield* ledger; } });

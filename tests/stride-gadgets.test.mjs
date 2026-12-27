@@ -81,3 +81,24 @@ test("mythics only come out of Star Chests, and every match has a few", async ()
   }
   counts.sort((a, b) => a - b); console.log("chests", chests.length, "stars", counts[0], counts[30], counts[59]); assert.ok(counts[3] >= 1 && counts[59] <= 20); for (const i of [16, 17, 18, 19, 20, 21]) assert.ok(seen.has(i), "gun " + i);
 });
+
+test("shells and eggs go off where they land, on whoever they meet, and flasks only heal", async () => {
+  const { flights, punch } = await import("../Public/stride/gadgets.mjs?v=1");
+  for (const id of ["thunderegg", "splashflask", "cloudburst", "skyhammer"]) {
+    const sent = [], went = [], r = stand(), g = gadgets({ scene: new T.Scene(), runner: r, practice: {}, cast, send: (m) => sent.push(m), popped: (at, what, mine) => went.push([at.z, what, mine]) }), eye = new T.Vector3(0, 1.4, 0);
+    assert.equal(g.fire(id, eye, new T.Vector3(0, 0, 1), eye.clone()), true); for (let i = 0; i < 240; i++) g.update(1 / 60, eye);
+    assert.equal(went.length, 1, id); assert.ok(went[0][0] > 12 && went[0][0] <= 20.1, id + " " + went[0][0]); assert.deepEqual(went[0].slice(1), [id, true]); assert.deepEqual(sent.map((m) => [m.k, m.id]), [["toss", id], ["pop", id]]); assert.equal(r.flung, false);
+    assert.equal(g.receive({ k: "pop", id, at: [0, 1, 5] }), true); assert.deepEqual(went[1].slice(1), [id, false], "someone else's blast is theirs to count");
+    const { boom } = flights[id]; if (boom) { assert.equal(punch(boom, 0), boom.harm); assert.ok(punch(boom, 1) > punch(boom, 3)); assert.equal(punch(boom, boom.reach), 0); assert.ok(boom.harm < 200, "never a full bar at once"); }
+  }
+  const went = [], g = gadgets({ scene: new T.Scene(), runner: stand(), practice: {}, cast, touch: (a, b) => b.z >= 8 ? new T.Vector3(0, 1.4, 8) : null, popped: (at) => went.push(at.z) }); g.fire("skyhammer", new T.Vector3(0, 1.4, 0), new T.Vector3(0, 0, 1)); for (let i = 0; i < 60; i++) g.update(1 / 60, new T.Vector3()); assert.deepEqual(went, [8]);
+});
+test("the lamp warms twenty seconds and the horn throws you forward, softly", () => {
+  const warmed = [], r = stand(), g = gadgets({ scene: new T.Scene(), runner: r, practice: {}, cast, warmed: (at, reach, fill) => warmed.push(fill) }), eye = new T.Vector3(0, 1.4, 0), ahead = new T.Vector3(0, 0, 1);
+  assert.equal(g.fire("emberlamp", eye, ahead, eye), true); assert.equal(g.fire("emberlamp", eye, ahead, eye), false, "not two in one spot"); for (let i = 0; i < 1300; i++) g.update(1 / 60, eye);
+  assert.ok(warmed.length >= 38 && warmed.length <= 41, String(warmed.length)); assert.equal(g.lamps.length, 0);
+  assert.equal(g.fire("galehorn", eye, ahead, eye), true); let top = 0; for (let i = 0; i < 400; i++) { r.step(1 / 120, idle); top = Math.max(top, r.pos.y); } assert.ok(r.pos.z > 8 && top > .9 && top < 5, r.pos.z + " " + top); assert.equal(r.impact, 0);
+});
+test("new healing fills what it says", () => {
+  const of = (id) => R.supplies.find((s) => s.id === id); assert.deepEqual(R.use(of("fizz"), 40, 90), { health: 40, shield: 100 }); assert.equal(R.use(of("fizz"), 40, 100), null); assert.deepEqual(R.use(of("honey"), 80, 5), { health: 100, shield: 25 });
+});

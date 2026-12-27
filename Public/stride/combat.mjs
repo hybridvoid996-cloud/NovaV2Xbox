@@ -3,7 +3,7 @@
 // came from, and the light that carries an eliminated player away.
 import * as T from "/vendor/three/three.module.min.js";
 import { prefs } from "./settings.mjs?v=141";
-import { Runner } from "./motion.mjs?v=freebuild-147";
+import { Runner } from "./motion.mjs?v=freebuild-148";
 const { sin, cos, PI, min, max, random, atan2, hypot } = Math, V = T.Vector3;
 const smooth = T.MathUtils.smoothstep;
 // What a hit did. Shield soaks damage first, anything left goes to health.
@@ -80,6 +80,7 @@ export function combat(scene, practice) {
   // Newest at the bottom. Every new hit pushes the older ones up the stack.
   const stacks = new Map(), screen = new V();
   function number(key, where, amount, tone) {
+    practice.mark?.(tone);
     if (prefs.damage === "Off") return; const now = performance.now();
     let s = stacks.get(key); if (!s) stacks.set(key, s = { rows: [], where, last: 0, y: 0 }); s.where = where;
     const sum = prefs.damage === "Cumulative", old = s.rows[0];

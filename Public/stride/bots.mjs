@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=147";
-import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=147";
+import { guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=148";
 import { mason, H } from "./mason.mjs?v=141";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
@@ -151,7 +151,7 @@ export function herd(world, hooks, items, wars = false) {
     for (const it of hooks.loose(b.x, b.z, 45)) if (it.item.kind === "gun" ? worth(b, it.item.index) || guns[it.item.index].gadget && (b.hops || 0) < 3 : it.item.kind === "supply") try_(it, "item", b.gun < 0 && it.item.kind === "supply" ? 25 : 0);
     return best;
   }
-  const value = { ...[7, 6, 5, 8, 5, 7, 8, 5, 3, 7, 6, 8, 7], 16: 6, 17: 5, 18: 6, 19: 4, 20: 10, 21: 10 };
+  const value = { ...[7, 6, 5, 8, 5, 7, 8, 5, 3, 7, 6, 8, 7], 16: 6, 17: 5, 18: 6, 19: 4, 20: 10, 21: 10, 22: 4, 23: 6, 24: 7, 26: 8, 28: 10 };
   const worth = (b, index) => index in value && (b.gun < 0 || value[index] > value[b.gun]);
   // Thrown by a bouncing ball. The first part of the flight ignores walking.
   function toss(b, v) { b.vy = v.y; b.push = { x: v.x, z: v.z, t: 0 }; b.grounded = false; b.soft = true; }
@@ -384,6 +384,8 @@ export function herd(world, hooks, items, wars = false) {
     remove(id) { bots.delete(id); },
     // Everyone close to a bouncing ball flies, bots included.
     shove(at) { for (const b of bots.values()) if (!b.dead && !b.down && b.state !== "ride" && b.state !== "dive" && b.state !== "camp") { const v = shove(b, at); if (v) { toss(b, v); b.hand?.plan && crew.stop(b); } } },
+    // Healing that reaches everyone around a spot.
+    mend(at, reach, fill) { for (const b of bots.values()) if (!b.dead && !b.down && b.state !== "ride" && b.state !== "dive" && Math.hypot(b.x - at.x, b.y + 1 - at.y, b.z - at.z) < reach) { const r = use({ fill }, b.health, b.shield); if (r) Object.assign(b, r); } },
     raise(id) { const b = bots.get(id); if (b?.down && !b.dead) { b.down = false; b.health = 30; b.shield = 0; b.alert = clock + 2; } },
     // Let riders out when the Skyliner reaches their stop, or with their leader.
     ride(t, at) {

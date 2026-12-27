@@ -1,6 +1,6 @@
 import { propGeometry } from "./props.mjs";
-import { homemade, forged } from "./forged.mjs?v=1";
-import { flashPoint } from "./magazine.mjs?v=143";
+import { homemade, forged } from "./forged.mjs?v=148";
+import { flashPoint } from "./magazine.mjs?v=148";
 
 const models = new Map();
 

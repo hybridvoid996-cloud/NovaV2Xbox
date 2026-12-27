@@ -3,17 +3,17 @@ import {prefs} from "./settings.mjs?v=141";
 import {GLTFLoader} from '/vendor/three/addons/loaders/GLTFLoader.js';
 import * as T from '/vendor/three/three.module.min.js';
 import {clone} from '/vendor/three/addons/utils/SkeletonUtils.js';
-import {Runner,rig} from './motion.mjs?v=freebuild-147';
-import {items} from './loadout.mjs?v=145';
-import {weaponModel} from './weapon-model.mjs?v=143';
-import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=147';
+import {Runner,rig} from './motion.mjs?v=freebuild-148';
+import {items} from './loadout.mjs?v=148';
+import {weaponModel} from './weapon-model.mjs?v=148';
+import {combat,pain,blow,toneOf,fallTime} from './combat.mjs?v=148';
 import {shotEffects} from './shots.mjs?v=123';
-import {pitMap,duelMap} from './grounds.mjs?v=145';
+import {pitMap,duelMap} from './grounds.mjs?v=148';
 import {duelArt} from './duel-art.mjs?v=1';
 import {score,duelBoard} from './duel.mjs?v=1';
-import {sparring} from './sparring.mjs?v=147';
+import {sparring} from './sparring.mjs?v=148';
 import {groom} from './groom.mjs?v=147';
-import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=1';
+import {crowd,fromWire,toWire} from './emote-wheel.mjs?v=2';
 import { vitals } from "./vitals.mjs?v=1";
 const V=T.Vector3;
 const rankInk={Common:0xd5dcea,Uncommon:0x62e03a,Rare:0x36a0ff,Epic:0xbb62ff,Legendary:0xffa03a,Mythic:0xffe14a};
@@ -270,7 +270,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  const result=original(start,end,amount,build);if(result||!victim)return result;
  const w={...wound(victim.p.hp,amount),head:false},tone=toneOf(w),pos=victim.p.body.pos;
  fx.hit(end,start,w.kind,w.broke,start.distanceTo(end));
- victim.p.hp=victim.p.seen=w.health+w.shield;victim.p.hush=performance.now()+900;
+ victim.p.hp=victim.p.seen=w.health+w.shield;if(victim.p.hp<=0)practice.note?.('kill');victim.p.hush=performance.now()+900;
  marker.dataset.tone=tone;marker.hidden=!prefs.hitMarker;marker.textContent='×';markerUntil=performance.now()+170;
  send({to:room.public?victim.id:+victim.id,life:victim.p.life,amount});
  return {point:end.clone(),damage:amount,left:victim.p.hp,key:victim.id,tone,where:()=>({x:pos.x,y:pos.y+1.78,z:pos.z})}
@@ -330,7 +330,7 @@ export function match(game,scene,runner,builds,practice,wardrobe,field,doll){
  dancers.length=0;
  for(const [id,p] of remote){
  if(!roster[id]||db.now()-p.at>6000){fx.stop(p.avatar);p.effects?.dispose();scene.remove(p.avatar.actor);p.tag.remove();remote.delete(id);continue}
- const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;
+ const r=p.body;r.pos.lerp(p.dest,1-Math.exp(-dt*18));r.phase=(r.phase+dt*r.frequency*r.stride*(1-r.air)*(1-r.lift))%1;r.t+=dt;if(p.hp>0)practice.walk?.(r,r.pos.distanceTo(runner.pos),r.pos,camera,()=>'brick');
  if(p.swingPending){if(!p.building&&!p.model&&p.avatar.swing())p.avatar.wand.getObjectByName("adminAxe")?.userData.struck?.();p.swingPending=false}
  if(r.emote){r.emote.t+=dt;if(p.hp>0)dancers.push({key:id,emote:r.emote,far:r.pos.distanceTo(runner.pos)})}
  const firing=p.fire;
