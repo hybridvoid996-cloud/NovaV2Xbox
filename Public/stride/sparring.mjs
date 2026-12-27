@@ -1,10 +1,10 @@
 // Someone to fight while you wait for real players in 1v1 and The Pit. The bots
 // speak the same language as the room, so hits, names, outfits and eliminations
 // all go through the normal path. They leave as soon as a real player joins.
-import {Runner} from './motion.mjs?v=freebuild-149';
-import {items} from './loadout.mjs?v=149';
-import {botNames,falloff,guns} from './rules.mjs?v=149';
-import {H,LEDGE,inHole} from './grounds.mjs?v=149';
+import {Runner} from './motion.mjs?v=freebuild-150';
+import {items} from './loadout.mjs?v=150';
+import {botNames,falloff,guns} from './rules.mjs?v=150';
+import {H,LEDGE,inHole} from './grounds.mjs?v=150';
 import {mason} from './mason.mjs?v=141';
 const {hypot,atan2,sin,cos,min,max,abs,PI,random,round}=Math;
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a)),clamp=(v,a=0,b=1)=>max(a,min(b,v));
@@ -74,12 +74,15 @@ export function sparring(room,{mode,field,builds,runner}){
  }
  const open=v=>!v.land&&!v.piece;
  function pick(b){
-  let best=null,score=Infinity;const p=b.body.pos;
+  let best=null,score=Infinity;const p=b.body.pos,busy=new Map();
+  for(const o of bots.values())if(o!==b&&!o.dead&&o.target)busy.set(o.target,(busy.get(o.target)||0)+1);
   for(const id of [me.id,...bots.keys()]){
    if(id===b.id)continue;const q=where(id);if(!q||field.safe(q))continue;
    // Give a new arrival a moment to find a gun.
    if(id===me.id&&(clock-me.since<2.5||!me.armed&&clock-me.since<14))continue;
-   const s=p.distanceTo(q)-(id===b.target?9:0)-(id===b.hurtBy&&clock-b.hurtAt<4?16:0)+(id===me.id?0:4)-(200-(id===me.id?me.hp:bots.get(id).hp))*.05+(id!==b.target&&bots.size>1&&!open(sight(p,q))?12:0);
+   // Two on one is enough, unless they are close or have just hit this one.
+   const others=busy.get(id)||0,stung=id===b.hurtBy&&clock-b.hurtAt<4,far=p.distanceTo(q);if(others>1&&far>12&&!stung)continue;
+   const s=far-(id===b.target?9:0)-(stung?16:0)+others*14-(200-(id===me.id?me.hp:bots.get(id).hp))*.05+(id!==b.target&&bots.size>1&&!open(sight(p,q))?12:0);
    if(s<score){score=s;best=id}
   }
   return score<(mode==='pit'?95:150)?best:null;

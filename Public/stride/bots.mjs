@@ -1,7 +1,7 @@
 // The drifters' heads. One player's browser (the room host) thinks for all of
 // them and sends the result to everyone else. No drawing in here.
 import { clamp, places, camp } from "./isle.mjs?v=147";
-import { STIM, guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=149";
+import { STIM, guns, supplies, use, hurt, fallHarm, falloff, lateGuns, ship, chestLoot, landing, bail, inside, shove } from "./rules.mjs?v=150";
 import { mason, H } from "./mason.mjs?v=141";
 const { hypot, atan2, sin, cos, min, max, PI, abs, random, floor } = Math;
 const turn = (a, b) => atan2(sin(b - a), cos(b - a));
@@ -100,15 +100,18 @@ export function herd(world, hooks, items, wars = false) {
   }
   // A shot nearby: they know where it came from, and some go and have a look.
   function hear(id, x, z, team) {
+    let coming = 0; for (const b of bots.values()) if (!b.dead && b.last?.by === id) coming++;
     for (const b of bots.values()) {
       if (b.id === id || b.team === team || b.dead || b.down || b.state !== "roam" || b.gun < 0) continue;
       const d = hypot(b.x - x, b.z - z); if (d > 75) continue;
       b.heard = { id, till: clock + 3 };
-      if (d < 48 && !b.last && clock > (b.curious || 0)) { b.curious = clock + 14; if (random() < .15 + b.skill * .3) b.last = { x: x + (random() - .5) * 8, z: z + (random() - .5) * 8, y: undefined, till: clock + 5 }; }
+      if (d < 48 && !b.last && coming < 2 && clock > (b.curious || 0)) { b.curious = clock + 14; if (random() < .15 + b.skill * .3) coming++, b.last = { by: id, x: x + (random() - .5) * 8, z: z + (random() - .5) * 8, y: undefined, till: clock + 5 }; }
     }
   }
+  // How many others are shooting at somebody right now.
+  function pile(b) { const n = new Map(); for (const o of bots.values()) if (o !== b && !o.dead && !o.down && o.visible && o.target && o.state === "fight") n.set(o.target, (n.get(o.target) || 0) + 1); return n; }
   function lookAround(b) {
-    let best = null, score = Infinity;
+    let best = null, score = Infinity; const busy = pile(b); b.spared = null;
     for (const p of hooks.everyone()) {
       if (p.team === b.team || !alive(p) || p.sky) continue;
       const d = dist(b, p), range = b.gun < 0 ? 5 : guns[b.gun].ammo === "heavy" ? 170 : 115;
@@ -116,7 +119,11 @@ export function herd(world, hooks, items, wars = false) {
       const front = abs(turn(b.yaw, atan2(p.x - b.x, p.z - b.z)));
       // Someone behind goes unnoticed unless they are close or shooting.
       if (front > 1.7 && d > 17 && b.hitBy !== p.id && !(b.heard?.id === p.id && clock < b.heard.till)) continue;
-      const s = d + (p.down ? 60 : 0) + (p.id === b.target ? -18 : 0) - (b.hitBy === p.id ? 30 : 0) - (200 - (p.health || 0) - (p.shield || 0)) * .06;
+      // Nobody gets shot at by everyone at once, real players or bots: two are
+      // enough, unless they are close or have just hit this one.
+      const others = busy.get(p.id) || 0, stung = b.hitBy === p.id && clock - (b.stung ?? -9) < 4;
+      if (others > 1 && d > 18 && !stung) { if (p.id === b.target) b.spared = p.id; continue; }
+      const s = d + (p.down ? 60 : 0) + (p.id === b.target ? -18 : 0) - (stung ? 30 : 0) + others * 14 - (200 - (p.health || 0) - (p.shield || 0)) * .06;
       if (s < score && sees(b, p)) { best = p; score = s; }
     }
     return best;
@@ -313,6 +320,7 @@ export function herd(world, hooks, items, wars = false) {
       b.think = b.kit ? .13 : .18 + random() * .14;
       const p = lookAround(b);
       if (p) { if (b.target !== p.id) b.seen = 0; b.target = p.id; b.lostAt = clock + 3; b.last = { x: p.x, z: p.z, y: p.y, till: clock + 7 }; }
+      else if (b.spared) b.target = b.last = b.hitBy = null;
       else if (clock > (b.lostAt || 0)) { b.target = null; if (clock > (b.alert || 0)) b.hitBy = null; }
       b.visible = !!p;
       const mark = p || b.target && hooks.everyone().find((q) => q.id === b.target && alive(q));

@@ -3,12 +3,12 @@
 // and pick them up again. Battle royale has its own rules in royale.mjs.
 import * as T from "/vendor/three/three.module.min.js";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { items } from "./loadout.mjs?v=149";
-import { weaponModel } from "./weapon-model.mjs?v=149";
-import { inventory } from "./inventory.mjs?v=149";
-import { trinket, iconOf } from "./goods.mjs?v=149";
+import { items } from "./loadout.mjs?v=150";
+import { weaponModel } from "./weapon-model.mjs?v=150";
+import { inventory } from "./inventory.mjs?v=150";
+import { trinket, iconOf } from "./goods.mjs?v=150";
 import { groundLook, arc, card } from "./drops.mjs?v=143";
-import * as R from "./rules.mjs?v=149";
+import * as R from "./rules.mjs?v=150";
 
 const { sin, cos, hypot, abs, PI, min } = Math, MOST = 40;
 const colors = { Common: 0xc4ccd8, Uncommon: 0x5fd13a, Rare: 0x36a0ff, Epic: 0xb55cff, Legendary: 0xffa03a, Mythic: 0xffe14a };

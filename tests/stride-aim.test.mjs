@@ -24,7 +24,7 @@ test("aiming, a scope and crouching make it easier to hold", () => {
   const one = (how) => { const s = recoilState(); recoilPush(s, "ironside", how); return s.owedUp; }; assert.ok(one({ scoped: true }) < one({ aimed: true })); assert.ok(one({ aimed: true }) < one()); assert.ok(one({ low: true }) < one()); const s = recoilState(); recoilPush(s, "boinger"); assert.equal(s.owedUp, 0);
 });
 test("each gun with a scope has its own marks, and the eye gets there in the dark", () => {
-  const flags = [...source.match(/scope: ([^\n]+)/)[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]); assert.deepEqual(flags.sort(), Object.keys(scoped).sort()); assert.equal(new Set(flags.map(drawMarks)).size, 3); for (const id of flags) assert.ok(!/NaN|undefined/.test(drawMarks(id)));
+  const flags = [...source.match(/scope: ([^\n]+)/)[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]); assert.deepEqual(flags.sort(), Object.keys(scoped).sort()); assert.equal(new Set(flags.map(drawMarks)).size, 2); assert.ok(!flags.includes("hunting"), "the Hunting Rifle aims over the shoulder"); for (const id of flags) assert.ok(!/NaN|undefined/.test(drawMarks(id)));
   assert.equal(eyeTo(0), 0); assert.equal(eyeTo(1), 1); const s = scopeState(); let n = 0; while (s.open < 1) { scopeStep(s, true, .02, -.01, false, 1 / 60); n++; } assert.ok(n < 14);
   for (let i = 0; i < 300; i++) { scopeStep(s, true, .3, -.3, i % 20 === 0, 1 / 60); assert.ok(Math.abs(s.x) <= 1 && Math.abs(s.y) <= 1); } for (let i = 0; i < 90; i++) scopeStep(s, true, 0, 0, false, 1 / 60); assert.ok(Math.abs(s.x) < .02 && Math.abs(s.y) < .02); for (let i = 0; i < 12; i++) scopeStep(s, false, 0, 0, false, 1 / 60); assert.equal(s.open, 0);
 });

@@ -2,7 +2,6 @@
 // for every gun that has one. The game moves the camera, this only draws on top.
 const { PI, sin, cos, exp, max, min, hypot } = Math;
 export const scoped = {
-  hunting: { zoom: "3×", tone: "#ff4a3d", glass: "#ffd9a8" },
   pathfinder: { zoom: "2.5×", tone: "#ffb52e", glass: "#c9ffb0" },
   skyrail: { zoom: "3×", tone: "#5ff2ff", glass: "#9fd8ff" },
 };
@@ -10,9 +9,6 @@ const line = (x1, y1, x2, y2, w = 1.2, extra = "") => `<line x1="${x1}" y1="${y1
 const ticks = (from, to, step, f) => { let s = ""; for (let v = from; v <= to + .01; v += step) s += f(v); return s; };
 // Marks are drawn in a box from -500 to 500; the glass has a radius of 470.
 const marks = {
-  // A hunter's cross: heavy posts, thin middle, dots to hold over with.
-  hunting: (c) => `<g stroke="#0b0d10">${line(-470, 0, -190, 0, 9)}${line(190, 0, 470, 0, 9)}${line(0, 190, 0, 470, 9)}${line(0, -470, 0, -190, 9)}${line(-190, 0, -16, 0, 1.8)}${line(16, 0, 190, 0, 1.8)}${line(0, -190, 0, -16, 1.8)}${line(0, 16, 0, 190, 1.8)}${ticks(40, 160, 40, (v) => line(-v, -7, -v, 7, 1.8) + line(v, -7, v, 7, 1.8) + line(-7, -v, 7, -v, 1.8))}</g>
-    <g fill="#0b0d10">${ticks(40, 160, 40, (v) => `<circle cx="0" cy="${v}" r="4.4"/>`)}</g><g class="glow"><circle r="3.6" fill="${c}"/></g>`,
   // A chevron with a ladder under it, for quick shots.
   pathfinder: (c) => `<g stroke="#10130c">${line(-470, 0, -250, 0, 6)}${line(250, 0, 470, 0, 6)}${line(0, 250, 0, 470, 6)}${line(-250, 0, -60, 0, 1.6)}${line(60, 0, 250, 0, 1.6)}${ticks(90, 240, 50, (v) => line(-v, -9, -v, 0, 1.6) + line(v, -9, v, 0, 1.6))}${[52, 88, 128, 172].map((y, i) => line(-26 + i * 5, y, 26 - i * 5, y, 2)).join("")}${line(0, 34, 0, 250, 1.6)}</g>
     <g class="glow" fill="none" stroke="${c}" stroke-width="4.4" stroke-linejoin="round"><path d="M-21 24L0 0L21 24"/></g><g fill="#10130c" font-size="15" font-weight="800" font-family="Inter,sans-serif">${[2, 3, 4, 5].map((n, i) => `<text x="${33 - i * 5}" y="${[57, 93, 133, 177][i]}">${n}</text>`).join("")}</g>`,

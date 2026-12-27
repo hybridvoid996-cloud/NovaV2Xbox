@@ -1,7 +1,7 @@
 // Using a healing item: how the body moves, what happens to the item in the
 // hand, and the light around whoever gets better.
 import * as T from "/vendor/three/three.module.min.js";
-import { trinket } from "./goods.mjs?v=149";
+import { trinket } from "./goods.mjs?v=150";
 const { PI, sin, cos, min, max, floor, sqrt, random } = Math, V = T.Vector3, Q = T.Quaternion;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };

@@ -1,6 +1,6 @@
 import { playTune, MINE, OTHERS } from "./emote-music.mjs?v=2";
 import * as T from "/vendor/three/three.module.min.js";
-import { prefs } from "./settings.mjs?v=149";
+import { prefs } from "./settings.mjs?v=150";
 import { championHit } from "./champion.mjs?v=5";
 
 const V = T.Vector3;
@@ -94,8 +94,8 @@ function ribbon(scene) {
   };
 }
 
-import { soundbox, earshot } from "./sounds.mjs?v=149";
-import { foley } from "./foley.mjs?v=149";
+import { soundbox, earshot } from "./sounds.mjs?v=150";
+import { foley } from "./foley.mjs?v=150";
 
 export function starPractice(scene, currentDoll, shimmer) {
   const template = practiceStar();

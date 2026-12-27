@@ -1,24 +1,24 @@
-import {currentPad,watchPads} from "./pad-guide.mjs?v=149";
-import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=149";
-import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=149";
-import {openSettings,settingsOpen} from "./preferences.mjs?v=149";
-import { bindings } from "./bindings.mjs?v=149";
+import {currentPad,watchPads} from "./pad-guide.mjs?v=150";
+import {controller,rumble,mouseTurn,steer} from "./controller.mjs?v=150";
+import {prefs,defaults,save,graphics,runtime,verticalFov,pictureFilter,styleCrosshair} from "./settings.mjs?v=150";
+import {openSettings,settingsOpen} from "./preferences.mjs?v=150";
+import { bindings } from "./bindings.mjs?v=150";
 import { guard } from "./tabguard.mjs?v=1";
-import { gadgets, flights, punch } from "./gadgets.mjs?v=149";
-import { loadout, items } from "./loadout.mjs?v=149";
+import { gadgets, flights, punch } from "./gadgets.mjs?v=150";
+import { loadout, items } from "./loadout.mjs?v=150";
 import { recoilState, recoilPush, recoilStep, recoilClear } from "./recoil.mjs?v=1";
-import { scopeState, scopeStep, scopeView, eyeTo } from "./scope.mjs?v=1";
+import { scopeState, scopeStep, scopeView, eyeTo } from "./scope.mjs?v=2";
 import * as T from "/vendor/three/three.module.min.js";
 import { mouseFilter } from "./mouse.mjs?v=146";
 import { GLTFLoader } from "/vendor/three/addons/loaders/GLTFLoader.js";
-import { Runner } from "./motion.mjs?v=freebuild-149";
-import { locker } from "./locker.mjs?v=149";
+import { Runner } from "./motion.mjs?v=freebuild-150";
+import { locker } from "./locker.mjs?v=150";
 import { island } from "./island.mjs?v=145";
 import { meet, shadowKit, rehearse } from "./groom.mjs?v=147";
-import { starPractice } from "./stars.mjs?v=149";
-import { pack } from "./pack.mjs?v=149";
+import { starPractice } from "./stars.mjs?v=150";
+import { pack } from "./pack.mjs?v=150";
 import { emoteWheel } from "./emote-wheel.mjs?v=2";
-import { builder } from "./build.mjs?v=149";
+import { builder } from "./build.mjs?v=150";
 const $ = (s) => document.querySelector(s);
 const tape = $("#tape"),
   heading = $("#compass b"),
@@ -114,7 +114,7 @@ resize();
 const game=wardrobe.lounge;
 // Battle royale runs on its own island. The other modes share the small field.
 const dropping=["lateSolo","lateDuos","lateTrios","zone","zonePrivate","solo","duos","trios","squads"].includes(game.mode);
-const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=149':'./arena.mjs?v=149');
+const {arena,match,battle,newKit}=await import(dropping?'./royale.mjs?v=150':'./arena.mjs?v=150');
 document.body.classList.toggle("dropping",dropping);
 if(dropping){camera.near=.07;camera.far=1700;camera.updateProjectionMatrix()}
 if(game.mode==='pit'||game.mode==='duel'){camera.far=460;camera.updateProjectionMatrix()}
@@ -891,7 +891,7 @@ function look(e) {
     rightStart = null;
   const [across, upward] = mouseTurn(prefs, {
     editing: builds.editing, building: builds.active, armed: gear.selected >= 0,
-    aiming: gear.focused, scoped: gear.scoped,
+    aiming: gear.focused, scoped: gear.scoped || items[gear.selected]?.long,
   });
   // The glass zooms in further than it used to, so the mouse slows down with it.
   const calm = gear.scoping ? .68 : 1;
@@ -1280,7 +1280,7 @@ let skyMode = null, skyLag = 0, skyDrift = 0, boomDrift = 0;
 const recoil = recoilState();
 let kickYaw = yaw, kickPitch = pitch;
 const glass = scopeState(), scopeGlass = scopeView();
-let glassGun = "hunting", glassYaw = yaw, glassPitch = pitch, shotsFired = 0, glassShots = 0, rangeAt = 0, rangeTo = 0;
+let glassGun = "skyrail", glassYaw = yaw, glassPitch = pitch, shotsFired = 0, glassShots = 0, rangeAt = 0, rangeTo = 0;
 {const fire=gear.onFire;gear.onFire=item=>{shotsFired++;recoilPush(recoil,item.id,{aimed:gear.focused,scoped:gear.scoping,low:!!input.low});fire?.(item)}}
 let shoulderRoom = 1, boomLength = cameraDistance, sprintView = 0, aimView = 0;
 function updateCamera(dt = 0, pos = doll.actor.position) {
@@ -1317,7 +1317,7 @@ function updateCamera(dt = 0, pos = doll.actor.position) {
     glassYaw=yaw;glassPitch=pitch;glassShots=shotsFired;
   }
   // Up to the glass: right where you aimed from, so shots go the same way.
-  const distance = (boomLength+((gear.scoped?scopeDistance:aimDistance)-boomLength)*aimView)*(1-eyeTo(glass.open));
+  const distance = (boomLength+((gear.scoped||items[gear.selected]?.long?scopeDistance:aimDistance)-boomLength)*aimView)*(1-eyeTo(glass.open));
   camera.position
     .set(-forward * Math.cos(tilt), Math.sin(tilt), -right * Math.cos(tilt))
     .multiplyScalar(distance)

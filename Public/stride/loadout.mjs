@@ -1,11 +1,11 @@
 import {bulletMarks} from "./impacts.mjs";
-import { paint } from "./wraps.mjs?v=149";
-import { prefs } from "./settings.mjs?v=149";
+import { paint } from "./wraps.mjs?v=150";
+import { prefs } from "./settings.mjs?v=150";
 import * as T from "/vendor/three/three.module.min.js";
 import { shotEffects } from "./shots.mjs?v=123";
-import { magazine } from "./magazine.mjs?v=149";
+import { magazine } from "./magazine.mjs?v=150";
 import { throwKinds, WIND, OVER } from "./throws.mjs?v=1";
-import { weaponModel } from "./weapon-model.mjs?v=149";
+import { weaponModel } from "./weapon-model.mjs?v=150";
 
 // Each miniature has a different authored origin and scale. Anchor positions
 // below are fractions of the render bounds, independent of the GLB units.
@@ -151,7 +151,9 @@ export const items = [
   rarity: ranks[i][0],
   kind: ranks[i][1],
   wide: ["thunder","tac","havoc","legendary","doorknocker","kingsroar","haymaker"].includes(id),
-  scope: id === "hunting" || id === "skyrail" || id === "pathfinder",
+  scope: id === "skyrail" || id === "pathfinder",
+  // Zooms in as far as a scope would, but over the shoulder.
+  long: id === "hunting",
   quiet: id === "nightcap" || id === "thornbow",
   burst: id === "drumline" ? 3 : 1,
   // Fires something you can see fly, instead of a bullet.
